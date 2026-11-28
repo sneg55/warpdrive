@@ -1,0 +1,20 @@
+name: public-tree
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    if: github.repository == 'sneg55/warpdrive'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/check-public-tree.sh .
+      - run: bash scripts/install-gitleaks.sh >> "$GITHUB_PATH"
+      - run: bash scripts/secret-scan.sh --config .gitleaks.toml .

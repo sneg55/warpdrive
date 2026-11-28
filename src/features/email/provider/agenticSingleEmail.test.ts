@@ -21,7 +21,7 @@ const forkRow = {
   in_reply_to: "parent@acme",
   email_references: JSON.stringify(["root@acme", "parent@acme"]),
   thread_id: "thread-1",
-  message_id: "lHScoqeX@its-feed.com",
+  message_id: "lHScoqeX@example.com",
   raw_headers: JSON.stringify([{ key: "from", value: MAILBOX }]),
   send_state: "sent",
   client_ref: null,
@@ -57,7 +57,7 @@ it("getEmail parses the fork single-email shape with folder_id", async () => {
       folder: "sent",
       seq: 0,
       thread_id: "thread-1",
-      message_id: "lHScoqeX@its-feed.com",
+      message_id: "lHScoqeX@example.com",
       in_reply_to: "parent@acme",
       email_references: forkRow.email_references,
       sender: MAILBOX,
@@ -101,8 +101,8 @@ it("replyHeaders reads message_id and email_references from the real shape", asy
   expect(
     await provider.replyHeaders({ parentProviderMessageId: forkRow.id, signal: signal() }),
   ).toEqual({
-    inReplyTo: "<lHScoqeX@its-feed.com>",
-    references: "<root@acme> <parent@acme> <lHScoqeX@its-feed.com>",
+    inReplyTo: "<lHScoqeX@example.com>",
+    references: "<root@acme> <parent@acme> <lHScoqeX@example.com>",
   });
 });
 

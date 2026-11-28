@@ -60,6 +60,18 @@ describe.skipIf(!hasDeployWorkflow)("deploy workflow", () => {
     expect(job("checks")).toMatch(/pnpm test:oss$/m);
   });
 
+  it("scans the whole private tree for secrets in the gate, so no image is built for a commit carrying one", () => {
+    expect(job("checks")).toMatch(
+      /- name: secrets\n {12}command: .*bash scripts\/secret-scan\.sh --config oss\/gitleaks\.toml \.$/m,
+    );
+  });
+
+  it("runs the publish guard tests where gitleaks is installed, so the secret gates are proven able to fail", () => {
+    expect(job("checks")).toMatch(
+      /command: export PATH="\$\(bash scripts\/install-gitleaks\.sh\):\$PATH" && bash oss\/guard\.test\.sh && /,
+    );
+  });
+
   it("runs the checks side by side, so the gate takes as long as its slowest check and not their sum", () => {
     expect(job("checks")).toMatch(/^ {6}matrix:$/m);
   });

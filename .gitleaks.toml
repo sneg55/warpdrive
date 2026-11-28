@@ -6,3 +6,7 @@ useDefault = true
 [[allowlists]]
 description = "dev IdP keys generated at startup into a directory git ignores"
 paths = ['''contrib/authelia/generated/''']
+
+[[allowlists]]
+description = "Ahrefs Web Analytics site key, public by design: the site and docs pages load it in the browser"
+regexes = ['''^aD9VD8YqPwtacLzWcunl9g$''']

@@ -31,9 +31,7 @@ const config: Config = {
   scripts: [
     {
       src: "https://analytics.ahrefs.com/analytics.js",
-      // Public site identifier, not a credential. See site/src/constants/siteMetadata.ts for why
-      // the gitleaks annotation is needed on the OSS mirror publish.
-      "data-key": "aD9VD8YqPwtacLzWcunl9g", // gitleaks:allow
+      "data-key": "aD9VD8YqPwtacLzWcunl9g",
       async: true,
     },
   ],

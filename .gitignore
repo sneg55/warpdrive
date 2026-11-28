@@ -22,3 +22,13 @@ docs/parity-captures/
 
 # Impeccable critique snapshots: internal design audits, never publish
 .impeccable/
+
+docs/superpowers/
+.harness/
+.claude/
+.superpowers/
+plans/
+todo.md
+DESIGN.md
+oss/
+deploy/
