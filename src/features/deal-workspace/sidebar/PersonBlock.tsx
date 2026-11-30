@@ -139,6 +139,7 @@ export function PersonBlock({
         }}
         defs={customFieldDefs}
         currency={currency}
+        onSaved={onSaved}
       />
     </>
   );

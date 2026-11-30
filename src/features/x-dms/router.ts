@@ -4,6 +4,7 @@ import { protectedProcedure, router } from "@/server/trpc/trpc";
 import { unwrap } from "@/server/unwrap";
 import { err } from "@/types/result";
 import { xAccountNotFound } from "./access";
+import { getDealXMessages, listDealXConversations } from "./dealReads";
 import {
   archiveXConversation,
   markXConversationRead,
@@ -17,6 +18,8 @@ import { isXDmsEnabled } from "./settings";
 const SIG = (): AbortSignal => AbortSignal.timeout(X_READ_TIMEOUT_MS);
 
 const conversationInput = z.object({ conversationId: z.uuid() });
+const dealInput = z.object({ dealId: z.uuid() });
+const dealMessagesInput = z.object({ dealId: z.uuid(), conversationId: z.uuid() });
 
 const listInput = z.object({
   accountId: z.uuid(),
@@ -71,6 +74,20 @@ export function makeXDmsRouter(enabled: () => boolean = isXDmsEnabled) {
         enabled()
           ? xUnreadCount(ctx.db, { actorId: ctx.actor.id, accountId: input.accountId }, SIG())
           : 0,
+      ),
+    dealConversations: protectedProcedure
+      .input(dealInput)
+      .query(({ ctx, input }) =>
+        enabled() ? listDealXConversations(ctx.db, ctx.actor, input.dealId, SIG()) : [],
+      ),
+    dealMessages: protectedProcedure
+      .input(dealMessagesInput)
+      .query(({ ctx, input }) =>
+        unwrap(
+          enabled()
+            ? getDealXMessages(ctx.db, ctx.actor, input, SIG())
+            : disabled(input.conversationId),
+        ),
       ),
     markRead: mutate(markXConversationRead),
     markUnread: mutate(markXConversationUnread),

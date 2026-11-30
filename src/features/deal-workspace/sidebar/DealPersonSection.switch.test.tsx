@@ -39,8 +39,10 @@ const {
   invalidatePersonOptions,
   invalidateSupport,
   invalidateBrevo,
+  invalidateX,
   personOptionsQuery,
 } = vi.hoisted(() => ({
+  invalidateX: vi.fn(),
   invalidateSupport: vi.fn(),
   invalidateBrevo: vi.fn(),
   invalidateParticipants: vi.fn(),
@@ -60,6 +62,7 @@ vi.mock("@/lib/trpc-client", () => ({
       deal: { participants: { invalidate: invalidateParticipants } },
       intercom: { list: { invalidate: invalidateSupport } },
       brevo: { list: { invalidate: invalidateBrevo } },
+      xDms: { dealConversations: { invalidate: invalidateX } },
       contacts: {
         dealsForPerson: { invalidate: invalidateDealsForPerson },
         personOptions: { invalidate: invalidatePersonOptions },
@@ -220,6 +223,15 @@ it("refreshes the deal's marketing campaigns when the linked person changes", as
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
   await waitFor(() => expect(invalidateBrevo).toHaveBeenCalled());
+});
+
+it("refreshes the deal's X conversations when the linked person changes", async () => {
+  renderSection();
+  fireEvent.click(screen.getByRole("button", { name: "Edit First name" }));
+  fireEvent.change(screen.getByLabelText("editor-firstName"), { target: { value: "Pete" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+  await waitFor(() => expect(invalidateX).toHaveBeenCalled());
 });
 
 it("keeps the dialog open and reports the error when the switch is rejected", async () => {

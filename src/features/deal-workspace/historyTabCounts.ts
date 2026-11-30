@@ -14,6 +14,7 @@ export function countHistoryTabs(
     activities: items.activities.length,
     notes: items.notes.length,
     email: countable(items.email),
+    x: items.x.length,
     changelog: items.changelog.length,
     files: fileCount,
   };

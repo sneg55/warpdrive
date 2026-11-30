@@ -48,6 +48,8 @@ export function useInboxRealtime({
         void utils.xDms.conversation.invalidate();
         void utils.xDms.unreadCount.invalidate();
         void utils.xDms.accounts.invalidate();
+        void utils.xDms.dealConversations.invalidate();
+        void utils.xDms.dealMessages.invalidate();
       }
       if (event.type === "email_tracking") {
         if (openThreadId !== undefined) {

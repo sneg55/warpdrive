@@ -25,6 +25,8 @@ vi.mock("@/lib/trpc-client", () => ({
         conversation: spy("xDms.conversation"),
         unreadCount: spy("xDms.unreadCount"),
         accounts: spy("xDms.accounts"),
+        dealConversations: spy("xDms.dealConversations"),
+        dealMessages: spy("xDms.dealMessages"),
       },
     }),
   },
@@ -32,7 +34,7 @@ vi.mock("@/lib/trpc-client", () => ({
 
 import { useInboxRealtime } from "./useInboxRealtime";
 
-it("invalidates the X list, conversation, unread count and accounts on x_conversation_updated", () => {
+it("invalidates the X inbox and deal history reads on x_conversation_updated", () => {
   renderHook(() => useInboxRealtime({ selfActorId: "actor" }));
   state.onFrame?.({
     kind: "event",
@@ -43,5 +45,7 @@ it("invalidates the X list, conversation, unread count and accounts on x_convers
     "xDms.conversation",
     "xDms.unreadCount",
     "xDms.accounts",
+    "xDms.dealConversations",
+    "xDms.dealMessages",
   ]);
 });

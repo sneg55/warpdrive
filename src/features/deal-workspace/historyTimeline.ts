@@ -2,12 +2,14 @@ import { BREVO_HISTORY_ID_PREFIX, BREVO_TIMELINE_LIMIT } from "@/constants/brevo
 import { CHANGE_FIELD_STAGE_ID } from "@/constants/changeLogFields";
 import { type CommentableEntityType, isCommentableEntityType } from "@/constants/comments";
 import { INTERCOM_HISTORY_ID_PREFIX } from "@/constants/intercom";
+import { X_HISTORY_ID_PREFIX } from "@/constants/xDms";
 import type { CalendarActivity } from "@/features/activities/calendar";
 import type { MarketingCampaignItem, MarketingCampaignList } from "@/features/brevo/types";
 import type { ChangeLogEntry } from "@/features/collaboration/changeLog";
 import type { DraftSummary } from "@/features/email/draftRepo";
 import type { EmailTimelineMessage } from "@/features/email/entityMessageReads";
 import type { SupportConversationSummary, SupportScope } from "@/features/intercom/supportTypes";
+import type { DealXConversation } from "@/features/x-dms/dealTypes";
 import { formatChangeLabel, formatValue } from "./changeLabel";
 
 export { formatChangeLabel } from "./changeLabel";
@@ -42,7 +44,14 @@ export type HistoryItem =
       campaign: MarketingCampaignItem;
       scope: SupportScope;
     }
-  | { kind: "marketingTruncated"; id: string; at: Date; limit: number };
+  | { kind: "marketingTruncated"; id: string; at: Date; limit: number }
+  | {
+      kind: "xConversation";
+      id: string;
+      at: Date;
+      conversation: DealXConversation;
+      dealId: string;
+    };
 
 export interface NoteItem {
   id: string;
@@ -196,4 +205,20 @@ export function mergeMarketingItems(
       ]
     : [];
   return [...items, ...campaignItems, ...notice].sort((a, b) => b.at.getTime() - a.at.getTime());
+}
+
+export function mergeXItems(
+  items: HistoryItem[],
+  conversations: DealXConversation[],
+  dealId: string,
+): HistoryItem[] {
+  if (conversations.length === 0) return items;
+  const xItems: HistoryItem[] = conversations.map((c) => ({
+    kind: "xConversation",
+    id: `${X_HISTORY_ID_PREFIX}${c.id}`,
+    at: new Date(c.lastMessageAt),
+    conversation: c,
+    dealId,
+  }));
+  return [...items, ...xItems].sort((a, b) => b.at.getTime() - a.at.getTime());
 }

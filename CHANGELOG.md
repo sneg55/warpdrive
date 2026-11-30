@@ -2,6 +2,16 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.19.0 - 2026-11-30
+
+### Added
+
+- **x-dms**: show matched X conversations on deal pages
+
+### Fixed
+
+- **email**: let admins share email templates with the team
+
 ## 2.18.1 - 2026-11-28
 
 ### Fixed

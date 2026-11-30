@@ -72,3 +72,17 @@ export const X_DM_STRINGS = {
   noAttemptsLeft:
     "No attempts left. The keys are gone at X; set up encrypted messages again in the X app.",
 } as const;
+
+export const DEAL_X_STRINGS = {
+  tab: "X",
+  empty: "No X messages with this contact yet.",
+  listLoading: "Loading X messages...",
+  listFailed: "Couldn't load X messages for this deal.",
+  viaAccount: (username: string): string => `via @${username}`,
+  messageCount: (n: number): string => `${n} ${n === 1 ? "message" : "messages"}`,
+  showMessages: "Show messages",
+  hideMessages: "Hide messages",
+  openInInbox: "Open in inbox",
+  loadFailed: "Could not load the messages.",
+  retry: "Retry",
+} as const;

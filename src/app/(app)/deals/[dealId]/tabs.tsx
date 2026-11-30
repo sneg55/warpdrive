@@ -15,6 +15,7 @@ import {
   mergeEmailItems,
   mergeMarketingItems,
   mergeSupportItems,
+  mergeXItems,
   partitionFocusHistory,
 } from "@/features/deal-workspace/historyTimeline";
 import { PinnedNotesSection } from "@/features/deal-workspace/PinnedNotesSection";
@@ -22,9 +23,17 @@ import { SectionHeading } from "@/features/deal-workspace/SectionHeading";
 import type { DraftSummary } from "@/features/email/draftRepo";
 import { emailTabStatusLabel } from "@/features/email/emailTabStatus";
 import { useSupportConversations } from "@/features/intercom/useSupportConversations";
+import { DEAL_X_STRINGS } from "@/features/x-dms/strings";
+import { useDealXConversations } from "@/features/x-dms/useDealXConversations";
 import { trpc } from "@/lib/trpc-client";
 
 const EMPTY: never[] = [];
+
+function xTabStatusLabel(status: "pending" | "error" | "success"): string | undefined {
+  if (status === "error") return DEAL_X_STRINGS.listFailed;
+  if (status === "pending") return DEAL_X_STRINGS.listLoading;
+  return undefined;
+}
 
 type Tab = HistoryTab;
 
@@ -55,6 +64,7 @@ export function bucketByType(history: HistoryItem[]): Record<Tab, HistoryItem[]>
         i.kind === "marketingCampaign" ||
         i.kind === "marketingTruncated",
     ),
+    x: history.filter((i) => i.kind === "xConversation"),
     files: [],
   };
 }
@@ -96,23 +106,28 @@ export function WorkspaceTabs({
   const supportScope = useMemo(() => ({ kind: "deal" as const, dealId: deal.id }), [deal.id]);
   const support = useSupportConversations(supportScope);
   const marketing = useMarketingCampaigns(supportScope);
+  const x = useDealXConversations(deal.id);
 
   const allItems = useMemo(
     () =>
-      mergeMarketingItems(
-        mergeSupportItems(
-          mergeDraftItems(
-            mergeEmailItems(
-              buildHistoryTimeline(activities, resolvedChangelog, notes, createdAnchor),
-              emails,
+      mergeXItems(
+        mergeMarketingItems(
+          mergeSupportItems(
+            mergeDraftItems(
+              mergeEmailItems(
+                buildHistoryTimeline(activities, resolvedChangelog, notes, createdAnchor),
+                emails,
+              ),
+              drafts,
             ),
-            drafts,
+            support,
+            supportScope,
           ),
-          support,
+          marketing,
           supportScope,
         ),
-        marketing,
-        supportScope,
+        x.conversations,
+        deal.id,
       ),
     [
       activities,
@@ -124,6 +139,8 @@ export function WorkspaceTabs({
       support,
       marketing,
       supportScope,
+      x.conversations,
+      deal.id,
     ],
   );
   const { pinned, focus, history } = useMemo(() => partitionFocusHistory(allItems), [allItems]);
@@ -185,6 +202,8 @@ export function WorkspaceTabs({
           onEmailChanged={onEmailChanged}
           onResumeDraft={onResumeDraft}
           onDraftChanged={onDraftChanged}
+          showXTab={x.enabled}
+          xEmptyLabel={xTabStatusLabel(x.status)}
         />
       </section>
     </div>

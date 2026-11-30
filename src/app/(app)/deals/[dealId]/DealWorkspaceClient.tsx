@@ -9,14 +9,13 @@ import { SharedComposeBar } from "@/features/compose/SharedComposeBar";
 import type { PersonMatchCandidate } from "@/features/contacts/personOptionsRepo";
 import { DealActionErrorProvider } from "@/features/deal-workspace/DealActionErrorProvider";
 import { DealSidebar } from "@/features/deal-workspace/DealSidebar";
+import type { HistoryTab } from "@/features/deal-workspace/HistoryTypeTabs";
 import { DealHeader } from "@/features/deal-workspace/header/DealHeader";
 import { useBlockVisibility } from "@/features/deal-workspace/header/useBlockVisibility";
 import type { DealWorkspace } from "@/features/deal-workspace/summaryRepo";
 import type { DraftSummary } from "@/features/email/draftRepo";
 import { trpc } from "@/lib/trpc-client";
 import { WorkspaceTabs } from "./tabs";
-
-type Tab = "all" | "activities" | "notes" | "email" | "files" | "changelog";
 
 interface DealWorkspaceClientProps {
   workspace: DealWorkspace;
@@ -54,7 +53,7 @@ export function DealWorkspaceClient({
   hiddenPersonFields,
 }: DealWorkspaceClientProps) {
   const { deal, person, org } = workspace;
-  const [tab, setTab] = useState<Tab>("all");
+  const [tab, setTab] = useState<HistoryTab>("all");
   const [now] = useState(() => new Date());
   const [sidebarSections, setSidebarSections] = useState(() =>
     normalizeDealSidebarSections(initialSidebarSections),

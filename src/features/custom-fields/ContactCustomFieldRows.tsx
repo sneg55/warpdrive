@@ -18,10 +18,12 @@ export function ContactCustomFieldRows({
   contact,
   defs,
   currency,
+  onSaved,
 }: {
   contact: CustomFieldContact;
   defs: CustomFieldDef[];
   currency: string;
+  onSaved?: () => void;
 }): React.ReactNode {
   const router = useRouter();
 
@@ -31,6 +33,7 @@ export function ContactCustomFieldRows({
       readCsrfToken(),
     );
     if (!result.ok) return err(result.error.id);
+    onSaved?.();
     router.refresh();
     return ok(result.value);
   }

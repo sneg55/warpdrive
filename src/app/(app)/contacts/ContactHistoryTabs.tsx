@@ -8,6 +8,7 @@ import { historyTabLabel } from "@/features/deal-workspace/historyTabCounts";
 import type { HistoryItem } from "@/features/deal-workspace/historyTimeline";
 import type { EmailCardScope } from "@/features/email/EmailTimelineCard";
 import { FileAttachments } from "@/features/files/FileAttachments";
+import { DEAL_X_STRINGS } from "@/features/x-dms/strings";
 
 const TAB_LABELS: Record<HistoryTab, string> = {
   all: "All",
@@ -16,6 +17,7 @@ const TAB_LABELS: Record<HistoryTab, string> = {
   email: "Email",
   files: "Files",
   changelog: "Changelog",
+  x: DEAL_X_STRINGS.tab,
 };
 
 const EMPTY_LABELS: Partial<Record<HistoryTab, string>> = {

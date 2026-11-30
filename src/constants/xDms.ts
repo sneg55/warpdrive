@@ -24,3 +24,24 @@ export const X_BACKFILL_RUN_TIMEOUT_MS = 4 * 60 * 1000;
 export const X_UNLOCK_TIMEOUT_MS = 30_000;
 export const X_BACKFILL_MAX_CONVERSATIONS_PER_RUN = 15;
 export const X_BACKFILL_RESUME_DELAY_SECONDS = 900;
+export const X_PROFILE_URL_PATTERN =
+  /^(?:https?:\/\/)?(?:(?:www|mobile)\.)?(?:x|twitter)\.com\/@?([A-Za-z0-9_]{1,15})(?=$|[/?#])/i;
+export const X_RESERVED_PATHS: ReadonlySet<string> = new Set([
+  "compose",
+  "explore",
+  "hashtag",
+  "home",
+  "i",
+  "intent",
+  "login",
+  "messages",
+  "notifications",
+  "privacy",
+  "search",
+  "settings",
+  "share",
+  "signup",
+  "tos",
+]);
+export const X_DEAL_CONVERSATION_LIMIT = 20;
+export const X_HISTORY_ID_PREFIX = "x-";

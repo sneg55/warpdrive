@@ -106,12 +106,7 @@ export async function getXConversation(
   signal.throwIfAborted();
   const row = found.rows[0] as ConversationSqlRow | undefined;
   if (row === undefined) return err(xAccountNotFound({ conversationId: args.conversationId }));
-  const messages = await db.execute(sql`SELECT x.id, x.direction, x.text, x.has_media,
-      ${isoUtc(sql`x.sent_at`)} AS sent_at, NULLIF(split_part(u.name, ' ', 1), '') AS first_name
-    FROM x_messages x LEFT JOIN users u ON u.id = x.sent_by_user_id
-    WHERE x.conversation_id = ${row.id}::uuid
-    ORDER BY x.sent_at, x.id`);
-  signal.throwIfAborted();
+  const messages = await readConversationMessages(db, row.id, signal);
   return ok({
     conversation: {
       ...toConversationRow(row),
@@ -119,23 +114,37 @@ export async function getXConversation(
       xUnread: row.x_unread,
       canReply: !row.encrypted || row.keys_unlocked,
     },
-    messages: (
-      messages.rows as {
-        id: string;
-        direction: "inbound" | "outbound";
-        text: string;
-        has_media: boolean;
-        sent_at: string;
-        first_name: string | null;
-      }[]
-    ).map((m) => ({
-      id: m.id,
-      direction: m.direction,
-      text: m.text,
-      hasMedia: m.has_media,
-      sentAt: m.sent_at,
-      sentByFirstName: m.first_name,
-      unreadable: m.text === "" && !m.has_media,
-    })),
+    messages,
   });
+}
+
+interface MessageSqlRow {
+  id: string;
+  direction: "inbound" | "outbound";
+  text: string;
+  has_media: boolean;
+  sent_at: string;
+  first_name: string | null;
+}
+
+export async function readConversationMessages(
+  db: Db,
+  conversationId: string,
+  signal: AbortSignal,
+): Promise<XMessageRow[]> {
+  const messages = await db.execute(sql`SELECT x.id, x.direction, x.text, x.has_media,
+      ${isoUtc(sql`x.sent_at`)} AS sent_at, NULLIF(split_part(u.name, ' ', 1), '') AS first_name
+    FROM x_messages x LEFT JOIN users u ON u.id = x.sent_by_user_id
+    WHERE x.conversation_id = ${conversationId}::uuid
+    ORDER BY x.sent_at, x.id`);
+  signal.throwIfAborted();
+  return (messages.rows as unknown as MessageSqlRow[]).map((m) => ({
+    id: m.id,
+    direction: m.direction,
+    text: m.text,
+    hasMedia: m.has_media,
+    sentAt: m.sent_at,
+    sentByFirstName: m.first_name,
+    unreadable: m.text === "" && !m.has_media,
+  }));
 }

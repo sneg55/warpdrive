@@ -1,4 +1,4 @@
-import { Mail, Megaphone, MessagesSquare } from "lucide-react";
+import { AtSign, Mail, Megaphone, MessagesSquare } from "lucide-react";
 import type React from "react";
 import { MARKETING_STRINGS } from "@/constants/marketingStrings";
 import { MarketingCampaignCard } from "@/features/brevo/MarketingCampaignCard";
@@ -7,6 +7,7 @@ import { EmailDraftCard } from "@/features/email/EmailDraftCard";
 import type { EmailCardScope } from "@/features/email/EmailTimelineCard";
 import { EmailTimelineCard } from "@/features/email/EmailTimelineCard";
 import { SupportConversationCard } from "@/features/intercom/SupportConversationCard";
+import { DealXConversationCard } from "@/features/x-dms/ui/DealXConversationCard";
 import { ActivityCard } from "./history/ActivityCard";
 import { AttributionLine } from "./history/AttributionLine";
 import { CreatedCard } from "./history/CreatedCard";
@@ -67,6 +68,13 @@ function RailMarker({ item }: { item: HistoryItem }): React.ReactNode {
     return (
       <IconRailBadge rail="marketing">
         <Megaphone className="h-3 w-3" />
+      </IconRailBadge>
+    );
+  }
+  if (item.kind === "xConversation") {
+    return (
+      <IconRailBadge rail="x">
+        <AtSign className="h-3 w-3" />
       </IconRailBadge>
     );
   }
@@ -150,6 +158,9 @@ export function HistoryFeed({
           )}
           {item.kind === "marketingCampaign" && (
             <MarketingCampaignCard campaign={item.campaign} scope={item.scope} />
+          )}
+          {item.kind === "xConversation" && (
+            <DealXConversationCard conversation={item.conversation} dealId={item.dealId} />
           )}
           {item.kind === "marketingTruncated" && (
             <p className="text-xs text-muted-foreground">
