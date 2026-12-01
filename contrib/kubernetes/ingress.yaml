@@ -1,0 +1,40 @@
+---
+
+# One host, one cert, mirroring the single-box Caddyfile topology:
+#
+#   https://crm.example.com/_ws  → ws server (WebSocket upgrade + ?ticket=
+#                                  query are preserved by Traefik natively)
+#   https://crm.example.com/*    → Next.js app (UI, server actions, tRPC,
+#                                  /api/health)
+#
+# The app also serves presigned S3 upload/download URLs; those point straight
+# at the S3 provider (configmap/s3.yaml) and never traverse this ingress.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: crm
+  annotations:
+    traefik.ingress.kubernetes.io/router.tls: 'true'
+    traefik.ingress.kubernetes.io/router.tls.certresolver: default
+  labels:
+    app: crm
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: crm.example.com
+      http:
+        paths:
+          - path: /_ws
+            pathType: Prefix
+            backend:
+              service:
+                name: ws
+                port:
+                  number: 8080
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: app
+                port:
+                  number: 80

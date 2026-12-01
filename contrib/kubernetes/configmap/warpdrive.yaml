@@ -1,0 +1,50 @@
+---
+
+# Runtime configuration of warpdrive, shared by the app / ws / worker
+# workloads and the migrate Job. Values validated by src/config/env.ts at
+# process start: any missing or malformed variable crashes the pod at boot
+# (fail fast), so a typo surfaces as a CrashLoopBackOff, not a runtime bug.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: warpdrive
+data:
+  NODE_ENV: production
+  # Canonical public origin: used for OAuth redirects, absolute links, and the
+  # S3 bucket CORS rule.
+  BASE_URL: https://crm.example.com
+  # Server-side view of the WebSocket endpoint.
+  WS_PUBLIC_URL: wss://crm.example.com/_ws
+  # Browser-facing WS URL, read by the server at runtime. Changing it needs a
+  # restart, not a rebuild.
+  NEXT_PUBLIC_WS_URL: wss://crm.example.com/_ws
+  GOOGLE_WORKSPACE_DOMAIN: "example.com"
+  # disable Google sign-in
+  GOOGLE_SIGNIN_ENABLED: "false"
+  # Generic OIDC SSO through Authelia (authelia/values.yaml, client `warpdrive`).
+  # Redirect URI registered in Authelia: https://crm.example.com/auth/callback/oidc
+  # OIDC_CLIENT_SECRET lives in the `application` Secret.
+  OIDC_ISSUER_URL: https://login.example.com
+  OIDC_CLIENT_ID: warpdrive
+  # Fail-closed: the ID token `groups` claim must contain one of these
+  # (Authelia groups, see authelia/README.md).
+  OIDC_ALLOWED_GROUPS: warpdrive-users
+  # MCP server (AI assistant integration)
+  # MCP_ENABLED gates the whole MCP plus OAuth surface.
+  MCP_ENABLED: "false"
+  # MCP OAuth client registration endpoint: "open" while you connect MCP
+  # clients, then "disabled" to stop advertising registration.
+  OAUTH_REGISTRATION: "disabled"
+  # Business
+  BASE_CURRENCY: EUR
+  # First user with this email is elected admin on first login (bootstrap).
+  # Required in production by the env schema.
+  SEED_ADMIN_EMAIL: admin@example.com
+  # Update check (OSS self-hosters)
+  # DISABLE_UPDATE_CHECK: set true to turn the banner + GitHub poll off entirely.
+  DISABLE_UPDATE_CHECK: "true"
+  # AGENTIC_INBOX_ENABLED: set true to enable the Cloudflare agentic inbox connector.
+  AGENTIC_INBOX_ENABLED: "false"
+  # Observability (PostHog, optional)
+  # DISABLE_TELEMETRY: hard off-switch; set true to disable capture even when the keys are set.
+  DISABLE_TELEMETRY: "true"

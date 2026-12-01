@@ -241,4 +241,5 @@ http://localhost:8097/?pgsql=postgres&username=warpdrive&db=warpdrive&ns=public 
 ## Operating the deployment
 
 See [Updating](./operations/updating.md) for upgrades, backups, and day-to-day
-operation.
+operation, and [Kubernetes](./operations/kubernetes.md) if you run the stack on a
+cluster instead of this compose topology.
