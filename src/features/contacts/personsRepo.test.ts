@@ -1,4 +1,6 @@
+import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { labels as labelCatalog, personLabels } from "@/db/schema";
 import { withTestDb } from "@/db/testing";
 import { seedUser } from "@/db/testing/factories";
 import { createDef, setDefFlags } from "@/features/custom-fields/defsRepo";
@@ -195,5 +197,49 @@ it("returns a 404-shape from getPerson for a non-uuid id instead of throwing (ba
     const got = await getPerson(db, meActor, "not-a-uuid", signal);
     expect(got.ok).toBe(false);
     if (got.ok === false) expect(got.error.id).toBe("E_CONTACT_001");
+  });
+});
+
+it("creates a person with labels in the column, the joins and the catalog", async () => {
+  await withTestDb(async (db) => {
+    const signal = new AbortController().signal;
+    const me = await seedUser(db);
+    const meActor: ContactActor = {
+      id: me.id,
+      type: "regular",
+      isActive: true,
+      groupIds: new Set(),
+      flags: new Set(),
+      primaryVisibilityGroupId: null,
+    };
+
+    const r = await createPerson(
+      db,
+      meActor,
+      {
+        name: "Label Jane",
+        emails: [],
+        phones: [],
+        orgId: null,
+        customFields: {},
+        labels: ["Hot", "priority"],
+      },
+      signal,
+    );
+    expect(r.ok).toBe(true);
+    if (r.ok === true) {
+      expect(r.value.labels).toEqual(["Hot", "priority"]);
+      const joins = await db
+        .select()
+        .from(personLabels)
+        .where(eq(personLabels.personId, r.value.id));
+      expect(joins).toHaveLength(2);
+      const catalog = await db.select().from(labelCatalog).where(eq(labelCatalog.target, "person"));
+      const adopted = catalog.filter((l) => l.name === "priority");
+      expect(adopted).toHaveLength(1);
+      expect(adopted[0]?.color).toBe("gray");
+      expect(catalog.filter((l) => l.name.toLowerCase() === "hot")).toHaveLength(1);
+      expect(catalog.find((l) => l.name.toLowerCase() === "hot")?.color).toBe("red");
+    }
   });
 });

@@ -94,12 +94,14 @@ export async function createPerson(
         visibilityLevel: level,
         visibilityGroupId,
         customFields: cfResult.value,
+        labels: input.labels ?? [],
       })
       .returning();
 
     if (row === undefined) {
       return err(new AppError(ERROR_IDS.DB_INSERT_FAILED, "insert returned no rows", {}));
     }
+    await syncEntityLabelNames(tx, "person", row.id, row.labels, signal);
     return ok(row);
   });
 }

@@ -56,12 +56,14 @@ const PERSON: SynonymTable = {
   name: PERSON_NAME,
   owner: at("person", "owner"),
   organization: ORG_NAME,
+  labels: at("person", "labels"),
 };
 
 const ORGANIZATION: SynonymTable = {
   id: at("organization", "pipedriveId"),
   name: ORG_NAME,
   owner: at("organization", "owner"),
+  labels: at("organization", "labels"),
 };
 
 const LINKS: SynonymTable = {

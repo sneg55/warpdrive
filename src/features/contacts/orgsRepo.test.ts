@@ -1,5 +1,6 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { deals, organizations } from "@/db/schema";
+import { deals, labels as labelCatalog, organizations, orgLabels } from "@/db/schema";
 import { withTestDb } from "@/db/testing";
 import { seedPipelineWithStages, seedUser } from "@/db/testing/factories";
 import { addressIsValid, createOrg, getOrg, listOrgs, updateOrg } from "./orgsRepo";
@@ -101,6 +102,46 @@ it("creates an org with a derived owner and reads it back", async () => {
       expect(r.value.ownerId).toBe(me.id);
       const got = await getOrg(db, meActor, r.value.id, signal);
       expect(got.ok).toBe(true);
+    }
+  });
+});
+
+it("creates an org with labels in the column, the joins and the catalog", async () => {
+  await withTestDb(async (db) => {
+    const signal = new AbortController().signal;
+    const me = await seedUser(db);
+    const meActor: ContactActor = {
+      id: me.id,
+      type: "regular",
+      isActive: true,
+      groupIds: new Set(),
+      flags: new Set(),
+      primaryVisibilityGroupId: null,
+    };
+
+    const r = await createOrg(
+      db,
+      meActor,
+      {
+        name: "Label Org",
+        address: null,
+        customFields: {},
+        labels: ["label1", "label2"],
+      },
+      signal,
+    );
+    expect(r.ok).toBe(true);
+    if (r.ok === true) {
+      expect(r.value.labels).toEqual(["label1", "label2"]);
+      const joins = await db.select().from(orgLabels).where(eq(orgLabels.orgId, r.value.id));
+      expect(joins).toHaveLength(2);
+      const catalog = await db
+        .select()
+        .from(labelCatalog)
+        .where(eq(labelCatalog.target, "organization"));
+      const adopted = catalog.filter((l) => l.name === "label1" || l.name === "label2");
+      expect(adopted.map((l) => l.name).sort()).toEqual(["label1", "label2"]);
+      expect(adopted.every((l) => l.color === "gray")).toBe(true);
     }
   });
 });

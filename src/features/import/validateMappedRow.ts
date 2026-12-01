@@ -5,7 +5,7 @@ import { buildCustomFieldsSchema } from "@/features/custom-fields/validate";
 import type { CustomFieldDef } from "@/types/customFields";
 import type { MappedRow } from "@/types/import";
 import { assertNever } from "@/types/result";
-import { optionalText } from "./importFieldParsers";
+import { labelList, optionalText } from "./importFieldParsers";
 import { PIPEDRIVE_ID_FIELD, requiredFieldsFor } from "./importFields";
 import {
   activityImportRowSchema,
@@ -43,6 +43,7 @@ function primarySchema(target: ImportTarget, cfSchema: z.ZodTypeAny): z.ZodTypeA
         customFields: cfSchema,
         pipedriveId: optionalText,
         owner: optionalText,
+        labels: labelList,
       });
     case "organization":
       return orgImportBaseSchema.extend({ customFields: cfSchema });

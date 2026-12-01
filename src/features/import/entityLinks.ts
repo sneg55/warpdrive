@@ -85,7 +85,7 @@ export async function resolveOrgLink(
     tx,
     actor,
     "organization",
-    { name, address: group.address ?? null, customFields: {} },
+    { name, address: group.address ?? null, customFields: {}, labels: group.labels },
     signal,
   );
   if (created.ok === false) return created;

@@ -26,6 +26,14 @@ it("offers owner on person, organization and deal for pipedrive only", () => {
   }
 });
 
+it("offers labels on person and organization for pipedrive only", () => {
+  for (const entity of ["person", "organization"] as const) {
+    expect(keys(entity, "pipedrive")).toContain("labels");
+    expect(keys(entity, "csv")).not.toContain("labels");
+    expect(ENTITY_FIELDS[entity].find((f) => f.field === "labels")?.label).toBe("Labels");
+  }
+});
+
 it("offers the deal lifecycle fields with their labels", () => {
   const byField = Object.fromEntries(ENTITY_FIELDS.deal.map((f) => [f.field, f.label]));
   expect(byField.status).toBe("Status");
