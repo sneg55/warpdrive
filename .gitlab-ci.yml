@@ -316,7 +316,9 @@ smoke-test:
 
 tag-images:
   stage: tag
-  image: quay.io/skopeo/stable
+  image:
+    name: quay.io/skopeo/stable
+    entrypoint: [""]
   variables:
     AUTH: $CI_REGISTRY_USER:$CI_REGISTRY_PASSWORD
   rules:
