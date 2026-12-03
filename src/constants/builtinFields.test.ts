@@ -48,6 +48,14 @@ describe("BUILTIN_FIELDS catalog", () => {
     expect(isImportFieldHidden("name", hidden)).toBe(false);
   });
 
+  it("gates phone and email import leaves together when their builtin is hidden", () => {
+    const hidden = new Set(["phones", "emails"]);
+    expect(isImportFieldHidden("phones.work", hidden)).toBe(true);
+    expect(isImportFieldHidden("phones.mobile", hidden)).toBe(true);
+    expect(isImportFieldHidden("emails.other", hidden)).toBe(true);
+    expect(isImportFieldHidden("name", hidden)).toBe(false);
+  });
+
   it("gates a plain import field by exact key", () => {
     const hidden = new Set(["industry"]);
     expect(isImportFieldHidden("industry", hidden)).toBe(true);

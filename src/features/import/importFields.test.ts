@@ -15,11 +15,35 @@ it("offers name (required) for both importable entities", () => {
   expect(ENTITY_FIELDS.organization.find((f) => f.field === "name")?.required).toBe(true);
 });
 
-it("offers emails/phones only for person (CSV-coercible standard fields)", () => {
+it("offers a person contact field per label, and none on organization", () => {
   const personFields = ENTITY_FIELDS.person.map((f) => f.field);
-  expect(personFields).toContain("emails");
-  expect(personFields).toContain("phones");
-  expect(ENTITY_FIELDS.organization.map((f) => f.field)).not.toContain("emails");
+  expect(personFields).toEqual(
+    expect.arrayContaining([
+      "emails.work",
+      "emails.home",
+      "emails.other",
+      "phones.work",
+      "phones.mobile",
+      "phones.home",
+      "phones.other",
+    ]),
+  );
+  expect(personFields).not.toContain("emails");
+  expect(personFields).not.toContain("phones");
+  const orgFields = ENTITY_FIELDS.organization.map((f) => f.field);
+  expect(orgFields).not.toContain("emails.work");
+  expect(orgFields).not.toContain("phones.work");
+});
+
+it("labels the person contact fields after the person form", () => {
+  const byField = Object.fromEntries(ENTITY_FIELDS.person.map((f) => [f.field, f.label]));
+  expect(byField["emails.work"]).toBe("Email: Work");
+  expect(byField["emails.home"]).toBe("Email: Home");
+  expect(byField["emails.other"]).toBe("Email: Other");
+  expect(byField["phones.work"]).toBe("Phone: Work");
+  expect(byField["phones.mobile"]).toBe("Phone: Mobile");
+  expect(byField["phones.home"]).toBe("Phone: Home");
+  expect(byField["phones.other"]).toBe("Phone: Other");
 });
 
 it("classifies batch statuses as terminal or in-progress", () => {

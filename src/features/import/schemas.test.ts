@@ -55,6 +55,31 @@ describe("normalizeMapping (legacy batches)", () => {
     });
   });
 
+  it("rewrites the legacy bare emails and phones fields to their work label fields", () => {
+    const m = normalizeMapping(
+      {
+        dedupMode: "skip",
+        columns: {
+          Email: { field: "emails", isCustom: false, key: "" },
+          Phone: { field: "phones", isCustom: false, key: "" },
+        },
+      },
+      "person",
+    );
+    expect(m.columns.Email).toEqual({
+      entity: "person",
+      field: "emails.work",
+      isCustom: false,
+      key: "",
+    });
+    expect(m.columns.Phone).toEqual({
+      entity: "person",
+      field: "phones.work",
+      isCustom: false,
+      key: "",
+    });
+  });
+
   it("leaves an explicit entity alone", () => {
     const m = normalizeMapping(
       {

@@ -57,6 +57,15 @@ const PERSON: SynonymTable = {
   owner: at("person", "owner"),
   organization: ORG_NAME,
   labels: at("person", "labels"),
+  email: at("person", "emails.work"),
+  "email - work": at("person", "emails.work"),
+  "email - home": at("person", "emails.home"),
+  "email - other": at("person", "emails.other"),
+  phone: at("person", "phones.work"),
+  "phone - work": at("person", "phones.work"),
+  "phone - mobile": at("person", "phones.mobile"),
+  "phone - home": at("person", "phones.home"),
+  "phone - other": at("person", "phones.other"),
 };
 
 const ORGANIZATION: SynonymTable = {

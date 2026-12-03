@@ -1,5 +1,13 @@
+import { EMAIL_LABELS, PHONE_LABELS } from "@/constants/contactPointLabels";
+import type { ContactPoint } from "@/types/contactPoint";
 import type { MappedRow } from "@/types/import";
-import { ADDRESS_PREFIX, PERSON_NAME_PARTS, primaryEntityOf } from "./importFields";
+import {
+  ADDRESS_PREFIX,
+  EMAIL_FIELD_PREFIX,
+  PERSON_NAME_PARTS,
+  PHONE_FIELD_PREFIX,
+  primaryEntityOf,
+} from "./importFields";
 import { buildRowNoteBody } from "./rowNote";
 import type { ResolvedColumnMapping } from "./schemas";
 import type { ImportTarget } from "./wizardState";
@@ -7,14 +15,44 @@ import type { ImportTarget } from "./wizardState";
 export { validateMappedRow } from "./validateMappedRow";
 export type { MappedRow };
 
-function coerceField(field: string, value: string): unknown {
-  if (field === "emails" || field === "phones") {
-    return [{ label: "work", value, primary: true }];
-  }
-  return value;
+interface ContactTarget {
+  list: "emails" | "phones";
+  label: string;
 }
 
-function setNested(group: Record<string, unknown>, field: string, value: unknown): void {
+function contactTargetOf(field: string): ContactTarget | undefined {
+  if (field.startsWith(EMAIL_FIELD_PREFIX)) {
+    const leaf = field.slice(EMAIL_FIELD_PREFIX.length);
+    const label = EMAIL_LABELS.find((l) => l.toLowerCase() === leaf);
+    return label === undefined ? undefined : { list: "emails", label };
+  }
+  if (field.startsWith(PHONE_FIELD_PREFIX)) {
+    const leaf = field.slice(PHONE_FIELD_PREFIX.length);
+    const label = PHONE_LABELS.find((l) => l.toLowerCase() === leaf);
+    return label === undefined ? undefined : { list: "phones", label };
+  }
+  return undefined;
+}
+
+function writeField(group: Record<string, unknown>, field: string, value: string): void {
+  const contact = contactTargetOf(field);
+  if (contact !== undefined) {
+    const list = Array.isArray(group[contact.list]) ? (group[contact.list] as ContactPoint[]) : [];
+    const values = value
+      .split(",")
+      .map((part) => part.trim())
+      .filter((part) => part !== "");
+    if (values.length === 0) return;
+    group[contact.list] = [
+      ...list,
+      ...values.map((part, i) => ({
+        label: contact.label,
+        value: part,
+        primary: list.length === 0 && i === 0,
+      })),
+    ];
+    return;
+  }
   if (!field.startsWith(ADDRESS_PREFIX)) {
     group[field] = value;
     return;
@@ -67,11 +105,11 @@ function routeCell(
     return;
   }
   if (col.entity === primaryEntity) {
-    setNested(acc.primary, col.field, coerceField(col.field, cell));
+    writeField(acc.primary, col.field, cell);
     return;
   }
   const group = acc.related[col.entity] ?? {};
-  setNested(group, col.field, coerceField(col.field, cell));
+  writeField(group, col.field, cell);
   acc.related[col.entity] = group;
 }
 

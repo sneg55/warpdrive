@@ -94,7 +94,7 @@ it("drives create -> map -> validate -> commit from a parsed CSV + built mapping
     state = wizardReducer(state, {
       type: "setColumn",
       header: "Work Email",
-      choice: { entity: "person", field: "emails", isCustom: false, key: "" },
+      choice: { entity: "person", field: "emails.work", isCustom: false, key: "" },
     });
 
     const created = await createBatch(
