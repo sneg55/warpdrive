@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: {{ include "warpdrive.namespace" . }}
+  labels:
+    app: {{ .Values.appLabel }}
+    component: worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Values.appLabel }}
+      component: worker
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.appLabel }}
+        component: worker
+    spec:
+      securityContext:
+        fsGroup: 1000
+      initContainers:
+        {{- include "warpdrive.dbInitContainers" . | nindent 8 }}
+      containers:
+        - name: worker
+          image: {{ include "warpdrive.image" . }}
+          command:
+            - node
+            - dist/worker.mjs
+          env:
+            {{- include "warpdrive.postgresEnv" . | nindent 12 }}
+          envFrom:
+            {{- include "warpdrive.envFrom" . | nindent 12 }}
+          volumeMounts:
+            - mountPath: /tmp
+              name: worker-tmp
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          securityContext:
+            runAsUser: 1000
+            runAsNonRoot: true
+            {{- include "warpdrive.hardening" . | nindent 12 }}
+      volumes:
+        - name: worker-tmp
+          emptyDir:
+            sizeLimit: 100Mi

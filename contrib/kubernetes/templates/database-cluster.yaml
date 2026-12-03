@@ -1,0 +1,16 @@
+{{- if .Values.postgres.enabled }}
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ .Values.postgres.cluster }}
+  namespace: {{ include "warpdrive.namespace" . }}
+  labels:
+    app: {{ .Values.appLabel }}
+spec:
+  instances: {{ .Values.postgres.instances }}
+  storage:
+    size: {{ .Values.postgres.storageSize }}
+{{- if .Values.postgres.storageClass }}
+    storageClass: {{ .Values.postgres.storageClass }}
+{{- end }}
+{{- end }}

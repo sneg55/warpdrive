@@ -1,0 +1,6 @@
+apiVersion: v2
+name: warpdrive
+description: Self-hosted, single-tenant business-development CRM (pipeline, deals, contacts, Gmail sync)
+type: application
+version: 0.1.0
+appVersion: "0.0.0"

@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: s3
+  namespace: {{ include "warpdrive.namespace" . }}
+  labels:
+    app: {{ .Values.appLabel }}
+data:
+  {{- range $key, $value := .Values.s3 }}
+  {{ $key }}: {{ $value | quote }}
+  {{- end }}

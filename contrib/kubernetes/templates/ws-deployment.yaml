@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ws
+  namespace: {{ include "warpdrive.namespace" . }}
+  labels:
+    app: {{ .Values.appLabel }}
+    component: ws
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Values.appLabel }}
+      component: ws
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.appLabel }}
+        component: ws
+    spec:
+      securityContext:
+        fsGroup: 1000
+      initContainers:
+        {{- include "warpdrive.dbInitContainers" . | nindent 8 }}
+      containers:
+        - name: ws
+          image: {{ include "warpdrive.image" . }}
+          command:
+            - node
+            - dist/ws.mjs
+          env:
+            {{- include "warpdrive.postgresEnv" . | nindent 12 }}
+          envFrom:
+            {{- include "warpdrive.envFrom" . | nindent 12 }}
+          ports:
+            - containerPort: 8080
+              protocol: TCP
+              name: ws
+          volumeMounts:
+            - mountPath: /tmp
+              name: ws-tmp
+          startupProbe:
+            tcpSocket:
+              port: ws
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: ws
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: ws
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          securityContext:
+            runAsUser: 1000
+            runAsNonRoot: true
+            {{- include "warpdrive.hardening" . | nindent 12 }}
+      volumes:
+        - name: ws-tmp
+          emptyDir:
+            sizeLimit: 100Mi
