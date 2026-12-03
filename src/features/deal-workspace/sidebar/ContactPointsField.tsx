@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/Input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/RadioGroup";
 import { MAX_EMAIL_LEN, MAX_PHONE_LEN } from "@/features/contacts/fieldBounds";
 import type { ContactPoint } from "@/types/contactPoint";
+import { ContactPointLabelBadge } from "./ContactPointLabelBadge";
 import { LinkValue, mailtoHref, telHref } from "./contactLinks";
 import {
   appendPoint,
@@ -31,9 +32,11 @@ function href(kind: ContactPointKind, value: string): string {
 export function ContactPointsValue({
   points,
   kind,
+  onLabelChange,
 }: {
   points: readonly ContactPoint[];
   kind: ContactPointKind;
+  onLabelChange?: (index: number, label: string) => void;
 }): React.ReactNode {
   return (
     <span className="flex w-full min-w-0 flex-col items-start gap-0.5">
@@ -44,6 +47,14 @@ export function ContactPointsValue({
           className="min-w-0 max-w-full break-words"
         >
           <LinkValue href={href(kind, point.value)}>{point.value}</LinkValue>
+          {onLabelChange !== undefined && (
+            <ContactPointLabelBadge
+              label={point.label}
+              kind={kind}
+              ariaLabel={`${kind} ${index + 1} label`}
+              onChange={(label) => onLabelChange(index, label)}
+            />
+          )}
         </span>
       ))}
     </span>

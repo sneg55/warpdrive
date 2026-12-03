@@ -57,6 +57,14 @@ export function PersonBlock({
   const phones = orderedPoints(person.phones);
   const emails = orderedPoints(person.emails, person.primaryEmail);
 
+  const changeEmailLabel = (index: number, label: string): void => {
+    void save({ emails: emails.map((p, i) => (i === index ? { ...p, label } : p)) });
+  };
+
+  const changePhoneLabel = (index: number, label: string): void => {
+    void save({ phones: phones.map((p, i) => (i === index ? { ...p, label } : p)) });
+  };
+
   if (bulkEditing) {
     return (
       <PersonBulkEditor
@@ -114,7 +122,13 @@ export function PersonBlock({
       {!hidden.has("phones") && (
         <SidebarFieldRow
           label="Phone"
-          value={phones.length === 0 ? "-" : <ContactPointsValue points={phones} kind="Phone" />}
+          value={
+            phones.length === 0 ? (
+              "-"
+            ) : (
+              <ContactPointsValue points={phones} kind="Phone" onLabelChange={changePhoneLabel} />
+            )
+          }
           empty={phones.length === 0}
           initialDraft={serializePoints(phones)}
           renderEditor={contactPointsEditor("Phone")}
@@ -124,7 +138,13 @@ export function PersonBlock({
       {!hidden.has("emails") && (
         <SidebarFieldRow
           label="Email"
-          value={emails.length === 0 ? "-" : <ContactPointsValue points={emails} kind="Email" />}
+          value={
+            emails.length === 0 ? (
+              "-"
+            ) : (
+              <ContactPointsValue points={emails} kind="Email" onLabelChange={changeEmailLabel} />
+            )
+          }
           empty={emails.length === 0}
           initialDraft={serializePoints(emails)}
           renderEditor={contactPointsEditor("Email")}
