@@ -2,6 +2,12 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.20.2 - 2026-12-03
+
+### Security
+
+- clear 13 advisories (ws 8.23.1, cross-spawn 7.1.2, websocket-driver 0.8.3, http-proxy-middleware 2.0.12, terser 5.51.4)
+
 ## 2.20.1 - 2026-12-03
 
 ### Fixed
