@@ -34,6 +34,14 @@ describe("organization and person groups", () => {
     expect(r.owner).toBe("Dana");
     expect(personImportGroupSchema.parse({ name: "Sam", owner: "Dana" }).owner).toBe("Dana");
   });
+
+  it("splits labels on commas for person and organization rows and leaves them off when unmapped", () => {
+    const r = orgImportGroupSchema.parse({ name: "Acme", labels: " label1, , label2,label1 " });
+    expect(r.labels).toEqual(["label1", "label2"]);
+    const p = personImportGroupSchema.parse({ name: "Sam", labels: [" hot ", "hot", "warm"] });
+    expect(p.labels).toEqual(["hot", "warm"]);
+    expect(orgImportGroupSchema.parse({ name: "Acme" }).labels).toBeUndefined();
+  });
 });
 
 describe("deal row", () => {

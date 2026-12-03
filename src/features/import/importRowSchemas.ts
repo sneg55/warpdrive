@@ -35,6 +35,7 @@ export const orgImportBaseSchema = z.object({
   name: z.string().trim().min(1).max(255),
   pipedriveId: optionalText,
   owner: optionalText,
+  labels: labelList,
   domain: z.string().trim().max(MAX_DOMAIN_LEN).optional(),
   industry: z.string().trim().max(MAX_INDUSTRY_LEN).optional(),
   linkedinUrl: z.string().trim().max(MAX_LINKEDIN_URL_LEN).optional(),
@@ -67,7 +68,7 @@ export const personImportBaseSchema = personCreateInput
     emails: true,
     phones: true,
   })
-  .extend({ pipedriveId: optionalText, owner: optionalText });
+  .extend({ pipedriveId: optionalText, owner: optionalText, labels: labelList });
 
 export const personImportGroupSchema = personImportBaseSchema
   .partial({ name: true })

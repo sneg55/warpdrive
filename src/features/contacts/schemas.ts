@@ -50,6 +50,7 @@ export const personCreateInput = z.object({
   phones: z.array(phonePointSchema).default([]),
   orgId: z.string().uuid().nullable().default(null),
   customFields: z.record(z.string(), z.unknown()).default({}),
+  labels: contactLabelsArray.optional(),
 });
 export type PersonCreateInput = z.infer<typeof personCreateInput>;
 
@@ -86,6 +87,7 @@ export const orgCreateInput = z.object({
   name: z.string().min(1).max(255),
   address: addressInputSchema,
   customFields: z.record(z.string(), z.unknown()).default({}),
+  labels: contactLabelsArray.optional(),
 });
 export type OrgCreateInput = z.infer<typeof orgCreateInput>;
 

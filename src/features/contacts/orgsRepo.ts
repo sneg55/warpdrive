@@ -82,22 +82,28 @@ export async function createOrg(
   const { level, visibilityGroupId } = visResult.value;
   signal.throwIfAborted();
 
-  const [row] = await db
-    .insert(organizations)
-    .values({
-      name: input.name,
-      address: input.address,
-      ownerId: actor.id,
-      visibilityLevel: level,
-      visibilityGroupId,
-      customFields: cfResult.value,
-    })
-    .returning();
+  return db.transaction(async (tx) => {
+    signal.throwIfAborted();
 
-  if (row === undefined) {
-    return err(new AppError(ERROR_IDS.DB_INSERT_FAILED, "insert returned no rows", {}));
-  }
-  return ok(row);
+    const [row] = await tx
+      .insert(organizations)
+      .values({
+        name: input.name,
+        address: input.address,
+        ownerId: actor.id,
+        visibilityLevel: level,
+        visibilityGroupId,
+        customFields: cfResult.value,
+        labels: input.labels ?? [],
+      })
+      .returning();
+
+    if (row === undefined) {
+      return err(new AppError(ERROR_IDS.DB_INSERT_FAILED, "insert returned no rows", {}));
+    }
+    await syncEntityLabelNames(tx, "organization", row.id, row.labels, signal);
+    return ok(row);
+  });
 }
 
 export async function updateOrg(

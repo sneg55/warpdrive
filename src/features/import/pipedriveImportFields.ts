@@ -20,8 +20,16 @@ const LINK_FIELDS: readonly StandardImportField[] = [
   pipedriveField("orgName", "Organization name"),
 ];
 
-export const PIPEDRIVE_PERSON_FIELDS: readonly StandardImportField[] = [PIPEDRIVE_ID, OWNER];
-export const PIPEDRIVE_ORGANIZATION_FIELDS: readonly StandardImportField[] = [PIPEDRIVE_ID, OWNER];
+export const PIPEDRIVE_PERSON_FIELDS: readonly StandardImportField[] = [
+  PIPEDRIVE_ID,
+  OWNER,
+  pipedriveField("labels", "Labels"),
+];
+export const PIPEDRIVE_ORGANIZATION_FIELDS: readonly StandardImportField[] = [
+  PIPEDRIVE_ID,
+  OWNER,
+  pipedriveField("labels", "Labels"),
+];
 
 export const PIPEDRIVE_DEAL_FIELDS: readonly StandardImportField[] = [
   PIPEDRIVE_ID,

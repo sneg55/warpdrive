@@ -136,6 +136,21 @@ describe("suggestColumns pipedrive", () => {
   });
 });
 
+describe("suggestColumns pipedrive contact label headers", () => {
+  it("maps only the plural Labels header; the singular Label column stays unmapped", () => {
+    for (const target of ["person", "organization"] as const) {
+      const out = suggestColumns(
+        ["Labels", "Label"],
+        target,
+        "pipedrive",
+        eligibleFields(target, "pipedrive"),
+      );
+      expect(out.Labels).toMatchObject({ entity: target, field: "labels" });
+      expect(out.Label).toEqual({ ...un, entity: target });
+    }
+  });
+});
+
 describe("suggestColumns csv", () => {
   const eligible = eligibleFields("person", "csv");
 
