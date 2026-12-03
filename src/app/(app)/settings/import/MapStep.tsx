@@ -61,7 +61,7 @@ export function MapStep({
           <tbody>
             {state.headers.map((header) => (
               <tr key={header} className="border-t first:border-t-0">
-                <td className="px-3 py-2 align-middle">
+                <td className="w-full max-w-0 px-3 py-2 align-middle">
                   <span className="font-medium">{header}</span>
                   {sampleValues(state.rows, header).map((value, i) => (
                     <span
