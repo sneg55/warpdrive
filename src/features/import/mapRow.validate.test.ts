@@ -1,5 +1,66 @@
 import { expect, it } from "vitest";
+import { LABEL_NAME_MAX, LABELS_PER_ENTITY_MAX } from "@/features/labels/labelsSchema";
 import { validateMappedRow } from "./mapRow";
+
+const PRIMARY_BY_TARGET = {
+  person: { name: "Jane", pipedriveId: "p1", customFields: {} },
+  organization: { name: "Acme", pipedriveId: "o1", customFields: {} },
+  deal: { title: "A deal", pipedriveId: "d1", customFields: {} },
+  lead: { title: "A lead", pipedriveId: "l1", customFields: {} },
+} as const;
+
+const tooManyLabels = Array.from({ length: LABELS_PER_ENTITY_MAX + 1 }, (_, i) => `l${i}`).join(
+  ",",
+);
+
+it("rejects a label name over the catalog limit at validation for every labelled target", () => {
+  for (const target of ["person", "organization", "deal", "lead"] as const) {
+    const result = validateMappedRow(
+      target,
+      { primary: { ...PRIMARY_BY_TARGET[target], labels: "x".repeat(LABEL_NAME_MAX + 1) } },
+      [],
+      "pipedrive",
+    );
+    expect(result.ok, target).toBe(false);
+    if (result.ok === false)
+      expect(
+        result.errors.some((e) => e.field.startsWith("labels")),
+        target,
+      ).toBe(true);
+  }
+});
+
+it("rejects more labels than one record may carry at validation for every labelled target", () => {
+  for (const target of ["person", "organization", "deal", "lead"] as const) {
+    const result = validateMappedRow(
+      target,
+      { primary: { ...PRIMARY_BY_TARGET[target], labels: tooManyLabels } },
+      [],
+      "pipedrive",
+    );
+    expect(result.ok, target).toBe(false);
+    if (result.ok === false)
+      expect(
+        result.errors.some((e) => e.field.startsWith("labels")),
+        target,
+      ).toBe(true);
+  }
+});
+
+it("rejects an over-limit label on a related organization group", () => {
+  const result = validateMappedRow(
+    "deal",
+    {
+      primary: PRIMARY_BY_TARGET.deal,
+      organization: { name: "Acme", labels: "x".repeat(LABEL_NAME_MAX + 1) },
+    },
+    [],
+    "pipedrive",
+  );
+  expect(result.ok).toBe(false);
+  if (result.ok === false)
+    expect(result.errors.some((e) => e.field.startsWith("organization.labels"))).toBe(true);
+});
 
 it("keeps the firmographics of an organization-target row through validation", () => {
   const result = validateMappedRow(

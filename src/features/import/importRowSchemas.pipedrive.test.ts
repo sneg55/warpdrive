@@ -75,9 +75,9 @@ describe("deal row", () => {
     ).toBe(false);
   });
 
-  it("splits labels on commas, trims, drops empties and dedupes", () => {
+  it("splits labels on commas, trims, drops empties and dedupes case-insensitively", () => {
     const r = dealImportRowSchema.parse({ ...dealBase, labels: " hot, , warm,hot ,Warm" });
-    expect(r.labels).toEqual(["hot", "warm", "Warm"]);
+    expect(r.labels).toEqual(["hot", "warm"]);
   });
 
   it("keeps pipedriveId and owner and leaves them off when unmapped", () => {

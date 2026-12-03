@@ -58,6 +58,19 @@ export async function syncEntityLabelNames(
   }
 }
 
+export async function syncCreatedEntityLabelNames(
+  db: DbOrTx,
+  target: LabelTarget,
+  entityId: string,
+  names: string[],
+  signal: AbortSignal,
+): Promise<void> {
+  signal.throwIfAborted();
+  if (names.length === 0) return;
+  await syncEntityLabelNames(db, target, entityId, names, signal);
+  signal.throwIfAborted();
+}
+
 async function resolveOrAdoptNames(
   tx: DbOrTx,
   target: LabelTarget,

@@ -47,11 +47,13 @@ export function suggestColumns(
     choice: ColumnChoice;
   }
 
-  function fromSynonym({ text, prefix }: ParsedHeader): Match | null {
+  function fromSynonym({ text, prefix }: ParsedHeader): Match | "hidden" | null {
     if (source !== "pipedrive") return null;
     const table = PIPEDRIVE_SYNONYMS[prefix ?? primary];
-    const hit = table?.[text];
-    if (hit === undefined || !offered.has(`${hit.entity}:${hit.field}`)) return null;
+    if (table === undefined || !Object.hasOwn(table, text)) return null;
+    const hit = table[text];
+    if (hit === undefined) return null;
+    if (!offered.has(`${hit.entity}:${hit.field}`)) return "hidden";
     return { slot: `${hit.entity}:${hit.field}`, choice: standardChoice(hit.entity, hit.field) };
   }
 
@@ -78,7 +80,9 @@ export function suggestColumns(
 
   function suggest(parsed: ParsedHeader): ColumnChoice | null {
     if (parsed.prefix === null) return null;
-    const match = fromSynonym(parsed) ?? fromLabel(parsed) ?? fromCustom(parsed);
+    const synonym = fromSynonym(parsed);
+    if (synonym === "hidden") return null;
+    const match = synonym ?? fromLabel(parsed) ?? fromCustom(parsed);
     if (match === null || taken.has(match.slot)) return null;
     taken.add(match.slot);
     return match.choice;

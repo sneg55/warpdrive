@@ -3,7 +3,10 @@ import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import type { Organization } from "@/db/schema";
 import { organizations, users } from "@/db/schema";
-import { syncEntityLabelNames } from "@/features/labels/labelsRepo.entities";
+import {
+  syncCreatedEntityLabelNames,
+  syncEntityLabelNames,
+} from "@/features/labels/labelsRepo.entities";
 import { can } from "@/features/permissions/can";
 import { canSee } from "@/features/permissions/canSee";
 import type { VisiblePersonOrOrg } from "@/features/permissions/types";
@@ -101,7 +104,7 @@ export async function createOrg(
     if (row === undefined) {
       return err(new AppError(ERROR_IDS.DB_INSERT_FAILED, "insert returned no rows", {}));
     }
-    await syncEntityLabelNames(tx, "organization", row.id, row.labels, signal);
+    await syncCreatedEntityLabelNames(tx, "organization", row.id, row.labels, signal);
     return ok(row);
   });
 }

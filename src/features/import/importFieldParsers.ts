@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { labelNameArray } from "@/features/labels/labelsSchema";
 import { parseImportDate } from "./parseImportDate";
 
 const MAX_LOST_REASON_LEN = 255;
@@ -59,6 +60,7 @@ export const labelList = z
     z.array(z.string()).transform(uniqueLabels),
     z.string().transform((v) => uniqueLabels(v.split(","))),
   ])
+  .pipe(labelNameArray)
   .optional();
 
 const doneText = z.string().transform((v, ctx) => {

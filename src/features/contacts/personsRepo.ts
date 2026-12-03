@@ -4,7 +4,10 @@ import type { Db } from "@/db/client";
 import type { Person } from "@/db/schema";
 import { persons, users } from "@/db/schema";
 import { enqueueDealSearchRefreshForPersons } from "@/features/intercom/dealSearch/enqueue";
-import { syncEntityLabelNames } from "@/features/labels/labelsRepo.entities";
+import {
+  syncCreatedEntityLabelNames,
+  syncEntityLabelNames,
+} from "@/features/labels/labelsRepo.entities";
 import { can } from "@/features/permissions/can";
 import { canSee } from "@/features/permissions/canSee";
 import type { PermSetUser } from "@/features/permissions/effective";
@@ -101,7 +104,7 @@ export async function createPerson(
     if (row === undefined) {
       return err(new AppError(ERROR_IDS.DB_INSERT_FAILED, "insert returned no rows", {}));
     }
-    await syncEntityLabelNames(tx, "person", row.id, row.labels, signal);
+    await syncCreatedEntityLabelNames(tx, "person", row.id, row.labels, signal);
     return ok(row);
   });
 }

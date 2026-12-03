@@ -10,7 +10,7 @@ import { pipelines } from "@/db/schema/pipelines";
 import { stages } from "@/db/schema/stages";
 import { settings } from "@/db/schema/system";
 import { enqueueDealSearchRefresh } from "@/features/intercom/dealSearch/enqueue";
-import { syncEntityLabelNames } from "@/features/labels/labelsRepo.entities";
+import { syncCreatedEntityLabelNames } from "@/features/labels/labelsRepo.entities";
 import {
   type EntityCreateSession,
   resolveOwnerId,
@@ -184,7 +184,7 @@ export async function createDeal(
       throw new AppError(ERROR_IDS.DB_INSERT_FAILED, "createDeal: insert returned no rows");
     }
 
-    await syncEntityLabelNames(tx, "deal", row.id, row.labels, signal);
+    await syncCreatedEntityLabelNames(tx, "deal", row.id, row.labels, signal);
     if (row.personId !== null) await enqueueDealSearchRefresh(tx, [row.id], signal);
 
     await publishBoardEvent(

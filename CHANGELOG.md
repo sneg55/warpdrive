@@ -2,6 +2,12 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.20.1 - 2026-12-03
+
+### Fixed
+
+- **import**: check label limits before commit and respect a hidden Label field
+
 ## 2.20.0 - 2026-12-03
 
 No user-facing changes.

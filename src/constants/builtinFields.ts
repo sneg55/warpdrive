@@ -71,8 +71,12 @@ export function isBuiltinLocked(entity: CustomFieldTarget, key: string): boolean
   return fieldFor(entity, key)?.locked === true;
 }
 
+const IMPORT_KEY_TO_BUILTIN_KEY: Readonly<Record<string, string>> = { labels: "label" };
+
 export function isImportFieldHidden(importFieldKey: string, hidden: ReadonlySet<string>): boolean {
   if (hidden.has(importFieldKey)) return true;
+  const builtinKey = IMPORT_KEY_TO_BUILTIN_KEY[importFieldKey];
+  if (builtinKey !== undefined && hidden.has(builtinKey)) return true;
   if (importFieldKey.startsWith("address.") && hidden.has("address")) return true;
   return false;
 }

@@ -151,6 +151,41 @@ describe("suggestColumns pipedrive contact label headers", () => {
   });
 });
 
+describe("suggestColumns pipedrive hidden primary fields", () => {
+  it("leaves a recognized header unmapped when its primary field is hidden, instead of giving it to the organization", () => {
+    for (const target of ["person", "deal", "lead"] as const) {
+      for (const [hiddenKey, header] of [
+        ["label", "Labels"],
+        ["owner", "Owner"],
+      ] as const) {
+        const eligible = eligibleFields(target, "pipedrive", { [target]: new Set([hiddenKey]) });
+        const out = suggestColumns([header], target, "pipedrive", eligible);
+        expect(out[header], `${target} ${header}`).toEqual({ ...un, entity: target });
+      }
+    }
+  });
+
+  it("maps a custom field whose name collides with an Object prototype key", () => {
+    const out = suggestColumns(
+      ["Constructor"],
+      "deal",
+      "pipedrive",
+      eligibleFields("deal", "pipedrive"),
+      [def("cf_ctor", "Constructor")],
+    );
+    expect(out.Constructor).toEqual({ entity: "deal", field: "", isCustom: true, key: "cf_ctor" });
+  });
+
+  it("still maps an organization-qualified Labels header when the primary Label is hidden", () => {
+    const eligible = eligibleFields("deal", "pipedrive", { deal: new Set(["label"]) });
+    const out = suggestColumns(["Organization - Labels"], "deal", "pipedrive", eligible);
+    expect(out["Organization - Labels"]).toMatchObject({
+      entity: "organization",
+      field: "labels",
+    });
+  });
+});
+
 describe("suggestColumns csv", () => {
   const eligible = eligibleFields("person", "csv");
 

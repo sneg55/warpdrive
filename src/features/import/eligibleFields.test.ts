@@ -15,6 +15,14 @@ describe("eligibleFields", () => {
     expect(out).toContain("deal:title");
   });
 
+  it("drops the labels import field when the built-in Label field is hidden", () => {
+    for (const target of ["person", "organization", "deal", "lead"] as const) {
+      const out = keys(eligibleFields(target, "pipedrive", { [target]: new Set(["label"]) }));
+      expect(out).not.toContain(`${target}:labels`);
+      expect(keys(eligibleFields(target, "pipedrive"))).toContain(`${target}:labels`);
+    }
+  });
+
   it("offers only the body for a side note", () => {
     const side = keys(eligibleFields("deal", "pipedrive")).filter((k) => k.startsWith("note:"));
     expect(side).toEqual(["note:body"]);

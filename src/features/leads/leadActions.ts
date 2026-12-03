@@ -5,7 +5,7 @@ import type * as schema from "@/db/schema";
 import { leads } from "@/db/schema/leads";
 import { settings } from "@/db/schema/system";
 import { validateCustomFieldsForCreate } from "@/features/custom-fields/validateForTarget";
-import { syncEntityLabelNames } from "@/features/labels/labelsRepo.entities";
+import { syncCreatedEntityLabelNames } from "@/features/labels/labelsRepo.entities";
 import {
   type EntityCreateSession,
   resolveOwnerId,
@@ -115,7 +115,7 @@ export async function createLead(
     if (row === undefined) {
       throw new AppError(ERROR_IDS.DB_INSERT_FAILED, "createLead: insert returned no rows");
     }
-    await syncEntityLabelNames(tx, "lead", row.id, row.labels, signal);
+    await syncCreatedEntityLabelNames(tx, "lead", row.id, row.labels, signal);
     return ok(row);
   });
 }
