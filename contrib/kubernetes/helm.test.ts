@@ -100,7 +100,7 @@ describe("helm chart structure", () => {
 });
 
 describe.skipIf(HELM === null)("helm template rendering", () => {
-  const rendered = render();
+  const rendered = HELM === null ? "" : render();
 
   it("renders every workload, service, configmap, cluster and ingress", () => {
     expect(resource(rendered, "Deployment", "app")).toBeDefined();

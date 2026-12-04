@@ -2,6 +2,21 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.21.0 - 2026-12-04
+
+### Added
+
+- **import**: map separate Phone and Email columns for Persons, with editable labels
+
+### Fixed
+
+- **ui**: keep long Select lists inside the viewport so every option is reachable
+- **import**: truncate long sample values in the Map columns step
+
+### Security
+
+- clear 1 advisory (dompurify@3.4.18 -> 3.5.1)
+
 ## 2.20.2 - 2026-12-03
 
 ### Security
