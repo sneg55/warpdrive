@@ -30,7 +30,8 @@ and provisions the CloudNativePG database and the 3 workloads:
   Secret.
 - The ingress sends `/_ws` to `ws` and everything else to `app`.
 - There is no Garage: uploads go straight to the external bucket, not through the ingress.
-- The image is public, so no pull secret is required.
+- There is no published image: build one from the repository `Dockerfile`, push it to a registry
+  your nodes can pull from, and set `image.repository` and `image.tag`. The chart sets no pull secret.
 
 ## Deploy
 
@@ -42,7 +43,8 @@ and provisions the CloudNativePG database and the 3 workloads:
 
 2. Copy the default values `contrib/kubernetes/values.yaml` as `my_values.yml` and customize
   them: point `env.BASE_URL`, `env.NEXT_PUBLIC_WS_URL`, `env.WS_PUBLIC_URL`, and `ingress.host`
-  at your public hostname, and set the `s3` block to your bucket.
+  at your public hostname, set `image.repository` and `image.tag` to your image, and set the `s3`
+  block to your bucket.
 
 3. Assuming the namespace is to be `crm`, create it and apply the secret:
   `kubectl create ns crm && kubectl -n crm apply -f contrib/kubernetes/secrets/application.yaml`
@@ -60,6 +62,8 @@ helm upgrade warpdrive ./contrib/kubernetes -n crm -f my_values.yml --timeout 15
 
 | Key | Default | Meaning |
 | --- | --- | --- |
+| `image.repository` | `registry.example.com/warpdrive` | image to run; replace with your own |
+| `image.tag` | `latest` | image tag; pin a release tag in production |
 | `postgres.enabled` | `true` | render the CloudNativePG Cluster |
 | `postgres.cluster` | `database` | Cluster name; workloads read the `<cluster>-app` Secret |
 | `postgres.instances` | `1` | replica count |

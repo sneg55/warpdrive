@@ -1,8 +1,8 @@
 appLabel: crm
 
 image:
-  repository: registry.gitlab.com/simevo/warpdrive
-  tag: "f0b86fc-3149042769"
+  repository: registry.example.com/warpdrive
+  tag: "latest"
 
 # CloudNativePG cluster created by this release. The workloads wait for
 # its <cluster>-app secret and running primary before they start, and run
