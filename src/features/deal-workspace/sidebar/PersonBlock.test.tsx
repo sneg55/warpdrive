@@ -7,8 +7,9 @@ import type { Person } from "@/db/schema";
 import type { ContactPoint } from "@/types/contactPoint";
 import { HideEmptyContext } from "./sectionFilter";
 
-const { refresh, updatePersonAction } = vi.hoisted(() => ({
+const { refresh, updatePersonAction, reportError } = vi.hoisted(() => ({
   refresh: vi.fn(),
+  reportError: vi.fn(),
   updatePersonAction: vi.fn<() => Promise<MockActionResult<{ id: string }>>>(() =>
     Promise.resolve({ ok: true, value: { id: "p1" } }),
   ),
@@ -16,6 +17,9 @@ const { refresh, updatePersonAction } = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/features/contacts/actions", () => ({ updatePersonAction }));
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
+vi.mock("@/components/shell/ActionErrorProvider", () => ({
+  useActionError: () => reportError,
+}));
 
 import type { MockActionResult } from "@/test/actionResult";
 import { PersonBlock } from "./PersonBlock";
@@ -322,6 +326,16 @@ it("switches a phone label from its badge menu and saves the whole array", async
       { label: "Home", value: "+1 555 333 4444", primary: false },
     ],
   });
+});
+
+it("reports a failed label save instead of dropping it", async () => {
+  updatePersonAction.mockResolvedValueOnce({ ok: false, error: { id: "E_PERM_001" } });
+  const user = userEvent.setup();
+  render(<PersonBlock currency="USD" person={multiPointPerson} />);
+  await user.click(screen.getByRole("button", { name: "Phone 2 label" }));
+  await user.click(await screen.findByRole("menuitemradio", { name: "Home" }));
+
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
 });
 
 it("offers only the labels that fit the kind in the badge menu", async () => {

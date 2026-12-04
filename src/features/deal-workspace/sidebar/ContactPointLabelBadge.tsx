@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { EMAIL_LABELS, PHONE_LABELS } from "@/constants/contactPointLabels";
+import { LABEL_COLOR_CLASSES } from "@/constants/labelColors";
 import { cn } from "@/lib/utils";
 import type { ContactPointKind } from "./ContactPointsField";
 
@@ -17,16 +18,16 @@ const KIND_LABELS: Record<ContactPointKind, readonly string[]> = {
 };
 
 const BADGE_BASE =
-  "ml-2 inline-flex shrink-0 items-center rounded-full border border-gray-200 px-2 py-0.5 text-xs font-medium text-gray-800 transition-[filter] duration-150 hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none";
+  "ml-2 inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium transition-[filter] duration-150 hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none";
 
-const BADGE_BG: Record<string, string> = {
-  Work: "bg-yellow-100",
-  Mobile: "bg-blue-100",
-  Home: "bg-green-100",
-  Other: "bg-orange-100",
+const BADGE_COLORS: Record<string, string> = {
+  Work: LABEL_COLOR_CLASSES.yellow,
+  Mobile: LABEL_COLOR_CLASSES.blue,
+  Home: LABEL_COLOR_CLASSES.green,
+  Other: LABEL_COLOR_CLASSES.orange,
 };
 
-const FALLBACK_BG = "bg-gray-100";
+const FALLBACK_COLORS = LABEL_COLOR_CLASSES.gray;
 
 function canonicalLabel(raw: string, kind: ContactPointKind): string {
   const folded = raw.trim().toLowerCase();
@@ -51,7 +52,7 @@ export function ContactPointLabelBadge({
         <button
           type="button"
           aria-label={ariaLabel}
-          className={cn(BADGE_BASE, BADGE_BG[displayed] ?? FALLBACK_BG)}
+          className={cn(BADGE_BASE, BADGE_COLORS[displayed] ?? FALLBACK_COLORS)}
         >
           {displayed}
         </button>
