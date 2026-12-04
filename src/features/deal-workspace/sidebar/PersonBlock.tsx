@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import type React from "react";
+import { useActionError } from "@/components/shell/ActionErrorProvider";
 import type { Person } from "@/db/schema";
 import { updatePersonAction } from "@/features/contacts/actions";
 import { ContactCustomFieldRows } from "@/features/custom-fields/ContactCustomFieldRows";
@@ -45,6 +46,7 @@ export function PersonBlock({
   currency: string;
 }): React.ReactNode {
   const router = useRouter();
+  const reportError = useActionError();
 
   async function save(change: PersonFieldChange): Promise<{ ok: boolean; errorId?: string }> {
     const r = await updatePersonAction({ id: person.id, ...change }, readCsrfToken());
@@ -56,6 +58,23 @@ export function PersonBlock({
 
   const phones = orderedPoints(person.phones);
   const emails = orderedPoints(person.emails, person.primaryEmail);
+
+  const saveReportingFailure = async (change: PersonFieldChange): Promise<void> => {
+    const r = await save(change);
+    if (!r.ok) reportError(r.errorId);
+  };
+
+  const changeEmailLabel = (index: number, label: string): void => {
+    void saveReportingFailure({
+      emails: emails.map((p, i) => (i === index ? { ...p, label } : p)),
+    });
+  };
+
+  const changePhoneLabel = (index: number, label: string): void => {
+    void saveReportingFailure({
+      phones: phones.map((p, i) => (i === index ? { ...p, label } : p)),
+    });
+  };
 
   if (bulkEditing) {
     return (
@@ -114,7 +133,13 @@ export function PersonBlock({
       {!hidden.has("phones") && (
         <SidebarFieldRow
           label="Phone"
-          value={phones.length === 0 ? "-" : <ContactPointsValue points={phones} kind="Phone" />}
+          value={
+            phones.length === 0 ? (
+              "-"
+            ) : (
+              <ContactPointsValue points={phones} kind="Phone" onLabelChange={changePhoneLabel} />
+            )
+          }
           empty={phones.length === 0}
           initialDraft={serializePoints(phones)}
           renderEditor={contactPointsEditor("Phone")}
@@ -124,7 +149,13 @@ export function PersonBlock({
       {!hidden.has("emails") && (
         <SidebarFieldRow
           label="Email"
-          value={emails.length === 0 ? "-" : <ContactPointsValue points={emails} kind="Email" />}
+          value={
+            emails.length === 0 ? (
+              "-"
+            ) : (
+              <ContactPointsValue points={emails} kind="Email" onLabelChange={changeEmailLabel} />
+            )
+          }
           empty={emails.length === 0}
           initialDraft={serializePoints(emails)}
           renderEditor={contactPointsEditor("Email")}

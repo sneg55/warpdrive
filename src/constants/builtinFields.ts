@@ -78,5 +78,7 @@ export function isImportFieldHidden(importFieldKey: string, hidden: ReadonlySet<
   const builtinKey = IMPORT_KEY_TO_BUILTIN_KEY[importFieldKey];
   if (builtinKey !== undefined && hidden.has(builtinKey)) return true;
   if (importFieldKey.startsWith("address.") && hidden.has("address")) return true;
+  if (importFieldKey.startsWith("phones.") && hidden.has("phones")) return true;
+  if (importFieldKey.startsWith("emails.") && hidden.has("emails")) return true;
   return false;
 }

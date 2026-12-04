@@ -78,7 +78,18 @@ it("offers the note target fields, with the body-only side note unchanged for cs
 });
 
 it("keeps csv person, organization and lead field lists free of pipedrive fields", () => {
-  expect(keys("person", "csv")).toEqual(["name", "firstName", "lastName", "emails", "phones"]);
+  expect(keys("person", "csv")).toEqual([
+    "name",
+    "firstName",
+    "lastName",
+    "emails.work",
+    "emails.home",
+    "emails.other",
+    "phones.work",
+    "phones.mobile",
+    "phones.home",
+    "phones.other",
+  ]);
   expect(keys("organization", "csv")).not.toContain("pipedriveId");
   expect(keys("lead", "csv")).not.toContain("pipedriveId");
 });

@@ -1,15 +1,19 @@
 import type { ContactPoint } from "@/types/contactPoint";
 
-export const DEFAULT_POINT_LABEL = "work";
+export const DEFAULT_POINT_LABEL = "Work";
 
-export type StoredContactPoint = { label: string; value: string; primary?: boolean };
+export type StoredContactPoint = { label?: string; value: string; primary?: boolean };
 
 function fold(value: string): string {
   return value.trim().toLowerCase();
 }
 
 function normalize(point: StoredContactPoint): ContactPoint {
-  return { label: point.label, value: point.value, primary: point.primary === true };
+  const label =
+    typeof point.label === "string" && point.label.trim() !== ""
+      ? point.label
+      : DEFAULT_POINT_LABEL;
+  return { label, value: point.value, primary: point.primary === true };
 }
 
 export function orderedPoints(

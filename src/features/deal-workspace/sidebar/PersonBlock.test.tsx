@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Person } from "@/db/schema";
 import type { ContactPoint } from "@/types/contactPoint";
 import { HideEmptyContext } from "./sectionFilter";
 
-const { refresh, updatePersonAction } = vi.hoisted(() => ({
+const { refresh, updatePersonAction, reportError } = vi.hoisted(() => ({
   refresh: vi.fn(),
+  reportError: vi.fn(),
   updatePersonAction: vi.fn<() => Promise<MockActionResult<{ id: string }>>>(() =>
     Promise.resolve({ ok: true, value: { id: "p1" } }),
   ),
@@ -15,6 +17,9 @@ const { refresh, updatePersonAction } = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/features/contacts/actions", () => ({ updatePersonAction }));
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
+vi.mock("@/components/shell/ActionErrorProvider", () => ({
+  useActionError: () => reportError,
+}));
 
 import type { MockActionResult } from "@/test/actionResult";
 import { PersonBlock } from "./PersonBlock";
@@ -267,7 +272,7 @@ it("adds a second email without dropping the first", async () => {
     id: "p1",
     emails: [
       { label: "work", value: "one@acme.com", primary: true },
-      { label: "work", value: "two@acme.com", primary: false },
+      { label: "Work", value: "two@acme.com", primary: false },
     ],
   });
 });
@@ -281,4 +286,64 @@ it("promotes a non-primary email so the derived primary_email follows it", async
   await waitFor(() => expect(updatePersonAction).toHaveBeenCalled());
   const emails = (callArg(0) as { emails: ContactPoint[] }).emails;
   expect(emails.find((e) => e.primary)?.value).toBe("pat@gmail.com");
+});
+
+it("shows a label badge per email and phone point with the canonical spelling", () => {
+  render(<PersonBlock currency="USD" person={multiPointPerson} />);
+  expect(screen.getByRole("button", { name: "Email 1 label" })).toHaveTextContent("Work");
+  expect(screen.getByRole("button", { name: "Email 2 label" })).toHaveTextContent("Home");
+  expect(screen.getByRole("button", { name: "Phone 1 label" })).toHaveTextContent("Work");
+  expect(screen.getByRole("button", { name: "Phone 2 label" })).toHaveTextContent("Mobile");
+});
+
+it("switches an email label from its badge menu and saves the whole array", async () => {
+  const user = userEvent.setup();
+  render(<PersonBlock currency="USD" person={multiPointPerson} />);
+  await user.click(screen.getByRole("button", { name: "Email 2 label" }));
+  await user.click(await screen.findByRole("menuitemradio", { name: "Work" }));
+
+  await waitFor(() => expect(updatePersonAction).toHaveBeenCalled());
+  expect(callArg(0)).toEqual({
+    id: "p1",
+    emails: [
+      { label: "work", value: "pat.scrimgeour@ottawa.ca", primary: true },
+      { label: "Work", value: "pat@gmail.com", primary: false },
+    ],
+  });
+});
+
+it("switches a phone label from its badge menu and saves the whole array", async () => {
+  const user = userEvent.setup();
+  render(<PersonBlock currency="USD" person={multiPointPerson} />);
+  await user.click(screen.getByRole("button", { name: "Phone 2 label" }));
+  await user.click(await screen.findByRole("menuitemradio", { name: "Home" }));
+
+  await waitFor(() => expect(updatePersonAction).toHaveBeenCalled());
+  expect(callArg(0)).toEqual({
+    id: "p1",
+    phones: [
+      { label: "work", value: "+1 555 111 2222", primary: true },
+      { label: "Home", value: "+1 555 333 4444", primary: false },
+    ],
+  });
+});
+
+it("reports a failed label save instead of dropping it", async () => {
+  updatePersonAction.mockResolvedValueOnce({ ok: false, error: { id: "E_PERM_001" } });
+  const user = userEvent.setup();
+  render(<PersonBlock currency="USD" person={multiPointPerson} />);
+  await user.click(screen.getByRole("button", { name: "Phone 2 label" }));
+  await user.click(await screen.findByRole("menuitemradio", { name: "Home" }));
+
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+});
+
+it("offers only the labels that fit the kind in the badge menu", async () => {
+  const user = userEvent.setup();
+  render(<PersonBlock currency="USD" person={multiPointPerson} />);
+  await user.click(screen.getByRole("button", { name: "Email 1 label" }));
+  expect(screen.getByRole("menuitemradio", { name: "Work" })).toBeInTheDocument();
+  expect(screen.getByRole("menuitemradio", { name: "Home" })).toBeInTheDocument();
+  expect(screen.getByRole("menuitemradio", { name: "Other" })).toBeInTheDocument();
+  expect(screen.queryByRole("menuitemradio", { name: "Mobile" })).not.toBeInTheDocument();
 });

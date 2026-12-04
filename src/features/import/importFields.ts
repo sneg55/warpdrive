@@ -1,3 +1,4 @@
+import { EMAIL_LABELS, PHONE_LABELS } from "@/constants/contactPointLabels";
 import type { ImportSource } from "@/constants/importSources";
 import {
   PIPEDRIVE_ACTIVITY_FIELDS,
@@ -24,16 +25,29 @@ export interface StandardImportField {
 export const PERSON_NAME_PARTS = ["firstName", "lastName"] as const;
 
 export const ADDRESS_PREFIX = "address.";
+export const EMAIL_FIELD_PREFIX = "emails.";
+export const PHONE_FIELD_PREFIX = "phones.";
 
 const CSV_ONLY = ["csv"] as const;
+
+const contactPointFields = (
+  prefix: string,
+  kind: "Email" | "Phone",
+  labels: readonly string[],
+): StandardImportField[] =>
+  labels.map((label) => ({
+    field: `${prefix}${label.toLowerCase()}`,
+    label: `${kind}: ${label}`,
+    required: false,
+  }));
 
 export const ENTITY_FIELDS: Record<MappableEntity, readonly StandardImportField[]> = {
   person: [
     { field: "name", label: "Name", required: true, satisfiedBy: PERSON_NAME_PARTS },
     { field: "firstName", label: "First name", required: false },
     { field: "lastName", label: "Last name", required: false },
-    { field: "emails", label: "Email", required: false },
-    { field: "phones", label: "Phone", required: false },
+    ...contactPointFields(EMAIL_FIELD_PREFIX, "Email", EMAIL_LABELS),
+    ...contactPointFields(PHONE_FIELD_PREFIX, "Phone", PHONE_LABELS),
     ...PIPEDRIVE_PERSON_FIELDS,
   ],
   organization: [

@@ -57,17 +57,22 @@ export interface ResolvedColumnMapping {
 }
 
 const LEGACY_LEAD_ORG_FIELD = "orgName";
+const LEGACY_CONTACT_FIELDS: Record<string, string> = {
+  emails: "emails.work",
+  phones: "phones.work",
+};
 
 function resolveChoice(
   choice: z.infer<typeof columnChoiceSchema>,
   target: ImportTarget,
 ): ResolvedColumnChoice {
-  if (choice.entity !== undefined) return { ...choice, entity: choice.entity };
-  if (choice.isCustom) return { ...choice, entity: primaryEntityOf(target) };
-  if (target === "lead" && choice.field === LEGACY_LEAD_ORG_FIELD) {
+  const field = LEGACY_CONTACT_FIELDS[choice.field] ?? choice.field;
+  if (choice.entity !== undefined) return { ...choice, field, entity: choice.entity };
+  if (choice.isCustom) return { ...choice, field, entity: primaryEntityOf(target) };
+  if (target === "lead" && field === LEGACY_LEAD_ORG_FIELD) {
     return { entity: "organization", field: "name", isCustom: false, key: "" };
   }
-  return { ...choice, entity: primaryEntityOf(target) };
+  return { ...choice, field, entity: primaryEntityOf(target) };
 }
 
 export function mappingEntityErrors(

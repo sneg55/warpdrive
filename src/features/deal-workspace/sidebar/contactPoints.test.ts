@@ -11,7 +11,7 @@ import {
   setValueAt,
 } from "./contactPoints";
 
-const point = (value: string, primary = false, label = "work"): ContactPoint => ({
+const point = (value: string, primary = false, label = "Work"): ContactPoint => ({
   label,
   value,
   primary,

@@ -2,6 +2,7 @@
 import type React from "react";
 import { Input } from "@/components/ui/Input";
 import { Select, type SelectOption } from "@/components/ui/Select";
+import { EMAIL_LABELS, PHONE_LABELS } from "@/constants/contactPointLabels";
 import { MAX_EMAIL_LEN, MAX_PHONE_LEN } from "@/features/contacts/fieldBounds";
 
 export interface ContactPoint {
@@ -9,9 +10,6 @@ export interface ContactPoint {
   value: string;
   primary?: boolean;
 }
-
-const PHONE_LABELS = ["Work", "Mobile", "Home", "Other"] as const;
-const EMAIL_LABELS = ["Work", "Home", "Other"] as const;
 
 interface AddDealPersonColumnProps {
   disabled: boolean;

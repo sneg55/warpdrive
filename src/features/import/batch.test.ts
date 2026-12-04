@@ -41,7 +41,7 @@ function personMapping(dedupMode: "skip" | "update"): ColumnMappingInput {
     dedupMode,
     columns: {
       Name: { field: "name", isCustom: false, key: "" },
-      Email: { field: "emails", isCustom: false, key: "" },
+      Email: { field: "emails.work", isCustom: false, key: "" },
     },
   };
 }

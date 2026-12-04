@@ -186,18 +186,72 @@ describe("suggestColumns pipedrive hidden primary fields", () => {
   });
 });
 
+describe("suggestColumns pipedrive person contact columns", () => {
+  const eligible = eligibleFields("person", "pipedrive");
+
+  it("maps every Pipedrive phone and email column to its own label field", () => {
+    const out = suggestColumns(
+      [
+        "Phone - Work",
+        "Phone - Home",
+        "Phone - Mobile",
+        "Phone - Other",
+        "Email - Work",
+        "Email - Home",
+        "Email - Other",
+      ],
+      "person",
+      "pipedrive",
+      eligible,
+    );
+    expect(out["Phone - Work"]).toMatchObject({ entity: "person", field: "phones.work" });
+    expect(out["Phone - Home"]).toMatchObject({ field: "phones.home" });
+    expect(out["Phone - Mobile"]).toMatchObject({ field: "phones.mobile" });
+    expect(out["Phone - Other"]).toMatchObject({ field: "phones.other" });
+    expect(out["Email - Work"]).toMatchObject({ field: "emails.work" });
+    expect(out["Email - Home"]).toMatchObject({ field: "emails.home" });
+    expect(out["Email - Other"]).toMatchObject({ field: "emails.other" });
+  });
+
+  it("maps a bare Email or Phone header to the work field", () => {
+    const out = suggestColumns(["Email", "Phone"], "person", "pipedrive", eligible);
+    expect(out.Email).toMatchObject({ field: "emails.work" });
+    expect(out.Phone).toMatchObject({ field: "phones.work" });
+  });
+});
+
+describe("suggestColumns pipedrive person group contacts on a deal", () => {
+  const eligible = eligibleFields("deal", "pipedrive");
+
+  it("routes prefixed person contact headers onto the person group", () => {
+    const out = suggestColumns(
+      ["Deal - Title", "Person - Name", "Person - Phone - Work", "Person - Email - Other"],
+      "deal",
+      "pipedrive",
+      eligible,
+    );
+    expect(out["Person - Name"]).toMatchObject({ entity: "person", field: "name" });
+    expect(out["Person - Phone - Work"]).toMatchObject({ entity: "person", field: "phones.work" });
+    expect(out["Person - Email - Other"]).toMatchObject({
+      entity: "person",
+      field: "emails.other",
+    });
+  });
+});
+
 describe("suggestColumns csv", () => {
   const eligible = eligibleFields("person", "csv");
 
   it("matches standard labels, bare and qualified, primary entity first", () => {
     const out = suggestColumns(
-      ["name", "EMAIL", "Organization[Name]", "Website / domain"],
+      ["name", "Email: Work", "Phone: Mobile", "Organization[Name]", "Website / domain"],
       "person",
       "csv",
       eligible,
     );
     expect(out.name).toMatchObject({ entity: "person", field: "name" });
-    expect(out.EMAIL).toMatchObject({ field: "emails" });
+    expect(out["Email: Work"]).toMatchObject({ field: "emails.work" });
+    expect(out["Phone: Mobile"]).toMatchObject({ field: "phones.mobile" });
     expect(out["Organization[Name]"]).toMatchObject({ entity: "organization", field: "name" });
     expect(out["Website / domain"]).toMatchObject({ entity: "organization", field: "domain" });
   });
