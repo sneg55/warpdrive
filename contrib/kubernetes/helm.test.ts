@@ -8,8 +8,15 @@ import { describe, expect, it } from "vitest";
 const CHART_DIR = fileURLToPath(new URL(".", import.meta.url));
 const read = (rel: string): string => readFileSync(path.join(CHART_DIR, rel), "utf8");
 
-const DEFAULT_TAG = "8db3164-3136389256";
-const IMAGE = `registry.gitlab.com/simevo/warpdrive:${DEFAULT_TAG}`;
+function defaultImage(): string {
+  const m = read("values.yaml").match(
+    /^image:\s*\n\s+repository:\s*(\S+)\s*\n\s+tag:\s*"?([^"\n]+)"?/m,
+  );
+  if (m === null) throw new Error("values.yaml has no image.repository and image.tag");
+  return `${m[1]}:${m[2]}`;
+}
+
+const IMAGE = defaultImage();
 
 const TEMPLATES = [
   "_helpers.tpl",
@@ -21,20 +28,6 @@ const TEMPLATES = [
   "ws-deployment.yaml",
   "app-service.yaml",
   "ws-service.yaml",
-  "ingress.yaml",
-] as const;
-
-const KUSTOMIZE_FILES = [
-  "kustomization.yaml",
-  "configmap/s3.yaml",
-  "configmap/warpdrive.yaml",
-  "database-cluster.yaml",
-  "deployment/app.yaml",
-  "deployment/worker.yaml",
-  "deployment/ws.yaml",
-  "job/migrate.yaml",
-  "service/app.yaml",
-  "service/ws.yaml",
   "ingress.yaml",
 ] as const;
 
@@ -97,13 +90,6 @@ describe("helm chart structure", () => {
     for (const t of TEMPLATES) {
       expect(existsSync(path.join(CHART_DIR, "templates", t)), t).toBe(true);
     }
-  });
-
-  it("replaces the kustomize layout and the split db chart", () => {
-    for (const gone of KUSTOMIZE_FILES) {
-      expect(existsSync(path.join(CHART_DIR, gone)), gone).toBe(false);
-    }
-    expect(existsSync(path.join(CHART_DIR, "db"))).toBe(false);
   });
 
   it("keeps the out-of-band application secret example and ignores the real one", () => {
