@@ -109,6 +109,32 @@ it("shows the first two sample values under each CSV column", () => {
   expect(screen.queryByText("CA")).not.toBeInTheDocument();
 });
 
+const LONG_NAME = "Wilim Bohardt ".repeat(24).trim();
+
+function LongValueHarness(): React.ReactNode {
+  const [state, dispatch] = useReducer(wizardReducer, undefined, () =>
+    wizardReducer(initialWizardState(), {
+      type: "prepared",
+      headers: ["Name", "Email"],
+      totalRows: 2,
+      previewRows: [
+        { Name: LONG_NAME, Email: "jane@acme.com" },
+        { Name: "Jane Roe", Email: "roe@acme.com" },
+      ],
+    }),
+  );
+  return (
+    <MapStep state={state} dispatch={dispatch} defs={DEFS} busy={false} onContinue={vi.fn()} />
+  );
+}
+
+it("constrains the CSV column so a long sample value truncates instead of stretching the table", () => {
+  render(<LongValueHarness />);
+  const cell = screen.getByText(LONG_NAME).closest("td");
+  expect(cell).toHaveClass("w-full");
+  expect(cell).toHaveClass("max-w-0");
+});
+
 function LeadHarness({ onMapping }: { onMapping: (m: unknown) => void }): React.ReactNode {
   const [state, dispatch] = useReducer(wizardReducer, undefined, () => {
     const s = wizardReducer(initialWizardState(), { type: "setTarget", target: "lead" });
