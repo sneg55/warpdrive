@@ -66,6 +66,18 @@ describe("Select", () => {
     expect(onChange).toHaveBeenCalledWith("");
   });
 
+  it("keeps a long option list inside the viewport so the bottom options stay reachable", () => {
+    const manyOptions = Array.from({ length: 60 }, (_, i) => ({
+      value: `o${i}`,
+      label: `Option ${i}`,
+    }));
+    render(<Select value="o0" onChange={vi.fn()} options={manyOptions} ariaLabel="Field" />);
+    fireEvent.click(screen.getByLabelText("Field"));
+    const listbox = screen.getByRole("listbox");
+    expect(listbox).toHaveClass("max-h-[var(--radix-select-content-available-height)]");
+    expect(listbox).toHaveClass("flex", "flex-col");
+  });
+
   it("paints the selected label in the server HTML", () => {
     const html = renderToString(
       <Select value="a" onChange={() => {}} options={options} ariaLabel="Type" />,
