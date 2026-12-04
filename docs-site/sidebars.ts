@@ -60,7 +60,7 @@ const sidebars: SidebarsConfig = {
       type: "category",
       label: "Operations",
       collapsed: false,
-      items: ["operations/updating"],
+      items: ["operations/updating", "operations/kubernetes"],
     },
     "contributing",
   ],

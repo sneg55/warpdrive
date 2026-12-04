@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: warpdrive
+  namespace: {{ include "warpdrive.namespace" . }}
+  labels:
+    app: {{ .Values.appLabel }}
+data:
+  {{- range $key, $value := .Values.env }}
+  {{ $key }}: {{ $value | quote }}
+  {{- end }}

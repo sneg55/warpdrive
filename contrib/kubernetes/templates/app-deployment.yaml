@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+  namespace: {{ include "warpdrive.namespace" . }}
+  labels:
+    app: {{ .Values.appLabel }}
+    component: app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Values.appLabel }}
+      component: app
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.appLabel }}
+        component: app
+    spec:
+      securityContext:
+        fsGroup: 1000
+      initContainers:
+        {{- include "warpdrive.dbInitContainers" . | nindent 8 }}
+      containers:
+        - name: app
+          image: {{ include "warpdrive.image" . }}
+          command:
+            - node_modules/.bin/next
+            - start
+          env:
+            {{- include "warpdrive.postgresEnv" . | nindent 12 }}
+          envFrom:
+            {{- include "warpdrive.envFrom" . | nindent 12 }}
+          ports:
+            - containerPort: 3000
+              protocol: TCP
+              name: http
+          volumeMounts:
+            - mountPath: /tmp
+              name: app-tmp
+            - mountPath: /app/.next/cache
+              name: app-cache
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+          securityContext:
+            runAsUser: 1000
+            runAsNonRoot: true
+            {{- include "warpdrive.hardening" . | nindent 12 }}
+      volumes:
+        - name: app-tmp
+          emptyDir:
+            sizeLimit: 100Mi
+        - name: app-cache
+          emptyDir:
+            sizeLimit: 1Gi

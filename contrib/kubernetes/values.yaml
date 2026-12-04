@@ -1,0 +1,54 @@
+appLabel: crm
+
+image:
+  repository: registry.example.com/warpdrive
+  tag: "latest"
+
+# CloudNativePG cluster created by this release. The workloads wait for
+# its <cluster>-app secret and running primary before they start, and run
+# the drizzle migrations (serialized by an advisory lock) in an init
+# container before their main container starts.
+postgres:
+  enabled: true
+  cluster: database
+  instances: 1
+  storageSize: 5Gi
+  # Empty uses the cluster default StorageClass.
+  storageClass: ""
+
+ingress:
+  enabled: true
+  className: "traefik"
+  host: crm.example.com
+  annotations:
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.tls.certresolver: default
+
+# Non-secret runtime environment, rendered into the warpdrive ConfigMap.
+# Values are validated by src/config/env.ts at process start, so a typo
+# surfaces as a CrashLoopBackOff rather than a runtime bug.
+env:
+  NODE_ENV: production
+  BASE_URL: https://crm.example.com
+  WS_PUBLIC_URL: wss://crm.example.com/_ws
+  NEXT_PUBLIC_WS_URL: wss://crm.example.com/_ws
+  GOOGLE_WORKSPACE_DOMAIN: example.com
+  GOOGLE_SIGNIN_ENABLED: "false"
+  OIDC_ISSUER_URL: https://login.example.com
+  OIDC_CLIENT_ID: warpdrive
+  OIDC_ALLOWED_GROUPS: warpdrive-users
+  MCP_ENABLED: "false"
+  OAUTH_REGISTRATION: disabled
+  BASE_CURRENCY: EUR
+  SEED_ADMIN_EMAIL: admin@example.com
+  DISABLE_UPDATE_CHECK: "true"
+  AGENTIC_INBOX_ENABLED: "false"
+  DISABLE_TELEMETRY: "true"
+
+# Non-secret S3 provider configuration, rendered into the s3 ConfigMap.
+# Credentials live in the out-of-band application Secret.
+s3:
+  S3_ENDPOINT: https://s3.example.com
+  S3_SERVER_ENDPOINT: ""
+  S3_BUCKET: warpdrive
+  S3_REGION: us-east-1

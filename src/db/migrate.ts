@@ -1,7 +1,13 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
+import type { Pool } from "pg";
 import { env } from "@/config/env";
+import {
+  MIGRATION_INDEX_RETRY_DELAY_MS,
+  MIGRATIONS_ADVISORY_LOCK_ID,
+} from "@/constants/migrations";
 import { syncBaseCurrency } from "@/features/settings/settingsRepo";
 import { err, ok, type Result } from "@/types/result";
 import { ensureSearchIndexes } from "./searchIndexes";
@@ -13,11 +19,24 @@ export async function applyMigrations(
   signal?: AbortSignal,
   migrationsFolder: string = MIGRATIONS_FOLDER,
 ): Promise<Result<{ applied: true }, string>> {
+  const pool = (db as NodePgDatabase<Record<string, unknown>> & { $client: Pool }).$client;
   try {
     signal?.throwIfAborted();
-    await migrate(db, { migrationsFolder });
+    const lockOwner = await pool.connect();
+    try {
+      await lockOwner.query("select pg_advisory_lock($1)", [MIGRATIONS_ADVISORY_LOCK_ID]);
+      await migrate(db, { migrationsFolder });
+    } finally {
+      await lockOwner.query("select pg_advisory_unlock($1)", [MIGRATIONS_ADVISORY_LOCK_ID]);
+      lockOwner.release();
+    }
     signal?.throwIfAborted();
-    const indexes = await ensureSearchIndexes(db, signal ?? new AbortController().signal);
+    const indexSignal = signal ?? new AbortController().signal;
+    let indexes = await ensureSearchIndexes(db, indexSignal);
+    if (!indexes.ok) {
+      await sleep(MIGRATION_INDEX_RETRY_DELAY_MS, signal);
+      indexes = await ensureSearchIndexes(db, indexSignal);
+    }
     if (!indexes.ok) return err(indexes.error);
     return ok({ applied: true });
   } catch (e) {
