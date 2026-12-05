@@ -3,12 +3,17 @@ import type { MappableEntity } from "./importFields";
 export interface SynonymTarget {
   entity: MappableEntity;
   field: string;
+  fallback?: boolean;
 }
 
 type SynonymTable = Record<string, SynonymTarget>;
 
 function at(entity: MappableEntity, field: string): SynonymTarget {
   return { entity, field };
+}
+
+function atFallback(entity: MappableEntity, field: string): SynonymTarget {
+  return { entity, field, fallback: true };
 }
 
 const PERSON_NAME = at("person", "name");
@@ -73,6 +78,7 @@ const ORGANIZATION: SynonymTable = {
   name: ORG_NAME,
   owner: at("organization", "owner"),
   labels: at("organization", "labels"),
+  label: atFallback("organization", "labels"),
   "latitude of address": at("organization", "address.lat"),
   "longitude of address": at("organization", "address.lng"),
   "house number of address": at("organization", "address.houseNumber"),

@@ -149,6 +149,45 @@ describe("suggestColumns pipedrive contact label headers", () => {
       expect(out.Label).toEqual({ ...un, entity: target });
     }
   });
+
+  it("fills the organization labels from the singular Label header when no Labels column exists", () => {
+    const out = suggestColumns(
+      ["Label"],
+      "organization",
+      "pipedrive",
+      eligibleFields("organization", "pipedrive"),
+    );
+    expect(out.Label).toMatchObject({ entity: "organization", field: "labels" });
+  });
+
+  it("prefers the plural Labels column over the singular Label in either column order", () => {
+    for (const headers of [
+      ["Labels", "Label"],
+      ["Label", "Labels"],
+    ] as const) {
+      const out = suggestColumns(
+        [...headers],
+        "organization",
+        "pipedrive",
+        eligibleFields("organization", "pipedrive"),
+      );
+      expect(out.Labels).toMatchObject({ entity: "organization", field: "labels" });
+      expect(out.Label).toEqual({ ...un, entity: "organization" });
+    }
+  });
+
+  it("fills an organization-qualified Label group field on a deal when no Labels column exists", () => {
+    const out = suggestColumns(
+      ["Organization - Label"],
+      "deal",
+      "pipedrive",
+      eligibleFields("deal", "pipedrive"),
+    );
+    expect(out["Organization - Label"]).toMatchObject({
+      entity: "organization",
+      field: "labels",
+    });
+  });
 });
 
 describe("suggestColumns pipedrive hidden primary fields", () => {
