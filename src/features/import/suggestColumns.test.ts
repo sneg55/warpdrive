@@ -534,6 +534,32 @@ describe("suggestColumns pipedrive lead links", () => {
       expect(out["Lead title"]).toMatchObject({ entity: target, field: "leadTitle" });
     }
   });
+
+  it("maps the contact person headers onto the person link on activity and note files", () => {
+    for (const target of ["activity", "note"] as const) {
+      const out = suggestColumns(
+        ["Contact person", "Contact person ID"],
+        target,
+        "pipedrive",
+        eligibleFields(target, "pipedrive"),
+      );
+      expect(out["Contact person"], target).toMatchObject({ entity: target, field: "personName" });
+      expect(out["Contact person ID"], target).toMatchObject({
+        entity: target,
+        field: "personPipedriveId",
+      });
+    }
+    const prefixed = suggestColumns(
+      ["Activity - Contact person ID"],
+      "activity",
+      "pipedrive",
+      eligibleFields("activity", "pipedrive"),
+    );
+    expect(prefixed["Activity - Contact person ID"]).toMatchObject({
+      entity: "activity",
+      field: "personPipedriveId",
+    });
+  });
 });
 
 it("maps a bare Lead header to the lead title on an activity file", () => {

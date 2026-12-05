@@ -194,3 +194,46 @@ it("rejects a note body over the 50k limit", () => {
   if (result.ok === false)
     expect(result.errors.some((e) => e.field.startsWith("note."))).toBe(true);
 });
+
+it.each([
+  ["00:15", 15],
+  ["00:10", 10],
+  ["00:05", 5],
+  ["01:30", 90],
+  ["1:30", 90],
+  ["30", 30],
+])("accepts an activity duration of %s as %i minutes", (raw, minutes) => {
+  const result = validateMappedRow(
+    "activity",
+    { primary: { subject: "Call", durationMinutes: raw, customFields: {} } },
+    [],
+  );
+  expect(result.ok, raw).toBe(true);
+  if (result.ok === true) expect(result.value.primary.durationMinutes).toBe(minutes);
+});
+
+it("leaves an activity duration without a value null", () => {
+  const result = validateMappedRow(
+    "activity",
+    { primary: { subject: "Call", customFields: {} } },
+    [],
+  );
+  expect(result.ok).toBe(true);
+  if (result.ok === true) expect(result.value.primary.durationMinutes).toBeNull();
+});
+
+it("rejects a zero or unparseable activity duration", () => {
+  for (const raw of ["00:00", "0", "abc", "1:60", "1:00:00"]) {
+    const result = validateMappedRow(
+      "activity",
+      { primary: { subject: "Call", durationMinutes: raw, customFields: {} } },
+      [],
+    );
+    expect(result.ok, raw).toBe(false);
+    if (result.ok === false)
+      expect(
+        result.errors.some((e) => e.field === "durationMinutes"),
+        raw,
+      ).toBe(true);
+  }
+});

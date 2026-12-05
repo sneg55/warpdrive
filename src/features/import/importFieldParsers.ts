@@ -73,6 +73,26 @@ const doneText = z.string().transform((v, ctx) => {
 
 export const doneFlag = z.union([z.boolean(), doneText]).optional();
 
+const DURATION_HHMM = /^(\d+):([0-5]?\d)$/;
+
+const DURATION_MESSAGE = "must be a positive number of minutes or hours:minutes";
+
+export const durationMinutes = z
+  .union([z.string(), z.number()])
+  .transform((v, ctx) => {
+    if (v === "") return null;
+    const s = typeof v === "string" ? v.trim() : String(v);
+    const match = DURATION_HHMM.exec(s);
+    const minutes = match !== null ? Number(match[1]) * 60 + Number(match[2]) : Number(s);
+    if (!Number.isInteger(minutes) || minutes <= 0) {
+      ctx.addIssue({ code: "custom", message: DURATION_MESSAGE });
+      return z.NEVER;
+    }
+    return minutes;
+  })
+  .nullable()
+  .default(null);
+
 const archiveText = z.string().transform((v, ctx) => {
   const normalized = v.trim().toLowerCase();
   if (DONE_VALUES.includes(normalized)) return true;

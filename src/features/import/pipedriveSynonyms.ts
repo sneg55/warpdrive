@@ -112,6 +112,7 @@ const LINKS: SynonymTable = {
   "lead title": at("activity", "leadTitle"),
   lead: at("activity", "leadTitle"),
   "contact person": at("activity", "personName"),
+  "contact person id": at("activity", "personPipedriveId"),
   person: at("activity", "personName"),
   organization: at("activity", "orgName"),
 };
