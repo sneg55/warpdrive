@@ -14,6 +14,7 @@ describe("WRITABLE_BUILTIN_TARGETS", () => {
     expect([...WRITABLE_BUILTIN_TARGETS.organization].sort()).toEqual([
       "address.city",
       "address.country",
+      "address.houseNumber",
       "address.postal",
       "address.region",
       "address.street",

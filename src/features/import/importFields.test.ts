@@ -92,6 +92,12 @@ it("offers address subfields as dotted leaves, never a bare address field", () =
   expect(orgFields).not.toContain("address");
 });
 
+it("offers house number and street as address leaves", () => {
+  const byField = Object.fromEntries(ENTITY_FIELDS.organization.map((f) => [f.field, f.label]));
+  expect(byField["address.houseNumber"]).toBe("Address: house number");
+  expect(byField["address.street"]).toBe("Address: street");
+});
+
 it("offers a note body", () => {
   expect(fieldsFor("note", "csv").map((f) => f.field)).toEqual(["body"]);
   expect(ENTITY_FIELDS.note[0]?.required).toBe(false);

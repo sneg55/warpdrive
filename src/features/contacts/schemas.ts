@@ -31,6 +31,7 @@ export const phonePointSchema = contactPointSchema.extend({
 });
 
 const addressObject = z.object({
+  houseNumber: z.string().optional(),
   street: z.string().optional(),
   city: z.string().optional(),
   region: z.string().optional(),

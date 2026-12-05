@@ -82,6 +82,24 @@ it("keeps the firmographics of an organization-target row through validation", (
   }
 });
 
+it("keeps the address house number and street/road name through validation", () => {
+  const result = validateMappedRow(
+    "organization",
+    {
+      primary: {
+        name: "New Jersey Transit Corporation",
+        address: { houseNumber: "1", street: "Penn Plaza" },
+        customFields: {},
+      },
+    },
+    [],
+  );
+  expect(result.ok).toBe(true);
+  if (result.ok === true) {
+    expect(result.value.primary.address).toEqual({ houseNumber: "1", street: "Penn Plaza" });
+  }
+});
+
 it("omits unmapped organization fields rather than defaulting them to null", () => {
   const result = validateMappedRow(
     "organization",

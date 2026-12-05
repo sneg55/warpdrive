@@ -47,6 +47,7 @@ export const orgImportBaseSchema = z.object({
     .optional(),
   address: z
     .object({
+      houseNumber: z.string().trim().optional(),
       street: z.string().trim().optional(),
       city: z.string().trim().optional(),
       region: z.string().trim().optional(),

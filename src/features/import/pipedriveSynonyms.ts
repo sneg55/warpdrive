@@ -73,6 +73,8 @@ const ORGANIZATION: SynonymTable = {
   name: ORG_NAME,
   owner: at("organization", "owner"),
   labels: at("organization", "labels"),
+  "house number of address": at("organization", "address.houseNumber"),
+  "street/road name of address": at("organization", "address.street"),
 };
 
 const LINKS: SynonymTable = {

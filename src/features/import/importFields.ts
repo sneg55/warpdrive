@@ -57,6 +57,7 @@ export const ENTITY_FIELDS: Record<MappableEntity, readonly StandardImportField[
     { field: "employeeCount", label: "Employee count", required: false },
     { field: "annualRevenue", label: "Annual revenue", required: false },
     { field: "linkedinUrl", label: "LinkedIn URL", required: false },
+    { field: "address.houseNumber", label: "Address: house number", required: false },
     { field: "address.street", label: "Address: street", required: false },
     { field: "address.city", label: "Address: city", required: false },
     { field: "address.region", label: "Address: state / region", required: false },

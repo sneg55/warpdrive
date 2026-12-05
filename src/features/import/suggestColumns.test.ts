@@ -323,6 +323,25 @@ describe("suggestColumns pipedrive leads", () => {
   });
 });
 
+describe("suggestColumns pipedrive organization addresses", () => {
+  it("maps Pipedrive house number and street/road name columns", () => {
+    const out = suggestColumns(
+      ["House number of Address", "Street/road name of Address"],
+      "organization",
+      "pipedrive",
+      eligibleFields("organization", "pipedrive"),
+    );
+    expect(out["House number of Address"]).toMatchObject({
+      entity: "organization",
+      field: "address.houseNumber",
+    });
+    expect(out["Street/road name of Address"]).toMatchObject({
+      entity: "organization",
+      field: "address.street",
+    });
+  });
+});
+
 describe("suggestColumns pipedrive lead links", () => {
   it("maps lead headers on activity and note files", () => {
     for (const target of ["activity", "note"] as const) {

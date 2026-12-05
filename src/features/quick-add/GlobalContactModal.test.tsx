@@ -222,6 +222,7 @@ describe("GlobalContactModal organization (rich create, M1)", () => {
     render(<GlobalContactModal kind="org" onClose={noop} onCreated={noop} />);
     expect(screen.getByLabelText("Name")).toBeInTheDocument();
     expect(screen.getByLabelText("Street")).toBeInTheDocument();
+    expect(screen.getByLabelText("House number")).toBeInTheDocument();
   });
 
   it("submits the address entered in the create modal", () => {

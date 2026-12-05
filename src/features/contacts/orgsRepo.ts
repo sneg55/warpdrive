@@ -27,6 +27,7 @@ import type { OrgCreateInput, OrgSortField, OrgUpdateInput } from "./schemas";
 import { deriveContactVisibility } from "./visibility";
 
 type AddressInput = {
+  houseNumber?: string;
   street?: string;
   city?: string;
   region?: string;
