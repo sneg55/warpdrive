@@ -150,43 +150,49 @@ describe("suggestColumns pipedrive contact label headers", () => {
     }
   });
 
-  it("fills the organization labels from the singular Label header when no Labels column exists", () => {
-    const out = suggestColumns(
-      ["Label"],
-      "organization",
-      "pipedrive",
-      eligibleFields("organization", "pipedrive"),
-    );
-    expect(out.Label).toMatchObject({ entity: "organization", field: "labels" });
-  });
-
-  it("prefers the plural Labels column over the singular Label in either column order", () => {
-    for (const headers of [
-      ["Labels", "Label"],
-      ["Label", "Labels"],
-    ] as const) {
+  it("fills the labels from the singular Label header when no Labels column exists", () => {
+    for (const target of ["person", "organization"] as const) {
       const out = suggestColumns(
-        [...headers],
-        "organization",
+        ["Label"],
+        target,
         "pipedrive",
-        eligibleFields("organization", "pipedrive"),
+        eligibleFields(target, "pipedrive"),
       );
-      expect(out.Labels).toMatchObject({ entity: "organization", field: "labels" });
-      expect(out.Label).toEqual({ ...un, entity: "organization" });
+      expect(out.Label, target).toMatchObject({ entity: target, field: "labels" });
     }
   });
 
-  it("fills an organization-qualified Label group field on a deal when no Labels column exists", () => {
-    const out = suggestColumns(
-      ["Organization - Label"],
-      "deal",
-      "pipedrive",
-      eligibleFields("deal", "pipedrive"),
-    );
-    expect(out["Organization - Label"]).toMatchObject({
-      entity: "organization",
-      field: "labels",
-    });
+  it("prefers the plural Labels column over the singular Label in either column order", () => {
+    for (const target of ["person", "organization"] as const) {
+      for (const headers of [
+        ["Labels", "Label"],
+        ["Label", "Labels"],
+      ] as const) {
+        const out = suggestColumns(
+          [...headers],
+          target,
+          "pipedrive",
+          eligibleFields(target, "pipedrive"),
+        );
+        expect(out.Labels, target).toMatchObject({ entity: target, field: "labels" });
+        expect(out.Label, target).toEqual({ ...un, entity: target });
+      }
+    }
+  });
+
+  it("fills a prefixed Label group field on a deal when no Labels column exists", () => {
+    for (const [prefix, header] of [
+      ["organization", "Organization - Label"],
+      ["person", "Person - Label"],
+    ] as const) {
+      const out = suggestColumns(
+        [header],
+        "deal",
+        "pipedrive",
+        eligibleFields("deal", "pipedrive"),
+      );
+      expect(out[header], prefix).toMatchObject({ entity: prefix, field: "labels" });
+    }
   });
 });
 

@@ -63,6 +63,7 @@ const PERSON: SynonymTable = {
   organization: ORG_NAME,
   "organization id": at("organization", "pipedriveId"),
   labels: at("person", "labels"),
+  label: atFallback("person", "labels"),
   email: at("person", "emails.work"),
   "email - work": at("person", "emails.work"),
   "email - home": at("person", "emails.home"),
