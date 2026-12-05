@@ -259,6 +259,32 @@ describe("suggestColumns pipedrive person contact columns", () => {
   });
 });
 
+describe("suggestColumns pipedrive person organization link", () => {
+  it("maps the person's Organization ID column to the organization Pipedrive ID", () => {
+    const out = suggestColumns(
+      ["Organization", "Organization ID"],
+      "person",
+      "pipedrive",
+      eligibleFields("person", "pipedrive"),
+    );
+    expect(out.Organization).toMatchObject({ entity: "organization", field: "name" });
+    expect(out["Organization ID"]).toMatchObject({ entity: "organization", field: "pipedriveId" });
+  });
+
+  it("routes a person-prefixed Organization ID on a deal onto the organization group", () => {
+    const out = suggestColumns(
+      ["Person - Organization ID"],
+      "deal",
+      "pipedrive",
+      eligibleFields("deal", "pipedrive"),
+    );
+    expect(out["Person - Organization ID"]).toMatchObject({
+      entity: "organization",
+      field: "pipedriveId",
+    });
+  });
+});
+
 describe("suggestColumns pipedrive person group contacts on a deal", () => {
   const eligible = eligibleFields("deal", "pipedrive");
 
