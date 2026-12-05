@@ -53,6 +53,24 @@ describe("suggestColumns pipedrive", () => {
     expect(out["Contact person"]).toMatchObject({ entity: "person", field: "name" });
   });
 
+  it("maps Pipedrive ID columns onto the linked person and organization groups", () => {
+    const out = suggestColumns(
+      ["Contact person ID", "Organization ID"],
+      "deal",
+      "pipedrive",
+      eligible,
+    );
+    expect(out["Contact person ID"]).toMatchObject({ entity: "person", field: "pipedriveId" });
+    expect(out["Organization ID"]).toMatchObject({ entity: "organization", field: "pipedriveId" });
+  });
+
+  it("maps Deal created onto the deal created date, bare and prefixed", () => {
+    const bare = suggestColumns(["Deal created"], "deal", "pipedrive", eligible);
+    expect(bare["Deal created"]).toMatchObject({ entity: "deal", field: "createdAt" });
+    const prefixed = suggestColumns(["Deal - Deal created"], "deal", "pipedrive", eligible);
+    expect(prefixed["Deal - Deal created"]).toMatchObject({ entity: "deal", field: "createdAt" });
+  });
+
   it("leaves an unsupported entity prefix unmapped", () => {
     const out = suggestColumns(["Lead - Title"], "deal", "pipedrive", eligible);
     expect(out["Lead - Title"]).toEqual(un);

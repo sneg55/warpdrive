@@ -31,12 +31,15 @@ const DEAL: SynonymTable = {
   label: at("deal", "labels"),
   labels: at("deal", "labels"),
   "add time": at("deal", "createdAt"),
+  "deal created": at("deal", "createdAt"),
   created: at("deal", "createdAt"),
   "expected close date": at("deal", "expectedCloseDate"),
   pipeline: at("deal", "pipeline"),
   stage: at("deal", "stage"),
   "contact person": PERSON_NAME,
+  "contact person id": at("person", "pipedriveId"),
   organization: ORG_NAME,
+  "organization id": at("organization", "pipedriveId"),
 };
 
 const LEAD: SynonymTable = {
