@@ -32,28 +32,29 @@ export function PhaseWait({
   label,
 }: PhaseWaitProps): React.ReactNode {
   const progress = useImportProgress(batchId);
-  const batch = trpc.import.getBatch.useQuery(
+  const { data: batch, isFetchedAfterMount } = trpc.import.getBatch.useQuery(
     { batchId },
     {
+      staleTime: 0,
       refetchInterval: (q) => {
         const s = q.state.data?.status;
         return s === until || s === "failed" ? false : 1000;
       },
     },
-  ).data;
-
+  );
   const batchRef = useRef(batch);
   useEffect(() => {
     batchRef.current = batch;
   });
   useEffect(() => {
+    if (!isFetchedAfterMount) return;
     const status = batch?.status;
     if (status === undefined) return;
     const b = batchRef.current;
     if (b === undefined) return;
     if (status === until) onReady(b);
     else if (status === "failed") onError(ERROR_IDS.IMPORT_PARSE_FAILED);
-  }, [batch?.status, until, onReady, onError]);
+  }, [batch?.status, isFetchedAfterMount, until, onReady, onError]);
 
   return (
     <section className="space-y-3">

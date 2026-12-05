@@ -39,7 +39,7 @@ export async function setMappingAction(
   const { batchId, mapping } = setMappingInput.parse(input);
   const owned = await loadOwnedBatch(db, toImportActor(actor), batchId, SIG());
   if (!owned.ok) return { ok: false, error: { id: owned.error.id } };
-  if (owned.value.status !== "mapping_ready") {
+  if (owned.value.status !== "mapping_ready" && owned.value.status !== "ready") {
     return { ok: false, error: { id: ERROR_IDS.IMPORT_BAD_STATE } };
   }
   const result = await setMapping(db, toImportActor(actor), batchId, mapping, SIG());

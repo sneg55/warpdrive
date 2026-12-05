@@ -11,6 +11,7 @@ import {
   initialWizardState,
   wizardReducer,
 } from "@/features/import/wizardState";
+import { trpc } from "@/lib/trpc-client";
 import type { CustomFieldDef } from "@/types/customFields";
 import { assertNever } from "@/types/result";
 import { readCsrfToken } from "@/utils/csrfCookie";
@@ -55,6 +56,8 @@ export function ImportWizard(props: ImportWizardProps): React.ReactNode {
   const [state, dispatch] = useReducer(wizardReducer, undefined, initialWizardState);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const utils = trpc.useUtils();
+  const batchId = state.batchId;
   const defs = defsForTarget(props, state.target);
   const hiddenBuiltins: HiddenBuiltinsMap = Object.fromEntries(
     Object.entries(props.hiddenBuiltins ?? {}).map(([entity, keys]) => [
@@ -119,9 +122,9 @@ export function ImportWizard(props: ImportWizardProps): React.ReactNode {
         {state.step === "upload" && (
           <UploadStep state={state} dispatch={dispatch} busy={busy} onError={setError} />
         )}
-        {state.step === "preparing" && state.batchId !== null && (
+        {state.step === "preparing" && batchId !== null && (
           <PhaseWait
-            batchId={state.batchId}
+            batchId={batchId}
             until="mapping_ready"
             label={IMP.importing}
             onReady={(b) => {
@@ -148,30 +151,32 @@ export function ImportWizard(props: ImportWizardProps): React.ReactNode {
             onContinue={() => void saveAndValidate()}
           />
         )}
-        {state.step === "validating" && state.batchId !== null && (
+        {state.step === "validating" && batchId !== null && (
           <PhaseWait
-            batchId={state.batchId}
+            batchId={batchId}
             until="ready"
             label={IMP.importing}
-            onReady={(b) =>
+            onReady={(b) => {
+              void utils.import.listRows.invalidate({ batchId });
               dispatch({
                 type: "validated",
                 validation: { valid: b.validRows, invalid: b.errorRows },
-              })
-            }
+              });
+            }}
             onError={setError}
           />
         )}
-        {state.step === "preview" && state.batchId !== null && state.validation !== null && (
+        {state.step === "preview" && batchId !== null && state.validation !== null && (
           <PreviewStep
-            batchId={state.batchId}
+            batchId={batchId}
             validation={state.validation}
             busy={busy}
             onCommit={() => void commit()}
+            onBack={() => dispatch({ type: "goto", step: "map" })}
           />
         )}
-        {state.step === "commit" && state.batchId !== null && (
-          <CommitStep batchId={state.batchId} onReset={() => dispatch({ type: "reset" })} />
+        {state.step === "commit" && batchId !== null && (
+          <CommitStep batchId={batchId} onReset={() => dispatch({ type: "reset" })} />
         )}
       </div>
     </div>
