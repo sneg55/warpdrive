@@ -53,6 +53,8 @@ export const orgImportBaseSchema = z.object({
       region: z.string().trim().optional(),
       postal: z.string().trim().optional(),
       country: z.string().trim().optional(),
+      lat: z.coerce.number().optional(),
+      lng: z.coerce.number().optional(),
     })
     .optional(),
 });

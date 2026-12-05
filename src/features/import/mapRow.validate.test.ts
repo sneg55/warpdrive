@@ -100,6 +100,36 @@ it("keeps the address house number and street/road name through validation", () 
   }
 });
 
+it("coerces the address latitude and longitude to numbers through validation", () => {
+  const result = validateMappedRow(
+    "organization",
+    {
+      primary: {
+        name: "Polaris Labs",
+        address: { lat: "52.52", lng: "13.405" },
+        customFields: {},
+      },
+    },
+    [],
+  );
+  expect(result.ok).toBe(true);
+  if (result.ok === true) {
+    expect(result.value.primary.address).toEqual({ lat: 52.52, lng: 13.405 });
+  }
+});
+
+it("rejects a non-numeric address latitude at validation", () => {
+  const result = validateMappedRow(
+    "organization",
+    { primary: { name: "Polaris Labs", address: { lat: "north" }, customFields: {} } },
+    [],
+  );
+  expect(result.ok).toBe(false);
+  if (result.ok === false) {
+    expect(result.errors.some((e) => e.field === "address.lat")).toBe(true);
+  }
+});
+
 it("omits unmapped organization fields rather than defaulting them to null", () => {
   const result = validateMappedRow(
     "organization",

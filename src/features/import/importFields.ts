@@ -63,6 +63,8 @@ export const ENTITY_FIELDS: Record<MappableEntity, readonly StandardImportField[
     { field: "address.region", label: "Address: state / region", required: false },
     { field: "address.postal", label: "Address: postal code", required: false },
     { field: "address.country", label: "Address: country", required: false },
+    { field: "address.lat", label: "Address: latitude", required: false },
+    { field: "address.lng", label: "Address: longitude", required: false },
     ...PIPEDRIVE_ORGANIZATION_FIELDS,
   ],
   deal: [

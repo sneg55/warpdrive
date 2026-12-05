@@ -17,6 +17,14 @@ export type MappingTarget =
   | { kind: "custom"; fieldDefId: string };
 
 const NON_ENRICHABLE_BUILTINS = new Set(["owner", "label", "phones", "address"]);
+const NON_ENRICHABLE_ADDRESS_LEAVES = new Set(["lat", "lng"]);
+
+function enrichableAddressLeaves(): string[] {
+  return ENTITY_FIELDS.organization
+    .filter((f) => f.field.startsWith(ADDRESS_PREFIX))
+    .map((f) => f.field)
+    .filter((field) => !NON_ENRICHABLE_ADDRESS_LEAVES.has(field.slice(ADDRESS_PREFIX.length)));
+}
 
 function dataFieldsOf(entity: EnrichEntity): string[] {
   return BUILTIN_FIELDS[entity]
@@ -25,12 +33,7 @@ function dataFieldsOf(entity: EnrichEntity): string[] {
 }
 
 export const WRITABLE_BUILTIN_TARGETS: Readonly<Record<EnrichEntity, ReadonlySet<string>>> = {
-  organization: new Set([
-    ...dataFieldsOf("organization"),
-    ...ENTITY_FIELDS.organization
-      .filter((f) => f.field.startsWith(ADDRESS_PREFIX))
-      .map((f) => f.field),
-  ]),
+  organization: new Set([...dataFieldsOf("organization"), ...enrichableAddressLeaves()]),
   person: new Set(dataFieldsOf("person")),
 };
 

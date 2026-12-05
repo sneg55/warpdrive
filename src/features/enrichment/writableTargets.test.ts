@@ -27,6 +27,11 @@ describe("WRITABLE_BUILTIN_TARGETS", () => {
     ]);
   });
 
+  it("excludes the coordinate leaves, which hold numbers rather than the text enrichment writes", () => {
+    expect(WRITABLE_BUILTIN_TARGETS.organization.has("address.lat")).toBe(false);
+    expect(WRITABLE_BUILTIN_TARGETS.organization.has("address.lng")).toBe(false);
+  });
+
   it("offers only the person fields enrichment knows how to write", () => {
     expect([...WRITABLE_BUILTIN_TARGETS.person].sort()).toEqual([
       "emails",

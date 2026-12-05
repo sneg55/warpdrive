@@ -73,8 +73,18 @@ const ORGANIZATION: SynonymTable = {
   name: ORG_NAME,
   owner: at("organization", "owner"),
   labels: at("organization", "labels"),
+  "latitude of address": at("organization", "address.lat"),
+  "longitude of address": at("organization", "address.lng"),
   "house number of address": at("organization", "address.houseNumber"),
   "street/road name of address": at("organization", "address.street"),
+  "city/town/village/locality of address": at("organization", "address.city"),
+  "state/county of address": at("organization", "address.region"),
+  "region of address": at("organization", "address.region"),
+  "country of address": at("organization", "address.country"),
+  "zip/postal code of address": at("organization", "address.postal"),
+  "linkedin profile": at("organization", "linkedinUrl"),
+  "number of employees": at("organization", "employeeCount"),
+  website: at("organization", "domain"),
 };
 
 const LINKS: SynonymTable = {

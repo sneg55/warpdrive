@@ -324,12 +324,15 @@ describe("suggestColumns pipedrive leads", () => {
 });
 
 describe("suggestColumns pipedrive organization addresses", () => {
+  const eligible = eligibleFields("organization", "pipedrive");
+  const orgUn = { entity: "organization", field: "", isCustom: false, key: "" };
+
   it("maps Pipedrive house number and street/road name columns", () => {
     const out = suggestColumns(
       ["House number of Address", "Street/road name of Address"],
       "organization",
       "pipedrive",
-      eligibleFields("organization", "pipedrive"),
+      eligible,
     );
     expect(out["House number of Address"]).toMatchObject({
       entity: "organization",
@@ -339,6 +342,67 @@ describe("suggestColumns pipedrive organization addresses", () => {
       entity: "organization",
       field: "address.street",
     });
+  });
+
+  it("maps the coordinate and locality columns onto the address leaves", () => {
+    const out = suggestColumns(
+      [
+        "Latitude of Address",
+        "Longitude of Address",
+        "City/town/village/locality of Address",
+        "Country of Address",
+        "ZIP/Postal code of Address",
+      ],
+      "organization",
+      "pipedrive",
+      eligible,
+    );
+    expect(out["Latitude of Address"]).toMatchObject({ field: "address.lat" });
+    expect(out["Longitude of Address"]).toMatchObject({ field: "address.lng" });
+    expect(out["City/town/village/locality of Address"]).toMatchObject({ field: "address.city" });
+    expect(out["Country of Address"]).toMatchObject({ field: "address.country" });
+    expect(out["ZIP/Postal code of Address"]).toMatchObject({ field: "address.postal" });
+  });
+
+  it("maps state/county to the region leaf and leaves district/sublocality unmapped", () => {
+    const out = suggestColumns(
+      [
+        "State/county of Address",
+        "District/sublocality of Address",
+        "City/town/village/locality of Address",
+      ],
+      "organization",
+      "pipedrive",
+      eligible,
+    );
+    expect(out["State/county of Address"]).toMatchObject({ field: "address.region" });
+    expect(out["District/sublocality of Address"]).toEqual(orgUn);
+    expect(out["City/town/village/locality of Address"]).toMatchObject({ field: "address.city" });
+  });
+
+  it("lets the first of the two region columns claim the region leaf", () => {
+    const out = suggestColumns(
+      ["State/county of Address", "Region of Address"],
+      "organization",
+      "pipedrive",
+      eligible,
+    );
+    expect(out["State/county of Address"]).toMatchObject({ field: "address.region" });
+    expect(out["Region of Address"]).toEqual(orgUn);
+  });
+});
+
+describe("suggestColumns pipedrive organization firmographics", () => {
+  it("maps the website, linkedin profile and employee count columns", () => {
+    const out = suggestColumns(
+      ["Website", "LinkedIn profile", "Number of employees"],
+      "organization",
+      "pipedrive",
+      eligibleFields("organization", "pipedrive"),
+    );
+    expect(out.Website).toMatchObject({ entity: "organization", field: "domain" });
+    expect(out["LinkedIn profile"]).toMatchObject({ field: "linkedinUrl" });
+    expect(out["Number of employees"]).toMatchObject({ field: "employeeCount" });
   });
 });
 
