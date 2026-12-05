@@ -73,7 +73,19 @@ const doneText = z.string().transform((v, ctx) => {
 
 export const doneFlag = z.union([z.boolean(), doneText]).optional();
 
-export const archivedFlag = doneFlag;
+const archiveText = z.string().transform((v, ctx) => {
+  const normalized = v.trim().toLowerCase();
+  if (DONE_VALUES.includes(normalized)) return true;
+  if (NOT_DONE_VALUES.includes(normalized)) return false;
+  if (parseImportDate(v) !== null) return true;
+  ctx.addIssue({
+    code: "custom",
+    message: "must be yes, no, true, false, 1, 0, done or a date",
+  });
+  return z.NEVER;
+});
+
+export const archivedFlag = z.union([z.boolean(), archiveText]).optional();
 
 export const pipedriveLinkShape = {
   dealPipedriveId: optionalText,

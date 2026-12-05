@@ -210,4 +210,30 @@ describe("required Pipedrive ID", () => {
       ).ok,
     ).toBe(false);
   });
+
+  it("treats an Archive time value as archived and still rejects non-date text", () => {
+    const stamped = validateMappedRow(
+      "lead",
+      {
+        primary: {
+          title: "T",
+          pipedriveId: "L1",
+          archived: "2026-01-15T10:30:00+00:00",
+          customFields: {},
+        },
+      },
+      [],
+      "pipedrive",
+    );
+    expect(stamped.ok).toBe(true);
+    if (stamped.ok) expect(stamped.value.primary.archived).toBe(true);
+
+    const bad = validateMappedRow(
+      "lead",
+      { primary: { title: "T", pipedriveId: "L1", archived: "someday", customFields: {} } },
+      [],
+      "pipedrive",
+    );
+    expect(bad.ok).toBe(false);
+  });
 });

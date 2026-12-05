@@ -392,6 +392,32 @@ describe("suggestColumns pipedrive leads", () => {
       expect(out[header]).toEqual({ entity: "lead", field: "", isCustom: false, key: "" });
     }
   });
+
+  it("maps Pipedrive ID columns onto the linked person and organization groups", () => {
+    const out = suggestColumns(
+      ["Contact person ID", "Organization ID"],
+      "lead",
+      "pipedrive",
+      eligible,
+    );
+    expect(out["Contact person ID"]).toMatchObject({ entity: "person", field: "pipedriveId" });
+    expect(out["Organization ID"]).toMatchObject({ entity: "organization", field: "pipedriveId" });
+  });
+
+  it("maps Lead created and Archive time onto the lead created and archived fields", () => {
+    const bare = suggestColumns(["Lead created", "Archive time"], "lead", "pipedrive", eligible);
+    expect(bare["Lead created"]).toMatchObject({ entity: "lead", field: "createdAt" });
+    expect(bare["Archive time"]).toMatchObject({ entity: "lead", field: "archived" });
+
+    const prefixed = suggestColumns(
+      ["Lead - Lead created", "Lead - Archive time"],
+      "lead",
+      "pipedrive",
+      eligible,
+    );
+    expect(prefixed["Lead - Lead created"]).toMatchObject({ entity: "lead", field: "createdAt" });
+    expect(prefixed["Lead - Archive time"]).toMatchObject({ entity: "lead", field: "archived" });
+  });
 });
 
 describe("suggestColumns pipedrive organization addresses", () => {

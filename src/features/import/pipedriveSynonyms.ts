@@ -49,11 +49,15 @@ const LEAD: SynonymTable = {
   label: at("lead", "labels"),
   labels: at("lead", "labels"),
   "add time": at("lead", "createdAt"),
+  "lead created": at("lead", "createdAt"),
   created: at("lead", "createdAt"),
   "expected close date": at("lead", "expectedCloseDate"),
   archived: at("lead", "archived"),
+  "archive time": at("lead", "archived"),
   "contact person": PERSON_NAME,
+  "contact person id": at("person", "pipedriveId"),
   organization: ORG_NAME,
+  "organization id": at("organization", "pipedriveId"),
 };
 
 const PERSON: SynonymTable = {
