@@ -278,3 +278,41 @@ it("offers only the body for the side note of a pipedrive deal import", () => {
   expect(screen.queryByRole("option", { name: "Note[Created]" })).not.toBeInTheDocument();
   expect(screen.queryByRole("option", { name: "Note[Deal ID]" })).not.toBeInTheDocument();
 });
+
+it("greys out a field already mapped to another column", () => {
+  render(<SourceHarness source="pipedrive" target="deal" />);
+  fireEvent.click(screen.getByLabelText("Maps to: Deal - ID"));
+  const title = screen.getByRole("option", { name: "Deal[Title] *" });
+  expect(title).toHaveAttribute("data-disabled");
+  fireEvent.click(title);
+  expect(screen.getByLabelText("Maps to: Deal - ID")).toHaveTextContent("Deal[Pipedrive ID] *");
+});
+
+it("keeps a column's own selected field enabled", () => {
+  render(<SourceHarness source="pipedrive" target="deal" />);
+  fireEvent.click(screen.getByLabelText("Maps to: Deal - Title"));
+  const title = screen.getByRole("option", { name: "Deal[Title] *" });
+  expect(title).not.toHaveAttribute("data-disabled");
+});
+
+it("re-enables a field once its owning column is unmapped", () => {
+  render(<Harness onContinue={vi.fn()} />);
+  chooseSelect("Maps to: Full Name", "Person[Name] *");
+  chooseSelect("Maps to: Profile", "Organization[Name]");
+  fireEvent.click(screen.getByLabelText("Maps to: Full Name"));
+  expect(screen.getByRole("option", { name: "Organization[Name]" })).toHaveAttribute(
+    "data-disabled",
+  );
+  chooseSelect("Maps to: Profile", "Do not import");
+  fireEvent.click(screen.getByLabelText("Maps to: Full Name"));
+  expect(screen.getByRole("option", { name: "Organization[Name]" })).not.toHaveAttribute(
+    "data-disabled",
+  );
+});
+
+it("greys out a custom field used by another column", () => {
+  render(<Harness onContinue={vi.fn()} />);
+  chooseSelect("Maps to: Profile", "LinkedIn");
+  fireEvent.click(screen.getByLabelText("Maps to: Full Name"));
+  expect(screen.getByRole("option", { name: "LinkedIn" })).toHaveAttribute("data-disabled");
+});

@@ -9,6 +9,7 @@ export interface SelectOption {
   label: string;
   icon?: React.ReactNode;
   group?: string;
+  disabled?: boolean;
 }
 
 interface SelectProps {
@@ -60,9 +61,11 @@ function SelectItem({ option }: { option: SelectOption }): React.ReactNode {
   return (
     <RadixSelect.Item
       value={toInternal(option.value)}
+      disabled={option.disabled}
       className={cn(
         "flex cursor-pointer items-center gap-1.5 rounded px-2 py-1.5 text-sm outline-none transition-colors duration-150",
         "data-[highlighted]:bg-accent data-[state=checked]:font-medium",
+        "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
       )}
     >
       {option.icon}
