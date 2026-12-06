@@ -52,3 +52,21 @@ export function buildColumnOptions(
   }
   return options;
 }
+
+export function optionsForColumn(
+  options: SelectOption[],
+  columns: Record<string, ColumnChoice>,
+  header: string,
+): SelectOption[] {
+  const taken = new Set<string>();
+  for (const col of Object.values(columns)) {
+    const value = choiceToValue(col);
+    if (value !== "") taken.add(value);
+  }
+  const choice = columns[header];
+  const own = choice === undefined ? "" : choiceToValue(choice);
+  return options.map((option) => ({
+    ...option,
+    disabled: option.value !== own && taken.has(option.value),
+  }));
+}

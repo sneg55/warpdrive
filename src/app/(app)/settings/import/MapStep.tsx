@@ -16,6 +16,7 @@ import type { CustomFieldDef } from "@/types/customFields";
 import {
   buildColumnOptions,
   choiceToValue,
+  optionsForColumn,
   UNMAPPED_SELECT_VALUE,
   valueToChoice,
 } from "./columnOptions";
@@ -91,7 +92,7 @@ export function MapStep({
                       })
                     }
                     placeholder={IMP.unmapped}
-                    options={columnOptions}
+                    options={optionsForColumn(columnOptions, state.columns, header)}
                   />
                 </td>
               </tr>

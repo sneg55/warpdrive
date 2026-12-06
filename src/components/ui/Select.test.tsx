@@ -127,6 +127,24 @@ describe("Select", () => {
     expect(trigger).not.toHaveTextContent("Sort by");
   });
 
+  it("greys out disabled options and does not select them", () => {
+    const onChange = vi.fn();
+    const greyedOptions = [
+      { value: "a", label: "Call" },
+      { value: "b", label: "Meeting", disabled: true },
+      { value: "c", label: "Dinner" },
+    ];
+    render(<Select value="a" onChange={onChange} options={greyedOptions} ariaLabel="Type" />);
+    fireEvent.click(screen.getByLabelText("Type"));
+    const meeting = screen.getByRole("option", { name: "Meeting" });
+    expect(meeting).toHaveAttribute("data-disabled");
+    expect(meeting).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(meeting);
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("option", { name: "Dinner" }));
+    expect(onChange).toHaveBeenCalledWith("c");
+  });
+
   it("does not open or report a change while disabled", () => {
     const onChange = vi.fn();
     const options = [
