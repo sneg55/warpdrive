@@ -50,6 +50,9 @@ export function MapStep({
 
   return (
     <section className="space-y-5">
+      <p className="text-sm tabular-nums text-muted-foreground">
+        {IMP.rowsDetected(state.totalRows)}
+      </p>
       <div className="overflow-hidden rounded-md border">
         <table className="w-full text-sm">
           <thead>

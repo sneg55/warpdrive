@@ -109,6 +109,11 @@ it("shows the first two sample values under each CSV column", () => {
   expect(screen.queryByText("CA")).not.toBeInTheDocument();
 });
 
+it("shows the detected row count on the map step", () => {
+  render(<PreparedHarness />);
+  expect(screen.getByText("115 rows detected")).toBeInTheDocument();
+});
+
 const LONG_NAME = "Wilim Bohardt ".repeat(24).trim();
 
 function LongValueHarness(): React.ReactNode {
