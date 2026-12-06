@@ -53,6 +53,24 @@ describe("suggestColumns pipedrive", () => {
     expect(out["Contact person"]).toMatchObject({ entity: "person", field: "name" });
   });
 
+  it("maps Pipedrive ID columns onto the linked person and organization groups", () => {
+    const out = suggestColumns(
+      ["Contact person ID", "Organization ID"],
+      "deal",
+      "pipedrive",
+      eligible,
+    );
+    expect(out["Contact person ID"]).toMatchObject({ entity: "person", field: "pipedriveId" });
+    expect(out["Organization ID"]).toMatchObject({ entity: "organization", field: "pipedriveId" });
+  });
+
+  it("maps Deal created onto the deal created date, bare and prefixed", () => {
+    const bare = suggestColumns(["Deal created"], "deal", "pipedrive", eligible);
+    expect(bare["Deal created"]).toMatchObject({ entity: "deal", field: "createdAt" });
+    const prefixed = suggestColumns(["Deal - Deal created"], "deal", "pipedrive", eligible);
+    expect(prefixed["Deal - Deal created"]).toMatchObject({ entity: "deal", field: "createdAt" });
+  });
+
   it("leaves an unsupported entity prefix unmapped", () => {
     const out = suggestColumns(["Lead - Title"], "deal", "pipedrive", eligible);
     expect(out["Lead - Title"]).toEqual(un);
@@ -149,6 +167,51 @@ describe("suggestColumns pipedrive contact label headers", () => {
       expect(out.Label).toEqual({ ...un, entity: target });
     }
   });
+
+  it("fills the labels from the singular Label header when no Labels column exists", () => {
+    for (const target of ["person", "organization"] as const) {
+      const out = suggestColumns(
+        ["Label"],
+        target,
+        "pipedrive",
+        eligibleFields(target, "pipedrive"),
+      );
+      expect(out.Label, target).toMatchObject({ entity: target, field: "labels" });
+    }
+  });
+
+  it("prefers the plural Labels column over the singular Label in either column order", () => {
+    for (const target of ["person", "organization"] as const) {
+      for (const headers of [
+        ["Labels", "Label"],
+        ["Label", "Labels"],
+      ] as const) {
+        const out = suggestColumns(
+          [...headers],
+          target,
+          "pipedrive",
+          eligibleFields(target, "pipedrive"),
+        );
+        expect(out.Labels, target).toMatchObject({ entity: target, field: "labels" });
+        expect(out.Label, target).toEqual({ ...un, entity: target });
+      }
+    }
+  });
+
+  it("fills a prefixed Label group field on a deal when no Labels column exists", () => {
+    for (const [prefix, header] of [
+      ["organization", "Organization - Label"],
+      ["person", "Person - Label"],
+    ] as const) {
+      const out = suggestColumns(
+        [header],
+        "deal",
+        "pipedrive",
+        eligibleFields("deal", "pipedrive"),
+      );
+      expect(out[header], prefix).toMatchObject({ entity: prefix, field: "labels" });
+    }
+  });
 });
 
 describe("suggestColumns pipedrive hidden primary fields", () => {
@@ -217,6 +280,32 @@ describe("suggestColumns pipedrive person contact columns", () => {
     const out = suggestColumns(["Email", "Phone"], "person", "pipedrive", eligible);
     expect(out.Email).toMatchObject({ field: "emails.work" });
     expect(out.Phone).toMatchObject({ field: "phones.work" });
+  });
+});
+
+describe("suggestColumns pipedrive person organization link", () => {
+  it("maps the person's Organization ID column to the organization Pipedrive ID", () => {
+    const out = suggestColumns(
+      ["Organization", "Organization ID"],
+      "person",
+      "pipedrive",
+      eligibleFields("person", "pipedrive"),
+    );
+    expect(out.Organization).toMatchObject({ entity: "organization", field: "name" });
+    expect(out["Organization ID"]).toMatchObject({ entity: "organization", field: "pipedriveId" });
+  });
+
+  it("routes a person-prefixed Organization ID on a deal onto the organization group", () => {
+    const out = suggestColumns(
+      ["Person - Organization ID"],
+      "deal",
+      "pipedrive",
+      eligibleFields("deal", "pipedrive"),
+    );
+    expect(out["Person - Organization ID"]).toMatchObject({
+      entity: "organization",
+      field: "pipedriveId",
+    });
   });
 });
 
@@ -321,6 +410,115 @@ describe("suggestColumns pipedrive leads", () => {
       expect(out[header]).toEqual({ entity: "lead", field: "", isCustom: false, key: "" });
     }
   });
+
+  it("maps Pipedrive ID columns onto the linked person and organization groups", () => {
+    const out = suggestColumns(
+      ["Contact person ID", "Organization ID"],
+      "lead",
+      "pipedrive",
+      eligible,
+    );
+    expect(out["Contact person ID"]).toMatchObject({ entity: "person", field: "pipedriveId" });
+    expect(out["Organization ID"]).toMatchObject({ entity: "organization", field: "pipedriveId" });
+  });
+
+  it("maps Lead created and Archive time onto the lead created and archived fields", () => {
+    const bare = suggestColumns(["Lead created", "Archive time"], "lead", "pipedrive", eligible);
+    expect(bare["Lead created"]).toMatchObject({ entity: "lead", field: "createdAt" });
+    expect(bare["Archive time"]).toMatchObject({ entity: "lead", field: "archived" });
+
+    const prefixed = suggestColumns(
+      ["Lead - Lead created", "Lead - Archive time"],
+      "lead",
+      "pipedrive",
+      eligible,
+    );
+    expect(prefixed["Lead - Lead created"]).toMatchObject({ entity: "lead", field: "createdAt" });
+    expect(prefixed["Lead - Archive time"]).toMatchObject({ entity: "lead", field: "archived" });
+  });
+});
+
+describe("suggestColumns pipedrive organization addresses", () => {
+  const eligible = eligibleFields("organization", "pipedrive");
+  const orgUn = { entity: "organization", field: "", isCustom: false, key: "" };
+
+  it("maps Pipedrive house number and street/road name columns", () => {
+    const out = suggestColumns(
+      ["House number of Address", "Street/road name of Address"],
+      "organization",
+      "pipedrive",
+      eligible,
+    );
+    expect(out["House number of Address"]).toMatchObject({
+      entity: "organization",
+      field: "address.houseNumber",
+    });
+    expect(out["Street/road name of Address"]).toMatchObject({
+      entity: "organization",
+      field: "address.street",
+    });
+  });
+
+  it("maps the coordinate and locality columns onto the address leaves", () => {
+    const out = suggestColumns(
+      [
+        "Latitude of Address",
+        "Longitude of Address",
+        "City/town/village/locality of Address",
+        "Country of Address",
+        "ZIP/Postal code of Address",
+      ],
+      "organization",
+      "pipedrive",
+      eligible,
+    );
+    expect(out["Latitude of Address"]).toMatchObject({ field: "address.lat" });
+    expect(out["Longitude of Address"]).toMatchObject({ field: "address.lng" });
+    expect(out["City/town/village/locality of Address"]).toMatchObject({ field: "address.city" });
+    expect(out["Country of Address"]).toMatchObject({ field: "address.country" });
+    expect(out["ZIP/Postal code of Address"]).toMatchObject({ field: "address.postal" });
+  });
+
+  it("maps state/county to the region leaf and leaves district/sublocality unmapped", () => {
+    const out = suggestColumns(
+      [
+        "State/county of Address",
+        "District/sublocality of Address",
+        "City/town/village/locality of Address",
+      ],
+      "organization",
+      "pipedrive",
+      eligible,
+    );
+    expect(out["State/county of Address"]).toMatchObject({ field: "address.region" });
+    expect(out["District/sublocality of Address"]).toEqual(orgUn);
+    expect(out["City/town/village/locality of Address"]).toMatchObject({ field: "address.city" });
+  });
+
+  it("lets the first of the two region columns claim the region leaf", () => {
+    const out = suggestColumns(
+      ["State/county of Address", "Region of Address"],
+      "organization",
+      "pipedrive",
+      eligible,
+    );
+    expect(out["State/county of Address"]).toMatchObject({ field: "address.region" });
+    expect(out["Region of Address"]).toEqual(orgUn);
+  });
+});
+
+describe("suggestColumns pipedrive organization firmographics", () => {
+  it("maps the website, linkedin profile and employee count columns", () => {
+    const out = suggestColumns(
+      ["Website", "LinkedIn profile", "Number of employees"],
+      "organization",
+      "pipedrive",
+      eligibleFields("organization", "pipedrive"),
+    );
+    expect(out.Website).toMatchObject({ entity: "organization", field: "domain" });
+    expect(out["LinkedIn profile"]).toMatchObject({ field: "linkedinUrl" });
+    expect(out["Number of employees"]).toMatchObject({ field: "employeeCount" });
+  });
 });
 
 describe("suggestColumns pipedrive lead links", () => {
@@ -335,6 +533,32 @@ describe("suggestColumns pipedrive lead links", () => {
       expect(out["Lead ID"]).toMatchObject({ entity: target, field: "leadPipedriveId" });
       expect(out["Lead title"]).toMatchObject({ entity: target, field: "leadTitle" });
     }
+  });
+
+  it("maps the contact person headers onto the person link on activity and note files", () => {
+    for (const target of ["activity", "note"] as const) {
+      const out = suggestColumns(
+        ["Contact person", "Contact person ID"],
+        target,
+        "pipedrive",
+        eligibleFields(target, "pipedrive"),
+      );
+      expect(out["Contact person"], target).toMatchObject({ entity: target, field: "personName" });
+      expect(out["Contact person ID"], target).toMatchObject({
+        entity: target,
+        field: "personPipedriveId",
+      });
+    }
+    const prefixed = suggestColumns(
+      ["Activity - Contact person ID"],
+      "activity",
+      "pipedrive",
+      eligibleFields("activity", "pipedrive"),
+    );
+    expect(prefixed["Activity - Contact person ID"]).toMatchObject({
+      entity: "activity",
+      field: "personPipedriveId",
+    });
   });
 });
 

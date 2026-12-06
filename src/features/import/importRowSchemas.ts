@@ -10,6 +10,7 @@ import {
   archivedFlag,
   dealStatus,
   doneFlag,
+  durationMinutes,
   importDate,
   labelList,
   lostReason,
@@ -47,11 +48,14 @@ export const orgImportBaseSchema = z.object({
     .optional(),
   address: z
     .object({
+      houseNumber: z.string().trim().optional(),
       street: z.string().trim().optional(),
       city: z.string().trim().optional(),
       region: z.string().trim().optional(),
       postal: z.string().trim().optional(),
       country: z.string().trim().optional(),
+      lat: z.coerce.number().optional(),
+      lng: z.coerce.number().optional(),
     })
     .optional(),
 });
@@ -116,7 +120,7 @@ export const activityImportRowSchema = z.object({
   subject: z.string().min(1).max(255),
   typeKey: z.string().trim().min(1).nullable().default(null),
   dueAt: dueAtField,
-  durationMinutes: z.coerce.number().int().positive().nullable().default(null),
+  durationMinutes,
   pipedriveId: optionalText,
   assignee: optionalText,
   done: doneFlag,

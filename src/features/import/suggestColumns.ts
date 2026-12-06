@@ -45,6 +45,7 @@ export function suggestColumns(
   interface Match {
     slot: string;
     choice: ColumnChoice;
+    fallback: boolean;
   }
 
   function fromSynonym({ text, prefix }: ParsedHeader): Match | "hidden" | null {
@@ -54,7 +55,11 @@ export function suggestColumns(
     const hit = table[text];
     if (hit === undefined) return null;
     if (!offered.has(`${hit.entity}:${hit.field}`)) return "hidden";
-    return { slot: `${hit.entity}:${hit.field}`, choice: standardChoice(hit.entity, hit.field) };
+    return {
+      slot: `${hit.entity}:${hit.field}`,
+      choice: standardChoice(hit.entity, hit.field),
+      fallback: hit.fallback === true,
+    };
   }
 
   function fromLabel({ text, prefix }: ParsedHeader): Match | null {
@@ -65,7 +70,11 @@ export function suggestColumns(
       return labels.includes(text);
     });
     if (hit === undefined) return null;
-    return { slot: `${hit.entity}:${hit.field}`, choice: standardChoice(hit.entity, hit.field) };
+    return {
+      slot: `${hit.entity}:${hit.field}`,
+      choice: standardChoice(hit.entity, hit.field),
+      fallback: false,
+    };
   }
 
   function fromCustom({ text, prefix }: ParsedHeader): Match | null {
@@ -75,22 +84,41 @@ export function suggestColumns(
     return {
       slot: `c:${hit.key}`,
       choice: { entity: primary, field: "", isCustom: true, key: hit.key },
+      fallback: false,
     };
   }
 
-  function suggest(parsed: ParsedHeader): ColumnChoice | null {
+  type Computed = { match: Match } | null;
+
+  function computeMatch(parsed: ParsedHeader): Computed {
     if (parsed.prefix === null) return null;
     const synonym = fromSynonym(parsed);
     if (synonym === "hidden") return null;
     const match = synonym ?? fromLabel(parsed) ?? fromCustom(parsed);
-    if (match === null || taken.has(match.slot)) return null;
-    taken.add(match.slot);
-    return match.choice;
+    return match === null ? null : { match };
   }
 
+  const computed = headers.map((header) => computeMatch(parseHeader(header, source)));
+  const empty = standardChoice(primary, "");
   const out: Record<string, ColumnChoice> = {};
+
+  function claim(index: number, fallback: boolean): void {
+    const entry = computed[index];
+    const header = headers[index];
+    if (entry === undefined || header === undefined) return;
+    if (entry === null || entry.match.fallback !== fallback) return;
+    if (taken.has(entry.match.slot)) {
+      out[header] = empty;
+      return;
+    }
+    taken.add(entry.match.slot);
+    out[header] = entry.match.choice;
+  }
+
+  for (let i = 0; i < computed.length; i += 1) claim(i, false);
+  for (let i = 0; i < computed.length; i += 1) claim(i, true);
   for (const header of headers) {
-    out[header] = suggest(parseHeader(header, source)) ?? standardChoice(primary, "");
+    if (out[header] === undefined) out[header] = empty;
   }
   return out;
 }

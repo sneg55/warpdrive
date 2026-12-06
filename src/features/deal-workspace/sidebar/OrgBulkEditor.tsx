@@ -33,6 +33,7 @@ interface OrgBulkEditorProps {
 const NONE: ReadonlySet<string> = new Set();
 
 const ADDRESS_PARTS = [
+  { key: "houseNumber", label: "House number" },
   { key: "street", label: "Street" },
   { key: "city", label: "City" },
   { key: "region", label: "Region" },

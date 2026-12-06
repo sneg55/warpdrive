@@ -23,7 +23,7 @@ type OrgFieldChange = Partial<{
   address: Record<string, unknown>;
 }>;
 
-const ADDRESS_KEYS = ["street", "city", "region", "postal", "country"] as const;
+const ADDRESS_KEYS = ["houseNumber", "street", "city", "region", "postal", "country"] as const;
 
 const NONE: ReadonlySet<string> = new Set();
 

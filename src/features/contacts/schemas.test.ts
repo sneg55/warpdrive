@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { emailPointSchema, personCreateInput, phonePointSchema } from "./schemas";
+import {
+  emailPointSchema,
+  orgCreateInput,
+  orgUpdateInput,
+  personCreateInput,
+  phonePointSchema,
+} from "./schemas";
 
 describe("emailPointSchema", () => {
   it("rejects a non-email value", () => {
@@ -33,6 +39,30 @@ describe("phonePointSchema", () => {
 
   it("rejects a value with no digits", () => {
     expect(phonePointSchema.safeParse({ label: "work", value: "()" }).success).toBe(false);
+  });
+});
+
+describe("organization address", () => {
+  it("keeps a house number beside the street/road name on create", () => {
+    const r = orgCreateInput.safeParse({
+      name: "Acme",
+      address: { houseNumber: "42", street: "Main Street" },
+    });
+    expect(r.success).toBe(true);
+    if (r.success) {
+      expect(r.data.address).toEqual({ houseNumber: "42", street: "Main Street" });
+    }
+  });
+
+  it("keeps a house number on update", () => {
+    const r = orgUpdateInput.safeParse({
+      id: "00000000-0000-4000-8000-000000000001",
+      address: { houseNumber: "7", street: "Elm Road" },
+    });
+    expect(r.success).toBe(true);
+    if (r.success) {
+      expect(r.data.address).toEqual({ houseNumber: "7", street: "Elm Road" });
+    }
   });
 });
 

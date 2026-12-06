@@ -82,6 +82,54 @@ it("keeps the firmographics of an organization-target row through validation", (
   }
 });
 
+it("keeps the address house number and street/road name through validation", () => {
+  const result = validateMappedRow(
+    "organization",
+    {
+      primary: {
+        name: "New Jersey Transit Corporation",
+        address: { houseNumber: "1", street: "Penn Plaza" },
+        customFields: {},
+      },
+    },
+    [],
+  );
+  expect(result.ok).toBe(true);
+  if (result.ok === true) {
+    expect(result.value.primary.address).toEqual({ houseNumber: "1", street: "Penn Plaza" });
+  }
+});
+
+it("coerces the address latitude and longitude to numbers through validation", () => {
+  const result = validateMappedRow(
+    "organization",
+    {
+      primary: {
+        name: "Polaris Labs",
+        address: { lat: "52.52", lng: "13.405" },
+        customFields: {},
+      },
+    },
+    [],
+  );
+  expect(result.ok).toBe(true);
+  if (result.ok === true) {
+    expect(result.value.primary.address).toEqual({ lat: 52.52, lng: 13.405 });
+  }
+});
+
+it("rejects a non-numeric address latitude at validation", () => {
+  const result = validateMappedRow(
+    "organization",
+    { primary: { name: "Polaris Labs", address: { lat: "north" }, customFields: {} } },
+    [],
+  );
+  expect(result.ok).toBe(false);
+  if (result.ok === false) {
+    expect(result.errors.some((e) => e.field === "address.lat")).toBe(true);
+  }
+});
+
 it("omits unmapped organization fields rather than defaulting them to null", () => {
   const result = validateMappedRow(
     "organization",
@@ -145,4 +193,47 @@ it("rejects a note body over the 50k limit", () => {
   expect(result.ok).toBe(false);
   if (result.ok === false)
     expect(result.errors.some((e) => e.field.startsWith("note."))).toBe(true);
+});
+
+it.each([
+  ["00:15", 15],
+  ["00:10", 10],
+  ["00:05", 5],
+  ["01:30", 90],
+  ["1:30", 90],
+  ["30", 30],
+])("accepts an activity duration of %s as %i minutes", (raw, minutes) => {
+  const result = validateMappedRow(
+    "activity",
+    { primary: { subject: "Call", durationMinutes: raw, customFields: {} } },
+    [],
+  );
+  expect(result.ok, raw).toBe(true);
+  if (result.ok === true) expect(result.value.primary.durationMinutes).toBe(minutes);
+});
+
+it("leaves an activity duration without a value null", () => {
+  const result = validateMappedRow(
+    "activity",
+    { primary: { subject: "Call", customFields: {} } },
+    [],
+  );
+  expect(result.ok).toBe(true);
+  if (result.ok === true) expect(result.value.primary.durationMinutes).toBeNull();
+});
+
+it("rejects a zero or unparseable activity duration", () => {
+  for (const raw of ["00:00", "0", "abc", "1:60", "1:00:00"]) {
+    const result = validateMappedRow(
+      "activity",
+      { primary: { subject: "Call", durationMinutes: raw, customFields: {} } },
+      [],
+    );
+    expect(result.ok, raw).toBe(false);
+    if (result.ok === false)
+      expect(
+        result.errors.some((e) => e.field === "durationMinutes"),
+        raw,
+      ).toBe(true);
+  }
 });

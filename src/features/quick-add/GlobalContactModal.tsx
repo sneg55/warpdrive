@@ -35,6 +35,7 @@ interface GlobalContactModalProps extends ContactCreateModalProps {
 }
 
 const ADDRESS_FIELDS = [
+  ["houseNumber", "House number"],
   ["street", "Street"],
   ["city", "City"],
   ["region", "Region"],

@@ -14,6 +14,7 @@ describe("WRITABLE_BUILTIN_TARGETS", () => {
     expect([...WRITABLE_BUILTIN_TARGETS.organization].sort()).toEqual([
       "address.city",
       "address.country",
+      "address.houseNumber",
       "address.postal",
       "address.region",
       "address.street",
@@ -24,6 +25,11 @@ describe("WRITABLE_BUILTIN_TARGETS", () => {
       "linkedinUrl",
       "name",
     ]);
+  });
+
+  it("excludes the coordinate leaves, which hold numbers rather than the text enrichment writes", () => {
+    expect(WRITABLE_BUILTIN_TARGETS.organization.has("address.lat")).toBe(false);
+    expect(WRITABLE_BUILTIN_TARGETS.organization.has("address.lng")).toBe(false);
   });
 
   it("offers only the person fields enrichment knows how to write", () => {

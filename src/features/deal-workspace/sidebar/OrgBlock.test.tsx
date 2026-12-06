@@ -102,6 +102,29 @@ it("edits the Address as a composite of subfields, saving a merged address objec
   );
 });
 
+it("edits the address house number and street and saves them", async () => {
+  const org = {
+    ...blankOrg,
+    address: { houseNumber: "42", street: "Main Street", city: "Springfield" },
+  } as unknown as Organization;
+  render(<OrgBlock currency="USD" org={org} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Edit Address" }));
+  fireEvent.change(screen.getByLabelText("House number"), { target: { value: "43" } });
+  fireEvent.change(screen.getByLabelText("Street"), { target: { value: "Elm Road" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+  await waitFor(() =>
+    expect(updateOrgAction).toHaveBeenCalledWith(
+      {
+        id: "o1",
+        address: { houseNumber: "43", street: "Elm Road", city: "Springfield" },
+      },
+      "csrf",
+    ),
+  );
+});
+
 it("a filled-in field stays visible even while the funnel is hiding empties", () => {
   render(
     <HideEmptyContext.Provider value={true}>
