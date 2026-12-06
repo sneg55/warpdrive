@@ -8,7 +8,6 @@ import { importableRows } from "./agenticSync";
 import { applyParsedMessages } from "./applyMessages";
 import { recordBackfillFailure } from "./backfillFailure";
 import type { AgenticClient } from "./provider/agenticClient";
-import type { MailProvider } from "./provider/types";
 
 interface BackfillState {
   provider_cursor: string | number | null;
@@ -19,7 +18,6 @@ export async function backfillAgenticMailbox(
   db: Db,
   args: {
     accountId: string;
-    provider: MailProvider;
     client: AgenticClient;
     sinceDays: number;
     signal: AbortSignal;

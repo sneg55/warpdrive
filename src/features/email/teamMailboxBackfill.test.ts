@@ -6,6 +6,7 @@ import { ok } from "@/types/result";
 import { applyMessageIds } from "./applyMessages";
 import { FakeGmailClient } from "./gmailFake";
 import { gmailProvider } from "./provider/gmailProvider";
+import { stubMailProvider } from "./provider/stubProvider.test-helpers";
 import { inboxUnreadCount } from "./readState";
 import { enqueuePendingBackfill } from "./teamBackfillJobs";
 import { seedTeamMailbox, teamActor } from "./teamMailbox.test-helpers";
@@ -17,6 +18,25 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await ctx.close();
+});
+
+it("delegates the import page to the provider backfill op", async () => {
+  const signal = AbortSignal.timeout(8000);
+  const user = await seedUser(ctx.db, { email: "delegate@example.com" });
+  const { accountId } = await seedTeamMailbox(ctx.db, [user.id], signal);
+  await ctx.db.execute(sql`UPDATE email_accounts SET backfill_days=30 WHERE id=${accountId}`);
+  const backfillCalls: { accountId: string; db: unknown }[] = [];
+  const provider = stubMailProvider("agentic_inbox", {
+    backfill: (dbArg, args) => {
+      backfillCalls.push({ accountId: args.accountId, db: dbArg });
+      return Promise.resolve(ok({ done: true }));
+    },
+  });
+  expect(await runTeamBackfillPage(ctx.db, { accountId, provider, signal })).toEqual({
+    ok: true,
+    value: { done: true },
+  });
+  expect(backfillCalls).toEqual([{ accountId, db: ctx.db }]);
 });
 
 it("seeds the live cursor before import, resumes persisted pages and imports read without duplicates", async () => {
@@ -60,8 +80,7 @@ it("seeds the live cursor before import, resumes persisted pages and imports rea
   expect(
     await runTeamBackfillPage(ctx.db, {
       accountId,
-      provider: gmailProvider(gmail),
-      listThreads,
+      provider: gmailProvider(gmail, listThreads),
       signal,
     }),
   ).toEqual({
@@ -78,8 +97,7 @@ it("seeds the live cursor before import, resumes persisted pages and imports rea
   expect(
     await runTeamBackfillPage(ctx.db, {
       accountId,
-      provider: gmailProvider(gmail),
-      listThreads,
+      provider: gmailProvider(gmail, listThreads),
       signal,
     }),
   ).toEqual({

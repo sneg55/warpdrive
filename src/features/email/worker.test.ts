@@ -9,6 +9,7 @@ import { fakeAgenticProvider, seedAgenticMailbox } from "./agentic.test-helpers"
 import { FakeGmailClient } from "./gmailFake";
 import { startFakeAgenticServer } from "./provider/agenticFakeServer";
 import { gmailProvider } from "./provider/gmailProvider";
+import { stubMailProvider } from "./provider/stubProvider.test-helpers";
 import { jitterFor, runSyncJob } from "./worker";
 
 type TestDb = Parameters<Parameters<typeof withTestDb>[0]>[0];
@@ -80,6 +81,26 @@ describe("runSyncJob", () => {
         await db.execute(sql`SELECT last_error_id FROM email_accounts WHERE id=${accountId}`)
       ).rows[0] as { last_error_id: string | null };
       expect(row.last_error_id).toBeNull();
+    });
+  });
+
+  it("dispatches sync through the provider sync op, not the provider kind", async () => {
+    await withTestDb(async (db) => {
+      const accountId = await seedConnectedAccount(db);
+      const syncCalls: { accountId: string; db: unknown }[] = [];
+      const provider = stubMailProvider("agentic_inbox", {
+        sync: (dbArg, args) => {
+          syncCalls.push({ accountId: args.accountId, db: dbArg });
+          return Promise.resolve(ok({ applied: 7 }));
+        },
+      });
+      const r = await runSyncJob(
+        db,
+        { accountId, signal: SIG() },
+        { resolveClient: () => Promise.resolve(ok(provider)) },
+      );
+      expect(r).toEqual({ ok: true, value: { applied: 7 } });
+      expect(syncCalls).toEqual([{ accountId, db }]);
     });
   });
 });

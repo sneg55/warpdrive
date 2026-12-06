@@ -6,7 +6,7 @@ import { ok, type Result } from "@/types/result";
 import { applyMessageIds } from "./applyMessages";
 import type { GmailClient } from "./gmailClient";
 import type { HistoryList } from "./gmailSchemas";
-import { gmailProvider } from "./provider/gmailProvider";
+import type { MailProvider } from "./provider/types";
 import { recoverFrom404 } from "./resync";
 
 import { markThreadTrashed, reconcileThreadTrash } from "./trashReconcile";
@@ -44,17 +44,17 @@ async function applyTrashTransitions(
   gmail: GmailClient,
   signal: AbortSignal,
 ): Promise<Result<void, AppError>> {
-  for (const gmailThreadId of threadIds) {
-    const thread = await gmail.getThread({ id: gmailThreadId, signal });
+  for (const providerThreadId of threadIds) {
+    const thread = await gmail.getThread({ id: providerThreadId, signal });
     if (!thread.ok) {
       if (thread.error.context?.status === 404) {
-        await markThreadTrashed(db, accountId, gmailThreadId);
+        await markThreadTrashed(db, accountId, providerThreadId);
         signal.throwIfAborted();
         continue;
       }
       return thread;
     }
-    await reconcileThreadTrash(db, accountId, gmailThreadId, thread.value.messages);
+    await reconcileThreadTrash(db, accountId, providerThreadId, thread.value.messages);
     signal.throwIfAborted();
   }
   return ok(undefined);
@@ -65,6 +65,7 @@ async function applyHistoryPage(args: {
   accountId: string;
   page: HistoryList;
   gmail: GmailClient;
+  provider: MailProvider;
   signal: AbortSignal;
 }): Promise<Result<number, AppError>> {
   const touched = new Set<string>(threadsWithTrashSignal(args.page));
@@ -72,7 +73,7 @@ async function applyHistoryPage(args: {
     {
       db: args.db,
       accountId: args.accountId,
-      provider: gmailProvider(args.gmail),
+      provider: args.provider,
       signal: args.signal,
       touchedThreadIds: touched,
     },
@@ -92,7 +93,7 @@ async function applyHistoryPage(args: {
 
 export async function syncMailbox(
   db: Db,
-  args: { accountId: string; gmail: GmailClient; signal: AbortSignal },
+  args: { accountId: string; gmail: GmailClient; provider: MailProvider; signal: AbortSignal },
 ): Promise<Result<{ applied: number }, AppError>> {
   args.signal.throwIfAborted();
   const acctRow = await db.execute(
@@ -138,6 +139,7 @@ export async function syncMailbox(
       accountId: args.accountId,
       page: page.value,
       gmail: args.gmail,
+      provider: args.provider,
       signal: args.signal,
     });
     if (!ap.ok) return ap;

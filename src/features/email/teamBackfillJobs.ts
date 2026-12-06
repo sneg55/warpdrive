@@ -12,7 +12,7 @@ import type { Db } from "@/db/client";
 import { requireBoss } from "@/jobs/requireBoss";
 import { ok, type Result } from "@/types/result";
 import { recordBackfillFailure } from "./backfillFailure";
-import { createBackfillThreadLister, type ListBackfillThreads } from "./gmailBackfill";
+import { createBackfillThreadLister } from "./gmailBackfill";
 import { createGmailClient } from "./gmailClient";
 import { makeRefresh } from "./gmailRefresh";
 import { gmailProvider } from "./provider/gmailProvider";
@@ -54,27 +54,25 @@ export async function enqueueTeamBackfill(
   signal.throwIfAborted();
 }
 
-const noBackfillThreads: ListBackfillThreads = () => Promise.resolve(ok({ threads: [] }));
-
 export async function backfillSource(
   db: Db,
   accountId: string,
   signal: AbortSignal,
-): Promise<Result<{ provider: MailProvider; listThreads: ListBackfillThreads }, AppError>> {
+): Promise<Result<{ provider: MailProvider }, AppError>> {
   const row = (await db.execute(sql`SELECT provider FROM email_accounts WHERE id=${accountId}`))
     .rows[0] as { provider: string } | undefined;
   signal.throwIfAborted();
   if (row?.provider === EMAIL_PROVIDER_KIND.agenticInbox) {
     const provider = await resolveProvider(db, accountId, signal);
-    return provider.ok
-      ? ok({ provider: provider.value, listThreads: noBackfillThreads })
-      : provider;
+    return provider.ok ? ok({ provider: provider.value }) : provider;
   }
   const token = await ensureAccessToken(db, { accountId, deps: { refresh: makeRefresh(signal) } });
   if (!token.ok) return token;
   return ok({
-    provider: gmailProvider(createGmailClient(token.value.token)),
-    listThreads: createBackfillThreadLister(token.value.token),
+    provider: gmailProvider(
+      createGmailClient(token.value.token),
+      createBackfillThreadLister(token.value.token),
+    ),
   });
 }
 
@@ -94,12 +92,11 @@ export async function registerTeamBackfillWorker(
       await recordBackfillFailure(db, job.data.accountId, source, signal);
       throw new AppError(source.error.id, "history import mailbox access unavailable", {});
     }
-    const { provider, listThreads } = source.value;
+    const { provider } = source.value;
     for (;;) {
       const result = await runTeamBackfillPage(db, {
         accountId: job.data.accountId,
         provider,
-        listThreads,
         signal,
       });
       signal.throwIfAborted();

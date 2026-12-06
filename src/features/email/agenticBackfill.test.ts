@@ -37,8 +37,8 @@ async function setup(signal: AbortSignal, members = true): Promise<string> {
 }
 
 function backfill(accountId: string, signal: AbortSignal) {
-  const { client, provider } = fakeAgenticProvider(fake);
-  return backfillAgenticMailbox(ctx.db, { accountId, provider, client, sinceDays: 30, signal });
+  const { client } = fakeAgenticProvider(fake);
+  return backfillAgenticMailbox(ctx.db, { accountId, client, sinceDays: 30, signal });
 }
 
 async function state(accountId: string) {
@@ -50,10 +50,10 @@ async function state(accountId: string) {
 
 async function storedIds(accountId: string): Promise<string[]> {
   const rows = (
-    await ctx.db.execute(sql`SELECT gmail_message_id FROM email_messages
-      WHERE account_id=${accountId} ORDER BY gmail_message_id`)
-  ).rows as { gmail_message_id: string }[];
-  return rows.map((r) => r.gmail_message_id);
+    await ctx.db.execute(sql`SELECT provider_message_id FROM email_messages
+      WHERE account_id=${accountId} ORDER BY provider_message_id`)
+  ).rows as { provider_message_id: string }[];
+  return rows.map((r) => r.provider_message_id);
 }
 
 describe("backfillAgenticMailbox", () => {
@@ -105,17 +105,15 @@ describe("backfillAgenticMailbox", () => {
 });
 
 describe("agentic backfill dispatch", () => {
-  const noThreads = () => Promise.resolve(ok({ threads: [] }));
-
   it("runTeamBackfillPage sends an eligible agentic mailbox to the agentic backfill", async () => {
     const signal = AbortSignal.timeout(8000);
     const accountId = await setup(signal);
     fake.seedEmail({ id: "recent", date: daysAgo(1) });
     const { provider } = fakeAgenticProvider(fake);
 
-    expect(
-      await runTeamBackfillPage(ctx.db, { accountId, provider, listThreads: noThreads, signal }),
-    ).toEqual(ok({ done: true }));
+    expect(await runTeamBackfillPage(ctx.db, { accountId, provider, signal })).toEqual(
+      ok({ done: true }),
+    );
     expect(await storedIds(accountId)).toEqual(["recent"]);
   });
 
@@ -125,9 +123,9 @@ describe("agentic backfill dispatch", () => {
     fake.seedEmail({ id: "recent", date: daysAgo(1) });
     const { provider } = fakeAgenticProvider(fake);
 
-    expect(
-      await runTeamBackfillPage(ctx.db, { accountId, provider, listThreads: noThreads, signal }),
-    ).toEqual(ok({ done: true }));
+    expect(await runTeamBackfillPage(ctx.db, { accountId, provider, signal })).toEqual(
+      ok({ done: true }),
+    );
     expect(await storedIds(accountId)).toEqual([]);
     expect((await state(accountId)).backfill_status).toBeNull();
   });

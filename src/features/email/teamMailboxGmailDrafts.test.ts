@@ -57,27 +57,28 @@ it.each(["import", "sync"])("ignores unsent Gmail drafts during %s", async (path
   if (path === "import") {
     const result = await runTeamBackfillPage(ctx.db, {
       accountId,
-      provider: gmailProvider(gmail),
-      signal,
-      listThreads: ({ signal }) => {
+      provider: gmailProvider(gmail, ({ signal }) => {
         signal.throwIfAborted();
         return Promise.resolve(ok({ threads: [{ id: threadId }, { id: "draft-only-thread" }] }));
-      },
+      }),
+      signal,
     });
     expect(result.ok).toBe(true);
   } else {
     gmail.historyPages = [
       { historyId: "2", history: [{ messagesAdded: messages.map((message) => ({ message })) }] },
     ];
-    expect((await syncMailbox(ctx.db, { accountId, gmail, signal })).ok).toBe(true);
+    expect(
+      (await syncMailbox(ctx.db, { accountId, gmail, provider: gmailProvider(gmail), signal })).ok,
+    ).toBe(true);
   }
   expect(
     (
       await ctx.db.execute(
-        sql`SELECT gmail_message_id FROM email_messages WHERE account_id=${accountId}`,
+        sql`SELECT provider_message_id FROM email_messages WHERE account_id=${accountId}`,
       )
     ).rows,
-  ).toEqual([{ gmail_message_id: "inbound" }]);
+  ).toEqual([{ provider_message_id: "inbound" }]);
   expect(
     (await ctx.db.execute(sql`SELECT id FROM email_threads WHERE account_id=${accountId}`)).rows,
   ).toHaveLength(1);

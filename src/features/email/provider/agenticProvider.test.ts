@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { AGENTIC_MAX_RECIPIENTS } from "@/constants/email";
 import { ok } from "@/types/result";
 import { fakeAgenticProvider } from "../agentic.test-helpers";
 import { type FakeAgenticServer, startFakeAgenticServer } from "./agenticFakeServer";
@@ -34,14 +35,15 @@ function outbound(partial: Partial<OutboundMessage> = {}): OutboundMessage {
 }
 
 describe("agenticProvider", () => {
-  it("has no Gmail client and sends idempotently", () => {
-    const { provider, client } = fakeAgenticProvider(fake);
-    expect([provider.kind, provider.idempotentSend, provider.gmail]).toEqual([
-      "agentic_inbox",
-      true,
-      null,
-    ]);
-    expect(provider.agentic).toBe(client);
+  it("reports agentic kind with agentic capabilities", () => {
+    const { provider } = fakeAgenticProvider(fake);
+    expect(provider.kind).toBe("agentic_inbox");
+    expect(provider.capabilities).toEqual({
+      canTrash: false,
+      maxRecipients: AGENTIC_MAX_RECIPIENTS,
+      savesSentCopy: true,
+      idempotentSend: true,
+    });
   });
 
   it("fetchParsed returns null for a missing message and for a draft", async () => {
@@ -51,7 +53,7 @@ describe("agenticProvider", () => {
     expect(await provider.fetchParsed({ id: "gone", signal: signal() })).toEqual(ok(null));
     expect(await provider.fetchParsed({ id: "d1", signal: signal() })).toEqual(ok(null));
     const m1 = await provider.fetchParsed({ id: "m1", signal: signal() });
-    expect(m1.ok && m1.value?.gmailMessageId).toBe("m1");
+    expect(m1.ok && m1.value?.providerMessageId).toBe("m1");
   });
 
   it("replyHeaders chains the parent's references and message id in angle brackets", async () => {

@@ -109,16 +109,16 @@ it("crash-after-accept: a stamped row reconciles via search and never blind re-s
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(r.value.status).toBe("sent");
-      expect(r.value.gmailMessageId).toBe("gmail-found");
+      expect(r.value.providerMessageId).toBe("gmail-found");
     }
     expect(sendCount(fake)).toBe(0);
     const row = (
       await db.execute(
-        sql`SELECT status, gmail_message_id FROM email_send_attempts WHERE id=${attemptId}`,
+        sql`SELECT status, provider_message_id FROM email_send_attempts WHERE id=${attemptId}`,
       )
-    ).rows[0] as { status: string; gmail_message_id: string | null };
+    ).rows[0] as { status: string; provider_message_id: string | null };
     expect(row.status).toBe("sent");
-    expect(row.gmail_message_id).toBe("gmail-found");
+    expect(row.provider_message_id).toBe("gmail-found");
   });
 });
 

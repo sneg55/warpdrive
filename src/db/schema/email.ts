@@ -26,7 +26,7 @@ export const emailThreads = pgTable(
   "email_threads",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    gmailThreadId: text("gmail_thread_id").notNull(),
+    providerThreadId: text("provider_thread_id").notNull(),
     accountId: uuid("account_id")
       .notNull()
       .references(() => emailAccounts.id),
@@ -47,7 +47,7 @@ export const emailThreads = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    unique("uq_thread_acct_gmail").on(t.accountId, t.gmailThreadId),
+    unique("uq_thread_acct_provider").on(t.accountId, t.providerThreadId),
     unique("uq_thread_id_acct").on(t.id, t.accountId),
     index("email_threads_not_archived_idx")
       .on(t.accountId, t.lastMessageAt)
@@ -61,7 +61,7 @@ export const emailMessages = pgTable(
     id: uuid("id").defaultRandom().primaryKey(),
     threadId: uuid("thread_id").notNull(),
     accountId: uuid("account_id").notNull(),
-    gmailMessageId: text("gmail_message_id").notNull(),
+    providerMessageId: text("provider_message_id").notNull(),
     sentByUserId: uuid("sent_by_user_id").references(() => users.id),
     direction: emailMessageDirection("direction").notNull(),
     fromEmail: citext("from_email").notNull(),
@@ -78,7 +78,7 @@ export const emailMessages = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    unique("uq_msg_acct_gmail").on(t.accountId, t.gmailMessageId),
+    unique("uq_msg_acct_provider").on(t.accountId, t.providerMessageId),
     index("email_messages_thread_idx").on(t.threadId),
     foreignKey({
       columns: [t.threadId, t.accountId],
@@ -103,7 +103,7 @@ export const emailSendAttempts = pgTable(
     claimToken: uuid("claim_token"),
     claimedAt: timestamp("claimed_at", { withTimezone: true }),
     sendStartedAt: timestamp("send_started_at", { withTimezone: true }),
-    gmailMessageId: text("gmail_message_id"),
+    providerMessageId: text("provider_message_id"),
     errorId: text("error_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     sentAt: timestamp("sent_at", { withTimezone: true }),

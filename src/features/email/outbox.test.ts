@@ -70,12 +70,12 @@ it("sends a reply into the Gmail thread it answers, with RFC 5322 threading head
     const acct = await seedAccount(db, newSignal());
     const thread = (
       await db.execute(
-        sql`INSERT INTO email_threads (gmail_thread_id, account_id, subject)
+        sql`INSERT INTO email_threads (provider_thread_id, account_id, subject)
               VALUES ('gt-1', ${acct}, 'Hi') RETURNING id`,
       )
     ).rows[0] as { id: string };
     await db.execute(
-      sql`INSERT INTO email_messages (thread_id, account_id, gmail_message_id, direction, from_email, sent_at)
+      sql`INSERT INTO email_messages (thread_id, account_id, provider_message_id, direction, from_email, sent_at)
             VALUES (${thread.id}, ${acct}, 'gm-1', 'outbound', 'o@gunsnation.com', now())`,
     );
     await enqueueSend(

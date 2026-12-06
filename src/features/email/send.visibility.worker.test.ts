@@ -77,12 +77,12 @@ it("REPLAY-REPAIR: a private compose recorded in the stored payload repairs a pr
       AbortSignal.timeout(8000),
     );
 
-    const gmailMessageId = "g-vis-3";
+    const providerMessageId = "g-vis-3";
     const attemptId = await seedSentAttempt(
       db,
       {
         accountId: acctId,
-        gmailMessageId,
+        providerMessageId,
         payload: {
           to: ["stranger@nowhere.com"],
           subject: "Hi",
@@ -96,8 +96,8 @@ it("REPLAY-REPAIR: a private compose recorded in the stored payload repairs a pr
     );
 
     const fake = new FakeGmailClient();
-    fake.messages.set(gmailMessageId, {
-      id: gmailMessageId,
+    fake.messages.set(providerMessageId, {
+      id: providerMessageId,
       threadId: "th-vis-3",
       labelIds: [],
       snippet: "p",

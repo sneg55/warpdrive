@@ -18,27 +18,27 @@ it("derives consecutive inbound waiting and the latest attributed reply without 
   const user = await seedUser(ctx.db, { email: "status@example.com", name: "Sam Jones" });
   const { accountId: mailbox, threadId } = await seedTeamMailbox(ctx.db, [user.id], signal);
   const args = { actor: teamActor(user.id), mailbox, filter: "all" as const };
-  await ctx.db.execute(sql`INSERT INTO email_messages (account_id, thread_id, gmail_message_id, direction, from_email, sent_at)
+  await ctx.db.execute(sql`INSERT INTO email_messages (account_id, thread_id, provider_message_id, direction, from_email, sent_at)
     VALUES (${mailbox}, ${threadId}, 'one', 'inbound', 'customer@example.com', '2026-01-01'),
       (${mailbox}, ${threadId}, 'two', 'inbound', 'customer@example.com', '2026-01-02')`);
   const first = (await listInbox(ctx.db, args, signal)).threads[0]?.replyStatus;
   expect(first).toMatchObject({ kind: "unanswered", overdueAfterHours: 24 });
   if (first?.kind === "unanswered")
     expect(new Date(first.waitingSince).toISOString()).toBe("2026-01-01T00:00:00.000Z");
-  await ctx.db.execute(sql`INSERT INTO email_messages (account_id, thread_id, gmail_message_id, direction, from_email, sent_at, sent_by_user_id)
+  await ctx.db.execute(sql`INSERT INTO email_messages (account_id, thread_id, provider_message_id, direction, from_email, sent_at, sent_by_user_id)
     VALUES (${mailbox}, ${threadId}, 'reply', 'outbound', 'sales@example.com', '2026-01-03', ${user.id})`);
   expect((await listInbox(ctx.db, args, signal)).threads[0]?.replyStatus).toEqual({
     kind: "replied",
     byName: "Sam",
   });
   await ctx.db.execute(
-    sql`UPDATE email_messages SET sent_by_user_id=NULL WHERE gmail_message_id='reply'`,
+    sql`UPDATE email_messages SET sent_by_user_id=NULL WHERE provider_message_id='reply'`,
   );
   expect((await listInbox(ctx.db, args, signal)).threads[0]?.replyStatus).toEqual({
     kind: "replied",
     byName: null,
   });
-  await ctx.db.execute(sql`INSERT INTO email_messages (account_id, thread_id, gmail_message_id, direction, from_email, sent_at)
+  await ctx.db.execute(sql`INSERT INTO email_messages (account_id, thread_id, provider_message_id, direction, from_email, sent_at)
     VALUES (${mailbox}, ${threadId}, 'followup', 'inbound', 'customer@example.com', '2026-01-04')`);
   const latest = (await listInbox(ctx.db, args, signal)).threads[0]?.replyStatus;
   expect(latest?.kind).toBe("unanswered");

@@ -4,7 +4,7 @@ export interface ParsedAttachment {
   filename: string;
   mimeType: string;
   sizeBytes: number;
-  gmailAttachmentId: string;
+  providerAttachmentId: string;
 }
 
 export function extractAttachments(payload: GmailPart | undefined): ParsedAttachment[] {
@@ -18,7 +18,7 @@ export function extractAttachments(payload: GmailPart | undefined): ParsedAttach
         filename,
         mimeType: part.mimeType ?? "application/octet-stream",
         sizeBytes: part.body?.size ?? 0,
-        gmailAttachmentId: attachmentId,
+        providerAttachmentId: attachmentId,
       });
     }
     for (const child of part.parts ?? []) walk(child);

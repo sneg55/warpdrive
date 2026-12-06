@@ -3,7 +3,7 @@ import { extractAttachments, type ParsedAttachment } from "./attachmentParse";
 import type { GmailMessage } from "./gmailSchemas";
 
 export interface ParsedMessage {
-  gmailMessageId: string;
+  providerMessageId: string;
   threadId: string;
   fromEmail: string;
   fromName: string | null;
@@ -123,7 +123,7 @@ export function parseGmailMessage(msg: GmailMessage): ParsedMessage {
   const participants = [fromEmail, ...toEmails, ...ccEmails].filter((a) => a.length > 0);
 
   return {
-    gmailMessageId: msg.id,
+    providerMessageId: msg.id,
     threadId: msg.threadId,
     fromEmail,
     fromName,

@@ -126,13 +126,16 @@ export async function trashThreadAction(
 
   const provider = await resolveProvider(db, acct.id, signal);
   if (!provider.ok) return clientErr(provider.error);
-  const gmail = provider.value.gmail;
-  if (gmail === null)
+  if (!provider.value.capabilities.canTrash)
     return clientErr(
       new AppError(ERROR_IDS.AINBOX_TRASH_UNSUPPORTED, "trash is not supported for this mailbox"),
     );
   return toClientResult(
-    await trashThread(db, { actor: ctx.actor, threadId: parsed.data.threadId, gmail }, signal),
+    await trashThread(
+      db,
+      { actor: ctx.actor, threadId: parsed.data.threadId, provider: provider.value },
+      signal,
+    ),
   );
 }
 

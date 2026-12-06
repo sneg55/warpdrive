@@ -148,7 +148,7 @@ it("a person merge repoints the merged person's leads, email threads and prospec
     if (lead === undefined || account === undefined) throw new Error("setup failed");
     const [thread] = await db
       .insert(emailThreads)
-      .values({ gmailThreadId: "t-merge", accountId: account.id, personId: mergedId })
+      .values({ providerThreadId: "t-merge", accountId: account.id, personId: mergedId })
       .returning({ id: emailThreads.id });
     if (thread === undefined) throw new Error("thread seed failed");
     const revealId = await seedReveal(db, user.id, orgId, mergedId);

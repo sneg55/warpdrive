@@ -8,6 +8,7 @@ import { trashThreadAction } from "./actions";
 import { seedAgenticMailbox } from "./agentic.test-helpers";
 import { encryptToken } from "./crypto";
 import { FakeGmailClient } from "./gmailFake";
+import { gmailProvider } from "./provider/gmailProvider";
 import { seedTeamMailbox, teamActor } from "./teamMailbox.test-helpers";
 import { trashThread } from "./threadTrash";
 
@@ -41,12 +42,23 @@ it("allows a current team member to trash through the domain service", async () 
   const { accountId, threadId } = await seedTeamMailbox(ctx.db, [member.id], signal);
   const gmail = new FakeGmailClient();
   expect(
-    (await trashThread(ctx.db, { actor: teamActor(outsider.id, "admin"), threadId, gmail }, signal))
-      .ok,
+    (
+      await trashThread(
+        ctx.db,
+        { actor: teamActor(outsider.id, "admin"), threadId, provider: gmailProvider(gmail) },
+        signal,
+      )
+    ).ok,
   ).toBe(false);
   expect(gmail.calls).toEqual([]);
   expect(
-    (await trashThread(ctx.db, { actor: teamActor(member.id), threadId, gmail }, signal)).ok,
+    (
+      await trashThread(
+        ctx.db,
+        { actor: teamActor(member.id), threadId, provider: gmailProvider(gmail) },
+        signal,
+      )
+    ).ok,
   ).toBe(true);
   expect(
     (await ctx.db.execute(sql`SELECT trashed_at FROM email_threads WHERE id=${threadId}`)).rows[0]
@@ -55,7 +67,13 @@ it("allows a current team member to trash through the domain service", async () 
   await ctx.db.execute(sql`DELETE FROM email_account_members WHERE account_id=${accountId}`);
   gmail.calls.length = 0;
   expect(
-    (await trashThread(ctx.db, { actor: teamActor(member.id), threadId, gmail }, signal)).ok,
+    (
+      await trashThread(
+        ctx.db,
+        { actor: teamActor(member.id), threadId, provider: gmailProvider(gmail) },
+        signal,
+      )
+    ).ok,
   ).toBe(false);
   expect(gmail.calls).toEqual([]);
 });
@@ -101,7 +119,7 @@ it("trash on an agentic thread returns E_AINBOX_012", async () => {
     signal,
   );
   const thread = (
-    await ctx.db.execute(sql`INSERT INTO email_threads (account_id, gmail_thread_id, subject, last_message_at)
+    await ctx.db.execute(sql`INSERT INTO email_threads (account_id, provider_thread_id, subject, last_message_at)
       VALUES (${accountId}, 'agentic-thread', 'Hello', now()) RETURNING id`)
   ).rows[0] as { id: string };
   const http = vi.fn();
