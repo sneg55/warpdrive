@@ -76,10 +76,25 @@ export async function setMapping(
       }),
     );
   }
-  await db
-    .update(importBatches)
-    .set({ columnMapping: mapping })
-    .where(eq(importBatches.id, batchId));
+  const remapping = owned.value.status === "ready";
+  signal.throwIfAborted();
+  if (remapping) {
+    await db.transaction(async (tx) => {
+      await tx
+        .update(importRows)
+        .set({ status: "pending", mapped: null, errors: [] })
+        .where(eq(importRows.batchId, batchId));
+      await tx
+        .update(importBatches)
+        .set({ status: "mapping_ready", columnMapping: mapping })
+        .where(eq(importBatches.id, batchId));
+    });
+  } else {
+    await db
+      .update(importBatches)
+      .set({ columnMapping: mapping })
+      .where(eq(importBatches.id, batchId));
+  }
   return ok({ batchId });
 }
 

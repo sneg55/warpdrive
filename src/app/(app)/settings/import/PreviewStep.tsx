@@ -10,6 +10,7 @@ export interface PreviewStepProps {
   validation: { valid: number; invalid: number };
   busy: boolean;
   onCommit: () => void;
+  onBack: () => void;
 }
 
 export function PreviewStep({
@@ -17,6 +18,7 @@ export function PreviewStep({
   validation,
   busy,
   onCommit,
+  onBack,
 }: PreviewStepProps): React.ReactNode {
   const rows = trpc.import.listRows.useQuery({ batchId }).data ?? [];
   const invalid = rows.filter((r) => r.status === "invalid");
@@ -50,9 +52,19 @@ export function PreviewStep({
         </div>
       )}
 
-      <Button type="button" disabled={validation.valid === 0 || busy} onClick={onCommit} size="sm">
-        {IMP.commitButton(validation.valid)}
-      </Button>
+      <div className="flex flex-wrap gap-3">
+        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onBack}>
+          {IMP.backToMap}
+        </Button>
+        <Button
+          type="button"
+          disabled={validation.valid === 0 || busy}
+          onClick={onCommit}
+          size="sm"
+        >
+          {IMP.commitButton(validation.valid)}
+        </Button>
+      </div>
     </section>
   );
 }

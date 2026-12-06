@@ -39,6 +39,7 @@ export const IMPORTER_STRINGS = {
   rowErrors: "Rows with errors",
   rowWarnings: "Rows with warnings",
   commitButton: (n: number) => `Import ${n} valid rows`,
+  backToMap: "Back to Map columns",
   importing: "Importing...",
   result: (imported: number, skipped: number, invalid: number) =>
     `${imported} imported, ${skipped} skipped, ${invalid} failed`,

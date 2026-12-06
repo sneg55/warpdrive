@@ -30,6 +30,7 @@ it("shows the valid/invalid summary and lists row errors", () => {
       validation={{ valid: 1, invalid: 1 }}
       busy={false}
       onCommit={vi.fn()}
+      onBack={vi.fn()}
     />,
   );
   expect(screen.getByText("1 valid")).toBeInTheDocument();
@@ -46,6 +47,7 @@ it("commits the valid rows when clicked and disables when nothing is valid", () 
       validation={{ valid: 2, invalid: 0 }}
       busy={false}
       onCommit={onCommit}
+      onBack={vi.fn()}
     />,
   );
   const btn = screen.getByRole("button", { name: "Import 2 valid rows" });
@@ -57,7 +59,53 @@ it("commits the valid rows when clicked and disables when nothing is valid", () 
       validation={{ valid: 0, invalid: 3 }}
       busy={false}
       onCommit={onCommit}
+      onBack={vi.fn()}
     />,
   );
   expect(screen.getByRole("button", { name: "Import 0 valid rows" })).toBeDisabled();
+});
+
+it("offers a back button that returns to the map step", () => {
+  useQuery.mockReturnValue({ data: [] });
+  const onBack = vi.fn();
+  render(
+    <PreviewStep
+      batchId="b1"
+      validation={{ valid: 2, invalid: 1 }}
+      busy={false}
+      onCommit={vi.fn()}
+      onBack={onBack}
+    />,
+  );
+  const btn = screen.getByRole("button", { name: "Back to Map columns" });
+  fireEvent.click(btn);
+  expect(onBack).toHaveBeenCalledOnce();
+});
+
+it("shows the back button even when every row is valid", () => {
+  useQuery.mockReturnValue({ data: [] });
+  render(
+    <PreviewStep
+      batchId="b1"
+      validation={{ valid: 4, invalid: 0 }}
+      busy={false}
+      onCommit={vi.fn()}
+      onBack={vi.fn()}
+    />,
+  );
+  expect(screen.getByRole("button", { name: "Back to Map columns" })).toBeInTheDocument();
+});
+
+it("disables the back button while a commit is in flight", () => {
+  useQuery.mockReturnValue({ data: [] });
+  render(
+    <PreviewStep
+      batchId="b1"
+      validation={{ valid: 1, invalid: 0 }}
+      busy={true}
+      onCommit={vi.fn()}
+      onBack={vi.fn()}
+    />,
+  );
+  expect(screen.getByRole("button", { name: "Back to Map columns" })).toBeDisabled();
 });

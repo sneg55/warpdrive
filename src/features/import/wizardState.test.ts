@@ -56,6 +56,27 @@ it("advances only through the enforced order (upload -> map -> preview)", () => 
   expect(s.validation).toEqual({ valid: 1, invalid: 0 });
 });
 
+it("going back from preview to map keeps the batch, headers, and in-progress mapping", () => {
+  let s = loaded();
+  s = wizardReducer(s, { type: "batchCreated", batchId: "b1" });
+  s = wizardReducer(s, {
+    type: "setColumn",
+    header: "Full Name",
+    choice: { entity: "person", field: "name", isCustom: false, key: "" },
+  });
+  s = wizardReducer(s, { type: "validated", validation: { valid: 1, invalid: 0 } });
+  s = wizardReducer(s, { type: "goto", step: "map" });
+  expect(s.step).toBe("map");
+  expect(s.batchId).toBe("b1");
+  expect(s.headers).toEqual(["Full Name", "Email"]);
+  expect(s.columns["Full Name"]).toEqual({
+    entity: "person",
+    field: "name",
+    isCustom: false,
+    key: "",
+  });
+});
+
 it("isMappingComplete requires a column mapped to the required name field", () => {
   let s = loaded();
   expect(isMappingComplete(s)).toBe(false);
