@@ -2,6 +2,14 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.22.0 - 2026-12-06
+
+### Added
+
+- **import**: show the detected row count on the Map columns step
+- **import**: go back from Preview to Map columns and revalidate
+- **import**: grey out fields already mapped to another column
+
 ## 2.21.0 - 2026-12-04
 
 ### Added

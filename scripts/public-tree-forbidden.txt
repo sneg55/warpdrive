@@ -16,6 +16,9 @@ scripts/auditConfig.ts
 scripts/auditConfig.test.ts
 pd-*.png
 .mcp.json
+scripts/install-git-hooks.sh
+scripts/pre-commit-secrets.sh
+scripts/pre-commit-secrets.test.sh
 .github/workflows/deploy.yml
 deploy
 oss

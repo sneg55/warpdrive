@@ -72,6 +72,10 @@ describe.skipIf(!hasDeployWorkflow)("deploy workflow", () => {
     );
   });
 
+  it("runs the pre-commit secret hook tests where gitleaks is installed, so the local gate is proven able to refuse", () => {
+    expect(job("checks")).toMatch(/&& bash scripts\/pre-commit-secrets\.test\.sh && /);
+  });
+
   it("runs the checks side by side, so the gate takes as long as its slowest check and not their sum", () => {
     expect(job("checks")).toMatch(/^ {6}matrix:$/m);
   });
