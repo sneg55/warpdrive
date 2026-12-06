@@ -2,6 +2,16 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.23.0 - 2026-12-06
+
+### Added
+
+- **import**: offer to create a custom field from the Map columns step
+
+### Security
+
+- clear 1 advisory (minimatch@11.0.9 -> 11.0.10)
+
 ## 2.22.0 - 2026-12-06
 
 ### Added

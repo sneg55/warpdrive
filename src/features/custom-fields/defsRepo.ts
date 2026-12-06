@@ -53,13 +53,13 @@ function slugify(name: string): string {
 export async function listDefs(
   db: Db,
   target: CustomFieldTarget,
-  opts: { includeArchived?: boolean },
+  opts: { includeArchived?: boolean; bypassCache?: boolean },
   signal: AbortSignal,
 ): Promise<CustomFieldDef[]> {
   signal.throwIfAborted();
   const includeArchived = opts.includeArchived === true;
   const key = defsCacheKey(target, includeArchived);
-  const cached = defsCache.get(db, key);
+  const cached = opts.bypassCache === true ? undefined : defsCache.get(db, key);
   if (cached !== undefined) return cached;
   const where = includeArchived
     ? eq(customFieldDefs.targetEntity, target)

@@ -4,6 +4,7 @@ import { STRINGS } from "@/constants/strings";
 import { commitBatchAction, setMappingAction } from "@/features/import/actions";
 import { eligibleFields } from "@/features/import/eligibleFields";
 import type { MappableEntity } from "@/features/import/importFields";
+import { withSessionDefs } from "@/features/import/sessionDefs";
 import type { SuggestContext } from "@/features/import/wizardSeed";
 import {
   buildColumnMapping,
@@ -31,6 +32,7 @@ export interface ImportWizardProps {
   activityDefs: CustomFieldDef[];
   leadDefs: CustomFieldDef[];
   hiddenBuiltins?: Partial<Record<MappableEntity, readonly string[]>>;
+  canCreateFields?: boolean;
 }
 
 function defsForTarget(props: ImportWizardProps, target: ImportTarget): CustomFieldDef[] {
@@ -56,9 +58,10 @@ export function ImportWizard(props: ImportWizardProps): React.ReactNode {
   const [state, dispatch] = useReducer(wizardReducer, undefined, initialWizardState);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [createdDefs, setCreatedDefs] = useState<CustomFieldDef[]>([]);
   const utils = trpc.useUtils();
   const batchId = state.batchId;
-  const defs = defsForTarget(props, state.target);
+  const defs = withSessionDefs(defsForTarget(props, state.target), createdDefs, state.target);
   const hiddenBuiltins: HiddenBuiltinsMap = Object.fromEntries(
     Object.entries(props.hiddenBuiltins ?? {}).map(([entity, keys]) => [
       entity as MappableEntity,
@@ -149,6 +152,8 @@ export function ImportWizard(props: ImportWizardProps): React.ReactNode {
             hiddenBuiltins={hiddenBuiltins}
             busy={busy}
             onContinue={() => void saveAndValidate()}
+            canCreateFields={props.canCreateFields === true}
+            onFieldCreated={(def) => setCreatedDefs((prev) => [...prev, def])}
           />
         )}
         {state.step === "validating" && batchId !== null && (

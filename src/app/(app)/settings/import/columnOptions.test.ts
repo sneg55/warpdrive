@@ -2,7 +2,13 @@ import { expect, it } from "vitest";
 import type { SelectOption } from "@/components/ui/Select";
 import type { ColumnChoice } from "@/features/import/wizardState";
 import type { CustomFieldDef } from "@/types/customFields";
-import { buildColumnOptions, optionsForColumn, UNMAPPED_SELECT_VALUE } from "./columnOptions";
+import {
+  buildColumnOptions,
+  CREATE_FIELD_SELECT_VALUE,
+  optionsForColumn,
+  UNMAPPED_SELECT_VALUE,
+  withCreateFieldOption,
+} from "./columnOptions";
 
 const PROFILE_FIELD: CustomFieldDef = {
   id: "cf1",
@@ -74,4 +80,31 @@ it("disables nothing when no column maps a field", () => {
   const out = optionsForColumn(options, {}, "Anything");
 
   for (const option of out) expect(option.disabled ?? false).toBe(false);
+});
+
+it("ends the list with Create new field under Custom fields when the user may create fields", () => {
+  const out = withCreateFieldOption(buildColumnOptions("person", [PROFILE_FIELD]), "person", true);
+  expect(out.at(-1)).toEqual({
+    value: CREATE_FIELD_SELECT_VALUE,
+    label: "Create new field\u2026",
+    group: "Custom fields",
+  });
+});
+
+it("offers Create new field only to users who may create fields, and never for notes", () => {
+  const options = buildColumnOptions("person", []);
+  expect(withCreateFieldOption(options, "person", false)).toEqual(options);
+  expect(withCreateFieldOption(buildColumnOptions("note", []), "note", true)).toEqual(
+    buildColumnOptions("note", []),
+  );
+});
+
+it("never greys out Create new field, even when every field is taken", () => {
+  const columns = { A: customChoice("linkedin"), B: personChoice("name") };
+  const out = withCreateFieldOption(
+    optionsForColumn(buildColumnOptions("person", [PROFILE_FIELD]), columns, "C"),
+    "person",
+    true,
+  );
+  expect(disabledFor(out, CREATE_FIELD_SELECT_VALUE)).toBeUndefined();
 });

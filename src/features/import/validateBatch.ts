@@ -27,7 +27,7 @@ export async function validateBatch(
   }
   const mapping = normalizeMapping(batch.columnMapping, target);
   const source = narrowSource(batch.source);
-  const defs = target === "note" ? [] : await listDefs(db, target, {}, signal);
+  const defs = target === "note" ? [] : await listDefs(db, target, { bypassCache: true }, signal);
   signal.throwIfAborted();
 
   return db.transaction(async (tx) => {

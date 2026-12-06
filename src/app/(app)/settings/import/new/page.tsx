@@ -41,6 +41,7 @@ export default async function NewImportPage(): Promise<ReactNode> {
       activityDefs={activityDefs}
       leadDefs={leadDefs}
       hiddenBuiltins={hiddenBuiltins}
+      canCreateFields={can(actor, "metadata.manage")}
     />
   );
 }

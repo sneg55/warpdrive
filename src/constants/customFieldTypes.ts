@@ -20,3 +20,5 @@ export type CustomFieldType = (typeof CUSTOM_FIELD_TYPES)[number];
 
 export const CUSTOM_FIELD_TARGETS = ["deal", "lead", "person", "organization", "activity"] as const;
 export type CustomFieldTarget = (typeof CUSTOM_FIELD_TARGETS)[number];
+
+export const CUSTOM_FIELD_NAME_MAX = 80;

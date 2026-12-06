@@ -14,6 +14,7 @@ import type { CustomFieldDef } from "@/types/customFields";
 const IMP = STRINGS.settings.importer;
 const REQUIRED_MARKER = " *";
 export const UNMAPPED_SELECT_VALUE = "mapping:unmapped";
+export const CREATE_FIELD_SELECT_VALUE = "mapping:create-field";
 
 export function choiceToValue(choice: ColumnChoice): string {
   if (choice.isCustom && choice.key !== "") return `c:${choice.key}`;
@@ -69,4 +70,16 @@ export function optionsForColumn(
     ...option,
     disabled: option.value !== own && taken.has(option.value),
   }));
+}
+
+export function withCreateFieldOption(
+  options: SelectOption[],
+  target: ImportTarget,
+  canCreateFields: boolean,
+): SelectOption[] {
+  if (!canCreateFields || target === "note") return options;
+  return [
+    ...options,
+    { value: CREATE_FIELD_SELECT_VALUE, label: IMP.createField, group: IMP.customGroup },
+  ];
 }

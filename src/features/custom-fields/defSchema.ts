@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { CUSTOM_FIELD_TARGETS, CUSTOM_FIELD_TYPES } from "@/constants/customFieldTypes";
+import {
+  CUSTOM_FIELD_NAME_MAX,
+  CUSTOM_FIELD_TARGETS,
+  CUSTOM_FIELD_TYPES,
+} from "@/constants/customFieldTypes";
 
 const optionSchema = z.object({
   id: z.string(),
@@ -11,7 +15,7 @@ const optionSchema = z.object({
 export const createDefInputSchema = z.object({
   targetEntity: z.enum(CUSTOM_FIELD_TARGETS),
   type: z.enum(CUSTOM_FIELD_TYPES),
-  name: z.string().trim().min(1).max(80),
+  name: z.string().trim().min(1).max(CUSTOM_FIELD_NAME_MAX),
   options: z.array(optionSchema).optional(),
   isRequired: z.boolean().optional(),
   order: z.number().int().optional(),

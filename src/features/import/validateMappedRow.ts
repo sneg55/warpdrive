@@ -5,6 +5,7 @@ import { buildCustomFieldsSchema } from "@/features/custom-fields/validate";
 import type { CustomFieldDef } from "@/types/customFields";
 import type { MappedRow } from "@/types/import";
 import { assertNever } from "@/types/result";
+import { coerceCustomCells } from "./coerceCustomCells";
 import { labelList, optionalText } from "./importFieldParsers";
 import { PIPEDRIVE_ID_FIELD, requiredFieldsFor } from "./importFields";
 import {
@@ -90,7 +91,10 @@ export function validateMappedRow(
   const errors: RowIssue[] = [];
   const out: MappedRow = { primary: {} };
 
-  const primary = primarySchema(target, cfSchema).safeParse(mapped.primary);
+  const primary = primarySchema(target, cfSchema).safeParse({
+    ...mapped.primary,
+    customFields: coerceCustomCells(mapped.primary.customFields, defs),
+  });
   if (primary.success) {
     out.primary = primary.data as Record<string, unknown>;
     errors.push(...sourceIssues(target, source, out.primary));

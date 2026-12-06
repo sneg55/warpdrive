@@ -1,5 +1,5 @@
 "use client";
-import type { Dispatch } from "react";
+import { type Dispatch, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/RadioGroup";
@@ -13,12 +13,15 @@ import {
   type WizardState,
 } from "@/features/import/wizardState";
 import type { CustomFieldDef } from "@/types/customFields";
+import { CreateFieldDialog } from "./CreateFieldDialog";
 import {
   buildColumnOptions,
+  CREATE_FIELD_SELECT_VALUE,
   choiceToValue,
   optionsForColumn,
   UNMAPPED_SELECT_VALUE,
   valueToChoice,
+  withCreateFieldOption,
 } from "./columnOptions";
 import { StageOptions } from "./StageOptions";
 
@@ -34,6 +37,8 @@ export interface MapStepProps {
   hiddenBuiltins?: HiddenBuiltinsMap;
   busy: boolean;
   onContinue: () => void;
+  canCreateFields?: boolean;
+  onFieldCreated?: (def: CustomFieldDef) => void;
 }
 
 export function MapStep({
@@ -43,11 +48,25 @@ export function MapStep({
   hiddenBuiltins = {},
   busy,
   onContinue,
+  canCreateFields = false,
+  onFieldCreated,
 }: MapStepProps): React.ReactNode {
+  const [creatingFor, setCreatingFor] = useState<string | null>(null);
   const complete = isMappingComplete(state, state.source);
   const columnOptions = buildColumnOptions(state.target, defs, hiddenBuiltins, state.source);
   const showDedup = state.target === "person" || state.target === "organization";
   const canRowNote = state.target !== "activity";
+  const batchId = state.batchId;
+  const offerCreate = canCreateFields && batchId !== null;
+
+  function choose(header: string, value: string): void {
+    if (value === CREATE_FIELD_SELECT_VALUE) {
+      setCreatingFor(header);
+      return;
+    }
+    const choice = valueToChoice(value === UNMAPPED_SELECT_VALUE ? "" : value, state.target);
+    dispatch({ type: "setColumn", header, choice });
+  }
 
   return (
     <section className="space-y-5">
@@ -81,18 +100,13 @@ export function MapStep({
                   <Select
                     ariaLabel={`${IMP.mapTo}: ${header}`}
                     value={choiceToValue(state.columns[header] ?? valueToChoice("", state.target))}
-                    onChange={(value) =>
-                      dispatch({
-                        type: "setColumn",
-                        header,
-                        choice: valueToChoice(
-                          value === UNMAPPED_SELECT_VALUE ? "" : value,
-                          state.target,
-                        ),
-                      })
-                    }
+                    onChange={(value) => choose(header, value)}
                     placeholder={IMP.unmapped}
-                    options={optionsForColumn(columnOptions, state.columns, header)}
+                    options={withCreateFieldOption(
+                      optionsForColumn(columnOptions, state.columns, header),
+                      state.target,
+                      offerCreate,
+                    )}
                   />
                 </td>
               </tr>
@@ -148,6 +162,20 @@ export function MapStep({
           </div>
           <p className="text-xs text-muted-foreground">{IMP.rowNoteHint}</p>
         </div>
+      )}
+
+      {creatingFor !== null && batchId !== null && state.target !== "note" && (
+        <CreateFieldDialog
+          batchId={batchId}
+          header={creatingFor}
+          target={state.target}
+          onCancel={() => setCreatingFor(null)}
+          onCreated={(def) => {
+            onFieldCreated?.(def);
+            choose(creatingFor, `c:${def.key}`);
+            setCreatingFor(null);
+          }}
+        />
       )}
 
       {!complete && <p className="text-sm text-amber-600">{IMP.nameRequired}</p>}
