@@ -20,7 +20,7 @@ export interface StoreOutboundArgs {
   sentByUserId?: string;
   accountId: string;
   fromEmail: string;
-  gmailMessageId: string;
+  providerMessageId: string;
   input: SendEmailInput;
   resolvedTrackingEnabled: boolean;
   bodyHtml: string;
@@ -35,18 +35,18 @@ export async function storeOutboundCopy(
   args: StoreOutboundArgs,
 ): Promise<Result<{ messageId: string }, AppError>> {
   const fetched = await args.provider.sentCopy({
-    providerMessageId: args.gmailMessageId,
+    providerMessageId: args.providerMessageId,
     signal: args.signal,
   });
   args.signal.throwIfAborted();
   if (!fetched.ok) return fetched;
-  const gmailThreadId = fetched.value.threadId;
+  const providerThreadId = fetched.value.threadId;
   const snippet = fetched.value.snippet;
 
   return db.transaction(async (tx) => {
     const thread = await upsertThread(tx, {
       accountId: args.accountId,
-      gmailThreadId,
+      providerThreadId,
       subject: args.input.subject,
       fromEmail: args.fromEmail,
       link: args.link,
@@ -58,13 +58,13 @@ export async function storeOutboundCopy(
 
     const inserted = await tx.execute(sql`
     INSERT INTO email_messages
-      (thread_id, account_id, gmail_message_id, direction, from_email, to_emails, cc_emails, subject, snippet, body_html, sent_at, tracking_enabled, sent_by_user_id)
+      (thread_id, account_id, provider_message_id, direction, from_email, to_emails, cc_emails, subject, snippet, body_html, sent_at, tracking_enabled, sent_by_user_id)
     VALUES (
-      ${localThreadId}, ${args.accountId}, ${args.gmailMessageId}, 'outbound', ${args.fromEmail},
+      ${localThreadId}, ${args.accountId}, ${args.providerMessageId}, 'outbound', ${args.fromEmail},
       ${JSON.stringify(args.input.to)}::jsonb, ${JSON.stringify(args.input.cc ?? [])}::jsonb,
       ${args.input.subject}, ${snippet}, ${args.bodyHtml}, now(), ${args.resolvedTrackingEnabled}, COALESCE(${args.sentByUserId ?? null}::uuid, (SELECT user_id FROM email_accounts WHERE id=${args.accountId}))
     )
-    ON CONFLICT (account_id, gmail_message_id) DO UPDATE SET snippet=EXCLUDED.snippet, direction='outbound', sent_by_user_id=EXCLUDED.sent_by_user_id
+    ON CONFLICT (account_id, provider_message_id) DO UPDATE SET snippet=EXCLUDED.snippet, direction='outbound', sent_by_user_id=EXCLUDED.sent_by_user_id
     RETURNING id
   `);
     args.signal.throwIfAborted();
@@ -115,7 +115,7 @@ async function upsertThread(
   db: Db,
   args: {
     accountId: string;
-    gmailThreadId: string;
+    providerThreadId: string;
     subject: string;
     fromEmail: string;
     link: OutboundLinkContext | undefined;
@@ -124,7 +124,7 @@ async function upsertThread(
   },
 ): Promise<Result<string, AppError>> {
   const existing = await db.execute(
-    sql`SELECT id FROM email_threads WHERE account_id=${args.accountId} AND gmail_thread_id=${args.gmailThreadId}`,
+    sql`SELECT id FROM email_threads WHERE account_id=${args.accountId} AND provider_thread_id=${args.providerThreadId}`,
   );
   args.signal.throwIfAborted();
   const found = existing.rows[0] as { id: string } | undefined;
@@ -141,12 +141,12 @@ async function upsertThread(
 
   const visibility = args.visibility ?? null;
   const created = await db.execute(sql`
-    INSERT INTO email_threads (gmail_thread_id, account_id, subject, person_id, deal_id, visibility, last_message_at)
+    INSERT INTO email_threads (provider_thread_id, account_id, subject, person_id, deal_id, visibility, last_message_at)
     VALUES (
-      ${args.gmailThreadId}, ${args.accountId}, ${args.subject}, ${personId}, ${dealId},
+      ${args.providerThreadId}, ${args.accountId}, ${args.subject}, ${personId}, ${dealId},
       COALESCE(${visibility}::email_visibility, 'private'), now()
     )
-    ON CONFLICT (account_id, gmail_thread_id) DO UPDATE SET updated_at=now()
+    ON CONFLICT (account_id, provider_thread_id) DO UPDATE SET updated_at=now()
     RETURNING id
   `);
   args.signal.throwIfAborted();
@@ -154,7 +154,7 @@ async function upsertThread(
   if (row === undefined) {
     return err(
       new AppError("E_DB_002", "email_threads upsert returned no row", {
-        gmailThreadId: args.gmailThreadId,
+        providerThreadId: args.providerThreadId,
       }),
     );
   }

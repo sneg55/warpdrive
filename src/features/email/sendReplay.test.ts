@@ -105,11 +105,11 @@ it("replay repairs a missing local copy after a post-accept failure", async () =
 
     const after = (
       await db.execute(
-        sql`SELECT gmail_message_id, direction FROM email_messages WHERE account_id=${acctId}`,
+        sql`SELECT provider_message_id, direction FROM email_messages WHERE account_id=${acctId}`,
       )
-    ).rows as { gmail_message_id: string; direction: string }[];
+    ).rows as { provider_message_id: string; direction: string }[];
     expect(after.length).toBe(1);
-    expect(after[0]!.gmail_message_id).toBe("g-out-9");
+    expect(after[0]!.provider_message_id).toBe("g-out-9");
     expect(after[0]!.direction).toBe("outbound");
 
     expect(fake.calls.filter((c) => c.method === "sendRaw").length).toBe(sendsAfterFirst);

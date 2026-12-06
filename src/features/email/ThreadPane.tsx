@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { EMAIL_PROVIDER_KIND } from "@/constants/email";
 import { STRINGS } from "@/constants/strings";
 import { type RouterOutputs, trpc } from "@/lib/trpc-client";
 import { readCsrfToken } from "@/utils/csrfCookie";
@@ -81,7 +80,7 @@ export function ThreadPane({
         threadId={inboxThread.id}
         canManage={canCompose}
         archived={data.archived}
-        canTrash={data.provider !== EMAIL_PROVIDER_KIND.agenticInbox}
+        canTrash={data.canTrash}
       />
       <header className="px-4 py-3 border-b border-border">
         <div className="flex items-center justify-between gap-2">
@@ -152,7 +151,7 @@ export function ThreadPane({
             >
               {messages.map((msg) => (
                 <ReaderMessageCard
-                  key={msg.gmailMessageId}
+                  key={msg.providerMessageId}
                   message={msg}
                   allowRemote={allowRemote}
                   onShowRemote={() => setAllowRemote(true)}

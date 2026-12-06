@@ -87,7 +87,7 @@ describe("storeOutboundCopy thread linking", () => {
       const r = await storeOutboundCopy(db, {
         accountId: acctId,
         fromEmail: "me@acme.com",
-        gmailMessageId: "g1",
+        providerMessageId: "g1",
         input: inputTo("buyer@corp.com"),
         resolvedTrackingEnabled: false,
         bodyHtml: "<p>hi</p>",
@@ -117,7 +117,7 @@ describe("storeOutboundCopy thread linking", () => {
       const r = await storeOutboundCopy(db, {
         accountId: acctId,
         fromEmail: "me@acme.com",
-        gmailMessageId: "g1",
+        providerMessageId: "g1",
         input: inputTo("buyer@corp.com"),
         resolvedTrackingEnabled: false,
         bodyHtml: "<p>hi</p>",
@@ -147,7 +147,7 @@ describe("storeOutboundCopy thread linking", () => {
       const r = await storeOutboundCopy(db, {
         accountId: acctId,
         fromEmail: "me@acme.com",
-        gmailMessageId: "g1",
+        providerMessageId: "g1",
         input: inputTo("buyer@corp.com"),
         resolvedTrackingEnabled: false,
         bodyHtml: "<p>hi</p>",
@@ -177,7 +177,7 @@ describe("storeOutboundCopy thread linking", () => {
       const r = await storeOutboundCopy(db, {
         accountId: acctId,
         fromEmail: "me@acme.com",
-        gmailMessageId: "g1",
+        providerMessageId: "g1",
         input: inputTo("buyer@corp.com"),
         resolvedTrackingEnabled: false,
         bodyHtml: "<p>hi</p>",
@@ -198,14 +198,14 @@ describe("storeOutboundCopy thread linking", () => {
       const acctId = await seedAccount(db, owner.id);
       const { personId } = await seedPersonWithOpenDeal(db, owner.id, "buyer@corp.com");
       await db.execute(sql`
-        INSERT INTO email_threads (gmail_thread_id, account_id, subject, person_id, last_message_at)
+        INSERT INTO email_threads (provider_thread_id, account_id, subject, person_id, last_message_at)
         VALUES ('t1', ${acctId}, 'Existing', ${personId}, now())
       `);
 
       const r = await storeOutboundCopy(db, {
         accountId: acctId,
         fromEmail: "me@acme.com",
-        gmailMessageId: "g1",
+        providerMessageId: "g1",
         input: inputTo("buyer@corp.com"),
         resolvedTrackingEnabled: false,
         bodyHtml: "<p>hi</p>",

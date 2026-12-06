@@ -59,13 +59,13 @@ describe("agenticParse", () => {
     );
     const rows = (
       await ctx.db.execute(sql`
-        SELECT m.gmail_message_id, m.direction, t.gmail_thread_id FROM email_messages m
+        SELECT m.provider_message_id, m.direction, t.provider_thread_id FROM email_messages m
         JOIN email_threads t ON t.id = m.thread_id
-        WHERE m.account_id=${accountId} ORDER BY m.gmail_message_id`)
+        WHERE m.account_id=${accountId} ORDER BY m.provider_message_id`)
     ).rows;
     expect(rows).toEqual([
-      { gmail_message_id: "i1", direction: "inbound", gmail_thread_id: "s1" },
-      { gmail_message_id: "s1", direction: "outbound", gmail_thread_id: "s1" },
+      { provider_message_id: "i1", direction: "inbound", provider_thread_id: "s1" },
+      { provider_message_id: "s1", direction: "outbound", provider_thread_id: "s1" },
     ]);
   });
 
@@ -152,7 +152,7 @@ describe("agenticParse", () => {
       }),
       MAILBOX,
     );
-    expect(parsed.gmailMessageId).toBe("solo");
+    expect(parsed.providerMessageId).toBe("solo");
     expect(parsed.threadId).toBe("solo");
     expect(parsed.sentAt).toEqual(new Date("2026-11-10T10:00:00.000Z"));
     expect(parsed.attachments).toEqual([
@@ -160,7 +160,7 @@ describe("agenticParse", () => {
         filename: "deck.pdf",
         mimeType: "application/pdf",
         sizeBytes: 42,
-        gmailAttachmentId: "att1",
+        providerAttachmentId: "att1",
       },
     ]);
   });

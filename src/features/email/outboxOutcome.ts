@@ -35,9 +35,9 @@ async function alreadySettled(
 ): Promise<Result<SendOutcome, AppError>> {
   const row = (
     await db.execute(
-      sql`SELECT status, gmail_message_id FROM email_send_attempts WHERE id=${attemptId}`,
+      sql`SELECT status, provider_message_id FROM email_send_attempts WHERE id=${attemptId}`,
     )
-  ).rows[0] as { status: string; gmail_message_id: string | null } | undefined;
+  ).rows[0] as { status: string; provider_message_id: string | null } | undefined;
   signal.throwIfAborted();
   if (row?.status !== "sent") {
     return err(
@@ -47,7 +47,7 @@ async function alreadySettled(
       }),
     );
   }
-  return ok({ status: "sent", gmailMessageId: row.gmail_message_id ?? undefined });
+  return ok({ status: "sent", providerMessageId: row.provider_message_id ?? undefined });
 }
 
 async function updated(
@@ -164,7 +164,7 @@ export async function applySendOutcome(
   switch (outcome.kind) {
     case "sent":
       await markSent(db, attemptId, outcome.providerMessageId, run.signal);
-      return ok({ status: "sent", gmailMessageId: outcome.providerMessageId });
+      return ok({ status: "sent", providerMessageId: outcome.providerMessageId });
     case "rejected": {
       const rows = await db.execute(sql`
         UPDATE email_send_attempts

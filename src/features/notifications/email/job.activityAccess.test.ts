@@ -42,7 +42,7 @@ async function sendAssigned(db: TestDb, recipientId: string, actorId: string, ac
   await runEmailNotificationJob(db, { notificationId: n.id }, new AbortController().signal, {
     send: (_acct, msg) => {
       sent.push(msg);
-      return Promise.resolve(ok({ gmailMessageId: "x" }));
+      return Promise.resolve(ok({ providerMessageId: "x" }));
     },
   });
   const msg = sent[0];

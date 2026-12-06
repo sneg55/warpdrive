@@ -71,13 +71,13 @@ export async function applyOne(
     const threadId = thread.id;
     const msgRows = await tx.execute(sql`
         INSERT INTO email_messages
-          (thread_id, account_id, gmail_message_id, direction, from_email, from_name, to_emails, cc_emails, subject, snippet, body_html, body_text, sent_at)
+          (thread_id, account_id, provider_message_id, direction, from_email, from_name, to_emails, cc_emails, subject, snippet, body_html, body_text, sent_at)
         VALUES (
-          ${threadId}, ${args.accountId}, ${parsed.gmailMessageId}, ${direction}, ${parsed.fromEmail}, ${parsed.fromName},
+          ${threadId}, ${args.accountId}, ${parsed.providerMessageId}, ${direction}, ${parsed.fromEmail}, ${parsed.fromName},
           ${JSON.stringify(parsed.toEmails)}::jsonb, ${JSON.stringify(parsed.ccEmails)}::jsonb,
           ${parsed.subject}, ${parsed.snippet}, ${parsed.bodyHtml}, ${parsed.bodyText}, ${parsed.sentAt}
         )
-        ON CONFLICT (account_id, gmail_message_id) DO NOTHING
+        ON CONFLICT (account_id, provider_message_id) DO NOTHING
         RETURNING id
       `);
     args.signal.throwIfAborted();
@@ -95,8 +95,8 @@ export async function applyOne(
     }
     for (const a of parsed.attachments) {
       await tx.execute(sql`
-          INSERT INTO email_message_attachments (message_id, account_id, gmail_attachment_id, filename, mime_type, size_bytes)
-          VALUES (${row.id}, ${args.accountId}, ${a.gmailAttachmentId}, ${a.filename}, ${a.mimeType}, ${a.sizeBytes})
+          INSERT INTO email_message_attachments (message_id, account_id, provider_attachment_id, filename, mime_type, size_bytes)
+          VALUES (${row.id}, ${args.accountId}, ${a.providerAttachmentId}, ${a.filename}, ${a.mimeType}, ${a.sizeBytes})
         `);
       args.signal.throwIfAborted();
     }

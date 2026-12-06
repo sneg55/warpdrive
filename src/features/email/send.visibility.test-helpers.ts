@@ -28,14 +28,14 @@ export async function seedAccount(
 export async function threadVisibility(
   db: TestDb,
   accountId: string,
-  gmailThreadId: string,
+  providerThreadId: string,
   signal: AbortSignal,
 ): Promise<string | undefined> {
   signal.throwIfAborted();
   const row = (
     await db.execute(sql`
       SELECT visibility FROM email_threads
-      WHERE account_id=${accountId} AND gmail_thread_id=${gmailThreadId}
+      WHERE account_id=${accountId} AND provider_thread_id=${providerThreadId}
     `)
   ).rows[0] as { visibility: string } | undefined;
   signal.throwIfAborted();
@@ -66,7 +66,7 @@ export async function deliverScheduled(
 }
 export async function seedSentAttempt(
   db: TestDb,
-  args: { accountId: string; gmailMessageId: string; payload: SendPayload },
+  args: { accountId: string; providerMessageId: string; payload: SendPayload },
   signal: AbortSignal,
 ): Promise<string> {
   const idempotencyKey = crypto.randomUUID();
@@ -76,9 +76,9 @@ export async function seedSentAttempt(
     (
       await db.execute(sql`
         INSERT INTO email_send_attempts
-          (idempotency_key, message_id_header, account_id, payload, status, gmail_message_id, sent_at)
+          (idempotency_key, message_id_header, account_id, payload, status, provider_message_id, sent_at)
         VALUES
-          (${idempotencyKey}, ${messageIdHeader}, ${args.accountId}, ${JSON.stringify(args.payload)}::jsonb, 'sent', ${args.gmailMessageId}, now())
+          (${idempotencyKey}, ${messageIdHeader}, ${args.accountId}, ${JSON.stringify(args.payload)}::jsonb, 'sent', ${args.providerMessageId}, now())
         RETURNING id
       `)
     ).rows[0] as { id: string }

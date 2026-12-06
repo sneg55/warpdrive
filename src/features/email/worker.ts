@@ -1,15 +1,13 @@
 import { sql } from "drizzle-orm";
-import { EMAIL_PROVIDER_KIND, SYNC_JITTER_MODULO_SECONDS } from "@/constants/email";
+import { SYNC_JITTER_MODULO_SECONDS } from "@/constants/email";
 import type { AppError } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { db as prodDb } from "@/db/client";
 import { makeStorageClient } from "@/features/files/storage";
 import { err, ok, type Result } from "@/types/result";
-import { syncAgenticMailbox } from "./agenticSync";
 import { processSendAttempt } from "./outbox";
 import { resolveProvider } from "./provider/resolveProvider";
 import type { MailProvider } from "./provider/types";
-import { syncMailbox } from "./sync";
 import { performWorkerSendCrm } from "./workerSendCrm";
 
 export function jitterFor(accountId: string): number {
@@ -40,16 +38,10 @@ export async function runSyncJob(
   args.signal.throwIfAborted();
   const provider = await deps.resolveClient(args.accountId, args.signal);
   if (!provider.ok) return stampError(db, args.accountId, provider.error, args.signal);
-  const p = provider.value;
-  const synced =
-    p.kind === EMAIL_PROVIDER_KIND.agenticInbox
-      ? await syncAgenticMailbox(db, {
-          accountId: args.accountId,
-          provider: p,
-          client: p.agentic,
-          signal: args.signal,
-        })
-      : await syncMailbox(db, { accountId: args.accountId, gmail: p.gmail, signal: args.signal });
+  const synced = await provider.value.sync(db, {
+    accountId: args.accountId,
+    signal: args.signal,
+  });
   if (!synced.ok) return stampError(db, args.accountId, synced.error, args.signal);
   return ok(synced.value);
 }
@@ -72,11 +64,11 @@ export async function runSendJob(
   });
   if (!outcome.ok) return outcome;
 
-  if (outcome.value.status === "sent" && outcome.value.gmailMessageId !== undefined) {
+  if (outcome.value.status === "sent" && outcome.value.providerMessageId !== undefined) {
     const crm = await performWorkerSendCrm(db, {
       accountId: args.accountId,
       idempotencyKey: args.idempotencyKey,
-      gmailMessageId: outcome.value.gmailMessageId,
+      providerMessageId: outcome.value.providerMessageId,
       provider: provider.value,
       signal: args.signal,
     });

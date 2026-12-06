@@ -31,8 +31,8 @@ async function setup(signal: AbortSignal): Promise<string> {
 }
 
 function sync(accountId: string, signal: AbortSignal) {
-  const { client, provider } = fakeAgenticProvider(fake);
-  return syncAgenticMailbox(ctx.db, { accountId, provider, client, signal });
+  const { client } = fakeAgenticProvider(fake);
+  return syncAgenticMailbox(ctx.db, { accountId, client, signal });
 }
 
 async function account(accountId: string) {
@@ -49,9 +49,9 @@ async function account(accountId: string) {
 
 async function messages(accountId: string) {
   return (
-    await ctx.db.execute(sql`SELECT m.gmail_message_id, m.direction, t.gmail_thread_id, t.deal_id
+    await ctx.db.execute(sql`SELECT m.provider_message_id, m.direction, t.provider_thread_id, t.deal_id
       FROM email_messages m JOIN email_threads t ON t.id = m.thread_id
-      WHERE m.account_id=${accountId} ORDER BY m.gmail_message_id`)
+      WHERE m.account_id=${accountId} ORDER BY m.provider_message_id`)
   ).rows;
 }
 
@@ -87,15 +87,15 @@ describe("syncAgenticMailbox", () => {
     expect(row.last_error_id).toBeNull();
     expect(await messages(accountId)).toEqual([
       {
-        gmail_message_id: "in-1",
+        provider_message_id: "in-1",
         direction: "inbound",
-        gmail_thread_id: "thread-in-1",
+        provider_thread_id: "thread-in-1",
         deal_id: null,
       },
       {
-        gmail_message_id: "out-1",
+        provider_message_id: "out-1",
         direction: "outbound",
-        gmail_thread_id: "thread-out-1",
+        provider_thread_id: "thread-out-1",
         deal_id: null,
       },
     ]);
@@ -135,11 +135,16 @@ describe("syncAgenticMailbox", () => {
 
     expect(await sync(accountId, signal)).toEqual(ok({ applied: 2 }));
     expect(await messages(accountId)).toEqual([
-      { gmail_message_id: "orig", direction: "inbound", gmail_thread_id: "orig", deal_id: deal.id },
       {
-        gmail_message_id: "reply",
+        provider_message_id: "orig",
         direction: "inbound",
-        gmail_thread_id: "orig",
+        provider_thread_id: "orig",
+        deal_id: deal.id,
+      },
+      {
+        provider_message_id: "reply",
+        direction: "inbound",
+        provider_thread_id: "orig",
         deal_id: deal.id,
       },
     ]);
@@ -150,19 +155,19 @@ describe("syncAgenticMailbox", () => {
     const accountId = await setup(signal);
     await sync(accountId, signal);
     const thread = (
-      await ctx.db.execute(sql`INSERT INTO email_threads (account_id, gmail_thread_id, subject, last_message_at)
+      await ctx.db.execute(sql`INSERT INTO email_threads (account_id, provider_thread_id, subject, last_message_at)
         VALUES (${accountId}, 'thread-sent-1', 'Hello', now()) RETURNING id`)
     ).rows[0] as { id: string };
-    await ctx.db.execute(sql`INSERT INTO email_messages (thread_id, account_id, gmail_message_id, direction, from_email)
+    await ctx.db.execute(sql`INSERT INTO email_messages (thread_id, account_id, provider_message_id, direction, from_email)
       VALUES (${thread.id}, ${accountId}, 'sent-1', 'outbound', ${MAILBOX})`);
     fake.seedEmail({ id: "sent-1", thread_id: "thread-sent-1", folder: "sent", sender: MAILBOX });
 
     expect(await sync(accountId, signal)).toEqual(ok({ applied: 0 }));
     expect(await messages(accountId)).toEqual([
       {
-        gmail_message_id: "sent-1",
+        provider_message_id: "sent-1",
         direction: "outbound",
-        gmail_thread_id: "thread-sent-1",
+        provider_thread_id: "thread-sent-1",
         deal_id: null,
       },
     ]);
@@ -177,12 +182,17 @@ describe("syncAgenticMailbox", () => {
 
     expect(await sync(accountId, signal)).toEqual(ok({ applied: 2 }));
     const rows = (
-      await ctx.db.execute(sql`SELECT gmail_message_id, direction, from_email, sent_at
-        FROM email_messages WHERE account_id=${accountId} ORDER BY gmail_message_id`)
+      await ctx.db.execute(sql`SELECT provider_message_id, direction, from_email, sent_at
+        FROM email_messages WHERE account_id=${accountId} ORDER BY provider_message_id`)
     ).rows;
     expect(rows).toEqual([
-      { gmail_message_id: "bare-in", direction: "inbound", from_email: "", sent_at: null },
-      { gmail_message_id: "bare-out", direction: "outbound", from_email: MAILBOX, sent_at: null },
+      { provider_message_id: "bare-in", direction: "inbound", from_email: "", sent_at: null },
+      {
+        provider_message_id: "bare-out",
+        direction: "outbound",
+        from_email: MAILBOX,
+        sent_at: null,
+      },
     ]);
   });
 

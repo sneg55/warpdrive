@@ -37,7 +37,7 @@ it("scopes team folders to membership while preserving the personal default", as
   expect((await setFollowUpStatus(ctx.db, { actor, threadId, status: "waiting" }, signal)).ok).toBe(
     true,
   );
-  await ctx.db.execute(sql`INSERT INTO email_messages (account_id, thread_id, gmail_message_id, direction, from_email, sent_at)
+  await ctx.db.execute(sql`INSERT INTO email_messages (account_id, thread_id, provider_message_id, direction, from_email, sent_at)
     VALUES (${mailbox}, ${threadId}, 'reply', 'outbound', 'sales@example.com', now())`);
   expect(
     (await listSentThreads(ctx.db, actor, signal, { mailbox })).threads.map((t) => t.id),

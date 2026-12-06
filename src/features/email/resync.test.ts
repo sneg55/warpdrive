@@ -4,6 +4,7 @@ import { AppError } from "@/constants/errorIds";
 import { withTestDb } from "@/db/testing";
 import { err } from "@/types/result";
 import { FakeGmailClient } from "./gmailFake";
+import { gmailProvider } from "./provider/gmailProvider";
 import { recoverFrom404 } from "./resync";
 import { countMessages, msg, newSignal, seedAccount } from "./resyncTestHarness";
 import { syncMailbox } from "./sync";
@@ -24,7 +25,12 @@ describe("recoverFrom404", () => {
       fake.messages.set("m-rec", msg("m-rec", "t-rec", "sender@acme.com"));
       fake.profileHistoryId = "999";
 
-      const r = await syncMailbox(db, { accountId: acctId, gmail: fake, signal: newSignal() });
+      const r = await syncMailbox(db, {
+        accountId: acctId,
+        gmail: fake,
+        provider: gmailProvider(fake),
+        signal: newSignal(),
+      });
 
       expect(r.ok).toBe(true);
       if (r.ok) expect(r.value.applied).toBe(1);
@@ -59,7 +65,7 @@ describe("recoverFrom404", () => {
       ).rows[0] as { id: string };
 
       await db.execute(sql`
-        INSERT INTO email_threads (gmail_thread_id, account_id, subject, person_id, last_message_at)
+        INSERT INTO email_threads (provider_thread_id, account_id, subject, person_id, last_message_at)
         VALUES ('oldT', ${acctId}, 'Old thread', ${personRow.id}, ${pastDate.toISOString()}::timestamptz)
       `);
 
@@ -70,20 +76,25 @@ describe("recoverFrom404", () => {
       fake.messages.set("m-reply", msg("m-reply", "oldT", "bob@crm.com"));
       fake.profileHistoryId = "888";
 
-      const r = await syncMailbox(db, { accountId: acctId, gmail: fake, signal: newSignal() });
+      const r = await syncMailbox(db, {
+        accountId: acctId,
+        gmail: fake,
+        provider: gmailProvider(fake),
+        signal: newSignal(),
+      });
       expect(r.ok).toBe(true);
       if (r.ok) expect(r.value.applied).toBe(1);
 
       const threadCount = (
         await db.execute(
-          sql`SELECT count(*)::int AS n FROM email_threads WHERE account_id=${acctId} AND gmail_thread_id='oldT'`,
+          sql`SELECT count(*)::int AS n FROM email_threads WHERE account_id=${acctId} AND provider_thread_id='oldT'`,
         )
       ).rows[0] as { n: number };
       expect(threadCount.n).toBe(1);
 
       const thread = (
         await db.execute(
-          sql`SELECT person_id FROM email_threads WHERE account_id=${acctId} AND gmail_thread_id='oldT'`,
+          sql`SELECT person_id FROM email_threads WHERE account_id=${acctId} AND provider_thread_id='oldT'`,
         )
       ).rows[0] as { person_id: string | null };
       expect(thread.person_id).toBe(personRow.id);
@@ -111,7 +122,12 @@ describe("recoverFrom404", () => {
       };
       fake.profileHistoryId = "777";
 
-      const r = await syncMailbox(db, { accountId: acctId, gmail: fake, signal: newSignal() });
+      const r = await syncMailbox(db, {
+        accountId: acctId,
+        gmail: fake,
+        provider: gmailProvider(fake),
+        signal: newSignal(),
+      });
       expect(r.ok).toBe(false);
       if (!r.ok) expect(r.error.id).toBe("E_GMAIL_001");
 
@@ -170,7 +186,12 @@ describe("recoverFrom404", () => {
       fake.listResults = [{ messages: [] }];
       fake.profileHistoryId = "650";
 
-      const r = await syncMailbox(db, { accountId: acctId, gmail: fake, signal: newSignal() });
+      const r = await syncMailbox(db, {
+        accountId: acctId,
+        gmail: fake,
+        provider: gmailProvider(fake),
+        signal: newSignal(),
+      });
       expect(r.ok).toBe(true);
       if (r.ok) expect(r.value.applied).toBe(0);
 

@@ -9,7 +9,7 @@ const signal = new AbortController().signal;
 
 function parsed(id: string, threadId: string): ParsedMessage {
   return {
-    gmailMessageId: id,
+    providerMessageId: id,
     threadId,
     fromEmail: "jane@acme.com",
     fromName: "Jane",
@@ -50,16 +50,26 @@ describe("applyParsedMessages", () => {
 
       const rows = (
         await db.execute(sql`
-          SELECT m.gmail_message_id, m.direction, m.from_name, t.gmail_thread_id
+          SELECT m.provider_message_id, m.direction, m.from_name, t.provider_thread_id
           FROM email_messages m JOIN email_threads t ON t.id = m.thread_id
-          WHERE m.account_id=${acct.id} ORDER BY m.gmail_message_id`)
+          WHERE m.account_id=${acct.id} ORDER BY m.provider_message_id`)
       ).rows;
       expect(first).toEqual(ok(2));
       expect(repeat).toEqual(ok(0));
       expect([...touched]).toEqual(["pt1"]);
       expect(rows).toEqual([
-        { gmail_message_id: "p1", direction: "inbound", from_name: "Jane", gmail_thread_id: "pt1" },
-        { gmail_message_id: "p2", direction: "inbound", from_name: "Jane", gmail_thread_id: "pt1" },
+        {
+          provider_message_id: "p1",
+          direction: "inbound",
+          from_name: "Jane",
+          provider_thread_id: "pt1",
+        },
+        {
+          provider_message_id: "p2",
+          direction: "inbound",
+          from_name: "Jane",
+          provider_thread_id: "pt1",
+        },
       ]);
     });
   });

@@ -1,10 +1,11 @@
 import { sql } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { EMAIL_PROVIDER } from "@/constants/email";
 import { seedUser } from "@/db/testing/factories";
 import { makeTestDb } from "@/test/db";
 import { seedAgenticMailbox } from "../agentic.test-helpers";
 import { encryptToken } from "../crypto";
-import { resolveProvider } from "./resolveProvider";
+import { providerFactories, resolveProvider } from "./resolveProvider";
 
 let ctx: Awaited<ReturnType<typeof makeTestDb>>;
 beforeAll(async () => {
@@ -27,6 +28,15 @@ async function gmailAccount(refresh: string | null): Promise<string> {
 }
 
 describe("resolveProvider", () => {
+  it("registers a factory for every provider kind", () => {
+    expect(Object.keys(providerFactories).sort()).toEqual([...EMAIL_PROVIDER].sort());
+  });
+
+  it("fails closed when no factory is registered for a provider kind", () => {
+    const unknown = (providerFactories as Record<string, unknown>).imap;
+    expect(unknown).toBeUndefined();
+  });
+
   it("returns a Gmail provider after refreshing the token", async () => {
     const http = vi.fn(() =>
       Promise.resolve(Response.json({ access_token: "tok", expires_in: 3600 })),
@@ -36,7 +46,6 @@ describe("resolveProvider", () => {
 
     const r = await resolveProvider(ctx.db, accountId, AbortSignal.timeout(8000));
     expect(r.ok && r.value.kind).toBe("gmail");
-    expect(r.ok && r.value.gmail !== null && r.value.agentic === null).toBe(true);
     expect(http).toHaveBeenCalledTimes(1);
   });
 
@@ -58,7 +67,6 @@ describe("resolveProvider", () => {
 
     const r = await resolveProvider(ctx.db, accountId, signal);
     expect(r.ok && r.value.kind).toBe("agentic_inbox");
-    expect(r.ok && r.value.gmail === null && r.value.agentic !== null).toBe(true);
     expect(http).not.toHaveBeenCalled();
   });
 

@@ -7,6 +7,7 @@ import { type AttachmentMeta, attachmentsForMessages } from "./attachmentReads";
 import { canSeeEmail } from "./emailVisibility";
 import { canUseMailbox } from "./mailboxAccess";
 import { plainTextToSafeHtml } from "./plainText";
+import { PROVIDER_CAPABILITIES } from "./provider/capabilities";
 import { sanitizeInboundHtml } from "./sanitizeHtml";
 import type { InboxThread, ThreadRow } from "./threadShape";
 import { toVisibilityRow } from "./threadShape";
@@ -19,7 +20,7 @@ export { toInboxThread } from "./threadShape";
 
 export interface ThreadMessage {
   messageId: string;
-  gmailMessageId: string;
+  providerMessageId: string;
   direction: string;
   fromEmail: string;
   fromName: string | null;
@@ -40,6 +41,7 @@ export interface ThreadView {
   canCompose: boolean;
   ownerEmail: string;
   provider: "gmail" | "agentic_inbox";
+  canTrash: boolean;
   personName: string | null;
   dealTitle: string | null;
 }
@@ -68,13 +70,13 @@ export async function getThread(
 
   const rows = (
     await db.execute(sql`
-      SELECT id, gmail_message_id, direction, from_email, from_name, to_emails, cc_emails, subject, body_html, body_text, sent_at
+      SELECT id, provider_message_id, direction, from_email, from_name, to_emails, cc_emails, subject, body_html, body_text, sent_at
       FROM email_messages WHERE thread_id=${args.threadId}
       ORDER BY sent_at DESC NULLS LAST, created_at DESC
     `)
   ).rows as {
     id: string;
-    gmail_message_id: string;
+    provider_message_id: string;
     direction: string;
     from_email: string;
     from_name: string | null;
@@ -95,7 +97,7 @@ export async function getThread(
 
   const messages: ThreadMessage[] = rows.map((m) => ({
     messageId: m.id,
-    gmailMessageId: m.gmail_message_id,
+    providerMessageId: m.provider_message_id,
     direction: m.direction,
     fromEmail: m.from_email,
     fromName: m.from_name,
@@ -163,6 +165,7 @@ export async function getThread(
     canCompose,
     ownerEmail: acctRow?.email_address ?? "",
     provider: acctRow?.provider ?? "gmail",
+    canTrash: PROVIDER_CAPABILITIES[acctRow?.provider ?? "gmail"].canTrash,
     personName,
     dealTitle,
   });

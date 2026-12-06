@@ -10,9 +10,10 @@ import { createAgenticClient } from "./agenticClient";
 import { decryptAgenticCredentials } from "./agenticCredentials";
 import { agenticProvider } from "./agenticProvider";
 import { gmailProvider } from "./gmailProvider";
-import type { MailProvider } from "./types";
+import type { MailProvider, ProviderKind } from "./types";
 
-interface ProviderRow {
+interface AccountRow {
+  id: string;
   provider: string;
   status: string;
   email_address: string;
@@ -20,7 +21,24 @@ interface ProviderRow {
   provider_credentials_enc: Buffer | null;
 }
 
-function resolveAgentic(row: ProviderRow, accountId: string): Result<MailProvider, AppError> {
+export type ProviderFactory = (
+  db: Db,
+  row: AccountRow,
+  signal: AbortSignal,
+) => Promise<Result<MailProvider, AppError>>;
+
+function resolveGmail(
+  db: Db,
+  row: AccountRow,
+  signal: AbortSignal,
+): Promise<Result<MailProvider, AppError>> {
+  return ensureAccessToken(db, { accountId: row.id, deps: { refresh: makeRefresh(signal) } }).then(
+    (token) =>
+      token.ok ? ok(gmailProvider(createGmailClient(token.value.token))) : err(token.error),
+  );
+}
+
+function resolveAgentic(row: AccountRow, accountId: string): Result<MailProvider, AppError> {
   if (
     row.status === "disconnected" ||
     row.provider_base_url === null ||
@@ -40,21 +58,29 @@ function resolveAgentic(row: ProviderRow, accountId: string): Result<MailProvide
   return ok(agenticProvider(client, row.email_address));
 }
 
+export const providerFactories: Record<ProviderKind, ProviderFactory> = {
+  [EMAIL_PROVIDER_KIND.gmail]: resolveGmail,
+  [EMAIL_PROVIDER_KIND.agenticInbox]: (_db, row) => Promise.resolve(resolveAgentic(row, row.id)),
+};
+
 export async function resolveProvider(
   db: Db,
   accountId: string,
   signal: AbortSignal,
 ): Promise<Result<MailProvider, AppError>> {
   signal.throwIfAborted();
-  const rows = await db.execute(sql`SELECT provider, status, email_address, provider_base_url,
+  const rows = await db.execute(sql`SELECT id, provider, status, email_address, provider_base_url,
     provider_credentials_enc FROM email_accounts WHERE id=${accountId}`);
   signal.throwIfAborted();
-  const row = rows.rows[0] as ProviderRow | undefined;
-  if (row?.provider === EMAIL_PROVIDER_KIND.agenticInbox) return resolveAgentic(row, accountId);
-  const token = await ensureAccessToken(db, {
-    accountId,
-    deps: { refresh: makeRefresh(signal) },
-  });
-  if (!token.ok) return token;
-  return ok(gmailProvider(createGmailClient(token.value.token)));
+  const row = rows.rows[0] as AccountRow | undefined;
+  if (row === undefined)
+    return err(new AppError(ERROR_IDS.EMAIL_MAILBOX_NOT_FOUND, "no such mailbox", { accountId }));
+  if (!(row.provider in providerFactories))
+    return err(
+      new AppError(ERROR_IDS.EMAIL_PROVIDER_NOT_REGISTERED, "no provider registered", {
+        accountId,
+        provider: row.provider,
+      }),
+    );
+  return providerFactories[row.provider as ProviderKind](db, row, signal);
 }

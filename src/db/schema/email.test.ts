@@ -23,25 +23,25 @@ describe("email schema constraints", () => {
       ).rows[0] as { id: string };
       const thrA = (
         await db.execute(
-          sql`INSERT INTO email_threads (gmail_thread_id, account_id) VALUES ('t1', ${acctA.id}) RETURNING id`,
+          sql`INSERT INTO email_threads (provider_thread_id, account_id) VALUES ('t1', ${acctA.id}) RETURNING id`,
         )
       ).rows[0] as { id: string };
       const thrB = (
         await db.execute(
-          sql`INSERT INTO email_threads (gmail_thread_id, account_id) VALUES ('t1', ${acctB.id}) RETURNING id`,
+          sql`INSERT INTO email_threads (provider_thread_id, account_id) VALUES ('t1', ${acctB.id}) RETURNING id`,
         )
       ).rows[0] as { id: string };
 
       await db.execute(
-        sql`INSERT INTO email_messages (thread_id, account_id, gmail_message_id, direction, from_email) VALUES (${thrA.id}, ${acctA.id}, 'm1', 'inbound', 's@y.com')`,
+        sql`INSERT INTO email_messages (thread_id, account_id, provider_message_id, direction, from_email) VALUES (${thrA.id}, ${acctA.id}, 'm1', 'inbound', 's@y.com')`,
       );
       await db.execute(
-        sql`INSERT INTO email_messages (thread_id, account_id, gmail_message_id, direction, from_email) VALUES (${thrB.id}, ${acctB.id}, 'm1', 'inbound', 's@y.com')`,
+        sql`INSERT INTO email_messages (thread_id, account_id, provider_message_id, direction, from_email) VALUES (${thrB.id}, ${acctB.id}, 'm1', 'inbound', 's@y.com')`,
       );
 
       await expect(
         db.execute(
-          sql`INSERT INTO email_messages (thread_id, account_id, gmail_message_id, direction, from_email) VALUES (${thrA.id}, ${acctA.id}, 'm1', 'inbound', 's@y.com')`,
+          sql`INSERT INTO email_messages (thread_id, account_id, provider_message_id, direction, from_email) VALUES (${thrA.id}, ${acctA.id}, 'm1', 'inbound', 's@y.com')`,
         ),
       ).rejects.toThrow();
     });
@@ -67,19 +67,19 @@ describe("email schema constraints", () => {
       ).rows[0] as { id: string };
       const thrA = (
         await db.execute(
-          sql`INSERT INTO email_threads (gmail_thread_id, account_id) VALUES ('t9', ${acctA.id}) RETURNING id`,
+          sql`INSERT INTO email_threads (provider_thread_id, account_id) VALUES ('t9', ${acctA.id}) RETURNING id`,
         )
       ).rows[0] as { id: string };
 
       await expect(
         db.execute(
-          sql`INSERT INTO email_messages (thread_id, account_id, gmail_message_id, direction, from_email) VALUES (${thrA.id}, ${acctB.id}, 'mX', 'inbound', 's@y.com')`,
+          sql`INSERT INTO email_messages (thread_id, account_id, provider_message_id, direction, from_email) VALUES (${thrA.id}, ${acctB.id}, 'mX', 'inbound', 's@y.com')`,
         ),
       ).rejects.toThrow();
     });
   });
 
-  it("allows duplicate gmail_thread_id across different accounts (per-account scope)", async () => {
+  it("allows duplicate provider_thread_id across different accounts (per-account scope)", async () => {
     await withTestDb(async (db) => {
       const uE = (
         await db.execute(sql`INSERT INTO users (email, name) VALUES ('e@x.com','E') RETURNING id`)
@@ -99,15 +99,15 @@ describe("email schema constraints", () => {
       ).rows[0] as { id: string };
 
       await db.execute(
-        sql`INSERT INTO email_threads (gmail_thread_id, account_id) VALUES ('shared-thread', ${acctE.id})`,
+        sql`INSERT INTO email_threads (provider_thread_id, account_id) VALUES ('shared-thread', ${acctE.id})`,
       );
       await db.execute(
-        sql`INSERT INTO email_threads (gmail_thread_id, account_id) VALUES ('shared-thread', ${acctF.id})`,
+        sql`INSERT INTO email_threads (provider_thread_id, account_id) VALUES ('shared-thread', ${acctF.id})`,
       );
 
       await expect(
         db.execute(
-          sql`INSERT INTO email_threads (gmail_thread_id, account_id) VALUES ('shared-thread', ${acctE.id})`,
+          sql`INSERT INTO email_threads (provider_thread_id, account_id) VALUES ('shared-thread', ${acctE.id})`,
         ),
       ).rejects.toThrow();
     });

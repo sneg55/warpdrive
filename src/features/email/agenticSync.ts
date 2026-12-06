@@ -8,11 +8,9 @@ import type { ParsedMessage } from "./mimeParse";
 import type { AgenticClient } from "./provider/agenticClient";
 import { agenticParse } from "./provider/agenticParse";
 import type { ChangeEmail } from "./provider/agenticSchemas";
-import type { MailProvider } from "./provider/types";
 
 interface SyncArgs {
   accountId: string;
-  provider: MailProvider;
   client: AgenticClient;
   signal: AbortSignal;
 }

@@ -88,11 +88,11 @@ it("a 50-recipient agentic send goes out", async () => {
   expect(f.fake.deliveries(attemptId)).toBe(1);
 });
 
-it("the recipient limit applies only to agentic mailboxes", () => {
+it("the recipient limit comes from the mailbox capabilities, not the provider kind", () => {
   const r = { to: recipients(51) };
-  expect(checkRecipientLimit("gmail", r).ok).toBe(true);
-  expect(checkRecipientLimit("agentic_inbox", { to: recipients(50) }).ok).toBe(true);
-  const over = checkRecipientLimit("agentic_inbox", r);
+  expect(checkRecipientLimit(null, r).ok).toBe(true);
+  expect(checkRecipientLimit(50, { to: recipients(50) }).ok).toBe(true);
+  const over = checkRecipientLimit(50, r);
   expect(over.ok ? null : over.error.id).toBe("E_AINBOX_007");
 });
 

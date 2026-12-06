@@ -9,11 +9,7 @@ async function findPriorSend(
   messageIdHeader: string,
   signal: AbortSignal,
 ): Promise<Result<string | null, AppError>> {
-  if (provider.gmail === null) return ok(null);
-  const found = await provider.gmail.searchByRfc822({ messageIdHeader, signal });
-  signal.throwIfAborted();
-  if (!found.ok) return found;
-  return ok(found.value.messages[0]?.id ?? null);
+  return provider.findSentByMessageIdHeader({ messageIdHeader, signal });
 }
 
 export interface AttemptRow {
@@ -22,26 +18,26 @@ export interface AttemptRow {
   message_id_header: string;
   send_started_at: string | null;
   claim_token: string | null;
-  gmail_message_id: string | null;
+  provider_message_id: string | null;
 }
 
 export type SendOutcome = {
   status: "sent" | "sending" | "failed" | "needs_review" | "waiting_for_limit";
-  gmailMessageId?: string;
+  providerMessageId?: string;
 };
 
 export async function markSent(
   db: Db,
   attemptId: string,
-  gmailMessageId: string,
+  providerMessageId: string,
   signal: AbortSignal,
 ): Promise<void> {
   await db.execute(sql`
     UPDATE email_send_attempts
-    SET status='sent', gmail_message_id=${gmailMessageId}, sent_at=now(), error_id=NULL
+    SET status='sent', provider_message_id=${providerMessageId}, sent_at=now(), error_id=NULL
     WHERE id=${attemptId}
       AND status <> 'sent'
-      AND (gmail_message_id IS NULL OR gmail_message_id = ${gmailMessageId})
+      AND (provider_message_id IS NULL OR provider_message_id = ${providerMessageId})
   `);
   signal.throwIfAborted();
 }
@@ -62,7 +58,7 @@ export async function reconcile(
   const hitId = found.value;
   if (hitId !== null) {
     await markSent(db, args.attempt.id, hitId, args.signal);
-    return ok({ status: "sent", gmailMessageId: hitId });
+    return ok({ status: "sent", providerMessageId: hitId });
   }
 
   const startedAt = args.attempt.send_started_at;

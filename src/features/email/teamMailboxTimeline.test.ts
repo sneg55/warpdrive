@@ -41,7 +41,7 @@ it.each([
     sql`UPDATE email_threads SET deal_id=${deal.id}, person_id=${person.id}, visibility='shared' WHERE id=${threadId}`,
   );
   await ctx.db.execute(sql`
-    INSERT INTO email_messages (thread_id, account_id, gmail_message_id, direction, from_email)
+    INSERT INTO email_messages (thread_id, account_id, provider_message_id, direction, from_email)
     SELECT ${threadId}, ${accountId}, n::text, 'inbound', 'customer@external.com' FROM generate_series(1, 3) n
   `);
   const read = (userId: string) =>

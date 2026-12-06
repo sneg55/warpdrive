@@ -73,12 +73,12 @@ it("an interactive send from an agentic team mailbox goes through the agentic pr
   expect(fake.deliveries(attempt.id)).toBe(1);
 
   await ctx.db.execute(sql`UPDATE email_accounts SET provider_cursor=0 WHERE id=${accountId}`);
-  const { client, provider } = fakeAgenticProvider(fake);
-  expect((await syncAgenticMailbox(ctx.db, { accountId, provider, client, signal })).ok).toBe(true);
+  const { client } = fakeAgenticProvider(fake);
+  expect((await syncAgenticMailbox(ctx.db, { accountId, client, signal })).ok).toBe(true);
   const copies = (
-    await ctx.db.execute(sql`SELECT m.direction, t.gmail_thread_id FROM email_messages m
+    await ctx.db.execute(sql`SELECT m.direction, t.provider_thread_id FROM email_messages m
       JOIN email_threads t ON t.id = m.thread_id
-      WHERE m.account_id=${accountId} AND m.gmail_message_id='sent-1'`)
+      WHERE m.account_id=${accountId} AND m.provider_message_id='sent-1'`)
   ).rows;
-  expect(copies).toEqual([{ direction: "outbound", gmail_thread_id: "thread-out" }]);
+  expect(copies).toEqual([{ direction: "outbound", provider_thread_id: "thread-out" }]);
 });

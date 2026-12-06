@@ -240,7 +240,7 @@ export async function addThread(db: TestDb, t: ThreadSeed): Promise<string> {
   const [row] = await db
     .insert(schema.emailThreads)
     .values({
-      gmailThreadId: randomUUID(),
+      providerThreadId: randomUUID(),
       accountId: t.accountId,
       subject: t.subject ?? null,
       dealId: t.dealId ?? null,
@@ -255,7 +255,7 @@ export async function addThread(db: TestDb, t: ThreadSeed): Promise<string> {
     await db.insert(schema.emailMessages).values({
       threadId: id,
       accountId: t.accountId,
-      gmailMessageId: randomUUID(),
+      providerMessageId: randomUUID(),
       direction: "inbound",
       fromEmail: t.message.fromEmail ?? "sender@example.com",
       fromName: t.message.fromName ?? null,

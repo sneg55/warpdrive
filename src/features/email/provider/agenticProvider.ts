@@ -1,12 +1,15 @@
-import { AGENTIC_FOLDER } from "@/constants/email";
-import { ERROR_IDS } from "@/constants/errorIds";
-import { ok } from "@/types/result";
+import { AGENTIC_FOLDER, EMAIL_PROVIDER_KIND } from "@/constants/email";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
+import { err, ok } from "@/types/result";
+import { backfillAgenticMailbox } from "../agenticBackfill";
+import { syncAgenticMailbox } from "../agenticSync";
 import type { ReplyThreadHeaders } from "../replyHeaders";
 import { bodySnippet } from "../snippetText";
 import type { AgenticClient } from "./agenticClient";
 import { agenticParse, agenticThreadId } from "./agenticParse";
 import type { ChangeEmail } from "./agenticSchemas";
 import { agenticSendBody, agenticSendOutcome, bareMessageId } from "./agenticSend";
+import { PROVIDER_CAPABILITIES } from "./capabilities";
 import type { MailProvider } from "./types";
 
 const bracketed = (id: string): string => `<${bareMessageId(id)}>`;
@@ -32,11 +35,38 @@ function replyThreading(parent: ChangeEmail): ReplyThreadHeaders {
 }
 
 export function agenticProvider(client: AgenticClient, mailbox: string): MailProvider {
-  return {
-    kind: "agentic_inbox",
-    idempotentSend: true,
-    gmail: null,
-    agentic: client,
+  const provider: MailProvider = {
+    kind: EMAIL_PROVIDER_KIND.agenticInbox,
+    capabilities: PROVIDER_CAPABILITIES[EMAIL_PROVIDER_KIND.agenticInbox],
+
+    sync(db, args) {
+      return syncAgenticMailbox(db, { accountId: args.accountId, client, signal: args.signal });
+    },
+
+    backfill(db, args) {
+      return backfillAgenticMailbox(db, {
+        accountId: args.accountId,
+        client,
+        sinceDays: args.sinceDays,
+        signal: args.signal,
+      });
+    },
+
+    trashThread() {
+      return Promise.resolve(
+        err(
+          new AppError(
+            ERROR_IDS.AINBOX_TRASH_UNSUPPORTED,
+            "trash is not supported for this mailbox",
+            {},
+          ),
+        ),
+      );
+    },
+
+    findSentByMessageIdHeader() {
+      return Promise.resolve(ok(null));
+    },
 
     async fetchParsed({ id, signal }) {
       const fetched = await client.getEmail({ id, signal });
@@ -77,4 +107,5 @@ export function agenticProvider(client: AgenticClient, mailbox: string): MailPro
       return ok({ dataBase64: Buffer.from(bytes.value).toString("base64url") });
     },
   };
+  return provider;
 }

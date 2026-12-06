@@ -95,15 +95,15 @@ it("sends, stores the outbound copy, and backfills tracking tokens", async () =>
 
     const msg = (
       await db.execute(
-        sql`SELECT gmail_message_id, direction, from_email, body_html FROM email_messages WHERE account_id=${acctId}`,
+        sql`SELECT provider_message_id, direction, from_email, body_html FROM email_messages WHERE account_id=${acctId}`,
       )
     ).rows[0] as {
-      gmail_message_id: string;
+      provider_message_id: string;
       direction: string;
       from_email: string;
       body_html: string | null;
     };
-    expect(msg.gmail_message_id).toBe("g-out-1");
+    expect(msg.provider_message_id).toBe("g-out-1");
     expect(msg.direction).toBe("outbound");
     expect(msg.from_email).toBe("owner@gunsnation.com");
     expect(msg.body_html).toContain("/t/click/");

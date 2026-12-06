@@ -27,7 +27,7 @@ it("shares read state, counts personal plus team unread and ignores outbound act
   );
   await ctx.db.execute(sql`WITH a AS (
     INSERT INTO email_accounts (user_id, email_address) VALUES (${first.id}, 'read-personal@example.com') RETURNING id
-  ) INSERT INTO email_threads (account_id, gmail_thread_id, last_message_at) SELECT id, 'personal', now() FROM a`);
+  ) INSERT INTO email_threads (account_id, provider_thread_id, last_message_at) SELECT id, 'personal', now() FROM a`);
   expect(await inboxUnreadCount(ctx.db, { actor }, signal)).toBe(2);
   expect(await inboxUnreadCount(ctx.db, { actor: other }, signal)).toBe(1);
   expect((await markThreadRead(ctx.db, { actor, threadId }, signal)).ok).toBe(true);
