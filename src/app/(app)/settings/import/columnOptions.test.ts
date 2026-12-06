@@ -4,7 +4,7 @@ import type { ColumnChoice } from "@/features/import/wizardState";
 import type { CustomFieldDef } from "@/types/customFields";
 import { buildColumnOptions, optionsForColumn, UNMAPPED_SELECT_VALUE } from "./columnOptions";
 
-const LINKEDIN: CustomFieldDef = {
+const PROFILE_FIELD: CustomFieldDef = {
   id: "cf1",
   targetEntity: "person",
   type: "text",
@@ -46,7 +46,7 @@ it("greys out a standard field already mapped to another column", () => {
 });
 
 it("greys out a custom field already mapped to another column", () => {
-  const options = buildColumnOptions("person", [LINKEDIN]);
+  const options = buildColumnOptions("person", [PROFILE_FIELD]);
   const columns = { Profile: customChoice("linkedin"), "Full Name": unmappedChoice };
 
   expect(disabledFor(optionsForColumn(options, columns, "Full Name"), "c:linkedin")).toBe(true);
@@ -54,7 +54,7 @@ it("greys out a custom field already mapped to another column", () => {
 });
 
 it("never greys out the Do not import option", () => {
-  const options = buildColumnOptions("person", [LINKEDIN]);
+  const options = buildColumnOptions("person", [PROFILE_FIELD]);
   const columns = { "Full Name": personChoice("name"), Profile: customChoice("linkedin") };
 
   const out = optionsForColumn(options, columns, "Other");
@@ -70,7 +70,7 @@ it("keeps a duplicate field selectable in each column that owns it", () => {
 });
 
 it("disables nothing when no column maps a field", () => {
-  const options = buildColumnOptions("person", [LINKEDIN]);
+  const options = buildColumnOptions("person", [PROFILE_FIELD]);
   const out = optionsForColumn(options, {}, "Anything");
 
   for (const option of out) expect(option.disabled ?? false).toBe(false);
