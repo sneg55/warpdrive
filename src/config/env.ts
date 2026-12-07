@@ -110,6 +110,7 @@ const base = z.object({
   APP_COMMIT: z.string().default(""),
   DISABLE_UPDATE_CHECK: boolFromString.default(false),
   AGENTIC_INBOX_ENABLED: flagFromString.default(false),
+  IMAP_ENABLED: flagFromString.default(false),
   INTERCOM_ACCESS_TOKEN: z.string().default(""),
   INTERCOM_REGION: z.enum(["us", "eu", "au"]).default("us"),
   BREVO_API_KEY: z.string().default(""),

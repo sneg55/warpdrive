@@ -133,3 +133,51 @@ describe("oidc development provider", () => {
     expect(service("app")).toContain("NODE_EXTRA_CA_CERTS: /app/contrib/authelia/generated/ca.crt");
   });
 });
+
+describe("mail development stack", () => {
+  it("runs a pinned dovecot image with the shared test credential hash", () => {
+    const dovecot = service("dovecot");
+    expect(dovecot).toMatch(/^ {4}image: docker.io\/dovecot\/dovecot:2\.4\.5$/m);
+    expect(dovecot).toContain(
+      'USER_PASSWORD: "{CRYPT}$6$wdvltst$31ECC73CqxrgekL04EW1AqKmVZUFUiH2eSNSXj903RFbtSobTp9sTiUOGrAmEoo.Zx462aGW.JcSmGX/CY5OD1"',
+    );
+  });
+
+  it("mounts the generated certificate as the documented tls pair and persists the mail", () => {
+    const dovecot = service("dovecot");
+    expect(dovecot).toContain("./contrib/dovecot/generated:/etc/dovecot/ssl");
+    expect(dovecot).toContain("dovecotmail:/srv/mail");
+  });
+
+  it("exposes the 2.4 image's IMAPS and STARTTLS ports to the host", () => {
+    const dovecot = service("dovecot");
+    expect(dovecot).toMatch(/ports:\s*\n\s+- "31993:31993"\n\s+- "31143:31143"/);
+  });
+
+  it("generates the dovecot certificate with a one-shot before dovecot starts", () => {
+    const init = service("dovecot-init");
+    expect(init).toMatch(/^ {4}image: docker.io\/alpine:3\.20$/m);
+    expect(init).toContain("apk add --no-cache openssl");
+    expect(init).toContain("./contrib/dovecot/generate.sh:/init/generate.sh:ro");
+    expect(init).toContain("./contrib/dovecot/generated:/generated");
+    expect(init).toContain('restart: "no"');
+    expect(service("dovecot")).toMatch(
+      /dovecot-init:\n\s+condition: service_completed_successfully/,
+    );
+  });
+
+  it("trusts the generated dovecot CA in every service that speaks mail", () => {
+    for (const name of ["app", "worker"]) {
+      expect(service(name)).toContain(
+        "NODE_EXTRA_CA_CERTS: /app/contrib/authelia/generated/ca.crt:/app/contrib/dovecot/generated/ca.crt",
+      );
+    }
+  });
+
+  it("runs mailpit with chaos enabled for the SMTP failure tests", () => {
+    const mailpit = service("mailpit");
+    expect(mailpit).toMatch(/^ {4}image: docker.io\/axllent\/mailpit:v1\.34$/m);
+    expect(mailpit).toContain('MP_ENABLE_CHAOS: "true"');
+    expect(mailpit).toMatch(/ports:\s*\n\s+- "1025:1025"\n\s+- "8025:8025"/);
+  });
+});

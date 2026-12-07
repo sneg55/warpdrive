@@ -33,7 +33,7 @@ services:
       ["node_modules/.bin/next", "dev", "--hostname", "0.0.0.0", "--port", "3000"]
     environment:
       NODE_ENV: development
-      NODE_EXTRA_CA_CERTS: /app/contrib/authelia/generated/ca.crt
+      NODE_EXTRA_CA_CERTS: /app/contrib/authelia/generated/ca.crt:/app/contrib/dovecot/generated/ca.crt
       OIDC_ISSUER_URL: https://authelia.localhost:9091
       OIDC_CLIENT_ID: warpdrive
       OIDC_CLIENT_SECRET_FILE: /app/contrib/authelia/generated/oidc_client_secret
@@ -88,6 +88,7 @@ services:
     command: ["node_modules/.bin/tsx", "watch", "src/entrypoints/worker.ts"]
     environment:
       NODE_ENV: development
+      NODE_EXTRA_CA_CERTS: /app/contrib/authelia/generated/ca.crt:/app/contrib/dovecot/generated/ca.crt
     volumes:
       - .:/app
       - dev_node_modules:/app/node_modules
@@ -135,6 +136,39 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  dovecot-init:
+    image: docker.io/alpine:3.20
+    entrypoint: ["/bin/sh", "-c", "apk add --no-cache openssl && exec /init/generate.sh"]
+    volumes:
+      - ./contrib/dovecot/generate.sh:/init/generate.sh:ro
+      - ./contrib/dovecot/generated:/generated
+    restart: "no"
+
+  dovecot:
+    image: docker.io/dovecot/dovecot:2.4.5
+    environment:
+      USER_PASSWORD: "{CRYPT}$6$wdvltst$31ECC73CqxrgekL04EW1AqKmVZUFUiH2eSNSXj903RFbtSobTp9sTiUOGrAmEoo.Zx462aGW.JcSmGX/CY5OD1"
+    volumes:
+      - ./contrib/dovecot/generated:/etc/dovecot/ssl
+      - dovecotmail:/srv/mail
+    ports:
+      - "31993:31993"
+      - "31143:31143"
+    depends_on:
+      dovecot-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  mailpit:
+    image: docker.io/axllent/mailpit:v1.34
+    environment:
+      MP_ENABLE_CHAOS: "true"
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    restart: unless-stopped
+
 volumes:
   dev_node_modules:
   dev_next_cache:
+  dovecotmail:

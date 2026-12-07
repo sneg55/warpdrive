@@ -9,11 +9,20 @@ export const EMAIL_SEND_STATUS = [
   "needs_review",
   "waiting_for_limit",
 ] as const;
-export const EMAIL_PROVIDER_KIND = { gmail: "gmail", agenticInbox: "agentic_inbox" } as const;
+export const EMAIL_PROVIDER_KIND = {
+  gmail: "gmail",
+  agenticInbox: "agentic_inbox",
+  imap: "imap",
+} as const;
 export const EMAIL_PROVIDER = [
   EMAIL_PROVIDER_KIND.gmail,
   EMAIL_PROVIDER_KIND.agenticInbox,
+  EMAIL_PROVIDER_KIND.imap,
 ] as const;
+export const IMAP_FOLDER_ROLE = ["inbox", "sent", "trash"] as const;
+export const IMAP_INBOX_FOLDER = "INBOX";
+export const IMAP_SENT_FOLDER_NAMES = ["sent", "sent items", "sent messages"] as const;
+export const IMAP_TRASH_FOLDER_NAMES = ["trash", "deleted", "bin"] as const;
 export const EMAIL_SNIPPET_MAX_CHARS = 200;
 export const AGENTIC_CHANGES_PAGE_LIMIT = 100;
 export const AGENTIC_FOLDER = {
