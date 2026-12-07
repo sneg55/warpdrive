@@ -46,6 +46,16 @@ export interface ImapSession {
     uid: number,
     signal: AbortSignal,
   ): Promise<Result<ImapFetchedMessage | null, AppError>>;
+  searchSince(
+    folder: string,
+    since: Date,
+    signal: AbortSignal,
+  ): Promise<Result<number[], AppError>>;
+  fetchUids(
+    folder: string,
+    uids: readonly number[],
+    signal: AbortSignal,
+  ): Promise<Result<ImapFetchedMessage[], AppError>>;
   searchByMessageId(
     folder: string,
     messageIdHeader: string,
@@ -227,6 +237,38 @@ export const openImapSession: ImapSessionFn = async (credentials, host, signal) 
         return ok({ uid: found.uid, source: found.source });
       } catch (e) {
         return err(guard(oneSignal, e));
+      }
+    },
+    async searchSince(folder, since, sinceSignal) {
+      try {
+        const box = await client.mailboxOpen(folder, { readOnly: true });
+        sinceSignal.throwIfAborted();
+        if (box.exists === 0) return ok([]);
+        const found = await client.search({ since }, { uid: true });
+        sinceSignal.throwIfAborted();
+        return ok(found === false || found === undefined ? [] : found);
+      } catch (e) {
+        return err(guard(sinceSignal, e));
+      }
+    },
+    async fetchUids(folder, uids, uidsSignal) {
+      if (uids.length === 0) return ok([]);
+      try {
+        await client.mailboxOpen(folder, { readOnly: true });
+        uidsSignal.throwIfAborted();
+        const messages: ImapFetchedMessage[] = [];
+        for await (const msg of client.fetch(
+          [...uids],
+          { uid: true, source: true },
+          { uid: true },
+        )) {
+          uidsSignal.throwIfAborted();
+          if (msg.source === undefined) continue;
+          messages.push({ uid: msg.uid, source: msg.source });
+        }
+        return ok(messages.sort((a, b) => b.uid - a.uid));
+      } catch (e) {
+        return err(guard(uidsSignal, e));
       }
     },
     async searchByMessageId(folder, messageIdHeader, searchSignal) {

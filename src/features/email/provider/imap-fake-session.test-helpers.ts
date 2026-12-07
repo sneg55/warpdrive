@@ -60,6 +60,24 @@ export function fakeSession(boxes: Map<string, FakeBox>): ImapSession {
       const source = box(folder).bodies.get(uid);
       return Promise.resolve(ok(source === undefined ? null : { uid, source }));
     },
+    searchSince: (folder, since) => {
+      const inWindow = [...box(folder).bodies.entries()]
+        .filter(([, source]) => {
+          const header = /^date:\s*(.+)$/im.exec(source.toString("utf8"));
+          if (header === null) return true;
+          const sentAt = new Date(header[1] ?? "");
+          return Number.isNaN(sentAt.getTime()) ? true : sentAt >= since;
+        })
+        .map(([uid]) => uid);
+      return Promise.resolve(ok(inWindow.sort((a, b) => a - b)));
+    },
+    fetchUids: (folder, uids) => {
+      const messages = uids
+        .map((uid) => ({ uid, source: box(folder).bodies.get(uid) }))
+        .filter((m): m is { uid: number; source: Buffer } => m.source !== undefined)
+        .sort((a, b) => b.uid - a.uid);
+      return Promise.resolve(ok(messages));
+    },
     searchByMessageId: (folder, messageIdHeader) =>
       Promise.resolve(
         ok(

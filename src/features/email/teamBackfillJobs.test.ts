@@ -3,7 +3,8 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { seedUser } from "@/db/testing/factories";
 import { makeTestDb } from "@/test/db";
 import { encryptToken } from "./crypto";
-import { enqueuePendingBackfill } from "./teamBackfillJobs";
+import { encryptImapCredentials } from "./provider/imapCredentials";
+import { backfillSource, enqueuePendingBackfill } from "./teamBackfillJobs";
 
 let ctx: Awaited<ReturnType<typeof makeTestDb>>;
 
@@ -98,4 +99,23 @@ it("does not enqueue backfill for an agentic mailbox without a provider cursor",
   const enqueue = vi.fn();
   await enqueuePendingBackfill(ctx.db, accountId, enqueue, AbortSignal.timeout(8000));
   expect(enqueue).not.toHaveBeenCalled();
+});
+
+it("resolves an imap mailbox to the registry provider for the history import", async () => {
+  const accountId = await accountWith(
+    "imap",
+    ["provider_base_url", "provider_credentials_enc"],
+    [
+      "imap.example.com",
+      encryptImapCredentials({
+        username: "team@example.com",
+        password: "secret",
+        allowSelfSigned: true,
+        port: 993,
+        secure: true,
+      }),
+    ],
+  );
+  const source = await backfillSource(ctx.db, accountId, AbortSignal.timeout(8000));
+  expect(source.ok ? source.value.provider.kind : null).toBe("imap");
 });

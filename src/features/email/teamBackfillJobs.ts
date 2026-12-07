@@ -65,7 +65,7 @@ export async function backfillSource(
   const row = (await db.execute(sql`SELECT provider FROM email_accounts WHERE id=${accountId}`))
     .rows[0] as { provider: string } | undefined;
   signal.throwIfAborted();
-  if (row?.provider === EMAIL_PROVIDER_KIND.agenticInbox) {
+  if (row !== undefined && row.provider !== EMAIL_PROVIDER_KIND.gmail) {
     const provider = await resolveProvider(db, accountId, signal);
     return provider.ok ? ok({ provider: provider.value }) : provider;
   }

@@ -1,6 +1,7 @@
 import { EMAIL_PROVIDER_KIND } from "@/constants/email";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { err, ok, type Result } from "@/types/result";
+import { backfillImapMailbox } from "../imapBackfill";
 import { buildImapOutbound, type SmtpSendFn, sendViaSmtp } from "../imapSend";
 import { syncImapMailbox } from "../imapSync";
 import { trashImapThread } from "../imapTrash";
@@ -83,15 +84,18 @@ export function imapProvider(
         signal: args.signal,
       });
     },
-    backfill() {
-      return Promise.resolve(
-        err(
-          new AppError(
-            ERROR_IDS.EMAIL_PROVIDER_BACKFILL_UNAVAILABLE,
-            "imap history import is not configured",
-            {},
-          ),
-        ),
+    backfill(db, args) {
+      return backfillImapMailbox(
+        db,
+        {
+          accountId: args.accountId,
+          credentials: config.credentials,
+          host: config.host,
+          folders: config.folders,
+          sinceDays: args.sinceDays,
+          signal: args.signal,
+        },
+        { openSession: deps.openSession },
       );
     },
     async trashThread({ providerThreadId, signal }) {

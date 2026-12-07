@@ -31,6 +31,7 @@ export const IMAP_MAX_PASSWORD_LENGTH = 1000;
 export const IMAP_CONNECT_TIMEOUT_MS = 10_000;
 export const IMAP_SOCKET_TIMEOUT_MS = 30_000;
 export const IMAP_ACTION_TIMEOUT_MS = 30_000;
+export const IMAP_BACKFILL_PAGE_SIZE = 50;
 export const IMAP_SYNC_BATCH_SIZE = 50;
 export const IMAP_SYNC_MAX_BATCHES = 4;
 export const IMAP_DEFAULT_SMTPS_PORT = 465;
