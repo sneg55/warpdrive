@@ -28,6 +28,8 @@ export interface ActorMailboxStatus {
   status: MailboxStatus;
   lastSyncAt: Date | null;
   lastErrorId: string | null;
+  provider: ProviderKind;
+  providerBaseUrl: string | null;
 }
 
 export async function getActorMailboxStatus(
@@ -38,7 +40,7 @@ export async function getActorMailboxStatus(
   signal.throwIfAborted();
   const row = (
     await db.execute(sql`
-      SELECT id, email_address, status, last_sync_at, last_error_id
+      SELECT id, email_address, status, last_sync_at, last_error_id, provider, provider_base_url
       FROM email_accounts WHERE user_id=${actorId}
     `)
   ).rows[0] as
@@ -48,6 +50,8 @@ export async function getActorMailboxStatus(
         status: MailboxStatus;
         last_sync_at: string | Date | null;
         last_error_id: string | null;
+        provider: ProviderKind;
+        provider_base_url: string | null;
       }
     | undefined;
   if (row === undefined) return null;
@@ -58,6 +62,8 @@ export async function getActorMailboxStatus(
     status: row.status,
     lastSyncAt,
     lastErrorId: row.last_error_id,
+    provider: row.provider,
+    providerBaseUrl: row.provider_base_url,
   };
 }
 

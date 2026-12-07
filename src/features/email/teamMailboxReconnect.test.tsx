@@ -21,6 +21,7 @@ const mailbox = {
   id: "team",
   email_address: "sales@example.com",
   display_name: "Sales",
+  status: "connected" as string,
   overdue_after_hours: 24,
   backfill_status: "failed",
   backfill_error_id: "E_GMAIL_002",
@@ -28,6 +29,13 @@ const mailbox = {
   backfill_days: 90,
   member_ids: [],
   provider: "gmail" as const,
+  provider_base_url: null as string | null,
+};
+
+const imapMailbox = {
+  ...mailbox,
+  provider: "imap" as const,
+  provider_base_url: "imap.example.com",
 };
 
 it("offers a reconnect for a disconnected team mailbox, signed in as that mailbox", async () => {
@@ -46,6 +54,39 @@ it("hides the reconnect for a disconnected Gmail mailbox when Google is not conf
     />,
   );
   expect(screen.queryByRole("button", { name: "Reconnect" })).not.toBeInTheDocument();
+});
+
+it("offers Connect IMAP mailbox when the flag is on and hides it otherwise", () => {
+  render(<TeamMailboxSettings users={[]} mailboxes={[]} imapEnabled />);
+  expect(screen.getByRole("button", { name: "Connect IMAP mailbox" })).toBeInTheDocument();
+  cleanup();
+  render(<TeamMailboxSettings users={[]} mailboxes={[]} />);
+  expect(screen.queryByRole("button", { name: "Connect IMAP mailbox" })).not.toBeInTheDocument();
+});
+
+it("shows the IMAP badge and Reconnect plus Disconnect for a connected IMAP mailbox", () => {
+  render(<TeamMailboxSettings users={[]} mailboxes={[imapMailbox]} imapEnabled />);
+  expect(screen.getByText("IMAP")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Reconnect" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Disconnect" })).toBeInTheDocument();
+});
+
+it("hides the IMAP reconnect when the flag is off", () => {
+  render(<TeamMailboxSettings users={[]} mailboxes={[imapMailbox]} />);
+  expect(screen.queryByRole("button", { name: "Reconnect" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Disconnect" })).toBeInTheDocument();
+});
+
+it("does not show the Google reconnect copy for a disconnected IMAP mailbox", () => {
+  render(
+    <TeamMailboxSettings
+      users={[]}
+      mailboxes={[{ ...imapMailbox, status: "disconnected" }]}
+      imapEnabled
+    />,
+  );
+  expect(screen.queryByText(/Google disconnected this mailbox/)).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Reconnect" })).toBeInTheDocument();
 });
 
 it("shows no reconnect for a connected team mailbox", () => {

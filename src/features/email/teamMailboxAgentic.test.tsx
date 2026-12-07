@@ -31,6 +31,7 @@ const mailbox = {
   member_ids: [],
   status: "error",
   provider: "agentic_inbox" as const,
+  provider_base_url: null,
 };
 
 it("shows the connect button only when the flag is passed down", () => {

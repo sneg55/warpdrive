@@ -8,6 +8,7 @@ import {
   TEAM_MAILBOX_DEFAULT_BACKFILL,
 } from "@/constants/teamMailbox";
 import { AgenticConnectDialog } from "./AgenticConnectDialog";
+import { ImapConnectDialog } from "./ImapConnectDialog";
 import { TeamMailboxSettingsCard } from "./TeamMailboxSettingsCard";
 import type { TeamMailboxSettings as MailboxSettings } from "./teamMailboxAdmin";
 import { redirectToTeamMailboxConsent } from "./teamMailboxConsentRedirect";
@@ -16,17 +17,20 @@ export function TeamMailboxSettings({
   mailboxes,
   users,
   agenticEnabled = false,
+  imapEnabled = false,
   googleConfigured = true,
 }: {
   mailboxes: MailboxSettings[];
   users: { id: string; name: string }[];
   agenticEnabled?: boolean;
+  imapEnabled?: boolean;
   googleConfigured?: boolean;
 }): React.ReactNode {
   const [backfill, setBackfill] = useState(String(TEAM_MAILBOX_DEFAULT_BACKFILL));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [agenticOpen, setAgenticOpen] = useState(false);
+  const [imapOpen, setImapOpen] = useState(false);
   async function connect(): Promise<void> {
     setPending(true);
     try {
@@ -59,6 +63,11 @@ export function TeamMailboxSettings({
             Connect agentic inbox
           </Button>
         )}
+        {imapEnabled && (
+          <Button variant="outline" onClick={() => setImapOpen(true)}>
+            Connect IMAP mailbox
+          </Button>
+        )}
       </div>
       {!googleConfigured && (
         <p className="text-sm text-muted-foreground">{EMAIL_SYNC_STRINGS.gmailNotConfigured}</p>
@@ -74,6 +83,7 @@ export function TeamMailboxSettings({
           mailbox={mailbox}
           users={users}
           agenticEnabled={agenticEnabled}
+          imapEnabled={imapEnabled}
           googleConfigured={googleConfigured}
         />
       ))}
@@ -81,6 +91,14 @@ export function TeamMailboxSettings({
         <AgenticConnectDialog
           open={agenticOpen}
           onOpenChange={setAgenticOpen}
+          reconnectTarget={null}
+        />
+      )}
+      {imapEnabled && (
+        <ImapConnectDialog
+          open={imapOpen}
+          onOpenChange={setImapOpen}
+          kind="team"
           reconnectTarget={null}
         />
       )}
