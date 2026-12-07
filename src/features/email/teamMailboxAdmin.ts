@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { err, ok, type Result } from "@/types/result";
+import type { ProviderKind } from "./provider/types";
 import { assertTeamMailboxAdmin } from "./teamMailboxConnect";
 
 export async function updateTeamMailbox(
@@ -36,7 +37,8 @@ export interface TeamMailboxSettings {
   last_error_id: string | null;
   backfill_days: number;
   member_ids: string[];
-  provider: "gmail" | "agentic_inbox";
+  provider: ProviderKind;
+  provider_base_url: string | null;
 }
 
 export async function listTeamMailboxSettings(
@@ -48,7 +50,7 @@ export async function listTeamMailboxSettings(
   if (!allowed.ok) return allowed;
   const rows =
     await db.execute(sql`SELECT a.id, a.email_address, COALESCE(a.display_name, a.email_address) AS display_name,
-    a.status, a.overdue_after_hours, a.backfill_status, a.backfill_error_id, a.last_error_id, a.backfill_days, a.provider,
+    a.status, a.overdue_after_hours, a.backfill_status, a.backfill_error_id, a.last_error_id, a.backfill_days, a.provider, a.provider_base_url,
     ARRAY(SELECT am.user_id FROM email_account_members am JOIN users u ON u.id=am.user_id AND u.is_active WHERE am.account_id=a.id) AS member_ids
     FROM email_accounts a WHERE a.kind='team' ORDER BY a.display_name, a.id`);
   signal.throwIfAborted();

@@ -13,6 +13,7 @@ import { readCsrfToken } from "@/utils/csrfCookie";
 import { AgenticConnectDialog } from "./AgenticConnectDialog";
 import { AgenticMailboxNotice } from "./AgenticMailboxNotice";
 import { disconnectMailboxAction } from "./actions";
+import { ImapConnectDialog } from "./ImapConnectDialog";
 import { setTeamMailboxMembersAction, updateTeamMailboxAction } from "./teamMailboxActions";
 import type { TeamMailboxSettings } from "./teamMailboxAdmin";
 import { redirectToTeamMailboxConsent } from "./teamMailboxConsentRedirect";
@@ -21,11 +22,13 @@ export function TeamMailboxSettingsCard({
   mailbox,
   users,
   agenticEnabled,
+  imapEnabled = false,
   googleConfigured = true,
 }: {
   mailbox: TeamMailboxSettings;
   users: { id: string; name: string }[];
   agenticEnabled: boolean;
+  imapEnabled?: boolean;
   googleConfigured?: boolean;
 }): React.ReactNode {
   const router = useRouter();
@@ -35,6 +38,7 @@ export function TeamMailboxSettingsCard({
   const [pending, setPending] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [agenticDialog, setAgenticDialog] = useState(false);
+  const [imapDialog, setImapDialog] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function save(): Promise<void> {
     setPending(true);
@@ -74,6 +78,7 @@ export function TeamMailboxSettingsCard({
   }
   const disconnected = mailbox.status === "disconnected";
   const agentic = mailbox.provider === EMAIL_PROVIDER_KIND.agenticInbox;
+  const imap = mailbox.provider === EMAIL_PROVIDER_KIND.imap;
   async function disconnect(): Promise<void> {
     setPending(true);
     try {
@@ -93,6 +98,7 @@ export function TeamMailboxSettingsCard({
           {mailbox.status}, {mailbox.member_ids.length} members
         </p>
         {agentic && <Badge variant="secondary">Agentic inbox</Badge>}
+        {imap && <Badge variant="secondary">IMAP</Badge>}
       </div>
       {agentic && (
         <AgenticMailboxNotice
@@ -101,7 +107,7 @@ export function TeamMailboxSettingsCard({
           agenticEnabled={agenticEnabled}
         />
       )}
-      {disconnected && !agentic && (
+      {disconnected && !agentic && !imap && (
         <p className="text-sm text-destructive">
           {googleConfigured ? (
             <>
@@ -163,6 +169,19 @@ export function TeamMailboxSettingsCard({
               </Button>
             )}
           </>
+        ) : imap ? (
+          <>
+            {imapEnabled && (
+              <Button variant="outline" disabled={pending} onClick={() => setImapDialog(true)}>
+                Reconnect
+              </Button>
+            )}
+            {!disconnected && (
+              <Button variant="outline" disabled={pending} onClick={() => setConfirm(true)}>
+                Disconnect
+              </Button>
+            )}
+          </>
         ) : disconnected ? (
           googleConfigured ? (
             <Button variant="outline" disabled={pending} onClick={() => void reconnect()}>
@@ -180,6 +199,18 @@ export function TeamMailboxSettingsCard({
           open={agenticDialog}
           onOpenChange={setAgenticDialog}
           reconnectTarget={{ accountId: mailbox.id, address: mailbox.email_address }}
+        />
+      )}
+      {imap && (
+        <ImapConnectDialog
+          open={imapDialog}
+          onOpenChange={setImapDialog}
+          kind="team"
+          reconnectTarget={{
+            accountId: mailbox.id,
+            address: mailbox.email_address,
+            host: mailbox.provider_base_url ?? "",
+          }}
         />
       )}
       <ConfirmDialog

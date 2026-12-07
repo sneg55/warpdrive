@@ -39,6 +39,7 @@ it("shows import status and design-system controls and saves team settings", asy
           backfill_days: 90,
           member_ids: ["member"],
           provider: "gmail",
+          provider_base_url: null,
         },
       ]}
     />,

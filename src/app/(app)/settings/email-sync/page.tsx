@@ -22,6 +22,7 @@ export default async function EmailSyncPage(): Promise<ReactNode> {
       <SettingsHeading title={EMAIL_SYNC_STRINGS.title} description={EMAIL_SYNC_STRINGS.intro} />
       <EmailSyncClient
         googleConfigured={env.googleConfigured}
+        imapEnabled={env.IMAP_ENABLED}
         mailbox={
           mailbox === null
             ? null
@@ -31,6 +32,8 @@ export default async function EmailSyncPage(): Promise<ReactNode> {
                 status: mailbox.status,
                 lastSyncAtIso: mailbox.lastSyncAt?.toISOString() ?? null,
                 lastErrorId: mailbox.lastErrorId,
+                provider: mailbox.provider,
+                providerBaseUrl: mailbox.providerBaseUrl,
               }
         }
       />

@@ -23,6 +23,7 @@ const connected: MailboxView = {
   id: "acc-1",
   emailAddress: "rep@example.com",
   status: "connected",
+  provider: "gmail",
   lastSyncAtIso: "2026-07-01T10:00:00.000Z",
   lastErrorId: null,
 };
@@ -105,5 +106,42 @@ describe("EmailSyncClient", () => {
     const dot = container.querySelector('[data-status="none"]');
     expect(dot).toHaveClass("bg-muted-foreground/40");
     expect(dot?.className).not.toMatch(/-gray-/);
+  });
+
+  it("offers Connect IMAP when enabled and no mailbox is linked", () => {
+    render(<EmailSyncClient mailbox={null} imapEnabled />);
+    expect(screen.getByRole("button", { name: "Connect IMAP" })).toBeInTheDocument();
+  });
+
+  it("hides Connect IMAP when the flag is off", () => {
+    render(<EmailSyncClient mailbox={null} />);
+    expect(screen.queryByRole("button", { name: "Connect IMAP" })).not.toBeInTheDocument();
+  });
+
+  it("hides Connect IMAP once a mailbox is linked", () => {
+    render(<EmailSyncClient mailbox={connected} imapEnabled />);
+    expect(screen.queryByRole("button", { name: "Connect IMAP" })).not.toBeInTheDocument();
+  });
+
+  it("offers Reconnect and Disconnect for a connected IMAP mailbox", () => {
+    render(<EmailSyncClient mailbox={{ ...connected, provider: "imap" }} imapEnabled />);
+    expect(screen.getByRole("button", { name: "Reconnect" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Disconnect" })).toBeInTheDocument();
+  });
+
+  it("opens the IMAP reconnect dialog for a disconnected IMAP mailbox", async () => {
+    render(
+      <EmailSyncClient
+        mailbox={{ ...connected, status: "disconnected", provider: "imap" }}
+        imapEnabled
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Reconnect IMAP mailbox");
+  });
+
+  it("keeps the Gmail reconnect for a disconnected Gmail mailbox when IMAP is enabled", () => {
+    render(<EmailSyncClient mailbox={{ ...connected, status: "disconnected" }} imapEnabled />);
+    expect(screen.getByRole("button", { name: "Reconnect" })).toBeInTheDocument();
   });
 });

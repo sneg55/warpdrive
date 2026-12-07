@@ -58,10 +58,7 @@ function resolveAgentic(row: AccountRow, accountId: string): Result<MailProvider
   return ok(agenticProvider(client, row.email_address));
 }
 
-function resolveImap(
-  _db: Db,
-  row: AccountRow,
-): Promise<Result<MailProvider, AppError>> {
+function resolveImap(_db: Db, row: AccountRow): Promise<Result<MailProvider, AppError>> {
   return Promise.resolve(
     err(
       new AppError(
