@@ -139,7 +139,7 @@ describe("mail development stack", () => {
     const dovecot = service("dovecot");
     expect(dovecot).toMatch(/^ {4}image: docker.io\/dovecot\/dovecot:2\.4\.5$/m);
     expect(dovecot).toContain(
-      'USER_PASSWORD: "{CRYPT}$6$wdvltst$31ECC73CqxrgekL04EW1AqKmVZUFUiH2eSNSXj903RFbtSobTp9sTiUOGrAmEoo.Zx462aGW.JcSmGX/CY5OD1"',
+      'USER_PASSWORD: "{CRYPT}$$6$$wdvltst$$31ECC73CqxrgekL04EW1AqKmVZUFUiH2eSNSXj903RFbtSobTp9sTiUOGrAmEoo.Zx462aGW.JcSmGX/CY5OD1"',
     );
   });
 
