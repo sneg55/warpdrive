@@ -97,5 +97,8 @@ async function main(): Promise<void> {
 }
 
 if (process.argv[1]?.endsWith("seedDovecot.ts") === true) {
-  await main();
+  main().catch((e: unknown) => {
+    console.error("seed-dovecot failed:", e);
+    process.exit(1);
+  });
 }

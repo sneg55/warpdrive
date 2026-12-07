@@ -147,7 +147,7 @@ services:
   dovecot:
     image: docker.io/dovecot/dovecot:2.4.5
     environment:
-      USER_PASSWORD: "{CRYPT}$6$wdvltst$31ECC73CqxrgekL04EW1AqKmVZUFUiH2eSNSXj903RFbtSobTp9sTiUOGrAmEoo.Zx462aGW.JcSmGX/CY5OD1"
+      USER_PASSWORD: "{CRYPT}$$6$$wdvltst$$31ECC73CqxrgekL04EW1AqKmVZUFUiH2eSNSXj903RFbtSobTp9sTiUOGrAmEoo.Zx462aGW.JcSmGX/CY5OD1"
     volumes:
       - ./contrib/dovecot/generated:/etc/dovecot/ssl
       - dovecotmail:/srv/mail
