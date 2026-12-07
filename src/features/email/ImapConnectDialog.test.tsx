@@ -145,3 +145,22 @@ it("shows the server error text", async () => {
     "The mail server rejected the username or password.",
   );
 });
+
+it("tells the admin to enable the self-signed option when the certificate is rejected", async () => {
+  connect.mockResolvedValue({ ok: false, error: { id: "E_IMAP_013" } });
+  render(
+    <ImapConnectDialog
+      open
+      onOpenChange={vi.fn()}
+      kind="personal"
+      reconnectTarget={null}
+      defaultAddress="me@fastmail.com"
+    />,
+  );
+  await userEvent.type(screen.getByLabelText("IMAP host"), "imap.example.com");
+  await userEvent.type(screen.getByLabelText("Password"), "pw");
+  await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+  expect(
+    await screen.findByText(/private certificate, enable the self-signed option/i),
+  ).toBeInTheDocument();
+});

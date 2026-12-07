@@ -165,7 +165,13 @@ describe("agenticProvider", () => {
     const { provider } = fakeAgenticProvider(fake);
     fake.setAttachment("m1", "a1", new Uint8Array([0xfb, 0xff]));
     expect(
-      await provider.getAttachment({ messageId: "m1", attachmentId: "a1", signal: signal() }),
+      await provider.getAttachment({
+        messageId: "m1",
+        attachmentId: "a1",
+        providerFolder: null,
+        providerUid: null,
+        signal: signal(),
+      }),
     ).toEqual(ok({ dataBase64: Buffer.from([0xfb, 0xff]).toString("base64url") }));
   });
 });

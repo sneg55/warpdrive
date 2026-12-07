@@ -1,3 +1,4 @@
+import PostalMime from "postal-mime";
 import { EMAIL_PROVIDER_KIND } from "@/constants/email";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { err, ok, type Result } from "@/types/result";
@@ -206,8 +207,44 @@ export function imapProvider(
         snippet: parsed.snippet,
       });
     },
-    getAttachment() {
-      return Promise.resolve(unavailable("attachment fetch"));
+    async getAttachment({ attachmentId, providerFolder, providerUid, signal }) {
+      if (providerFolder === null || providerUid === null) {
+        return err(
+          new AppError(
+            ERROR_IDS.IMAP_ATTACHMENT_UNAVAILABLE,
+            "attachment has no imap location",
+            {},
+          ),
+        );
+      }
+      const index = Number(attachmentId);
+      if (!Number.isInteger(index) || index < 1) {
+        return err(
+          new AppError(ERROR_IDS.IMAP_ATTACHMENT_UNAVAILABLE, "unknown attachment reference", {}),
+        );
+      }
+      const ran = await withSession(config, deps, signal, (session) =>
+        session.fetchOne(providerFolder, providerUid, signal),
+      );
+      if (!ran.ok) return ran;
+      if (ran.value === null) {
+        return err(
+          new AppError(ERROR_IDS.IMAP_ATTACHMENT_UNAVAILABLE, "message is gone", {
+            providerUid,
+          }),
+        );
+      }
+      const parsed = await PostalMime.parse(ran.value.source);
+      const part = parsed.attachments[index - 1];
+      if (part === undefined) {
+        return err(
+          new AppError(ERROR_IDS.IMAP_ATTACHMENT_UNAVAILABLE, "attachment part is missing", {
+            providerUid,
+            attachmentId,
+          }),
+        );
+      }
+      return ok({ dataBase64: toBase64Url(attachmentBytes(part.content)) });
     },
   };
 }
@@ -225,3 +262,13 @@ function parseMailRef(id: string): { folder: string; uid: number; uidValidity: s
 }
 
 export { bareMessageId };
+
+function attachmentBytes(content: ArrayBuffer | Uint8Array | string): Buffer {
+  if (typeof content === "string") return Buffer.from(content, "utf8");
+  if (content instanceof Uint8Array) return Buffer.from(content);
+  return Buffer.from(new Uint8Array(content));
+}
+
+function toBase64Url(bytes: Buffer): string {
+  return bytes.toString("base64url");
+}
