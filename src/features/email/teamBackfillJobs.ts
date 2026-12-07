@@ -31,7 +31,10 @@ export async function enqueuePendingBackfill(
   const rows =
     await db.execute(sql`SELECT 1 FROM email_accounts WHERE id=${accountId} AND kind='team'
     AND EXISTS (SELECT 1 FROM email_account_members WHERE account_id=${accountId})
-    AND status<>'disconnected' AND (last_history_id IS NOT NULL OR provider_cursor IS NOT NULL) AND backfill_days IS NOT NULL AND backfill_status IS DISTINCT FROM 'done'`);
+    AND status<>'disconnected'
+    AND (last_history_id IS NOT NULL OR provider_cursor IS NOT NULL
+      OR EXISTS (SELECT 1 FROM email_account_folder_state WHERE account_id=${accountId}))
+    AND backfill_days IS NOT NULL AND backfill_status IS DISTINCT FROM 'done'`);
   signal.throwIfAborted();
   if (rows.rows.length > 0) await enqueue(accountId, signal);
 }

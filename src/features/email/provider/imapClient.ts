@@ -22,6 +22,34 @@ export type ImapProbeFn = (
   signal: AbortSignal,
 ) => Promise<Result<ImapProbe, AppError>>;
 
+export interface ImapMailboxInfo {
+  uidValidity: bigint;
+  uidNext: number;
+}
+
+export interface ImapFetchedMessage {
+  uid: number;
+  source: Buffer;
+}
+
+export interface ImapSession {
+  mailboxInfo(folder: string, signal: AbortSignal): Promise<Result<ImapMailboxInfo, AppError>>;
+  fetchSince(
+    folder: string,
+    afterUid: number,
+    limit: number,
+    signal: AbortSignal,
+  ): Promise<Result<ImapFetchedMessage[], AppError>>;
+  append(folder: string, source: Buffer, signal: AbortSignal): Promise<Result<void, AppError>>;
+  logout(signal: AbortSignal): Promise<void>;
+}
+
+export type ImapSessionFn = (
+  credentials: ImapCredentials,
+  host: string,
+  signal: AbortSignal,
+) => Promise<Result<ImapSession, AppError>>;
+
 function errorCode(e: unknown): string | undefined {
   return typeof e === "object" && e !== null && "code" in e && typeof e.code === "string"
     ? e.code
@@ -46,8 +74,8 @@ function toListed(folders: readonly ListResponse[]): ListedImapFolder[] {
   return folders.map((folder) => ({ name: folder.path, attributes: [...folder.flags] }));
 }
 
-export const probeImapMailbox: ImapProbeFn = async (credentials, host, signal) => {
-  const client = new ImapFlow({
+function connectClient(credentials: ImapCredentials, host: string): ImapFlow {
+  return new ImapFlow({
     host,
     port: credentials.port,
     secure: credentials.secure,
@@ -58,6 +86,15 @@ export const probeImapMailbox: ImapProbeFn = async (credentials, host, signal) =
     connectionTimeout: IMAP_CONNECT_TIMEOUT_MS,
     socketTimeout: IMAP_SOCKET_TIMEOUT_MS,
   });
+}
+
+function guard(signal: AbortSignal, e: unknown): AppError {
+  if (signal.aborted) throw e;
+  return classifyImapError(e);
+}
+
+export const probeImapMailbox: ImapProbeFn = async (credentials, host, signal) => {
+  const client = connectClient(credentials, host);
   const onAbort = () => {
     client.close();
   };
@@ -88,10 +125,75 @@ export const probeImapMailbox: ImapProbeFn = async (credentials, host, signal) =
     }
     return ok({ folders: probes });
   } catch (e) {
-    if (signal.aborted) throw e;
-    return err(classifyImapError(e));
+    return err(guard(signal, e));
   } finally {
     signal.removeEventListener("abort", onAbort);
     await client.logout().catch(() => client.close());
   }
+};
+
+export const openImapSession: ImapSessionFn = async (credentials, host, signal) => {
+  const client = connectClient(credentials, host);
+  const onAbort = () => {
+    client.close();
+  };
+  signal.addEventListener("abort", onAbort, { once: true });
+  try {
+    await client.connect();
+    signal.throwIfAborted();
+  } catch (e) {
+    signal.removeEventListener("abort", onAbort);
+    return err(guard(signal, e));
+  }
+  const settled = (): void => {
+    signal.removeEventListener("abort", onAbort);
+  };
+  const session: ImapSession = {
+    async mailboxInfo(folder, mailboxSignal) {
+      try {
+        const box = await client.mailboxOpen(folder, { readOnly: true });
+        mailboxSignal.throwIfAborted();
+        return ok({ uidValidity: box.uidValidity, uidNext: box.uidNext });
+      } catch (e) {
+        return err(guard(mailboxSignal, e));
+      }
+    },
+    async fetchSince(folder, afterUid, limit, fetchSignal) {
+      try {
+        const box = await client.mailboxOpen(folder, { readOnly: true });
+        fetchSignal.throwIfAborted();
+        const lastPossible = Math.max(afterUid, box.uidNext - 1);
+        if (afterUid >= lastPossible) return ok([]);
+        const end = Math.min(afterUid + limit, lastPossible);
+        const messages: ImapFetchedMessage[] = [];
+        for await (const msg of client.fetch(
+          `${afterUid + 1}:${end}`,
+          { uid: true, source: true },
+          { uid: true },
+        )) {
+          fetchSignal.throwIfAborted();
+          if (msg.uid <= afterUid || msg.source === undefined) continue;
+          messages.push({ uid: msg.uid, source: msg.source });
+          if (messages.length >= limit) break;
+        }
+        return ok(messages.sort((a, b) => a.uid - b.uid));
+      } catch (e) {
+        return err(guard(fetchSignal, e));
+      }
+    },
+    async append(folder, source, appendSignal) {
+      try {
+        await client.append(folder, source);
+        appendSignal.throwIfAborted();
+        return ok(undefined);
+      } catch (e) {
+        return err(guard(appendSignal, e));
+      }
+    },
+    async logout() {
+      settled();
+      await client.logout().catch(() => client.close());
+    },
+  };
+  return ok(session);
 };

@@ -225,6 +225,7 @@ export const ERROR_IDS = {
   IMAP_SEND_UNKNOWN: "E_IMAP_007",
   IMAP_SENT_COPY_FAILED: "E_IMAP_008",
   IMAP_CREDENTIALS_INVALID: "E_IMAP_009",
+  IMAP_OPERATION_UNAVAILABLE: "E_IMAP_010",
 } as const;
 
 export type ErrorId = (typeof ERROR_IDS)[keyof typeof ERROR_IDS];

@@ -1,6 +1,7 @@
+import { ImapFlow } from "imapflow";
 import { describe, expect, it } from "vitest";
 import { getImapTest } from "./imap-test-helpers";
-import { probeImapMailbox } from "./imapClient";
+import { openImapSession, probeImapMailbox } from "./imapClient";
 import type { ImapCredentials } from "./imapCredentials";
 
 const test = getImapTest();
@@ -64,5 +65,55 @@ describe.skipIf(test === null)("imap probe against a real server", () => {
     );
     if (result.ok) throw new Error("expected a tls failure");
     expect(result.error.id).toBe("E_IMAP_002");
+  });
+
+  it("fetches new sources without marking them seen", async () => {
+    const setup = new ImapFlow({
+      host: test!.host,
+      port: test!.securePort,
+      secure: true,
+      auth: { user: test!.user, pass: test!.password },
+      tls: { rejectUnauthorized: false },
+      logger: false,
+    });
+    await setup.connect();
+    try {
+      const raw = Buffer.from(
+        [
+          "From: sender@example.com",
+          "To: team@example.com",
+          "Subject: peek check",
+          "Date: Mon, 07 Apr 2025 10:00:00 +0000",
+          "Message-ID: <peek-check@example.com>",
+          "",
+          "body",
+        ].join("\r\n"),
+        "utf8",
+      );
+      const appended = await setup.append("INBOX", raw);
+      const uid =
+        typeof appended === "object" && appended.uid !== undefined
+          ? appended.uid
+          : (await setup.mailboxOpen("INBOX", { readOnly: true })).uidNext - 1;
+
+      const session = await openImapSession(credentials(), test!.host, signal());
+      expect(session.ok).toBe(true);
+      if (!session.ok) return;
+      try {
+        const page = await session.value.fetchSince("INBOX", uid - 1, 5, signal());
+        expect(page.ok && page.value.some((m) => m.uid === uid)).toBe(true);
+      } finally {
+        await session.value.logout(signal());
+      }
+
+      let flags: Set<string> = new Set();
+      for await (const msg of setup.fetch(`${uid}`, { uid: true, flags: true }, { uid: true })) {
+        flags = msg.flags ?? flags;
+        break;
+      }
+      expect(flags.has("\\Seen")).toBe(false);
+    } finally {
+      await setup.logout();
+    }
   });
 });
