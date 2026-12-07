@@ -29,3 +29,11 @@ describe("email page terminology", () => {
     expect(FOLDER_LABELS.inbox).toBe("Inbox");
   });
 });
+
+describe("empty account notice", () => {
+  it("tells the reader where both kinds of mailbox are configured", () => {
+    expect(INBOX_STRINGS.notConfiguredTitle).toMatch(/no mailboxes are connected/i);
+    expect(INBOX_STRINGS.notConfiguredBody).toMatch(/email sync/i);
+    expect(INBOX_STRINGS.notConfiguredBody).toMatch(/team mailboxes/i);
+  });
+});

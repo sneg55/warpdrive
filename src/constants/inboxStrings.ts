@@ -13,6 +13,11 @@ export const INBOX_STRINGS = {
     "Conversations appear here as soon as the sync finishes. This page updates on its own.",
   inboxAwaitingMailTitle: "Your mailbox is connected",
   inboxAwaitingMailBody: "Mail that arrives from now on will show up here.",
+  notConfiguredTitle: "No mailboxes are connected",
+  notConfiguredBody:
+    "Connect your own mailbox under Email sync, or ask an admin to connect a shared mailbox under Team mailboxes.",
+  configureEmailSync: "Go to Email sync",
+  configureTeamMailboxes: "Go to Team mailboxes",
   refresh: "Refresh",
   refreshing: "Refreshing…",
   loadMore: "Load more",
