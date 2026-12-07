@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ESLint } from "eslint";
 import tseslint from "typescript-eslint";
@@ -71,11 +71,13 @@ beforeAll(() => {
     writeFileSync(join(sources, `${rule}.ts`), source);
   }
   writeFileSync(join(sources, "unsafe.test.ts"), UNSAFE_IN_TEST);
+  const { PATH: callerPath } = process.env;
   let stdout = "";
   try {
     stdout = execFileSync(OXLINT, ["--type-aware", "--format", "json", "."], {
       cwd: probeDir,
       encoding: "utf8",
+      env: { ...process.env, PATH: `${dirname(OXLINT)}${delimiter}${callerPath ?? ""}` },
     });
   } catch (error) {
     stdout = (error as { stdout: string }).stdout;
