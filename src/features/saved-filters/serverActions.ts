@@ -3,7 +3,12 @@
 import { ERROR_IDS } from "@/constants/errorIds";
 import { db } from "@/db/client";
 import { guardCsrf } from "@/features/identity/actions/shared";
+import { getPreferences, setPreferences } from "@/features/identity/preferencesRepo";
+import { isUuidParam } from "@/lib/isUuidParam";
+import { guardWrite } from "@/server/guardWrite";
 import { createContext } from "@/server/trpc/context";
+import { ok } from "@/types/result";
+import { findBuiltinFilter } from "./builtin";
 import {
   removeSavedFilter,
   saveFilter,
@@ -34,6 +39,8 @@ async function actorSession(
   };
 }
 
+const NOT_FOUND = { ok: false, error: { id: ERROR_IDS.DEAL_SAVED_FILTER_NOT_FOUND } } as const;
+
 export async function createSavedFilterAction(
   input: SaveFilterArgs,
   csrfToken: string | null = null,
@@ -52,6 +59,7 @@ export async function updateSavedFilterAction(
 ): Promise<FilterActionResult> {
   const a = await actorSession(csrfToken);
   if (!a.ok) return a;
+  if (!isUuidParam(id)) return NOT_FOUND;
   const r = await updateSavedFilter(db, a.session, id, input, AbortSignal.timeout(10_000));
   if (!r.ok) return { ok: false, error: { id: r.error.id } };
   return { ok: true, value: undefined };
@@ -63,6 +71,7 @@ export async function removeSavedFilterAction(
 ): Promise<FilterActionResult> {
   const a = await actorSession(csrfToken);
   if (!a.ok) return a;
+  if (!isUuidParam(id)) return NOT_FOUND;
   const r = await removeSavedFilter(db, a.session, id, AbortSignal.timeout(10_000));
   if (!r.ok) return { ok: false, error: { id: r.error.id } };
   return { ok: true, value: undefined };
@@ -74,7 +83,28 @@ export async function toggleFavoriteAction(
 ): Promise<FilterActionResult> {
   const a = await actorSession(csrfToken);
   if (!a.ok) return a;
+  if (!isUuidParam(id)) return NOT_FOUND;
   const r = await toggleFavorite(db, a.session, id, AbortSignal.timeout(10_000));
+  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  return { ok: true, value: undefined };
+}
+
+export async function toggleBuiltinFavoriteAction(
+  id: string,
+  csrfToken: string | null = null,
+): Promise<FilterActionResult> {
+  const a = await actorSession(csrfToken);
+  if (!a.ok) return a;
+  if (findBuiltinFilter(id) === undefined) return NOT_FOUND;
+  const userId = a.session.userId;
+  const r = await guardWrite("toggleBuiltinFavoriteAction", userId, async () => {
+    const signal = AbortSignal.timeout(10_000);
+    const prefs = await getPreferences(db, userId, signal);
+    const starred = prefs.ui.favoriteBuiltinFilters ?? [];
+    const next = starred.includes(id) ? starred.filter((s) => s !== id) : [...starred, id];
+    await setPreferences(db, userId, { ui: { favoriteBuiltinFilters: next } }, signal);
+    return ok(undefined);
+  });
   if (!r.ok) return { ok: false, error: { id: r.error.id } };
   return { ok: true, value: undefined };
 }

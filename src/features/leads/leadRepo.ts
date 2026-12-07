@@ -177,7 +177,7 @@ async function leadOrderBy(
   return sort.dir === "asc" ? asc(col) : desc(col);
 }
 
-function buildFilters(parsed: LeadListParsed): SQL[] {
+function buildFilters(parsed: LeadListParsed, currentUserId: string): SQL[] {
   const conds: SQL[] = [];
   const { ownerIds, labelKeys, nextActivity, condition } = parsed.filters;
   if (ownerIds !== undefined && ownerIds.length > 0) conds.push(inArray(leads.ownerId, ownerIds));
@@ -185,7 +185,7 @@ function buildFilters(parsed: LeadListParsed): SQL[] {
     conds.push(arrayOverlaps(leads.labels, labelKeys));
   if (nextActivity !== undefined) conds.push(nextActivityClause(nextActivity));
   if (condition !== undefined) {
-    const frag = compileLeadFilter(condition, LEAD_FILTER_CONFIG);
+    const frag = compileLeadFilter(condition, LEAD_FILTER_CONFIG, currentUserId);
     if (frag !== null) conds.push(frag);
   }
   return conds;
@@ -205,7 +205,7 @@ export async function listLeads(
     isNull(leads.deletedAt),
     archiveGate,
     leadVisibilityClause(session),
-    ...buildFilters(parsed),
+    ...buildFilters(parsed, session.userId),
   );
 
   const orderBy = await leadOrderBy(db, parsed.sort, signal);
@@ -240,7 +240,7 @@ export async function listLeadsForExport(
     isNull(leads.deletedAt),
     archiveGate,
     leadVisibilityClause(session),
-    ...buildFilters(parsed),
+    ...buildFilters(parsed, session.userId),
   );
   const orderBy = await leadOrderBy(db, parsed.sort, signal);
 

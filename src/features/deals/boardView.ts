@@ -62,3 +62,7 @@ export function isBoardFiltered(view: BoardViewState): boolean {
 export function boardViewDefinition(view: BoardViewState): FilterDefinition | undefined {
   return view.conditions ?? view.savedFilter?.definition;
 }
+
+export function appliedDefinitionOrNull(definition: FilterDefinition): FilterDefinition | null {
+  return definition.conditions.length > 0 || definition.rotting === true ? definition : null;
+}

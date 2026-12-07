@@ -2,6 +2,7 @@ import type { ConditionFieldOption, ConditionRow } from "@/components/filters/Co
 import type { SelectOption } from "@/components/ui/Select";
 import { DEAL_STATUS, DEAL_STATUS_LABELS } from "@/constants/dealStatus";
 import { FILTER_OP_LABELS } from "@/constants/filterOps";
+import { withCurrentUserOption } from "@/features/saved-filters/currentUserOption";
 import { type FILTER_FIELDS, OPS_BY_FIELD } from "@/features/saved-filters/filterFields";
 
 type DealFilterField = (typeof FILTER_FIELDS)[number];
@@ -47,7 +48,7 @@ export function dealFilterFields(sources: DealFilterCatalogSources = {}): DealFi
       field: "ownerId",
       label: "Owner",
       ops: OPS_BY_FIELD.ownerId,
-      input: { kind: "select", options: named(owners) },
+      input: { kind: "select", options: withCurrentUserOption(named(owners)) },
     },
     {
       field: "stageId",

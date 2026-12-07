@@ -74,7 +74,8 @@ export function CreateFilterModal({
   const issue = conditionRowIssue(rows, fields);
 
   function buildDefinition(): FilterDefinition {
-    return dealRowsToDefinition(rows, combinator) ?? { combinator, conditions: [] };
+    const built = dealRowsToDefinition(rows, combinator) ?? { combinator, conditions: [] };
+    return seedDefinition?.rotting === true ? { ...built, rotting: true } : built;
   }
 
   async function save(): Promise<void> {

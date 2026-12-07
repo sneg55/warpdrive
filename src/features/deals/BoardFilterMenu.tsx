@@ -7,9 +7,12 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { BUILTIN_FILTER_GROUP_LABEL } from "@/constants/builtinFilters";
+import { groupFilters } from "@/features/saved-filters/groupFilters";
 import {
   DeleteSavedFilterConfirm,
   type PendingFilterDelete,
@@ -56,13 +59,31 @@ export function BoardFilterMenu(props: BoardFilterMenuProps): React.ReactNode {
       ? triggerLabel
       : `${triggerLabel}: ${truncateFilterName(appliedName)}`;
   const selectedFilter = savedFilters.find((f) => f.id === selectedFilterId);
-  const createEntryLabel = filterSaveCopy(filterSaveMode(selectedFilter)).title;
-  const ordered = [...savedFilters].sort((a, b) => Number(b.favorite) - Number(a.favorite));
+  const createEntryLabel = filterSaveCopy(
+    filterSaveMode(selectedFilter?.builtin === true ? undefined : selectedFilter),
+  ).title;
+  const { builtins, own } = groupFilters(savedFilters);
 
   function clearAll(): void {
     onSelectFilter?.(null);
     onClearConditions?.();
     onClearOwner?.();
+  }
+
+  function renderFilter(f: SavedFilter): React.ReactNode {
+    return (
+      <SavedFilterItem
+        key={f.id}
+        filter={f}
+        selected={selectedFilterId === f.id}
+        onPick={() => {
+          onClearConditions?.();
+          onSelectFilter?.(f);
+        }}
+        onToggleFavorite={onToggleFavorite}
+        onRequestDelete={onDeleteFilter === undefined ? undefined : setPendingDelete}
+      />
+    );
   }
 
   return (
@@ -90,7 +111,7 @@ export function BoardFilterMenu(props: BoardFilterMenuProps): React.ReactNode {
         </Button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="start" className="w-64">
+      <DropdownMenuContent align="start" className="w-80">
         <div className="max-h-80 overflow-y-auto">
           <DropdownMenuItem
             aria-current={filtered ? undefined : "true"}
@@ -99,16 +120,14 @@ export function BoardFilterMenu(props: BoardFilterMenuProps): React.ReactNode {
           >
             All open deals
           </DropdownMenuItem>
-          {ordered.map((f) => (
-            <SavedFilterItem
-              key={f.id}
-              filter={f}
-              selected={selectedFilterId === f.id}
-              onPick={() => onSelectFilter?.(f)}
-              onToggleFavorite={onToggleFavorite}
-              onRequestDelete={onDeleteFilter === undefined ? undefined : setPendingDelete}
-            />
-          ))}
+          {builtins.length > 0 && (
+            <>
+              <DropdownMenuLabel>{BUILTIN_FILTER_GROUP_LABEL}</DropdownMenuLabel>
+              {builtins.map(renderFilter)}
+              {own.length > 0 && <DropdownMenuSeparator />}
+            </>
+          )}
+          {own.map(renderFilter)}
         </div>
         {onCreateFilter !== undefined && (
           <>

@@ -2,6 +2,7 @@ import { type SQL, sql } from "drizzle-orm";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { organizations, persons } from "@/db/schema";
 import { labelMembershipSql } from "@/features/labels/labelMembershipSql";
+import { resolveCurrentUser } from "@/features/saved-filters/currentUser";
 import { buildFilterSchema } from "@/schemas/filterCondition";
 import {
   CONTACT_ARRAY_FIELDS,
@@ -58,10 +59,12 @@ export const personFilterSchema = buildFilterSchema(PERSON_FILTER_CONFIG);
 export const orgFilterSchema = buildFilterSchema(ORG_FILTER_CONFIG);
 
 export function compileContactFilter(
-  def: ContactFilterDefinition,
+  input: ContactFilterDefinition,
   config: ContactFilterConfig,
   columnSql: Record<string, SQL>,
+  currentUserId?: string,
 ): SQL | null {
+  const def = resolveCurrentUser(input, currentUserId, ERROR_IDS.CONTACT_FILTER_INVALID);
   if (def.conditions.length === 0) return null;
   const parts = def.conditions.map((c) => {
     const colSql = columnSql[c.field];

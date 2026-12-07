@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { db } from "@/db/client";
 import { resolveAttachmentDownload } from "@/features/email/attachmentDownload";
 import { resolveProvider } from "@/features/email/provider/resolveProvider";
+import { attachmentDisposition } from "@/lib/contentDisposition";
 import { createContext } from "@/server/trpc/context";
 
 export async function GET(
@@ -21,7 +22,7 @@ export async function GET(
   return new Response(new Uint8Array(r.value.bytes), {
     headers: {
       "content-type": r.value.mimeType,
-      "content-disposition": `attachment; filename="${r.value.filename.replace(/"/g, "")}"`,
+      "content-disposition": attachmentDisposition(r.value.filename),
     },
   });
 }

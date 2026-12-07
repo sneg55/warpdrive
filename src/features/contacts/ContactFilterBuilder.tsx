@@ -11,6 +11,7 @@ import { rowValueOf } from "@/components/filters/rowValue";
 import type { SelectOption } from "@/components/ui/Select";
 import type { LabelTarget } from "@/constants/labelColors";
 import { mergeLabelOptions } from "@/features/labels/mergeLabelOptions";
+import { withCurrentUserOption } from "@/features/saved-filters/currentUserOption";
 import { trpc } from "@/lib/trpc-client";
 import type {
   ContactFilterConfig,
@@ -53,10 +54,9 @@ export function ContactFilterBuilder({
   appliedDefinition = null,
 }: ContactFilterBuilderProps): React.ReactNode {
   const ownersQ = trpc.identity.assignableUsers.useQuery(undefined, { staleTime: 30_000 });
-  const ownerOptions: SelectOption[] = (ownersQ.data ?? []).map((u) => ({
-    value: u.id,
-    label: u.name,
-  }));
+  const ownerOptions: SelectOption[] = withCurrentUserOption(
+    (ownersQ.data ?? []).map((u) => ({ value: u.id, label: u.name })),
+  );
 
   const target: LabelTarget = config === ORG_FILTER_CONFIG ? "organization" : "person";
   const catalogNames = (trpc.labels.listByTarget.useQuery({ target }).data ?? []).map(

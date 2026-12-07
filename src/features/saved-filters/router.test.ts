@@ -40,6 +40,10 @@ async function seedSettings(db: Db): Promise<void> {
   });
 }
 
+function withoutBuiltins<T extends { builtin: boolean }>(rows: T[]): T[] {
+  return rows.filter((r) => !r.builtin);
+}
+
 describe("savedFilters.listByTarget", () => {
   it("returns the actor's person views with a parsed definition and isOwn", async () => {
     await withTestDb(async (db) => {
@@ -56,9 +60,9 @@ describe("savedFilters.listByTarget", () => {
         },
         new AbortController().signal,
       );
-      const rows = await makeCaller(db, u.id).savedFilters.listByTarget({
-        targetEntity: "person",
-      });
+      const rows = withoutBuiltins(
+        await makeCaller(db, u.id).savedFilters.listByTarget({ targetEntity: "person" }),
+      );
       expect(rows).toHaveLength(1);
       expect(rows[0]?.name).toBe("Acme people");
       expect(rows[0]?.isOwn).toBe(true);
@@ -84,9 +88,9 @@ describe("savedFilters.listByTarget", () => {
         },
         new AbortController().signal,
       );
-      const rows = await makeCaller(db, u.id).savedFilters.listByTarget({
-        targetEntity: "person",
-      });
+      const rows = withoutBuiltins(
+        await makeCaller(db, u.id).savedFilters.listByTarget({ targetEntity: "person" }),
+      );
       expect(rows).toEqual([]);
     });
   });
@@ -107,7 +111,9 @@ describe("savedFilters.listByTarget", () => {
         },
         new AbortController().signal,
       );
-      const rows = await makeCaller(db, bob.id).savedFilters.listByTarget({ targetEntity: "lead" });
+      const rows = withoutBuiltins(
+        await makeCaller(db, bob.id).savedFilters.listByTarget({ targetEntity: "lead" }),
+      );
       expect(rows.map((r) => [r.name, r.isOwn])).toEqual([["Alice shared leads", false]]);
     });
   });
@@ -129,7 +135,7 @@ describe("deal.savedFilters", () => {
         },
         new AbortController().signal,
       );
-      const rows = await makeCaller(db, u.id).deal.savedFilters();
+      const rows = withoutBuiltins(await makeCaller(db, u.id).deal.savedFilters());
       expect(rows).toHaveLength(1);
       const row = rows[0];
       expect(row?.isOwn).toBe(true);
@@ -140,6 +146,7 @@ describe("deal.savedFilters", () => {
         rotting: true,
       });
       expect(Object.keys(row ?? {}).sort()).toEqual([
+        "builtin",
         "createdAt",
         "definition",
         "favorite",

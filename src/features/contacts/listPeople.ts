@@ -64,7 +64,7 @@ export async function listPeople(
 
   const filterSql =
     opts.filter !== undefined
-      ? compileContactFilter(opts.filter, PERSON_FILTER_CONFIG, PERSON_COLUMN_SQL)
+      ? compileContactFilter(opts.filter, PERSON_FILTER_CONFIG, PERSON_COLUMN_SQL, actor.id)
       : null;
   const whereClause =
     filterSql !== null ? and(isNull(persons.deletedAt), filterSql) : isNull(persons.deletedAt);

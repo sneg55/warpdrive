@@ -60,7 +60,7 @@ export function SavedFilterItem({
       >
         <span className="truncate">{filter.name}</span>
       </DropdownMenuItem>
-      {filter.isOwn && (
+      {(filter.isOwn || filter.builtin === true) && (
         <DropdownMenuItem
           aria-label={filter.favorite ? "Unfavorite filter" : "Favorite filter"}
           aria-pressed={filter.favorite}

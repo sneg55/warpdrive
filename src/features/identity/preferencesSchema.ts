@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MAX_DAILY_ACTIVITY_TARGET, MIN_DAILY_ACTIVITY_TARGET } from "@/constants/activityLoad";
+import { BUILTIN_FILTER_ID_PREFIX } from "@/constants/builtinFilters";
 import { DEAL_SIDEBAR_SECTION_IDS } from "@/constants/dealSidebarSections";
 import { BOARD_SORT_KEYS } from "@/features/deals/boardSort";
 import { filterDefinition } from "@/features/saved-filters/schemas";
@@ -26,7 +27,10 @@ export const boardViewSchema = z.object({
   ownerId: z.string().uuid().nullable().default(null),
   sortKey: z.enum(BOARD_SORT_KEYS),
   sortDir: z.enum(["asc", "desc"]),
-  savedFilterId: z.string().uuid().nullable().default(null),
+  savedFilterId: z
+    .union([z.string().uuid(), z.string().startsWith(BUILTIN_FILTER_ID_PREFIX)])
+    .nullable()
+    .default(null),
   conditions: filterDefinition.nullable().default(null),
 });
 export type BoardViewPrefs = z.infer<typeof boardViewSchema>;
@@ -86,6 +90,7 @@ export const uiSchema = z.object({
   prefillParticipantsAsRecipients: z.boolean().optional().catch(undefined),
   autoPrefixLeadDealTitles: z.boolean().optional().catch(undefined),
   scheduleFollowUpAfterDone: z.boolean().optional().catch(undefined),
+  favoriteBuiltinFilters: z.array(z.string()).optional().catch(undefined),
   appearance: appearanceSchema.optional().catch(undefined),
   dailyActivityTarget: dailyActivityTargetSchema.optional().catch(undefined),
 });

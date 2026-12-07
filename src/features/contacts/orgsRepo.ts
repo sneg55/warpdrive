@@ -236,7 +236,7 @@ export async function listOrgs(
 
   const filterSql =
     opts.filter !== undefined
-      ? compileContactFilter(opts.filter, ORG_FILTER_CONFIG, ORG_COLUMN_SQL)
+      ? compileContactFilter(opts.filter, ORG_FILTER_CONFIG, ORG_COLUMN_SQL, actor.id)
       : null;
   const whereClause =
     filterSql !== null

@@ -4,11 +4,16 @@ import { useState } from "react";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
 import { trpc } from "@/lib/trpc-client";
 import { readCsrfToken } from "@/utils/csrfCookie";
+import { isBuiltinFilterId } from "./builtin";
 import { SavedViewMenu } from "./SavedViewMenu";
 import { SaveViewDialog } from "./SaveViewDialog";
 import type { SavedView, SavedViewDefinition } from "./savedView";
 import type { SavedFilterTargetEntity } from "./schemas";
-import { removeSavedFilterAction, toggleFavoriteAction } from "./serverActions";
+import {
+  removeSavedFilterAction,
+  toggleBuiltinFavoriteAction,
+  toggleFavoriteAction,
+} from "./serverActions";
 
 interface SavedViewControlProps {
   targetEntity: SavedFilterTargetEntity;
@@ -36,7 +41,8 @@ export function SavedViewControl({
       : null;
 
   async function toggleFav(id: string): Promise<void> {
-    const r = await toggleFavoriteAction(id, readCsrfToken());
+    const toggle = isBuiltinFilterId(id) ? toggleBuiltinFavoriteAction : toggleFavoriteAction;
+    const r = await toggle(id, readCsrfToken());
     if (!r.ok) reportError(r.error.id);
     await utils.savedFilters.listByTarget.invalidate({ targetEntity });
   }

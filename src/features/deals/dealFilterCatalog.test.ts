@@ -63,7 +63,10 @@ describe("dealFilterFields", () => {
     const byField = (name: string) => fields.find((f) => f.field === name)?.input;
     expect(byField("ownerId")).toEqual({
       kind: "select",
-      options: [{ value: "u1", label: "Ada King" }],
+      options: [
+        { value: "me", label: "Me" },
+        { value: "u1", label: "Ada King" },
+      ],
     });
     expect(byField("stageId")).toEqual({
       kind: "select",

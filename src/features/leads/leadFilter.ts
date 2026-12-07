@@ -9,6 +9,7 @@ import {
 } from "@/constants/filterOps";
 import { leads } from "@/db/schema/leads";
 import { labelMembershipSql } from "@/features/labels/labelMembershipSql";
+import { resolveCurrentUser } from "@/features/saved-filters/currentUser";
 import { LEAD_ARRAY_FIELDS } from "./leadFilterFields";
 import {
   emptinessCondition,
@@ -62,7 +63,12 @@ export type LeadFilterDefinition = {
   conditions: Array<{ field: string; op: LeadFilterOp; value?: string | number | string[] }>;
 };
 
-export function compileLeadFilter(def: LeadFilterDefinition, config: LeadFilterConfig): SQL | null {
+export function compileLeadFilter(
+  input: LeadFilterDefinition,
+  config: LeadFilterConfig,
+  currentUserId?: string,
+): SQL | null {
+  const def = resolveCurrentUser(input, currentUserId, ERROR_IDS.LEAD_FILTER_INVALID);
   if (def.conditions.length === 0) return null;
   const parts = def.conditions.map((c) => {
     const colSql = config.columnSql[c.field];

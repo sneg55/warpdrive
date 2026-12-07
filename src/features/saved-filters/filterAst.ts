@@ -1,6 +1,7 @@
 import { type SQL, sql } from "drizzle-orm";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { labelMembershipSql } from "@/features/labels/labelMembershipSql";
+import { resolveCurrentUser } from "./currentUser";
 import { dateCondition } from "./filterAstDate";
 import {
   emptinessCondition,
@@ -31,6 +32,7 @@ const DATE_FIELDS: ReadonlySet<string> = new Set(DEAL_CONDITION_CONFIG.dateField
 
 export interface FilterCompileOptions {
   timeZone?: string | null;
+  currentUserId?: string;
 }
 
 function conditionSql(c: FilterDefinition["conditions"][number], opts: FilterCompileOptions): SQL {
@@ -60,7 +62,8 @@ function conditionSql(c: FilterDefinition["conditions"][number], opts: FilterCom
   return scalarCondition(colSql, c.op, c.value);
 }
 
-export function filterToSql(def: FilterDefinition, opts: FilterCompileOptions = {}): SQL {
+export function filterToSql(input: FilterDefinition, opts: FilterCompileOptions = {}): SQL {
+  const def = resolveCurrentUser(input, opts.currentUserId, ERROR_IDS.DEAL_FILTER_INVALID);
   const parts = def.conditions.map((c) => conditionSql(c, opts));
 
   const joiner = def.combinator === "or" ? sql` OR ` : sql` AND `;

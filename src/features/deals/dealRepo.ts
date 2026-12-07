@@ -71,7 +71,10 @@ export async function getBoardColumns(
 ): Promise<{ cards: BoardCard[] }> {
   signal.throwIfAborted();
   const visClause = dealVisibilityClause(session);
-  const filterClause = filter !== undefined ? filterToSql(filter, { timeZone }) : sql`true`;
+  const filterClause =
+    filter !== undefined
+      ? filterToSql(filter, { timeZone, currentUserId: session.userId })
+      : sql`true`;
   const openGate = hasStatusCondition(filter) ? sql`` : sql`AND d.status = 'open'`;
   const result = await db.execute(sql`
     SELECT
@@ -181,7 +184,12 @@ export async function listDeals(
     opts.archived === true || hasStatusCondition(opts.filter) ? sql`` : sql`AND d.status = 'open'`;
   const visClause = dealVisibilityClause(session);
   const filterClause =
-    opts.filter !== undefined ? filterToSql(opts.filter, { timeZone: opts.timeZone }) : sql`true`;
+    opts.filter !== undefined
+      ? filterToSql(opts.filter, {
+          timeZone: opts.timeZone,
+          currentUserId: session.userId,
+        })
+      : sql`true`;
   const base = sql`
     FROM deals d
     JOIN pipelines p ON p.id = d.pipeline_id

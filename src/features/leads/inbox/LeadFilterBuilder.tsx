@@ -10,6 +10,7 @@ import { rowValueOf } from "@/components/filters/rowValue";
 import type { SelectOption } from "@/components/ui/Select";
 import { FILTER_OP_LABELS } from "@/constants/filterOps";
 import { mergeLabelOptions } from "@/features/labels/mergeLabelOptions";
+import { withCurrentUserOption } from "@/features/saved-filters/currentUserOption";
 import { trpc } from "@/lib/trpc-client";
 import { OPS_BY_LEAD_FIELD } from "../leadFilterFields";
 import type { LeadConditionInput } from "../schemas";
@@ -28,7 +29,9 @@ export function LeadFilterBuilder({
   activeCount,
   appliedCondition = null,
 }: LeadFilterBuilderProps): React.ReactNode {
-  const ownerOptions: SelectOption[] = users.map((u) => ({ value: u.id, label: u.name }));
+  const ownerOptions: SelectOption[] = withCurrentUserOption(
+    users.map((u) => ({ value: u.id, label: u.name })),
+  );
 
   const catalogNames = (trpc.labels.listByTarget.useQuery({ target: "lead" }).data ?? []).map(
     (l) => l.name,

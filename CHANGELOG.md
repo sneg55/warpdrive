@@ -2,6 +2,16 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.27.0 - 2026-12-07
+
+### Added
+
+- **filters**: built-in filters and a 'me' owner value
+
+### Fixed
+
+- **email**: download attachments whose filename has non-Latin-1 characters
+
 ## 2.26.0 - 2026-12-07
 
 ### Added

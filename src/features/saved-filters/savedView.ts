@@ -12,5 +12,6 @@ export interface SavedView {
   favorite: boolean;
   isShared: boolean;
   isOwn: boolean;
+  builtin?: boolean;
   definition: SavedViewDefinition;
 }

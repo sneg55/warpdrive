@@ -2,9 +2,11 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
+import { isBuiltinFilterId } from "@/features/saved-filters/builtin";
 import type { FilterDefinition } from "@/features/saved-filters/schemas";
 import {
   removeSavedFilterAction,
+  toggleBuiltinFavoriteAction,
   toggleFavoriteAction,
 } from "@/features/saved-filters/serverActions";
 import { trpc } from "@/lib/trpc-client";
@@ -12,6 +14,7 @@ import { readCsrfToken } from "@/utils/csrfCookie";
 import { BoardFilterMenu } from "./BoardFilterMenu";
 import { BoardOwnerMenu } from "./BoardOwnerMenu";
 import type { BoardOwner } from "./boardFilter";
+import { appliedDefinitionOrNull } from "./boardView";
 import { CreateFilterModal } from "./CreateFilterModal";
 import { rowToView, type SavedFilterView } from "./savedFilterView";
 
@@ -51,6 +54,7 @@ export function BoardFilterControl(props: BoardFilterControlProps): React.ReactN
   const [modalOpen, setModalOpen] = useState(false);
   const saved: SavedFilterView[] = (query.data ?? []).map(rowToView);
   const selectedFilter = saved.find((f) => f.id === selectedFilterId);
+  const selectedBuiltin = selectedFilter?.builtin === true ? selectedFilter : undefined;
   const rowsFresh = query.data !== undefined && !query.isFetching && !query.isStale;
   useEffect(() => {
     if (!rowsFresh || appliedFilter === undefined || appliedFilter === null) return;
@@ -62,7 +66,8 @@ export function BoardFilterControl(props: BoardFilterControlProps): React.ReactN
   }, [rowsFresh, appliedFilter, selectedFilter, onSelectFilter]);
 
   async function toggleFav(id: string): Promise<void> {
-    const r = await toggleFavoriteAction(id, readCsrfToken());
+    const toggle = isBuiltinFilterId(id) ? toggleBuiltinFavoriteAction : toggleFavoriteAction;
+    const r = await toggle(id, readCsrfToken());
     if (!r.ok) reportError(r.error.id);
     await utils.deal.savedFilters.invalidate();
   }
@@ -105,14 +110,14 @@ export function BoardFilterControl(props: BoardFilterControlProps): React.ReactN
           owners={owners}
           stages={stages}
           onPreview={onPreviewFilter}
-          savedFilter={selectedFilter}
-          initialDefinition={appliedDefinition ?? undefined}
+          savedFilter={selectedBuiltin === undefined ? selectedFilter : undefined}
+          initialDefinition={selectedBuiltin?.definition ?? appliedDefinition ?? undefined}
           onApply={
             onApplyDefinition === undefined
               ? undefined
               : (definition) => {
                   onSelectFilter(null);
-                  onApplyDefinition(definition.conditions.length > 0 ? definition : null);
+                  onApplyDefinition(appliedDefinitionOrNull(definition));
                   setModalOpen(false);
                 }
           }
