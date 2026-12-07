@@ -21,6 +21,7 @@ import { browserTimeZone } from "@/lib/browserTimeZone";
 import { trpc } from "@/lib/trpc-client";
 import { BoardEmpty } from "./BoardEmpty";
 import { BoardHeader } from "./BoardHeader";
+import { BoardLostDialog } from "./BoardLostDialog";
 import { BoardStages } from "./BoardStages";
 import { boardAnnouncements } from "./boardAnnouncements";
 import { boardEmptyKind } from "./boardEmptyKind";
@@ -54,6 +55,8 @@ export function Board(props: BoardProps): React.ReactNode {
   const [dragActive, setDragActive] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [moveDealId, setMoveDealId] = useState<string | null>(null);
+  const [lostDealId, setLostDealId] = useState<string | null>(null);
+  const lostPolicy = props.lostReasonPolicy;
 
   const activeDefinition = previewDefinition ?? inlineDefinition ?? savedFilter?.definition;
   const boardQuery = useQuery({
@@ -153,6 +156,10 @@ export function Board(props: BoardProps): React.ReactNode {
         liveCards.find((card) => card.id === dealId)?.status,
       );
       const zoneUpdatedAt = cardUpdatedAt[dealId];
+      if (status === "lost" && lostPolicy?.required === true) {
+        setLostDealId(dealId);
+        return;
+      }
       if (status !== null && zoneUpdatedAt !== undefined) {
         close({ dealId, status, expectedUpdatedAt: zoneUpdatedAt });
       }
@@ -237,6 +244,14 @@ export function Board(props: BoardProps): React.ReactNode {
             setMoveDealId(null);
           }}
           onClose={() => setMoveDealId(null)}
+        />
+      )}
+      {lostDealId !== null && lostPolicy !== undefined && (
+        <BoardLostDialog
+          pipelineId={pipelineId}
+          dealId={lostDealId}
+          policy={lostPolicy}
+          onClose={() => setLostDealId(null)}
         />
       )}
     </div>

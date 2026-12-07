@@ -16,6 +16,7 @@ import { moveInArray } from "@/features/settings/reorder";
 import { useSyncedState } from "@/lib/useSyncedState";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { ReorderControls } from "../ReorderControls";
+import { RequireLostReasonToggle } from "./RequireLostReasonToggle";
 
 export interface LostReasonRow {
   id: string;
@@ -26,7 +27,13 @@ const S = STRINGS.settings;
 const ROW_BUTTON =
   "relative h-auto px-0 py-0 text-xs font-medium text-muted-foreground hover:bg-transparent hover:text-foreground after:absolute after:left-0 after:top-1/2 after:h-10 after:w-full after:-translate-y-1/2 after:content-['']";
 
-export function LostReasonsClient({ rows: initial }: { rows: LostReasonRow[] }): React.ReactNode {
+export function LostReasonsClient({
+  rows: initial,
+  requireLostReason = false,
+}: {
+  rows: LostReasonRow[];
+  requireLostReason?: boolean;
+}): React.ReactNode {
   const router = useRouter();
   const reportError = useActionError();
   const [rows, setRows] = useSyncedState(initial);
@@ -85,6 +92,7 @@ export function LostReasonsClient({ rows: initial }: { rows: LostReasonRow[] }):
 
   return (
     <div className="space-y-4">
+      <RequireLostReasonToggle enabled={requireLostReason} />
       <ul className="divide-y overflow-hidden rounded-lg border bg-card shadow-sm">
         {rows.map((row, i) => (
           <li key={row.id} className="flex items-center gap-3 px-3 py-2">

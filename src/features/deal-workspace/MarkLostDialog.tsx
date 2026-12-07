@@ -16,6 +16,7 @@ import { readCsrfToken } from "@/utils/csrfCookie";
 import { markLostAction } from "./actions";
 
 const NO_PRESET_REASON_LABEL = "No preset reason";
+const PICK_REASON_LABEL = "Select a lost reason";
 const COMMENT_ID = "mark-lost-comment";
 
 export interface MarkLostDialogProps {
@@ -23,6 +24,7 @@ export interface MarkLostDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   lostReasonOptions: Array<{ id: string; name: string }>;
+  lostReasonRequired?: boolean;
   onSuccess: () => void;
 }
 
@@ -31,12 +33,15 @@ export function MarkLostDialog({
   open,
   onOpenChange,
   lostReasonOptions,
+  lostReasonRequired = false,
   onSuccess,
 }: MarkLostDialogProps): React.ReactNode {
   const reportError = useDealActionError();
   const [reasonId, setReasonId] = useState("");
   const [comment, setComment] = useState("");
   const [pending, setPending] = useState(false);
+  const reasonRequired = lostReasonRequired && lostReasonOptions.length > 0;
+  const reasonMissing = reasonRequired && reasonId === "";
 
   function reset(): void {
     setReasonId("");
@@ -77,14 +82,16 @@ export function MarkLostDialog({
         <div className="flex flex-col gap-4">
           {lostReasonOptions.length > 0 && (
             <div className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium">Lost reason</span>
+              <span className="text-sm font-medium">
+                {reasonRequired ? "Lost reason (required)" : "Lost reason"}
+              </span>
               <Combobox
                 ariaLabel="Lost reason"
                 value={reasonId}
                 onChange={setReasonId}
-                placeholder={NO_PRESET_REASON_LABEL}
+                placeholder={reasonRequired ? PICK_REASON_LABEL : NO_PRESET_REASON_LABEL}
                 options={[
-                  { value: "", label: NO_PRESET_REASON_LABEL },
+                  ...(reasonRequired ? [] : [{ value: "", label: NO_PRESET_REASON_LABEL }]),
                   ...lostReasonOptions.map((r) => ({ value: r.id, label: r.name })),
                 ]}
               />
@@ -128,7 +135,7 @@ export function MarkLostDialog({
           </button>
           <button
             type="button"
-            disabled={pending}
+            disabled={pending || reasonMissing}
             onClick={() => void submit()}
             className="rounded-md bg-destructive px-3 py-1.5 text-sm font-medium text-destructive-foreground transition-[opacity,scale] duration-150 ease-out hover:opacity-90 active:not-disabled:scale-[0.96] disabled:opacity-50"
           >

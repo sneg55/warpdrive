@@ -5,6 +5,7 @@ import { db } from "@/db/client";
 import { Board } from "@/features/deals/Board";
 import { boardViewDefinition } from "@/features/deals/boardView";
 import { resolveInitialBoardView } from "@/features/deals/initialBoardView";
+import { readLostReasonPolicy } from "@/features/deals/lostReasonPolicy";
 import { rowToView } from "@/features/deals/savedFilterView";
 import { getPreferencesForActor } from "@/features/identity/preferencesForActor";
 import { entityTitle } from "@/features/navigation/pageTitle";
@@ -63,6 +64,7 @@ export default async function PipelineBoardPage({
       readBaseCurrency(db, AbortSignal.timeout(8000)),
       prefsPromise,
       viewPromise,
+      readLostReasonPolicy(db, AbortSignal.timeout(8000)),
     ]);
   });
   void boardData.catch(() => {});
@@ -75,7 +77,7 @@ export default async function PipelineBoardPage({
 
   const pipeline = resolveVisiblePipeline(pipelines, id);
 
-  const [board, baseCurrency, prefs, initialView] = await boardData;
+  const [board, baseCurrency, prefs, initialView, lostReasonPolicy] = await boardData;
 
   return (
     <main aria-label={`Board ${pipeline.name}`} className="h-full">
@@ -99,6 +101,7 @@ export default async function PipelineBoardPage({
         baseCurrency={baseCurrency}
         initialView={initialView}
         canManagePipelines={canManagePipelines(actor)}
+        lostReasonPolicy={lostReasonPolicy}
       />
     </main>
   );

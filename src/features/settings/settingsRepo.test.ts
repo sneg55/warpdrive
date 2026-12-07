@@ -52,3 +52,13 @@ it("syncBaseCurrency creates the singleton when absent", async () => {
   expect(rows.length).toBe(1);
   expect(rows[0]?.baseCurrency).toBe("EUR");
 });
+
+it("requireLostReason defaults off and toggles without clobbering companyName", async () => {
+  const before = await updateSettings(h.db, { companyName: "Keeps Name" }, sig());
+  expect(before.requireLostReason).toBe(false);
+  const on = await updateSettings(h.db, { requireLostReason: true }, sig());
+  expect(on.requireLostReason).toBe(true);
+  expect(on.companyName).toBe("Keeps Name");
+  const off = await updateSettings(h.db, { requireLostReason: false }, sig());
+  expect(off.requireLostReason).toBe(false);
+});

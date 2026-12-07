@@ -165,6 +165,9 @@ export const SETTINGS_STRINGS = {
   deleteTypeBlocked: "Can't delete: this activity type is a system type or is in use.",
   addLostReason: "Add lost reason",
   lostReasonName: "Lost reason",
+  requireLostReason: "Require a lost reason",
+  requireLostReasonHelp:
+    "When on, a deal can only be marked as lost with one of the reasons below. Has no effect while the list is empty.",
   addLabel: "Add label",
   labelName: "Label name",
   color: "Color",

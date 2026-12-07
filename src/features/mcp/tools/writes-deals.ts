@@ -48,7 +48,8 @@ export function registerDealWriteTools(
   });
   registerTool(server, registry, {
     name: "update_deal",
-    description: "Update a deal",
+    description:
+      "Update a deal. To mark it lost, set status to lost and pick a preset lost reason with lostReasonId or lostReasonName (the exact name). get_deal returns the active reasons, in order, as lostReasonOptions, and lostReasonRequired says whether this workspace rejects a lost deal without one. lostReason is a free-text comment kept alongside the preset reason.",
     inputSchema: dealUpdateInput,
     run: async (input, signal) => {
       const actor = getToolActor(getCtx);

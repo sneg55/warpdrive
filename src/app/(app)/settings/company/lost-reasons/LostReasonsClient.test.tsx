@@ -26,6 +26,9 @@ const actions = vi.hoisted(() => ({
   reorderLostReasonsAction: vi.fn<() => Promise<MockVoidActionResult>>(() =>
     Promise.resolve({ ok: true }),
   ),
+  setRequireLostReasonAction: vi.fn<(input: { enabled: boolean }) => Promise<MockVoidActionResult>>(
+    () => Promise.resolve({ ok: true }),
+  ),
 }));
 vi.mock("@/features/settings/lostReasonActions", () => actions);
 
@@ -35,6 +38,36 @@ import { LostReasonsClient } from "./LostReasonsClient";
 
 const S = STRINGS.settings;
 const ROWS = [{ id: "a", name: "Too expensive" }];
+
+describe("LostReasonsClient require-a-reason switch", () => {
+  it("reflects the stored setting", () => {
+    render(<LostReasonsClient rows={ROWS} requireLostReason />);
+    expect(screen.getByRole("switch", { name: S.requireLostReason })).toBeChecked();
+  });
+
+  it("turns the requirement on through the admin action", async () => {
+    render(<LostReasonsClient rows={ROWS} requireLostReason={false} />);
+    const toggle = screen.getByRole("switch", { name: S.requireLostReason });
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
+    await waitFor(() =>
+      expect(actions.setRequireLostReasonAction).toHaveBeenCalledWith({ enabled: true }, "csrf"),
+    );
+    await waitFor(() => expect(toggle).toBeChecked());
+  });
+
+  it("reports the error id and reverts the switch when the change is denied", async () => {
+    actions.setRequireLostReasonAction.mockResolvedValueOnce({
+      ok: false,
+      error: { id: "E_PERM_001" },
+    });
+    render(<LostReasonsClient rows={ROWS} requireLostReason={false} />);
+    const toggle = screen.getByRole("switch", { name: S.requireLostReason });
+    fireEvent.click(toggle);
+    await waitFor(() => expect(report).toHaveBeenCalledWith("E_PERM_001"));
+    expect(toggle).not.toBeChecked();
+  });
+});
 
 describe("LostReasonsClient", () => {
   it("lists the seeded reasons", () => {

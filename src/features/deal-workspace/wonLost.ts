@@ -1,16 +1,17 @@
-import { and, eq, isNull, ne } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import type { z } from "zod";
 import { BOARD_EVENT, dealChannel, dealMovedChannel } from "@/constants/boardChannels";
 import { CHANGE_FIELD_STATUS } from "@/constants/changeLogFields";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
-import { deals, lostReasons } from "@/db/schema";
+import { deals } from "@/db/schema";
 import type { Deal } from "@/db/schema/deals";
 import { recordChange } from "@/features/collaboration/changeLog";
 import { loadEditableDeal } from "@/features/deals/dealAuth";
+import { resolveLostReason } from "@/features/deals/lostReasonPolicy";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { publishBoardEvent } from "@/server/realtime/events";
-import { err, ok, type Result } from "@/types/result";
+import { ok, type Result } from "@/types/result";
 import type { markLostInput } from "./dealCloseSchemas";
 import { lostStatusValue } from "./lostStatusValue";
 
@@ -151,24 +152,9 @@ export async function markLost(
 
     const oldStatus = editable.value.deal.status;
 
-    let reasonName: string | null = null;
-    if (input.lostReasonId !== null) {
-      const [reason] = await tx
-        .select()
-        .from(lostReasons)
-        .where(and(eq(lostReasons.id, input.lostReasonId), isNull(lostReasons.archivedAt)));
-
-      if (reason === undefined) {
-        return err(
-          new AppError(
-            ERROR_IDS.DEAL_LOST_REASON_INVALID,
-            "Lost reason does not exist or is archived",
-            { lostReasonId: input.lostReasonId },
-          ),
-        );
-      }
-      reasonName = reason.name;
-    }
+    const resolved = await resolveLostReason(tx, { lostReasonId: input.lostReasonId }, signal);
+    if (resolved.ok === false) return resolved;
+    const reasonName = resolved.value?.name ?? null;
     if (oldStatus === "lost") return ok(editable.value.deal);
 
     const [row] = await tx

@@ -7,6 +7,7 @@ import { invalidateBaseCurrencyCache } from "./readBaseCurrency";
 export interface SettingsPatch {
   companyName?: string | null;
   emailTrackingDefaultEnabled?: boolean;
+  requireLostReason?: boolean;
 }
 
 export async function syncBaseCurrency(
@@ -43,6 +44,7 @@ export async function updateSettings(
   if (patch.emailTrackingDefaultEnabled !== undefined) {
     set.emailTrackingDefaultEnabled = patch.emailTrackingDefaultEnabled;
   }
+  if (patch.requireLostReason !== undefined) set.requireLostReason = patch.requireLostReason;
 
   const [row] = await db
     .insert(settings)

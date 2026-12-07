@@ -1,5 +1,6 @@
 import type { BoardViewState } from "./boardView";
 import type { BoardCard } from "./dealRepo";
+import type { LostReasonPolicy } from "./lostReasonPolicy";
 
 export interface StageMeta {
   id: string;
@@ -19,4 +20,5 @@ export interface BoardProps {
   initialView?: BoardViewState;
   serverNow: Date;
   canManagePipelines?: boolean;
+  lostReasonPolicy?: LostReasonPolicy;
 }

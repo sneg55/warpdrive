@@ -14,6 +14,17 @@ describe("dealActionErrorContent", () => {
     expect(body).toMatch(/changed/i);
   });
 
+  it("explains a missing required lost reason", () => {
+    const { title, body } = dealActionErrorContent(ERROR_IDS.DEAL_LOST_REASON_MISSING);
+    expect(title).toMatch(/lost reason/i);
+    expect(body).toMatch(/pick a lost reason/i);
+  });
+
+  it("explains an archived or unknown lost reason", () => {
+    const { body } = dealActionErrorContent(ERROR_IDS.DEAL_LOST_REASON_INVALID);
+    expect(body).toMatch(/no longer available/i);
+  });
+
   it("explains a dead session as needing re-auth", () => {
     const { body } = dealActionErrorContent(ERROR_IDS.AUTH_SESSION_DEAD);
     expect(body).toMatch(/sign in|session/i);

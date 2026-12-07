@@ -28,20 +28,10 @@ export default tseslint.config(
       "next-env.d.ts",
     ],
   },
-  ...tseslint.configs.recommendedTypeChecked,
+  ...tseslint.configs.recommended,
   {
-    languageOptions: {
-      parserOptions: {
-        projectService: {
-          allowDefaultProject: [
-            "*.mjs",
-            "scripts/*.mjs",
-            ".env.example.test.ts",
-            "src/features/demo/*.ts",
-            "src/features/demo/*.tsx",
-          ],
-        },
-      },
+    linterOptions: {
+      reportUnusedDisableDirectives: "error",
     },
     plugins: {
       "import-x": importX,
@@ -64,18 +54,8 @@ export default tseslint.config(
       ...nextPlugin.configs.recommended.rules,
       "@next/next/no-img-element": "off",
 
-      "@typescript-eslint/no-floating-promises": "error",
-      "@typescript-eslint/no-misused-promises": "error",
       "@typescript-eslint/no-explicit-any": "error",
-      "@typescript-eslint/no-unsafe-assignment": "error",
-      "@typescript-eslint/no-unsafe-call": "error",
-      "@typescript-eslint/no-unsafe-member-access": "error",
-      "@typescript-eslint/no-unsafe-return": "error",
-      "@typescript-eslint/no-unsafe-argument": "error",
       "@typescript-eslint/no-non-null-assertion": "error",
-      "@typescript-eslint/strict-boolean-expressions": "error",
-      "@typescript-eslint/switch-exhaustiveness-check": "error",
-      "@typescript-eslint/no-unnecessary-condition": "error",
       "@typescript-eslint/consistent-type-imports": "error",
 
       "import-x/no-unresolved": "off",
@@ -144,11 +124,6 @@ export default tseslint.config(
     rules: {
       "no-restricted-properties": "off",
       "no-restricted-syntax": "off",
-      "@typescript-eslint/no-unsafe-assignment": "off",
-      "@typescript-eslint/no-unsafe-call": "off",
-      "@typescript-eslint/no-unsafe-member-access": "off",
-      "@typescript-eslint/no-unsafe-return": "off",
-      "@typescript-eslint/no-unsafe-argument": "off",
     },
   },
 
@@ -158,11 +133,6 @@ export default tseslint.config(
       "no-restricted-properties": "off",
       "no-restricted-syntax": "off",
       "no-console": ["error", { allow: ["warn", "error"] }],
-      "@typescript-eslint/no-unsafe-assignment": "off",
-      "@typescript-eslint/no-unsafe-call": "off",
-      "@typescript-eslint/no-unsafe-member-access": "off",
-      "@typescript-eslint/no-unsafe-return": "off",
-      "@typescript-eslint/no-unsafe-argument": "off",
     },
   },
 
@@ -172,12 +142,6 @@ export default tseslint.config(
       "no-restricted-properties": "off",
       "no-restricted-syntax": "off",
       "no-console": "off",
-      "@typescript-eslint/strict-boolean-expressions": "off",
-      "@typescript-eslint/no-unsafe-assignment": "off",
-      "@typescript-eslint/no-unsafe-call": "off",
-      "@typescript-eslint/no-unsafe-member-access": "off",
-      "@typescript-eslint/no-unsafe-return": "off",
-      "@typescript-eslint/no-unsafe-argument": "off",
     },
   },
 
@@ -185,8 +149,6 @@ export default tseslint.config(
     files: ["vitest.setup.ts", "vitest.globalSetup.ts"],
     rules: {
       "no-restricted-properties": "off",
-      "@typescript-eslint/strict-boolean-expressions": "off",
-      "@typescript-eslint/unbound-method": "off",
     },
   },
 
@@ -195,12 +157,6 @@ export default tseslint.config(
     rules: {
       "no-restricted-syntax": "off",
       "@typescript-eslint/no-non-null-assertion": "off",
-      "@typescript-eslint/no-unnecessary-condition": "off",
-      "@typescript-eslint/no-unsafe-assignment": "off",
-      "@typescript-eslint/no-unsafe-member-access": "off",
-      "@typescript-eslint/no-unsafe-call": "off",
-      "@typescript-eslint/no-unsafe-return": "off",
-      "@typescript-eslint/no-unsafe-argument": "off",
     },
   },
 

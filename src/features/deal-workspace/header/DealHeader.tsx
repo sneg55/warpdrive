@@ -40,6 +40,7 @@ export function DealHeader({
     owner,
     stageProgress,
     lostReasonOptions,
+    lostReasonRequired,
     lostReasonName,
     followers,
     isFollowedBySelf,
@@ -82,6 +83,7 @@ export function DealHeader({
             dealId={deal.id}
             status={deal.status}
             lostReasonOptions={lostReasonOptions}
+            lostReasonRequired={lostReasonRequired}
             lostReasonName={lostReasonName}
             lostReasonText={deal.lostReason}
             scheduleFollowUpAfterWon={scheduleFollowUpAfterWon}

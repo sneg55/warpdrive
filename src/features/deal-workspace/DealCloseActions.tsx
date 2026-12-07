@@ -17,6 +17,7 @@ export interface DealCloseActionsProps {
   dealId: string;
   status: DealStatus;
   lostReasonOptions: Array<{ id: string; name: string }>;
+  lostReasonRequired?: boolean;
   lostReasonName?: string | null;
   lostReasonText?: string | null;
   scheduleFollowUpAfterWon: boolean;
@@ -26,6 +27,7 @@ export function DealCloseActions({
   dealId,
   status,
   lostReasonOptions,
+  lostReasonRequired = false,
   lostReasonName = null,
   lostReasonText = null,
   scheduleFollowUpAfterWon,
@@ -117,6 +119,7 @@ export function DealCloseActions({
         open={picking}
         onOpenChange={setPicking}
         lostReasonOptions={lostReasonOptions}
+        lostReasonRequired={lostReasonRequired}
         onSuccess={() => router.refresh()}
       />
       {showFollowUp && (

@@ -16,6 +16,7 @@ import {
 } from "@/db/schema";
 import { listDefs } from "@/features/custom-fields/defsRepo";
 import { toVisibleDeal } from "@/features/deals/dealAuth";
+import { type LostReasonOption, readLostReasonPolicy } from "@/features/deals/lostReasonPolicy";
 import { canSee } from "@/features/permissions/canSee";
 import type { AuthUser } from "@/features/permissions/types";
 import { isUuidParam } from "@/lib/isUuidParam";
@@ -38,7 +39,8 @@ export type DealWorkspace = {
   isFollowedBySelf: boolean;
   followerIds: string[];
   lostReasonName: string | null;
-  lostReasonOptions: Array<{ id: string; name: string }>;
+  lostReasonOptions: LostReasonOption[];
+  lostReasonRequired: boolean;
   customFieldDefs: CustomFieldDef[];
   personCustomFieldDefs: CustomFieldDef[];
   organizationCustomFieldDefs: CustomFieldDef[];
@@ -90,7 +92,7 @@ export async function getWorkspace(
     followers,
     [lr],
     [owner],
-    lostReasonOptions,
+    lostReasonPolicy,
     customFieldDefs,
     personCustomFieldDefs,
     organizationCustomFieldDefs,
@@ -126,10 +128,7 @@ export async function getWorkspace(
       .from(users)
       .where(eq(users.id, deal.ownerId)),
 
-    db
-      .select({ id: lostReasons.id, name: lostReasons.name })
-      .from(lostReasons)
-      .where(isNull(lostReasons.archivedAt)),
+    readLostReasonPolicy(db, signal),
 
     listDefs(db, "deal", {}, signal),
     listDefs(db, "person", {}, signal),
@@ -152,7 +151,8 @@ export async function getWorkspace(
     isFollowedBySelf,
     followerIds,
     lostReasonName: lr?.name ?? null,
-    lostReasonOptions,
+    lostReasonOptions: lostReasonPolicy.options,
+    lostReasonRequired: lostReasonPolicy.required,
     customFieldDefs,
     personCustomFieldDefs,
     organizationCustomFieldDefs,

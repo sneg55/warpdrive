@@ -23,6 +23,14 @@ const CONTENT: Record<string, DealActionErrorContent> = {
     title: "Deal not available",
     body: "This deal is no longer available to you. It may have been deleted or its visibility changed.",
   },
+  [ERROR_IDS.DEAL_LOST_REASON_MISSING]: {
+    title: "A lost reason is required",
+    body: "Your workspace requires a lost reason. Pick a lost reason from the list to mark this deal as lost.",
+  },
+  [ERROR_IDS.DEAL_LOST_REASON_INVALID]: {
+    title: "Lost reason not available",
+    body: "That lost reason is no longer available. Refresh the page and pick another one.",
+  },
   [ERROR_IDS.AUTH_SESSION_DEAD]: {
     title: "Your session expired",
     body: "Please sign in again to continue.",

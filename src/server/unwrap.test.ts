@@ -27,6 +27,13 @@ describe("unwrap", () => {
     await expect(p).rejects.toSatisfy((e) => e instanceof TRPCError && e.code === "BAD_REQUEST");
   });
 
+  it("maps a missing required lost reason to BAD_REQUEST", async () => {
+    const p = unwrap(
+      Promise.resolve(err(new AppError(ERROR_IDS.DEAL_LOST_REASON_MISSING, "missing", {}))),
+    );
+    await expect(p).rejects.toSatisfy((e) => e instanceof TRPCError && e.code === "BAD_REQUEST");
+  });
+
   it("maps an unmapped (DB) id to INTERNAL_SERVER_ERROR", async () => {
     const p = unwrap(Promise.resolve(err(new AppError(ERROR_IDS.DB_INVARIANT, "boom", {}))));
     await expect(p).rejects.toSatisfy(

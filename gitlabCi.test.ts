@@ -71,10 +71,20 @@ describe("gitlab ci pipeline", () => {
   });
 
   it("keeps the heap cap out of the shared lint scripts so local runs are not capped", () => {
-    expect(packageJson.scripts.lint).toBe("biome check . && eslint . --no-warn-ignored");
-    expect(packageJson.scripts["lint:fix"]).toBe(
-      "biome check --write . && eslint . --fix --no-warn-ignored",
+    expect(packageJson.scripts.lint).toBe(
+      "biome check . && oxlint --type-aware && eslint . --no-warn-ignored",
     );
+    expect(packageJson.scripts["lint:fix"]).toBe(
+      "biome check --write . && eslint . --fix --no-warn-ignored && oxlint --type-aware --fix",
+    );
+  });
+
+  it("runs eslint last in the lint script, so flags appended by CI reach eslint", () => {
+    expect(packageJson.scripts.lint).toMatch(/&& eslint [^&]*$/);
+  });
+
+  it("runs oxlint last in lint:fix, so an error uncovered by eslint removing a stale directive still fails", () => {
+    expect(packageJson.scripts["lint:fix"]).toMatch(/&& oxlint --type-aware --fix$/);
   });
 
   it("points the integration harness at the postgres service through its own variable", () => {

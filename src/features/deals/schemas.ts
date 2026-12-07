@@ -32,7 +32,25 @@ export const dealUpdateInput = z.object({
   value: z.number().nonnegative().multipleOf(0.01).nullable().optional(),
   expectedCloseDate: z.string().date().nullable().optional(),
   status: z.enum(DEAL_STATUS).optional(),
-  lostReason: z.string().min(1).max(500).optional(),
+  lostReason: z
+    .string()
+    .min(1)
+    .max(500)
+    .optional()
+    .describe("Free-text comment on why the deal was lost"),
+  lostReasonId: z
+    .string()
+    .uuid()
+    .nullable()
+    .optional()
+    .describe("Id of an active preset lost reason, used with status lost"),
+  lostReasonName: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe("Exact name of an active preset lost reason, used with status lost"),
   labels: labelsArray.optional(),
   sourceChannel: z
     .enum(SOURCE_CHANNEL_KEYS as [string, ...string[]])

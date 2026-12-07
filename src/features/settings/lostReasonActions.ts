@@ -12,9 +12,11 @@ import {
   renameLostReason,
   reorderLostReasons,
 } from "./lostReasonsRepo";
+import { updateSettings } from "./settingsRepo";
 
 export type LostReasonActionResult = { ok: true } | { ok: false; error: { id: string } };
 
+const requireSchema = z.object({ enabled: z.boolean() });
 const createSchema = z.object({ name: z.string().trim().min(1).max(200) });
 const renameSchema = z.object({ id: z.string().uuid(), name: z.string().trim().min(1).max(200) });
 const reorderSchema = z.object({ orderedIds: z.array(z.string().uuid()) });
@@ -76,5 +78,16 @@ export async function archiveLostReasonAction(
   const parsed = idSchema.parse(input);
   const r = await archiveLostReason(db, parsed, SIG());
   if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  return { ok: true };
+}
+
+export async function setRequireLostReasonAction(
+  input: z.input<typeof requireSchema>,
+  csrfToken: string | null = null,
+): Promise<LostReasonActionResult> {
+  const g = await gate(csrfToken);
+  if (!g.ok) return g;
+  const parsed = requireSchema.parse(input);
+  await updateSettings(db, { requireLostReason: parsed.enabled }, SIG());
   return { ok: true };
 }

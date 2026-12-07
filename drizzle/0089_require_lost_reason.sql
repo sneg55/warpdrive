@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "require_lost_reason" boolean DEFAULT false NOT NULL;

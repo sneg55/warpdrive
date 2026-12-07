@@ -4,8 +4,7 @@ import { vi } from "vitest";
 export const SDK_SECRET = "sdk message that carries secret detail";
 
 export function throwingDecryptFor(encoded: string | null) {
-  // eslint-disable-next-line @typescript-eslint/unbound-method
-  const real = ServerChat.prototype.decryptEvents;
+  const real = Reflect.get(ServerChat.prototype, "decryptEvents");
   return vi.spyOn(ServerChat.prototype, "decryptEvents").mockImplementation(function (
     this: ServerChat,
     p,

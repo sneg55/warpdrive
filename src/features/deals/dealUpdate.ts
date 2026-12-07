@@ -13,6 +13,7 @@ import type { DealVisibilitySession } from "@/types/session";
 import { loadEditableDeal } from "./dealAuth";
 import { validateDealCustomFieldsPartial } from "./dealCustomFieldsValidation";
 import { logDealUpdateChanges } from "./dealUpdateChangeLog";
+import { resolveLostReason } from "./lostReasonPolicy";
 import { type DealUpdateInput, dealUpdateInput } from "./schemas";
 import { applyStatusTransition, type DealPatch } from "./statusTransition";
 
@@ -104,6 +105,14 @@ export async function updateDeal(
   return db.transaction(async (tx) => {
     const targetsVisible = await assertContactTargetsVisible(tx, session, input, signal);
     if (targetsVisible.ok === false) return targetsVisible;
+
+    if (input.status === "lost") {
+      const reason = await resolveLostReason(tx, input, signal);
+      if (reason.ok === false) return reason;
+      patch.lostReasonId = reason.value?.id ?? null;
+    } else if (input.status !== undefined) {
+      patch.lostReasonId = null;
+    }
 
     const updated = await tx
       .update(deals)

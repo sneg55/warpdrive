@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { DealWorkspace } from "@/features/deal-workspace/summaryRepo";
 
@@ -85,4 +85,16 @@ it("an archived deal shows an Archived marker under the title", () => {
   } as DealWorkspace;
   render(<DealHeader {...props} workspace={archivedWorkspace} />);
   expect(screen.getByText("Archived")).toBeTruthy();
+});
+
+it("passes a required lost reason through to the Mark as Lost dialog", async () => {
+  const requiredWorkspace = {
+    ...workspace,
+    lostReasonOptions: [{ id: "r1", name: "Too expensive" }],
+    lostReasonRequired: true,
+  } as DealWorkspace;
+  render(<DealHeader {...props} workspace={requiredWorkspace} />);
+  fireEvent.click(screen.getByRole("button", { name: "Lost" }));
+  const submit = await screen.findByRole("button", { name: "Mark as lost" });
+  expect((submit as HTMLButtonElement).disabled).toBe(true);
 });

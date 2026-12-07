@@ -3,17 +3,14 @@ import type { Db } from "@/db/client";
 import { organizations } from "@/db/schema";
 import { isCustomFieldSortKey } from "@/features/custom-fields/sortKey";
 import { customFieldOrderBy, resolveCustomFieldSort } from "@/features/custom-fields/sortSql";
-import { assertNever } from "@/types/result";
 import type { OrgBuiltinSortField, OrgSortField } from "./schemas";
 
+const ORG_SORT_COLUMNS = {
+  name: organizations.name,
+} satisfies Record<OrgBuiltinSortField, unknown>;
+
 export function orgSortColumn(field: OrgBuiltinSortField) {
-  switch (field) {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-    case "name":
-      return organizations.name;
-    default:
-      return assertNever(field);
-  }
+  return ORG_SORT_COLUMNS[field];
 }
 
 export async function orgOrderBy(
