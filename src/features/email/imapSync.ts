@@ -4,6 +4,7 @@ import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { err, ok, type Result } from "@/types/result";
 import { applyParsedMessages } from "./applyMessages";
+import { reconcileImapTrash } from "./imapTrashReconcile";
 import type { ParsedMessage } from "./mimeParse";
 import {
   type ImapFetchedMessage,
@@ -59,6 +60,14 @@ async function inboxFolderStates(
   );
   signal.throwIfAborted();
   return rows.rows as unknown as FolderStateRow[];
+}
+
+async function trashFolder(db: Db, accountId: string, signal: AbortSignal): Promise<string | null> {
+  const rows = await db.execute(
+    sql`SELECT folder FROM email_account_folder_state WHERE account_id=${accountId} AND role='trash'`,
+  );
+  signal.throwIfAborted();
+  return (rows.rows[0] as { folder: string } | undefined)?.folder ?? null;
 }
 
 async function saveFolderState(
@@ -163,6 +172,16 @@ export async function syncImapMailbox(
       const result = await syncOneFolder(db, args, session, folder, state);
       if (!result.ok) return result;
       applied += result.value;
+    }
+    const trash = await trashFolder(db, args.accountId, args.signal);
+    if (trash !== null) {
+      const reconciled = await reconcileImapTrash(db, {
+        accountId: args.accountId,
+        session,
+        trashFolder: trash,
+        signal: args.signal,
+      });
+      if (!reconciled.ok) return reconciled;
     }
     await db.execute(sql`
       UPDATE email_accounts SET last_sync_at=now(), last_error_id=NULL WHERE id=${args.accountId}

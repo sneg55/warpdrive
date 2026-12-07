@@ -46,6 +46,10 @@ export interface ImapSession {
     uid: number,
     signal: AbortSignal,
   ): Promise<Result<ImapFetchedMessage | null, AppError>>;
+  fetchEnvelopes(
+    folder: string,
+    signal: AbortSignal,
+  ): Promise<Result<{ uid: number; messageId: string | null }[], AppError>>;
   searchSince(
     folder: string,
     since: Date,
@@ -262,6 +266,20 @@ export const openImapSession: ImapSessionFn = async (credentials, host, signal) 
         return ok({ uid: found.uid, source: found.source });
       } catch (e) {
         return err(guard(oneSignal, e));
+      }
+    },
+    async fetchEnvelopes(folder, envelopeSignal) {
+      try {
+        await client.mailboxOpen(folder, { readOnly: true });
+        envelopeSignal.throwIfAborted();
+        const messages: { uid: number; messageId: string | null }[] = [];
+        for await (const msg of client.fetch("1:*", { uid: true, envelope: true }, { uid: true })) {
+          envelopeSignal.throwIfAborted();
+          messages.push({ uid: msg.uid, messageId: msg.envelope?.messageId ?? null });
+        }
+        return ok(messages);
+      } catch (e) {
+        return err(guard(envelopeSignal, e));
       }
     },
     async searchSince(folder, since, sinceSignal) {

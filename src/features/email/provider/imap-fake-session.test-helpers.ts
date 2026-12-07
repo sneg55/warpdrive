@@ -60,6 +60,16 @@ export function fakeSession(boxes: Map<string, FakeBox>): ImapSession {
       const source = box(folder).bodies.get(uid);
       return Promise.resolve(ok(source === undefined ? null : { uid, source }));
     },
+    fetchEnvelopes: (folder) =>
+      Promise.resolve(
+        ok(
+          [...box(folder).bodies.entries()].map(([uid, source]) => {
+            const header = /^message-id:\s*(.+)$/im.exec(source.toString("utf8"));
+            const raw = header?.[1]?.trim().replace(/^<|>$/g, "") ?? null;
+            return { uid, messageId: raw === "" ? null : raw };
+          }),
+        ),
+      ),
     searchSince: (folder, since) => {
       const inWindow = [...box(folder).bodies.entries()]
         .filter(([, source]) => {
