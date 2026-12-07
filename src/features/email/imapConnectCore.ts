@@ -33,6 +33,8 @@ export interface ConnectImapArgs {
   host: string;
   port: number;
   secure: boolean;
+  smtpHost: string;
+  smtpPort: number;
   address: string;
   username: string;
   password: string;
@@ -49,6 +51,8 @@ export interface ReconnectImapArgs {
   host: string;
   port: number;
   secure: boolean;
+  smtpHost: string;
+  smtpPort: number;
   username: string | null;
   password: string;
   allowSelfSigned: boolean;
@@ -237,9 +241,11 @@ export async function connectImapMailbox(
     if (args.kind === "team") {
       const inserted = await tx.execute(sql`
         INSERT INTO email_accounts (kind, email_address, display_name, connected_by_user_id, backfill_days,
-          provider, provider_base_url, provider_credentials_enc, provider_capabilities, status)
+          provider, provider_base_url, smtp_host, smtp_port,
+          provider_credentials_enc, provider_capabilities, status)
         VALUES ('team', ${address}, ${args.displayName}, ${args.actorId}, ${backfillDays},
-          'imap', ${args.host}, ${encryptImapCredentials(credentials)}, ${JSON.stringify(capabilities)}::jsonb, 'connected')
+          'imap', ${args.host}, ${args.smtpHost}, ${args.smtpPort},
+          ${encryptImapCredentials(credentials)}, ${JSON.stringify(capabilities)}::jsonb, 'connected')
         ON CONFLICT (email_address) DO NOTHING RETURNING id
       `);
       const account = inserted.rows[0] as { id: string } | undefined;
@@ -252,8 +258,9 @@ export async function connectImapMailbox(
     }
     const inserted = await tx.execute(sql`
       INSERT INTO email_accounts (user_id, email_address, provider, provider_base_url,
-        provider_credentials_enc, provider_capabilities, status)
+        smtp_host, smtp_port, provider_credentials_enc, provider_capabilities, status)
       VALUES (${args.actorId}, ${address}, 'imap', ${args.host},
+        ${args.smtpHost}, ${args.smtpPort},
         ${encryptImapCredentials(credentials)}, ${JSON.stringify(capabilities)}::jsonb, 'connected')
       ON CONFLICT (user_id) DO NOTHING RETURNING id
     `);
@@ -336,6 +343,7 @@ export async function reconnectImapMailbox(
   await db.transaction(async (tx) => {
     await tx.execute(sql`
       UPDATE email_accounts SET provider_base_url=${args.host},
+        smtp_host=${args.smtpHost}, smtp_port=${args.smtpPort},
         provider_credentials_enc=${encryptImapCredentials(credentials)},
         provider_capabilities=${JSON.stringify(capabilities)}::jsonb,
         status='connected', last_error_id=NULL, updated_at=now()

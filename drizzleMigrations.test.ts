@@ -21,6 +21,11 @@ const folderState = readFileSync(
   "utf8",
 );
 
+const smtpEndpoint = readFileSync(
+  new URL("./drizzle/0094_imap_smtp_endpoint.sql", import.meta.url),
+  "utf8",
+);
+
 describe("0091 provider neutral thread ids migration", () => {
   it("renames the gmail id columns instead of dropping them", () => {
     expect(threadIds).toContain(
@@ -88,5 +93,16 @@ describe("0093 imap folder state migration", () => {
     expect(folderState).toContain(
       "ADD CONSTRAINT \"email_account_connected_requires_credentials\" CHECK (provider = 'gmail' OR status = 'disconnected' OR (provider_base_url IS NOT NULL AND provider_credentials_enc IS NOT NULL))",
     );
+  });
+});
+
+describe("0094 imap smtp endpoint migration", () => {
+  it("adds an explicit submission endpoint per mailbox", () => {
+    expect(smtpEndpoint).toContain('ALTER TABLE "email_accounts" ADD COLUMN "smtp_host" text');
+    expect(smtpEndpoint).toContain('ALTER TABLE "email_accounts" ADD COLUMN "smtp_port" integer');
+  });
+
+  it("adds only nullable columns so existing mailboxes are untouched", () => {
+    expect(smtpEndpoint).not.toMatch(/NOT NULL|DROP|DELETE|UPDATE/i);
   });
 });

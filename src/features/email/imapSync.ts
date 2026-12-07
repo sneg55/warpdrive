@@ -5,7 +5,12 @@ import type { Db } from "@/db/client";
 import { err, ok, type Result } from "@/types/result";
 import { applyParsedMessages } from "./applyMessages";
 import type { ParsedMessage } from "./mimeParse";
-import { type ImapSession, type ImapSessionFn, openImapSession } from "./provider/imapClient";
+import {
+  type ImapFetchedMessage,
+  type ImapSession,
+  type ImapSessionFn,
+  openImapSession,
+} from "./provider/imapClient";
 import type { ImapCredentials } from "./provider/imapCredentials";
 import { parseImapSource } from "./provider/imapParse";
 
@@ -24,6 +29,7 @@ export interface ImapSyncArgs {
 
 interface FolderStateRow {
   folder: string;
+  role: string | null;
   uidvalidity: string;
   last_uid: string;
 }
@@ -48,8 +54,8 @@ async function inboxFolderStates(
   signal: AbortSignal,
 ): Promise<FolderStateRow[]> {
   const rows = await db.execute(
-    sql`SELECT folder, uidvalidity, last_uid FROM email_account_folder_state
-        WHERE account_id=${accountId} AND role='inbox'`,
+    sql`SELECT folder, role, uidvalidity, last_uid FROM email_account_folder_state
+        WHERE account_id=${accountId} AND role IN ('inbox','sent')`,
   );
   signal.throwIfAborted();
   return rows.rows as unknown as FolderStateRow[];
@@ -58,18 +64,53 @@ async function inboxFolderStates(
 async function saveFolderState(
   db: Db,
   accountId: string,
-  folder: string,
-  uidvalidity: string,
+  scope: BatchScope,
   lastUid: string,
-  signal: AbortSignal,
 ): Promise<void> {
   await db.execute(sql`
     INSERT INTO email_account_folder_state (account_id, folder, role, uidvalidity, last_uid, last_synced_at)
-    VALUES (${accountId}, ${folder}, 'inbox', ${uidvalidity}, ${lastUid}, now())
+    VALUES (${accountId}, ${scope.folder}, ${scope.role}, ${scope.uidvalidity}, ${lastUid}, now())
     ON CONFLICT (account_id, folder) DO UPDATE SET
-      role='inbox', uidvalidity=${uidvalidity}, last_uid=${lastUid}, last_synced_at=now()
+      role=COALESCE(email_account_folder_state.role, ${scope.role}),
+      uidvalidity=${scope.uidvalidity}, last_uid=${lastUid}, last_synced_at=now()
   `);
-  signal.throwIfAborted();
+}
+
+interface BatchScope {
+  folder: string;
+  uidvalidity: string;
+  role: "inbox" | "sent";
+}
+
+async function applyBatch(
+  db: Db,
+  args: ImapSyncArgs,
+  page: readonly ImapFetchedMessage[],
+  scope: BatchScope,
+): Promise<Result<number, AppError>> {
+  const parsed: ParsedMessage[] = [];
+  for (const message of page) {
+    parsed.push(
+      await parseImapSource({
+        folder: scope.folder,
+        uidValidity: scope.uidvalidity,
+        uid: message.uid,
+        source: message.source,
+        direction: scope.role === "sent" ? "outbound" : "inbound",
+      }),
+    );
+  }
+  return applyParsedMessages({ db, accountId: args.accountId, signal: args.signal }, parsed);
+}
+
+async function anchorFolder(
+  db: Db,
+  args: ImapSyncArgs,
+  scope: BatchScope,
+  uidNext: number,
+): Promise<Result<number, AppError>> {
+  await saveFolderState(db, args.accountId, scope, String(Math.max(0, uidNext - 1)));
+  return ok(0);
 }
 
 async function syncOneFolder(
@@ -82,42 +123,20 @@ async function syncOneFolder(
   const info = await session.mailboxInfo(folder, args.signal);
   if (!info.ok) return info;
   const uidvalidity = String(info.value.uidValidity);
-  if (state === undefined) {
-    await saveFolderState(
-      db,
-      args.accountId,
-      folder,
-      uidvalidity,
-      String(Math.max(0, info.value.uidNext - 1)),
-      args.signal,
-    );
-    return ok(0);
-  }
+  const role: "inbox" | "sent" = state?.role === "sent" ? "sent" : "inbox";
+  const scope: BatchScope = { folder, uidvalidity, role };
+  if (state === undefined) return anchorFolder(db, args, scope, info.value.uidNext);
   let afterUid = state.uidvalidity === uidvalidity ? Number(state.last_uid) : 0;
   let applied = 0;
   for (let batch = 0; batch < IMAP_SYNC_MAX_BATCHES; batch++) {
     const page = await session.fetchSince(folder, afterUid, IMAP_SYNC_BATCH_SIZE, args.signal);
     if (!page.ok) return page;
-    if (page.value.length === 0) break;
-    const parsed: ParsedMessage[] = [];
-    for (const message of page.value) {
-      parsed.push(
-        await parseImapSource({
-          folder,
-          uidValidity: uidvalidity,
-          uid: message.uid,
-          source: message.source,
-        }),
-      );
-    }
-    const done = await applyParsedMessages(
-      { db, accountId: args.accountId, signal: args.signal },
-      parsed,
-    );
+    if (page.value.length === 0) return ok(applied);
+    const done = await applyBatch(db, args, page.value, scope);
     if (!done.ok) return done;
     applied += done.value;
     afterUid = page.value[page.value.length - 1]?.uid ?? afterUid;
-    await saveFolderState(db, args.accountId, folder, uidvalidity, String(afterUid), args.signal);
+    await saveFolderState(db, args.accountId, scope, String(afterUid));
   }
   return ok(applied);
 }

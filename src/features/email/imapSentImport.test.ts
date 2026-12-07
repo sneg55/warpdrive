@@ -1,0 +1,124 @@
+import { sql } from "drizzle-orm";
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { seedUser } from "@/db/testing/factories";
+import { makeTestDb } from "@/test/db";
+import { ok } from "@/types/result";
+import { syncImapMailbox } from "./imapSync";
+import { appendTo, fakeBoxes, fakeSession } from "./provider/imap-fake-session.test-helpers";
+import { encryptImapCredentials, type ImapCredentials } from "./provider/imapCredentials";
+
+let ctx: Awaited<ReturnType<typeof makeTestDb>>;
+
+const credentials: ImapCredentials = {
+  username: "team@example.com",
+  password: "secret",
+  allowSelfSigned: true,
+  port: 993,
+  secure: true,
+};
+
+async function seedAccount(): Promise<string> {
+  const admin = await seedUser(ctx.db, { isAdmin: true });
+  const account = await ctx.db.execute(sql`
+    INSERT INTO email_accounts (kind, email_address, connected_by_user_id, provider,
+      provider_base_url, provider_credentials_enc, provider_capabilities, status)
+    VALUES ('team', 'team@example.com', ${admin.id}, 'imap', 'imap.example.com',
+      ${encryptImapCredentials(credentials)},
+      '{"canTrash":true,"maxRecipients":null,"savesSentCopy":true,"idempotentSend":false}'::jsonb, 'connected')
+    RETURNING id
+  `);
+  const accountId = (account.rows[0] as { id: string }).id;
+  await ctx.db.execute(
+    sql`INSERT INTO email_account_members (account_id, user_id) VALUES (${accountId}, ${admin.id})`,
+  );
+  await ctx.db.execute(sql`
+    INSERT INTO email_account_folder_state (account_id, folder, role, uidvalidity, last_uid)
+    VALUES (${accountId}, 'INBOX', 'inbox', '7', '0'), (${accountId}, 'Sent', 'sent', '7', '0')
+  `);
+  return accountId;
+}
+
+beforeAll(async () => {
+  ctx = await makeTestDb();
+});
+afterAll(async () => {
+  await ctx.close();
+});
+beforeEach(async () => {
+  await ctx.db.execute(
+    sql`TRUNCATE users, email_accounts, email_account_members, email_account_folder_state, email_threads, email_messages, email_message_attachments CASCADE`,
+  );
+});
+
+it("imports a phone-sent message from the Sent folder as outbound", async () => {
+  const accountId = await seedAccount();
+  const box = fakeBoxes(["INBOX", "Sent"]);
+  appendTo(
+    box,
+    "Sent",
+    [
+      "Message-ID: <phone@example.com>",
+      "From: team@example.com",
+      "To: alice@example.com",
+      "Subject: from the phone",
+      "Date: Mon, 07 Apr 2025 10:00:00 +0000",
+    ],
+    "sent from the phone",
+  );
+  const result = await syncImapMailbox(
+    ctx.db,
+    { accountId, credentials, host: "imap.example.com", signal: AbortSignal.timeout(8000) },
+    { openSession: vi.fn(() => Promise.resolve(ok(fakeSession(box)))) },
+  );
+  expect(result.ok ? result.value.applied : null).toBe(1);
+  const rows = (
+    await ctx.db.execute(
+      sql`SELECT direction, provider_folder FROM email_messages WHERE account_id=${accountId}`,
+    )
+  ).rows;
+  expect(rows).toEqual([{ direction: "outbound", provider_folder: "Sent" }]);
+});
+
+it("converges an appended Sent copy on the outbound row the send already stored", async () => {
+  const accountId = await seedAccount();
+  const box = fakeBoxes(["INBOX", "Sent"]);
+  const thread = (
+    await ctx.db.execute(
+      sql`INSERT INTO email_threads (account_id, provider_thread_id, subject, last_message_at)
+        VALUES (${accountId}, 'root@example.com', 'hi', now()) RETURNING id`,
+    )
+  ).rows[0] as { id: string };
+  await ctx.db.execute(sql`
+    INSERT INTO email_messages (thread_id, account_id, provider_message_id, direction, from_email, sent_at)
+    VALUES (${thread.id}, ${accountId}, 'appended@example.com', 'outbound', 'team@example.com', now())
+  `);
+  appendTo(
+    box,
+    "Sent",
+    [
+      "Message-ID: <appended@example.com>",
+      "From: team@example.com",
+      "To: alice@example.com",
+      "Subject: hi",
+      "Date: Mon, 07 Apr 2025 10:00:00 +0000",
+      "References: <root@example.com>",
+    ],
+    "hi",
+  );
+  const result = await syncImapMailbox(
+    ctx.db,
+    { accountId, credentials, host: "imap.example.com", signal: AbortSignal.timeout(8000) },
+    { openSession: vi.fn(() => Promise.resolve(ok(fakeSession(box)))) },
+  );
+  expect(result.ok ? result.value.applied : null).toBe(0);
+  const rows = (
+    await ctx.db.execute(sql`SELECT direction FROM email_messages WHERE account_id=${accountId}`)
+  ).rows;
+  expect(rows).toEqual([{ direction: "outbound" }]);
+  const threads = (
+    await ctx.db.execute(
+      sql`SELECT provider_thread_id FROM email_threads WHERE account_id=${accountId}`,
+    )
+  ).rows;
+  expect(threads).toEqual([{ provider_thread_id: "root@example.com" }]);
+});

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { imapConnectSchema, imapReconnectSchema } from "./imapConnectSchema";
+import { defaultSmtpHost, imapConnectSchema, imapReconnectSchema } from "./imapConnectSchema";
 
 const ACCOUNT_ID = "3f0c9f1e-6d4a-4c5b-9e2a-1b2c3d4e5f60";
 
@@ -19,6 +19,8 @@ it("normalizes host and address and resolves defaults for a personal connect", (
     host: "imap.fastmail.com",
     port: 993,
     secure: true,
+    smtpHost: "smtp.fastmail.com",
+    smtpPort: 465,
     address: "me@fastmail.com",
     username: "me@fastmail.com",
     password: "pw",
@@ -130,6 +132,8 @@ it("resolves reconnect defaults and leaves the username to the core", () => {
     host: "imap.example.com",
     port: 993,
     secure: true,
+    smtpHost: "smtp.example.com",
+    smtpPort: 465,
     username: null,
     password: "fresh",
     allowSelfSigned: false,
@@ -159,4 +163,28 @@ it("rejects a reconnect for a non-uuid account", () => {
     password: "fresh",
   });
   expect(result.success).toBe(false);
+});
+
+it("derives the submission host from the imap host by convention", () => {
+  expect(defaultSmtpHost("imap.fastmail.com")).toBe("smtp.fastmail.com");
+  expect(defaultSmtpHost("mail.example.com")).toBe("mail.example.com");
+});
+
+it("resolves the submission port from the STARTTLS choice", () => {
+  const result = imapConnectSchema.safeParse({ ...personal, secure: false });
+  expect(result.success).toBe(true);
+  if (!result.success) return;
+  expect(result.data.smtpPort).toBe(587);
+});
+
+it("keeps an explicit submission endpoint", () => {
+  const result = imapConnectSchema.safeParse({
+    ...personal,
+    smtpHost: "relay.example.com",
+    smtpPort: 2525,
+  });
+  expect(result.success).toBe(true);
+  if (!result.success) return;
+  expect(result.data.smtpHost).toBe("relay.example.com");
+  expect(result.data.smtpPort).toBe(2525);
 });

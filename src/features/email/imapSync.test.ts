@@ -5,7 +5,12 @@ import { seedUser } from "@/db/testing/factories";
 import { makeTestDb } from "@/test/db";
 import { err, ok } from "@/types/result";
 import { syncImapMailbox } from "./imapSync";
-import type { ImapSession } from "./provider/imapClient";
+import {
+  appendTo,
+  type FakeBox,
+  fakeBoxes,
+  fakeSession,
+} from "./provider/imap-fake-session.test-helpers";
 import { encryptImapCredentials, type ImapCredentials } from "./provider/imapCredentials";
 
 let ctx: Awaited<ReturnType<typeof makeTestDb>>;
@@ -17,42 +22,6 @@ const credentials: ImapCredentials = {
   port: 993,
   secure: true,
 };
-
-class FakeMailbox {
-  uidValidity = 5;
-  private nextUid = 1;
-  private readonly messages = new Map<number, Buffer>();
-
-  get uidNext(): number {
-    return this.nextUid;
-  }
-
-  append(headers: string[], body: string): number {
-    const uid = this.nextUid;
-    this.nextUid += 1;
-    this.messages.set(uid, Buffer.from([...headers, "", body].join("\r\n"), "utf8"));
-    return uid;
-  }
-
-  session(): ImapSession {
-    return {
-      mailboxInfo: () =>
-        Promise.resolve(ok({ uidValidity: BigInt(this.uidValidity), uidNext: this.uidNext })),
-      fetchSince: (_folder, afterUid, limit) =>
-        Promise.resolve(
-          ok(
-            [...this.messages.entries()]
-              .filter(([uid]) => uid > afterUid)
-              .sort(([a], [b]) => a - b)
-              .slice(0, limit)
-              .map(([uid, source]) => ({ uid, source })),
-          ),
-        ),
-      append: () => Promise.resolve(ok(undefined)),
-      logout: () => Promise.resolve(),
-    };
-  }
-}
 
 function message(id: string, extra: string[] = []): { headers: string[]; body: string } {
   return {
@@ -145,10 +114,10 @@ beforeEach(async () => {
 
 it("applies a new message and advances the folder cursor", async () => {
   const accountId = await seedAccount();
-  const box = new FakeMailbox();
+  const box = fakeBoxes(["INBOX"]);
   const m1 = message("m1@example.com");
-  box.append(m1.headers, m1.body);
-  const openSession = vi.fn(() => Promise.resolve(ok(box.session())));
+  appendTo(box, "INBOX", m1.headers, m1.body);
+  const openSession = vi.fn(() => Promise.resolve(ok(fakeSession(box))));
 
   const result = await syncImapMailbox(
     ctx.db,
@@ -165,16 +134,16 @@ it("applies a new message and advances the folder cursor", async () => {
       direction: "inbound",
     },
   ]);
-  expect(await folderStateRow(accountId)).toEqual({ uidvalidity: "5", last_uid: "1" });
+  expect(await folderStateRow(accountId)).toEqual({ uidvalidity: "7", last_uid: "1" });
   expect((await accountSyncRow(accountId)).last_sync_at).not.toBeNull();
 });
 
 it("applies nothing new on a second tick", async () => {
   const accountId = await seedAccount();
-  const box = new FakeMailbox();
+  const box = fakeBoxes(["INBOX"]);
   const m1 = message("m1@example.com");
-  box.append(m1.headers, m1.body);
-  const deps = { openSession: vi.fn(() => Promise.resolve(ok(box.session()))) };
+  appendTo(box, "INBOX", m1.headers, m1.body);
+  const deps = { openSession: vi.fn(() => Promise.resolve(ok(fakeSession(box)))) };
   const args = {
     accountId,
     credentials,
@@ -189,10 +158,10 @@ it("applies nothing new on a second tick", async () => {
 
 it("rescans without duplicating rows when uidvalidity changes", async () => {
   const accountId = await seedAccount();
-  const box = new FakeMailbox();
+  const box = fakeBoxes(["INBOX"]);
   const m1 = message("m1@example.com");
-  box.append(m1.headers, m1.body);
-  const deps = { openSession: vi.fn(() => Promise.resolve(ok(box.session()))) };
+  appendTo(box, "INBOX", m1.headers, m1.body);
+  const deps = { openSession: vi.fn(() => Promise.resolve(ok(fakeSession(box)))) };
   const args = {
     accountId,
     credentials,
@@ -200,25 +169,25 @@ it("rescans without duplicating rows when uidvalidity changes", async () => {
     signal: AbortSignal.timeout(8000),
   };
   await syncImapMailbox(ctx.db, args, deps);
-  box.uidValidity = 6;
+  box.set("INBOX", { ...(box.get("INBOX") as FakeBox), uidValidity: 9 });
   await seedFolderState(accountId, "5", "1");
   const second = await syncImapMailbox(ctx.db, args, deps);
   expect(second.ok ? second.value.applied : null).toBe(0);
   expect(await messageRows(accountId)).toHaveLength(1);
-  expect(await folderStateRow(accountId)).toEqual({ uidvalidity: "6", last_uid: "1" });
+  expect(await folderStateRow(accountId)).toEqual({ uidvalidity: "9", last_uid: "1" });
 });
 
 it("threads a reply into the parent thread via references", async () => {
   const accountId = await seedAccount();
-  const box = new FakeMailbox();
+  const box = fakeBoxes(["INBOX"]);
   const parent = message("parent@example.com");
-  box.append(parent.headers, parent.body);
+  appendTo(box, "INBOX", parent.headers, parent.body);
   const reply = message("reply@example.com", ["References: <parent@example.com>"]);
-  box.append(reply.headers, reply.body);
+  appendTo(box, "INBOX", reply.headers, reply.body);
   const result = await syncImapMailbox(
     ctx.db,
     { accountId, credentials, host: "imap.example.com", signal: AbortSignal.timeout(8000) },
-    { openSession: vi.fn(() => Promise.resolve(ok(box.session()))) },
+    { openSession: vi.fn(() => Promise.resolve(ok(fakeSession(box)))) },
   );
   expect(result.ok ? result.value.applied : null).toBe(2);
   const rows = await messageRows(accountId);
@@ -237,15 +206,15 @@ it("threads a reply into the parent thread via references", async () => {
 
 it("opens its own thread when a message has no threading headers", async () => {
   const accountId = await seedAccount();
-  const box = new FakeMailbox();
+  const box = fakeBoxes(["INBOX"]);
   for (const id of ["solo1@example.com", "solo2@example.com"]) {
     const m = message(id);
-    box.append(m.headers, m.body);
+    appendTo(box, "INBOX", m.headers, m.body);
   }
   await syncImapMailbox(
     ctx.db,
     { accountId, credentials, host: "imap.example.com", signal: AbortSignal.timeout(8000) },
-    { openSession: vi.fn(() => Promise.resolve(ok(box.session()))) },
+    { openSession: vi.fn(() => Promise.resolve(ok(fakeSession(box)))) },
   );
   const threads = (
     await ctx.db.execute(
@@ -259,12 +228,12 @@ it("opens its own thread when a message has no threading headers", async () => {
 
 it("caps a tick at four batches and the next tick continues", async () => {
   const accountId = await seedAccount();
-  const box = new FakeMailbox();
+  const box = fakeBoxes(["INBOX"]);
   for (let i = 1; i <= 250; i++) {
     const m = message(`bulk${i}@example.com`);
-    box.append(m.headers, m.body);
+    appendTo(box, "INBOX", m.headers, m.body);
   }
-  const deps = { openSession: vi.fn(() => Promise.resolve(ok(box.session()))) };
+  const deps = { openSession: vi.fn(() => Promise.resolve(ok(fakeSession(box)))) };
   const args = {
     accountId,
     credentials,
@@ -273,7 +242,7 @@ it("caps a tick at four batches and the next tick continues", async () => {
   };
   const first = await syncImapMailbox(ctx.db, args, deps);
   expect(first.ok ? first.value.applied : null).toBe(200);
-  expect(await folderStateRow(accountId)).toEqual({ uidvalidity: "5", last_uid: "200" });
+  expect(await folderStateRow(accountId)).toEqual({ uidvalidity: "7", last_uid: "200" });
   const second = await syncImapMailbox(ctx.db, args, deps);
   expect(second.ok ? second.value.applied : null).toBe(50);
   expect(await messageRows(accountId)).toHaveLength(250);
@@ -309,12 +278,12 @@ it("returns the classified error when the session cannot open", async () => {
 it("anchors a missing folder state at the live uidnext so existing mail stays backfill work", async () => {
   const accountId = await seedAccount();
   await ctx.db.execute(sql`DELETE FROM email_account_folder_state WHERE account_id=${accountId}`);
-  const box = new FakeMailbox();
+  const box = fakeBoxes(["INBOX"]);
   for (const id of ["m1@example.com", "m2@example.com"]) {
     const m = message(id);
-    box.append(m.headers, m.body);
+    appendTo(box, "INBOX", m.headers, m.body);
   }
-  const deps = { openSession: vi.fn(() => Promise.resolve(ok(box.session()))) };
+  const deps = { openSession: vi.fn(() => Promise.resolve(ok(fakeSession(box)))) };
   const args = {
     accountId,
     credentials,
@@ -323,9 +292,9 @@ it("anchors a missing folder state at the live uidnext so existing mail stays ba
   };
   const first = await syncImapMailbox(ctx.db, args, deps);
   expect(first.ok ? first.value.applied : null).toBe(0);
-  expect(await folderStateRow(accountId)).toEqual({ uidvalidity: "5", last_uid: "2" });
+  expect(await folderStateRow(accountId)).toEqual({ uidvalidity: "7", last_uid: "2" });
   const late = message("m3@example.com");
-  box.append(late.headers, late.body);
+  appendTo(box, "INBOX", late.headers, late.body);
   const second = await syncImapMailbox(ctx.db, args, deps);
   expect(second.ok ? second.value.applied : null).toBe(1);
 });
