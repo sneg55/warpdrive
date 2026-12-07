@@ -12,6 +12,7 @@ import type { EmailAccountRow } from "@/types/email";
 import type { NotificationRow } from "@/types/notification";
 import { ok, type Result } from "@/types/result";
 import { resolveDelivery } from "../preferences";
+import { loadEmailContext } from "./context";
 import { renderNotificationEmail } from "./render";
 
 export type SendFn = (
@@ -97,7 +98,8 @@ export async function runEmailNotificationJob(
   signal.throwIfAborted();
   const recipientName = userRow?.name ?? "there";
 
-  const rendered = renderNotificationEmail(notifRow, recipientName);
+  const context = await loadEmailContext(db, notifRow, recipientUser, signal);
+  const rendered = renderNotificationEmail(notifRow, recipientName, context);
   const message: SystemMessage = {
     to: [account.emailAddress],
     subject: rendered.subject,

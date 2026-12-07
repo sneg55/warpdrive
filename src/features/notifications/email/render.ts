@@ -1,90 +1,91 @@
 import { env } from "@/config/env";
+import { NOTIFICATION_EMAIL } from "@/constants/notificationEmailStrings";
 import { entityHref } from "@/features/notifications/entityHref";
 import type { NotificationRow } from "@/types/notification";
+import { EMPTY_EMAIL_CONTEXT, type NotificationEmailContext } from "@/types/notificationEmail";
+import { assertNever } from "@/types/result";
+import { composeActivityAssigned, composeActivityReminder } from "./composeActivity";
+import {
+  composeCommentReply,
+  composeDealClosed,
+  composeDealEmailReceived,
+  composeDealUpdate,
+  composeMention,
+  composeTracking,
+} from "./composeRecord";
+import type { ComposedEmail, DetailRow } from "./composeTypes";
+import { escapeHtml, oneLine } from "./format";
 
-function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => {
-    const map: Record<string, string> = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;",
-    };
-    return map[c] ?? c;
-  });
+const SUBJECT_MAX_CHARS = 150;
+const LINE_MAX_CHARS = 400;
+
+function compose(
+  row: NotificationRow,
+  recipientName: string,
+  ctx: NotificationEmailContext,
+): ComposedEmail {
+  switch (row.type) {
+    case "mention":
+      return composeMention(ctx, recipientName);
+    case "activity_assigned":
+      return composeActivityAssigned(ctx, recipientName);
+    case "activity_reminder":
+      return composeActivityReminder(ctx, recipientName, row.payload);
+    case "deal_followed_update":
+      return composeDealUpdate(ctx, recipientName, row.payload);
+    case "email_open":
+      return composeTracking(ctx, recipientName, "open");
+    case "email_click":
+      return composeTracking(ctx, recipientName, "click");
+    case "deal_won":
+      return composeDealClosed(ctx, recipientName, "won");
+    case "deal_lost":
+      return composeDealClosed(ctx, recipientName, "lost");
+    case "comment_reply":
+      return composeCommentReply(ctx, recipientName);
+    case "deal_email_received":
+      return composeDealEmailReceived(ctx, recipientName);
+    default:
+      return assertNever(row.type);
+  }
 }
 
-function wrap(line: string, link: string): { text: string; html: string } {
-  const text = `${line}\n\nOpen: ${link}`;
-  const html = `<p>${escapeHtml(line)}</p><p><a href="${escapeHtml(link)}">Open in Warpdrive</a></p>`;
-  return { text, html };
+function textBody(intro: string, rows: DetailRow[], link: string): string {
+  const details = rows.map((r) => `  ${r.label}: ${r.value}`).join("\n");
+  const middle = details === "" ? "" : `${details}\n\n`;
+  return `${intro}\n\n${middle}${NOTIFICATION_EMAIL.openLinkText} ${link}`;
+}
+
+function htmlBody(intro: string, rows: DetailRow[], link: string): string {
+  const cells = rows
+    .map(
+      (r) =>
+        `<tr><td style="color:#6b7280;padding:2px 16px 2px 0;vertical-align:top;white-space:nowrap">${escapeHtml(r.label)}</td><td style="padding:2px 0">${escapeHtml(r.value)}</td></tr>`,
+    )
+    .join("");
+  const table =
+    cells === ""
+      ? ""
+      : `<table cellpadding="0" cellspacing="0" style="font-size:14px">${cells}</table>`;
+  return `<p>${escapeHtml(intro)}</p>${table}<p><a href="${escapeHtml(link)}">${NOTIFICATION_EMAIL.openLinkHtml}</a></p>`;
 }
 
 export function renderNotificationEmail(
   row: NotificationRow,
   recipientName: string,
+  ctx: NotificationEmailContext = EMPTY_EMAIL_CONTEXT,
 ): { subject: string; text: string; html: string } {
-  const base = env.BASE_URL;
   const path = entityHref(row.entityType, row.entityId);
-  const link = path !== null ? `${base}${path}` : base;
-
-  let subject: string;
-  let line: string;
-
-  switch (row.type) {
-    case "mention":
-      subject = "Somebody mentioned you in Warpdrive";
-      line = `${recipientName}, somebody mentioned you.`;
-      break;
-    case "activity_assigned":
-      subject = "An activity was assigned to you in Warpdrive";
-      line = `${recipientName}, an activity was assigned to you.`;
-      break;
-    case "activity_reminder": {
-      const activitySubject =
-        typeof row.payload.subject === "string" ? row.payload.subject : "activity";
-      subject = `Reminder: ${activitySubject} is due soon`;
-      line = `${recipientName}, your activity "${activitySubject}" is due soon.`;
-      break;
-    }
-    case "deal_followed_update":
-      subject = "A deal you follow has an update";
-      line = `${recipientName}, a deal you are following has been updated.`;
-      break;
-    case "email_open":
-      subject = "Your email was opened";
-      line = `${recipientName}, someone opened your email.`;
-      break;
-    case "email_click":
-      subject = "A link in your email was clicked";
-      line = `${recipientName}, someone clicked a link in your email.`;
-      break;
-    case "deal_won":
-      subject = "Deal won!";
-      line = `${recipientName}, a deal was marked as won.`;
-      break;
-    case "deal_lost":
-      subject = "Deal lost";
-      line = `${recipientName}, a deal was marked as lost.`;
-      break;
-    case "comment_reply":
-      subject = "Someone replied to your comment in Warpdrive";
-      line = `${recipientName}, somebody replied to your comment.`;
-      break;
-    case "deal_email_received": {
-      const emailSubject = typeof row.payload.subject === "string" ? row.payload.subject : null;
-      subject =
-        emailSubject !== null ? `New email on a deal: ${emailSubject}` : "New email on a deal";
-      line = `${recipientName}, a new email arrived on a deal you follow.`;
-      break;
-    }
-    default: {
-      subject = "Warpdrive notification";
-      line = `${recipientName}, you have a new notification.`;
-    }
-  }
-
-  const { text, html } = wrap(line, link);
-  return { subject, text, html };
+  const link = path !== null ? `${env.BASE_URL}${path}` : env.BASE_URL;
+  const composed = compose(row, recipientName, ctx);
+  const intro = oneLine(composed.intro, LINE_MAX_CHARS);
+  const rows = composed.rows.map((r) => ({
+    label: oneLine(r.label, LINE_MAX_CHARS),
+    value: oneLine(r.value, LINE_MAX_CHARS),
+  }));
+  return {
+    subject: oneLine(composed.subject, SUBJECT_MAX_CHARS),
+    text: textBody(intro, rows, link),
+    html: htmlBody(intro, rows, link),
+  };
 }

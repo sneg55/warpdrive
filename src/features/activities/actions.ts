@@ -10,10 +10,14 @@ import { guardWrite } from "@/server/guardWrite";
 import { createContext } from "@/server/trpc/context";
 import { deleteActivity } from "./activityDelete";
 import { updateActivity } from "./activityUpdate";
-import { notifyOnActivityCreated } from "./notifyHelpers";
+import {
+  notifyOnActivityCreated,
+  notifyOnActivityReassigned,
+  readAssigneeId,
+} from "./notifyHelpers";
 import { scheduleReminder } from "./reminders";
 import { completeActivity, createActivity } from "./repo";
-import type { ActivityCreateInput, ActivityUpdateInput } from "./schemas";
+import { type ActivityCreateInput, type ActivityUpdateInput, activityUpdateInput } from "./schemas";
 
 type ActionResult = { ok: true; value: { id: string } } | { ok: false; error: { id: string } };
 
@@ -73,10 +77,23 @@ export async function editActivityAction(
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
+  const parsed = activityUpdateInput.safeParse(input);
+  const reassigning = parsed.success && parsed.data.assigneeId !== undefined;
+  const previousAssigneeId = reassigning ? await readAssigneeId(db, parsed.data.id, SIG()) : null;
+
   const result = await guardWrite("editActivityAction", actor.id, () =>
     updateActivity(db, actor, input, SIG()),
   );
   if (!result.ok) return { ok: false, error: { id: result.error.id } };
+
+  if (reassigning) {
+    await notifyOnActivityReassigned(db, {
+      previousAssigneeId,
+      activity: result.value,
+      actorId: actor.id,
+      signal: SIG(),
+    });
+  }
   return { ok: true, value: { id: result.value.id } };
 }
 

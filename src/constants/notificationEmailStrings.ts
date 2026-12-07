@@ -1,0 +1,22 @@
+export const NOTIFICATION_EMAIL = {
+  allDay: "all day",
+  openLinkHtml: "Open in Warpdrive",
+  openLinkText: "Open:",
+  someone: "Someone",
+  activity: "activity",
+  labels: {
+    deal: "Deal",
+    person: "Person",
+    organization: "Organization",
+    activity: "Activity",
+    due: "Due",
+    location: "Location",
+    note: "Note",
+    comment: "Comment",
+    value: "Value",
+    change: "Change",
+    from: "From",
+    subject: "Subject",
+    to: "To",
+  },
+} as const;
