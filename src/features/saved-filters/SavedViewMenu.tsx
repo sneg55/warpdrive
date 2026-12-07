@@ -90,7 +90,7 @@ export function SavedViewMenu({
         <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80">
-        <div className="max-h-80 overflow-y-auto">
+        <div className="max-h-80 overflow-y-auto overflow-x-hidden">
           <DropdownMenuItem
             aria-current={allRecordsActive ? "true" : undefined}
             onSelect={() => onSelect(null)}

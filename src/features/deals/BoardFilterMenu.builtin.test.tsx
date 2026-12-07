@@ -78,6 +78,13 @@ describe("BoardFilterMenu built-in filters", () => {
     expect(onClearOwner).not.toHaveBeenCalled();
   });
 
+  it("scrolls the filter list vertically only, though the group separator has negative margins", async () => {
+    await openMenu({ savedFilters: [builtin, own] });
+    const list = screen.getByRole("menuitem", { name: "Big deals" }).closest(".overflow-y-auto");
+    expect(list).not.toBeNull();
+    expect(list).toHaveClass("overflow-x-hidden");
+  });
+
   it("offers Create new filter, not a fork, while a built-in is selected", async () => {
     await openMenu({
       savedFilters: [builtin],

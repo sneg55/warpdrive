@@ -112,7 +112,7 @@ export function BoardFilterMenu(props: BoardFilterMenuProps): React.ReactNode {
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align="start" className="w-80">
-        <div className="max-h-80 overflow-y-auto">
+        <div className="max-h-80 overflow-y-auto overflow-x-hidden">
           <DropdownMenuItem
             aria-current={filtered ? undefined : "true"}
             onSelect={clearAll}
