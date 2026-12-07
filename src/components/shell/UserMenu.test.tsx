@@ -17,6 +17,9 @@ vi.mock("next/link", () => ({
     </a>
   ),
 }));
+vi.mock("@/features/release/ui/VersionStamp", () => ({
+  VersionStamp: () => <span>Warpdrive v2.24.0</span>,
+}));
 
 import { UserMenu } from "./UserMenu";
 
@@ -51,5 +54,12 @@ describe("UserMenu", () => {
     const logout = screen.getByRole("menuitem", { name: /Log out/ });
     expect(settings.getAttribute("href")).toBe("/settings/profile");
     expect(logout.getAttribute("href")).toBe("/auth/logout");
+  });
+
+  it("shows the version line at the bottom of the menu", async () => {
+    const user = userEvent.setup();
+    render(<UserMenu userId="u1" />);
+    await user.click(screen.getByRole("button", { name: "Account menu" }));
+    expect(screen.getByText("Warpdrive v2.24.0")).toBeInTheDocument();
   });
 });

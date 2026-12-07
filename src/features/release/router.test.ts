@@ -32,6 +32,10 @@ it("returns the current version with no update when nothing is cached", async ()
   expect(s.latest).toBeNull();
   expect(s.updateAvailable).toBeNull();
   expect(s.disabled).toBe(false);
+  expect(s.commit).toBeNull();
+  expect(s.currentReleaseUrl).toBe(
+    `https://github.com/sneg55/warpdrive/releases/tag/v${s.current}`,
+  );
 });
 
 it("reports an update available when a newer release is cached", async () => {

@@ -17,6 +17,8 @@ const base: VersionStatus = {
   updateAvailable: true,
   checkedAt: "2026-07-18T12:00:00.000Z",
   disabled: false,
+  commit: null,
+  currentReleaseUrl: "https://github.com/sneg55/warpdrive/releases/tag/v1.6.0",
 };
 
 function mockStatus(status: Partial<VersionStatus>): void {

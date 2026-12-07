@@ -22,6 +22,7 @@ vi.mock("next/link", () => ({
     <a href={href}>{children}</a>
   ),
 }));
+vi.mock("@/features/release/ui/VersionStamp", () => ({ VersionStamp: () => null }));
 
 import { DARK_CLASS } from "@/features/theme/appearance";
 import { UserMenu } from "./UserMenu";
