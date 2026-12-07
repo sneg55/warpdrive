@@ -187,9 +187,9 @@ it("a team connect stores the account, capabilities, member and folder state", a
   );
   expect(member.rows).toHaveLength(1);
   expect(await folderRows(result.value.accountId)).toEqual([
-    { folder: "INBOX", role: "inbox", uidvalidity: "111", last_uid: "42" },
-    { folder: "Sent", role: "sent", uidvalidity: "222", last_uid: "7" },
-    { folder: "Trash", role: "trash", uidvalidity: "333", last_uid: "3" },
+    { folder: "INBOX", role: "inbox", uidvalidity: "111", last_uid: "41" },
+    { folder: "Sent", role: "sent", uidvalidity: "222", last_uid: "6" },
+    { folder: "Trash", role: "trash", uidvalidity: "333", last_uid: "2" },
   ]);
   expect(enqueue.sync).toHaveBeenCalledWith(result.value.accountId);
   expect(enqueue.backfill).toHaveBeenCalledWith(result.value.accountId);
@@ -247,7 +247,7 @@ it("a mailbox without Sent and Trash maps to disabled capabilities", async () =>
     idempotentSend: false,
   });
   expect(await folderRows(result.value.accountId)).toEqual([
-    { folder: "INBOX", role: "inbox", uidvalidity: "5", last_uid: "1" },
+    { folder: "INBOX", role: "inbox", uidvalidity: "5", last_uid: "0" },
   ]);
 });
 
@@ -364,8 +364,8 @@ it("reconnect prunes folders that disappeared from the server", async () => {
   const row = await accountRow("sales@example.com");
   expect(row?.provider_capabilities).toMatchObject({ savesSentCopy: false });
   expect(await folderRows(accountId)).toEqual([
-    { folder: "INBOX", role: "inbox", uidvalidity: "9", last_uid: "50" },
-    { folder: "Trash", role: "trash", uidvalidity: "333", last_uid: "3" },
+    { folder: "INBOX", role: "inbox", uidvalidity: "9", last_uid: "49" },
+    { folder: "Trash", role: "trash", uidvalidity: "333", last_uid: "2" },
   ]);
 });
 

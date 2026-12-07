@@ -112,7 +112,7 @@ async function writeFolderState(
       folder,
       role,
       uidvalidity: String(found?.uidValidity ?? 0),
-      lastUid: String(found?.uidNext ?? 0),
+      lastUid: String(Math.max(0, (found?.uidNext ?? 1) - 1)),
       lastSyncedAt: now,
     };
   });
@@ -152,7 +152,11 @@ async function assertAddressAvailable(
     signal.throwIfAborted();
     if (existing.rows.length > 0) {
       return err(
-        new AppError(ERROR_IDS.EMAIL_PERSONAL_MAILBOX_EXISTS, "personal mailbox already exists", {}),
+        new AppError(
+          ERROR_IDS.EMAIL_PERSONAL_MAILBOX_EXISTS,
+          "personal mailbox already exists",
+          {},
+        ),
       );
     }
   }

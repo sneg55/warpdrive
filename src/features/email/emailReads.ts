@@ -7,7 +7,8 @@ import { type AttachmentMeta, attachmentsForMessages } from "./attachmentReads";
 import { canSeeEmail } from "./emailVisibility";
 import { canUseMailbox } from "./mailboxAccess";
 import { plainTextToSafeHtml } from "./plainText";
-import { PROVIDER_CAPABILITIES } from "./provider/capabilities";
+import { capabilitiesFor } from "./provider/capabilities";
+import type { MailProviderCapabilities } from "./provider/types";
 import { sanitizeInboundHtml } from "./sanitizeHtml";
 import type { InboxThread, ThreadRow } from "./threadShape";
 import { toVisibilityRow } from "./threadShape";
@@ -117,10 +118,15 @@ export async function getThread(
 
   const acctRow = (
     await db.execute(
-      sql`SELECT user_id, email_address, provider FROM email_accounts WHERE id=${t.account_id}`,
+      sql`SELECT user_id, email_address, provider, provider_capabilities FROM email_accounts WHERE id=${t.account_id}`,
     )
   ).rows[0] as
-    | { user_id: string; email_address: string; provider: ThreadView["provider"] }
+    | {
+        user_id: string;
+        email_address: string;
+        provider: ThreadView["provider"];
+        provider_capabilities: MailProviderCapabilities | null;
+      }
     | undefined;
   signal.throwIfAborted();
   const canCompose = await canUseMailbox(db, t.account_id, args.actor.id, signal);
@@ -165,7 +171,8 @@ export async function getThread(
     canCompose,
     ownerEmail: acctRow?.email_address ?? "",
     provider: acctRow?.provider ?? "gmail",
-    canTrash: PROVIDER_CAPABILITIES[acctRow?.provider ?? "gmail"].canTrash,
+    canTrash: capabilitiesFor(acctRow?.provider ?? "gmail", acctRow?.provider_capabilities ?? null)
+      .canTrash,
     personName,
     dealTitle,
   });
