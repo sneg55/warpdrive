@@ -9,14 +9,14 @@ import { timed, timingRoute } from "@/features/observability/serverTiming";
 import { createContext } from "@/server/trpc/context";
 import { InboxListClient } from "./InboxListClient";
 
-export const metadata = { title: STRINGS.inbox.title };
+export const metadata = { title: STRINGS.nav.inbox };
 
 export default async function InboxPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<React.ReactNode> {
-  await timingRoute("/inbox");
+  await timingRoute("/email");
   const ctx = await createContext();
   if (ctx.actor === null) {
     redirect("/login");

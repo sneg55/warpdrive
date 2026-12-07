@@ -19,6 +19,12 @@ function securityHeaders(directives: string[]): { key: string; value: string }[]
 }
 
 const nextConfig: NextConfig = {
+  redirects() {
+    return Promise.resolve([
+      { source: "/inbox", destination: "/email", permanent: false },
+      { source: "/inbox/:path*", destination: "/email/:path*", permanent: false },
+    ]);
+  },
   serverExternalPackages: ["pg", "pg-boss", "@xdevplatform/chat-xdk-server", "juicebox-sdk"],
   headers() {
     return Promise.resolve([

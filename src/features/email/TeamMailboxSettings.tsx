@@ -44,12 +44,8 @@ export function TeamMailboxSettings({
     <div className="space-y-6">
       <div className="space-y-3">
         {googleConfigured && (
-          <div
-            role="group"
-            aria-label="Google Workspace"
-            className="space-y-2 rounded-lg border p-3"
-          >
-            <p className="text-sm font-medium">Google Workspace</p>
+          <fieldset className="space-y-2 rounded-lg border p-3">
+            <legend className="text-sm font-medium">Google Workspace</legend>
             <div className="flex flex-wrap items-end gap-3">
               <div className="space-y-1 text-sm">
                 <span id={historyLabelId}>Import history</span>
@@ -68,7 +64,7 @@ export function TeamMailboxSettings({
                 Connect Google mailbox
               </Button>
             </div>
-          </div>
+          </fieldset>
         )}
         <div className="flex flex-wrap items-center gap-3">
           {agenticEnabled && (

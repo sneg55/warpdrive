@@ -42,7 +42,7 @@ export function ThreadList({
   mailbox,
   activeThreadId,
   selectHref = (id) =>
-    `/inbox/${id}?folder=${folder}${mailbox === undefined ? "" : `&mailbox=${mailbox}`}`,
+    `/email/${id}?folder=${folder}${mailbox === undefined ? "" : `&mailbox=${mailbox}`}`,
   onSelect,
   threads: providedThreads,
   threadsPending = false,

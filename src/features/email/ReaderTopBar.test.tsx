@@ -71,16 +71,16 @@ afterEach(() => {
   neighborsData = null;
 });
 
-it("links Back to the inbox", () => {
+it("links Back to Email", () => {
   render(<ReaderTopBar threadId="t1" archived={false} canManage />);
-  expect(screen.getByRole("link", { name: /back/i })).toHaveAttribute("href", "/inbox");
+  expect(screen.getByRole("link", { name: /back/i })).toHaveAttribute("href", "/email");
 });
 
-it("archives then returns to the inbox on success", async () => {
+it("archives then returns to Email on success", async () => {
   render(<ReaderTopBar threadId="t1" archived={false} canManage />);
   screen.getByRole("button", { name: "Archive" }).click();
   await waitFor(() => expect(archiveMock).toHaveBeenCalledWith("csrf", { threadId: "t1" }));
-  await waitFor(() => expect(push).toHaveBeenCalledWith("/inbox"));
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/email"));
 });
 
 it("reports the error and stays put when archiving is denied (no silent no-op)", async () => {
@@ -97,9 +97,9 @@ it("shows the N / total position and navigates to prev/next carrying the folder"
   render(<ReaderTopBar threadId="t1" archived={false} canManage />);
   expect(screen.getByText("2 / 3")).toBeInTheDocument();
   screen.getByRole("button", { name: /previous/i }).click();
-  expect(push).toHaveBeenCalledWith("/inbox/t0?folder=sent");
+  expect(push).toHaveBeenCalledWith("/email/t0?folder=sent");
   screen.getByRole("button", { name: /next/i }).click();
-  expect(push).toHaveBeenCalledWith("/inbox/t2?folder=sent");
+  expect(push).toHaveBeenCalledWith("/email/t2?folder=sent");
 });
 
 it("disables prev at the newest thread and next at the oldest", () => {
@@ -116,13 +116,13 @@ it("renders no position nav for a non-owner (neighbors null)", () => {
   expect(screen.queryByRole("button", { name: /next/i })).toBeNull();
 });
 
-it("deletes to Gmail Trash after confirming, then returns to the inbox", async () => {
+it("deletes to the mailbox Trash after confirming, then returns to Email", async () => {
   render(<ReaderTopBar threadId="t1" archived={false} canManage />);
   screen.getByRole("button", { name: "Delete" }).click();
   const confirm = await screen.findByRole("button", { name: /move to trash/i });
   confirm.click();
   await waitFor(() => expect(trashMock).toHaveBeenCalledWith("csrf", { threadId: "t1" }));
-  await waitFor(() => expect(replace).toHaveBeenCalledWith("/inbox"));
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/email"));
   expect(push).not.toHaveBeenCalled();
   expect(invalidateAll).toHaveBeenCalled();
 });

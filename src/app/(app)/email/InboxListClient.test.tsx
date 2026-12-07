@@ -190,3 +190,16 @@ describe("InboxListClient mailbox sync phase", () => {
     expect(invalidateInboxList).toHaveBeenCalledTimes(1);
   });
 });
+
+it("names the page region after the page, not after the Inbox folder", () => {
+  render(
+    <InboxListClient
+      selfActorId="u1"
+      folder="inbox"
+      mailboxConnected={true}
+      initialSyncPhase="ready"
+    />,
+  );
+  expect(screen.getByRole("main", { name: "Email" })).toBeInTheDocument();
+  expect(screen.queryByRole("main", { name: "Inbox" })).toBeNull();
+});

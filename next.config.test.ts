@@ -124,3 +124,23 @@ describe("next.config consent-screen form-action exemption", () => {
     expect(await cspForPath(`${CONSENT_PATH}/`)).not.toContain("form-action");
   });
 });
+
+describe("inbox route rename", () => {
+  it("keeps old /inbox links working by redirecting them to /email", async () => {
+    const redirects = await nextConfig.redirects?.();
+    expect(redirects).toBeDefined();
+    const list = redirects ?? [];
+    const bare = list.find((r) => r.source === "/inbox");
+    expect(bare).toMatchObject({ destination: "/email", permanent: false });
+    const nested = list.find((r) => r.source === "/inbox/:path*");
+    expect(nested).toMatchObject({ destination: "/email/:path*", permanent: false });
+  });
+
+  it("puts the bare redirect before the wildcard so /inbox does not gain a trailing slash", async () => {
+    const list = (await nextConfig.redirects?.()) ?? [];
+    const bareIndex = list.findIndex((r) => r.source === "/inbox");
+    const wildcardIndex = list.findIndex((r) => r.source === "/inbox/:path*");
+    expect(bareIndex).toBeGreaterThan(-1);
+    expect(bareIndex).toBeLessThan(wildcardIndex);
+  });
+});

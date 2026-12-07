@@ -38,7 +38,7 @@ it("row shows TeamReplyChip and Encrypted marker", () => {
   expect(screen.getByText("Replied")).toBeInTheDocument();
   expect(screen.getByText("@ada")).toBeInTheDocument();
   expect(screen.getByText("Ada Lovelace")).toBeInTheDocument();
-  expect(screen.getByRole("link")).toHaveAttribute("href", "/inbox/x/a1/c1");
+  expect(screen.getByRole("link")).toHaveAttribute("href", "/email/x/a1/c1");
 });
 
 it("shows the snippet, and [attachment] for a media-only newest message", () => {
@@ -89,7 +89,7 @@ it("links into the archived view and marks unread rows", () => {
       <XConversationRow accountId="a1" view="archived" conversation={{ ...base, unread: true }} />
     </ul>,
   );
-  expect(screen.getByRole("link")).toHaveAttribute("href", "/inbox/x/a1/c1?view=archived");
+  expect(screen.getByRole("link")).toHaveAttribute("href", "/email/x/a1/c1?view=archived");
   expect(screen.getByText("Unread")).toBeInTheDocument();
 });
 

@@ -3,7 +3,7 @@ import type { XListView } from "../reads";
 const viewQuery = (view: XListView): string => (view === "archived" ? "?view=archived" : "");
 
 export function xListHref(accountId: string, view: XListView): string {
-  return `/inbox/x/${accountId}${viewQuery(view)}`;
+  return `/email/x/${accountId}${viewQuery(view)}`;
 }
 
 export function xConversationHref(
@@ -11,7 +11,7 @@ export function xConversationHref(
   conversationId: string,
   view: XListView,
 ): string {
-  return `/inbox/x/${accountId}/${conversationId}${viewQuery(view)}`;
+  return `/email/x/${accountId}/${conversationId}${viewQuery(view)}`;
 }
 
 export function parseXListView(raw: string | string[] | undefined): XListView {

@@ -97,9 +97,9 @@ describe("ComposePageClient", () => {
     expect(draftsListQuery).toHaveBeenCalledWith(undefined, { enabled: true });
   });
 
-  it("renders a Back control linking to /inbox", () => {
+  it("renders a Back control linking to the Email list", () => {
     render(<ComposePageClient {...baseProps} />);
-    expect(screen.getByRole("link", { name: /back/i })).toHaveAttribute("href", "/inbox");
+    expect(screen.getByRole("link", { name: /back/i })).toHaveAttribute("href", "/email");
   });
 
   it("with no draftId: mounts the composer immediately even while drafts.list is still pending", () => {

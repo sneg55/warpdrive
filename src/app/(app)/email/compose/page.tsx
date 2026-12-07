@@ -29,7 +29,7 @@ export default async function ComposePage({
       : mailboxes.find((mailbox) => mailbox.id === selected.data);
   if (mailbox === undefined) {
     if (selected.data !== undefined) notFound();
-    redirect("/inbox");
+    redirect("/email");
   }
   const draft = typeof sp.draft === "string" ? sp.draft : undefined;
   return (

@@ -82,7 +82,7 @@ export const DEAL_X_STRINGS = {
   messageCount: (n: number): string => `${n} ${n === 1 ? "message" : "messages"}`,
   showMessages: "Show messages",
   hideMessages: "Hide messages",
-  openInInbox: "Open in inbox",
+  openInInbox: "Open in Email",
   loadFailed: "Could not load the messages.",
   retry: "Retry",
 } as const;

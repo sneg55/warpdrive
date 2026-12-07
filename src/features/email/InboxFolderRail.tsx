@@ -10,8 +10,8 @@ import { trpc } from "@/lib/trpc-client";
 import { cn } from "@/lib/utils";
 import { FOLDER_KEYS, FOLDER_LABELS, type FolderKey, parseFolder } from "./inboxFolders";
 
-const COMPOSE_PATH = "/inbox/compose";
-const X_INBOX_PREFIX = "/inbox/x/";
+const COMPOSE_PATH = "/email/compose";
+const X_INBOX_PREFIX = "/email/x/";
 
 function activeXAccount(pathname: string): string | null {
   if (!pathname.startsWith(X_INBOX_PREFIX)) return null;
@@ -24,7 +24,7 @@ function deriveActive(
 ): { folder: FolderKey | null; composeActive: boolean } {
   if (pathname === COMPOSE_PATH) return { folder: null, composeActive: true };
   if (pathname.startsWith(X_INBOX_PREFIX)) return { folder: null, composeActive: false };
-  if (pathname.startsWith("/inbox/")) return { folder: "inbox", composeActive: false };
+  if (pathname.startsWith("/email/")) return { folder: "inbox", composeActive: false };
   return { folder: parseFolder(params.get("folder")), composeActive: false };
 }
 
@@ -57,7 +57,7 @@ export function InboxFolderRail({
       {newEmailEnabled ? (
         <Tip label="Compose a new email">
           <Link
-            href={mailbox === null ? "/inbox/compose" : `/inbox/compose?mailbox=${mailbox}`}
+            href={mailbox === null ? "/email/compose" : `/email/compose?mailbox=${mailbox}`}
             aria-current={composeActive ? "page" : undefined}
             className={cn(
               NEW_EMAIL_BUTTON_CLASSES,
@@ -84,7 +84,7 @@ export function InboxFolderRail({
         return (
           <Link
             key={key}
-            href={`/inbox?folder=${key}${mailbox !== null && key !== "drafts" && key !== "outbox" ? `&mailbox=${mailbox}` : ""}`}
+            href={`/email?folder=${key}${mailbox !== null && key !== "drafts" && key !== "outbox" ? `&mailbox=${mailbox}` : ""}`}
             aria-current={activeFolder === key ? "page" : undefined}
             className={cn(
               "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm",
@@ -109,7 +109,7 @@ export function InboxFolderRail({
           {teams.map((team) => (
             <Link
               key={team.id}
-              href={`/inbox?mailbox=${team.id}`}
+              href={`/email?mailbox=${team.id}`}
               aria-current={mailbox === team.id ? "page" : undefined}
               className={cn(
                 "flex items-center rounded-md px-2.5 py-1.5 text-sm",
@@ -125,7 +125,7 @@ export function InboxFolderRail({
             </Link>
           ))}
           <XAccountRailLinks accounts={xAccounts} activeId={activeXAccount(pathname)} />
-          <Link href="/inbox" className="block px-2.5 py-1.5 text-sm">
+          <Link href="/email" className="block px-2.5 py-1.5 text-sm">
             Personal inbox
           </Link>
         </div>

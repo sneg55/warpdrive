@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
-let pathname = "/inbox";
+let pathname = "/email";
 vi.mock("next/navigation", () => ({
   usePathname: () => pathname,
   useSearchParams: () => new URLSearchParams(""),
@@ -22,11 +22,11 @@ import { InboxShell } from "./InboxShell";
 
 afterEach(() => {
   cleanup();
-  pathname = "/inbox";
+  pathname = "/email";
 });
 
 it("wraps its children with the folder rail on the reader route", () => {
-  pathname = "/inbox/thread-1";
+  pathname = "/email/thread-1";
   render(
     <InboxShell newEmailEnabled={true}>
       <div data-testid="reader-content">a thread</div>
@@ -37,7 +37,7 @@ it("wraps its children with the folder rail on the reader route", () => {
 });
 
 it("wraps its children with the folder rail on the compose route", () => {
-  pathname = "/inbox/compose";
+  pathname = "/email/compose";
   render(
     <InboxShell newEmailEnabled={true}>
       <div data-testid="compose-content">a composer</div>
@@ -48,7 +48,7 @@ it("wraps its children with the folder rail on the compose route", () => {
 });
 
 it("renders content in a constrained pane to the right of the rail, not full width", () => {
-  pathname = "/inbox/thread-1";
+  pathname = "/email/thread-1";
   render(
     <InboxShell newEmailEnabled={true}>
       <div data-testid="reader-content">a thread</div>

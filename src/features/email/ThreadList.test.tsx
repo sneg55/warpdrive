@@ -135,9 +135,9 @@ afterEach(() => {
 
 describe("ThreadList", () => {
   it("navigates via selectHref when a thread row is clicked (inbox)", () => {
-    render(<ThreadList folder="inbox" selectHref={(id) => `/inbox?thread=${id}`} />);
+    render(<ThreadList folder="inbox" selectHref={(id) => `/email?thread=${id}`} />);
     fireEvent.click(screen.getByText("Renewal"));
-    expect(push).toHaveBeenCalledWith("/inbox?thread=t1");
+    expect(push).toHaveBeenCalledWith("/email?thread=t1");
   });
 
   it("shows an Archive affordance for inbox rows and no filter chips off-inbox", () => {

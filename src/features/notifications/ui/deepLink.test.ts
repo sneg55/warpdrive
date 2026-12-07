@@ -78,7 +78,7 @@ describe("notificationHref", () => {
           payload: { threadId: "t1" },
         }),
       ),
-    ).toBe("/inbox/t1");
-    expect(notificationHref(item({ type: "email_click" }))).toBe("/inbox");
+    ).toBe("/email/t1");
+    expect(notificationHref(item({ type: "email_click" }))).toBe("/email");
   });
 });

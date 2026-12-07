@@ -44,6 +44,12 @@ describe("LeftNav", () => {
     expect(screen.getByRole("link", { name: "Settings" })).toBeTruthy();
   });
 
+  test("labels the inbox destination 'Email', not 'Inbox'", () => {
+    render(<LeftNav />);
+    expect(screen.getByRole("link", { name: "Email" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Inbox" })).toBeNull();
+  });
+
   test("labels the stats destination 'Performance', not 'Dashboard'", () => {
     render(<LeftNav />);
     expect(screen.getByRole("link", { name: "Performance" })).toBeTruthy();

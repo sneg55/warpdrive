@@ -61,8 +61,8 @@ shown in team mailbox settings.
 
 ## The Inbox
 
-`/inbox` lists the threads in your connected mailbox, and `/inbox/[threadId]` opens
-one.
+The **Email** entry in the left navigation leads to `/email`, which lists the threads in your
+connected mailbox, and `/email/[threadId]` opens one.
 
 ![The inbox](/img/screenshots/email/inbox.png)
 
@@ -155,7 +155,7 @@ interleaved with activities and notes. See
 
 ## Composing
 
-`/inbox/compose` opens a full-page composer, and the same composer is available in
+`/email/compose` opens a full-page composer, and the same composer is available in
 place on a deal or a contact.
 
 ![The composer](/img/screenshots/email/compose.png)

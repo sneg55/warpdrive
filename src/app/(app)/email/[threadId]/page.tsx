@@ -5,7 +5,7 @@ import { createContext } from "@/server/trpc/context";
 import { createCaller } from "@/server/trpc/root";
 import { InboxThreadClient } from "./InboxThreadClient";
 
-export const metadata = { title: STRINGS.inbox.title };
+export const metadata = { title: STRINGS.nav.inbox };
 
 export default async function InboxThreadPage({
   params,

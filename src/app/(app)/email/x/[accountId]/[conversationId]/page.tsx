@@ -8,7 +8,7 @@ import { createContext } from "@/server/trpc/context";
 import { createCaller } from "@/server/trpc/root";
 import { XConversationClient } from "./XConversationClient";
 
-export const metadata = { title: STRINGS.inbox.title };
+export const metadata = { title: STRINGS.nav.inbox };
 
 const routeParams = z.object({ accountId: z.uuid(), conversationId: z.uuid() });
 

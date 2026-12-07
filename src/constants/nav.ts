@@ -3,7 +3,7 @@ export const NAV_ITEMS = [
   { href: "/leads", key: "leads", section: "/leads" },
   { href: "/contacts/people", key: "contacts", section: "/contacts" },
   { href: "/activities", key: "activities", section: "/activities" },
-  { href: "/inbox", key: "inbox", section: "/inbox" },
+  { href: "/email", key: "inbox", section: "/email" },
   { href: "/dashboard", key: "dashboard", section: "/dashboard" },
   { href: "/settings", key: "settings", section: "/settings" },
 ] as const;

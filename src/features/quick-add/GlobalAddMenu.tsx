@@ -65,7 +65,7 @@ export function GlobalAddMenu(): React.ReactNode {
       if (isDisabled(entry)) return;
       setOpen(false);
       if (entry.key === "email") {
-        router.push("/inbox/compose");
+        router.push("/email/compose");
         return;
       }
       setModal(entry.key as ModalKind);

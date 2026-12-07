@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { LeftNav } from "./LeftNav";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/inbox" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/email" }));
 
 vi.stubGlobal("matchMedia", (query: string) => ({
   matches: /min-width/.test(query),
@@ -21,10 +21,10 @@ afterEach(() => {
 });
 
 function inboxLink(): HTMLElement {
-  return screen.getByRole("link", { name: /Inbox/ });
+  return screen.getByRole("link", { name: /Email/ });
 }
 
-describe("LeftNav inbox badge placement", () => {
+describe("LeftNav email badge placement", () => {
   test("expanded nav puts the badge at the right end of the row, after the label", () => {
     document.cookie = "wd_nav_expanded=1; path=/";
     render(<LeftNav initialExpanded inboxBadge={<span data-testid="badge">362</span>} />);
