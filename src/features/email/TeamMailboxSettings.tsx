@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { EMAIL_SYNC_STRINGS } from "@/app/(app)/settings/email-sync/strings";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
@@ -31,6 +31,7 @@ export function TeamMailboxSettings({
   const [error, setError] = useState<string | null>(null);
   const [agenticOpen, setAgenticOpen] = useState(false);
   const [imapOpen, setImapOpen] = useState(false);
+  const historyLabelId = useId();
   async function connect(): Promise<void> {
     setPending(true);
     try {
@@ -41,33 +42,46 @@ export function TeamMailboxSettings({
   }
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="space-y-3">
         {googleConfigured && (
-          <>
-            <Select
-              ariaLabel="Import history"
-              value={backfill}
-              onChange={setBackfill}
-              options={TEAM_MAILBOX_BACKFILL_CHOICES.map((value) => ({
-                value: String(value),
-                label: `${value} days`,
-              }))}
-            />
-            <Button disabled={pending} onClick={() => void connect()}>
-              Connect team mailbox
+          <div
+            role="group"
+            aria-label="Google Workspace"
+            className="space-y-2 rounded-lg border p-3"
+          >
+            <p className="text-sm font-medium">Google Workspace</p>
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="space-y-1 text-sm">
+                <span id={historyLabelId}>Import history</span>
+                <Select
+                  ariaLabel="Import history"
+                  ariaLabelledBy={historyLabelId}
+                  value={backfill}
+                  onChange={setBackfill}
+                  options={TEAM_MAILBOX_BACKFILL_CHOICES.map((value) => ({
+                    value: String(value),
+                    label: `${value} days`,
+                  }))}
+                />
+              </div>
+              <Button disabled={pending} onClick={() => void connect()}>
+                Connect Google mailbox
+              </Button>
+            </div>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {agenticEnabled && (
+            <Button variant="outline" onClick={() => setAgenticOpen(true)}>
+              Connect agentic inbox
             </Button>
-          </>
-        )}
-        {agenticEnabled && (
-          <Button variant="outline" onClick={() => setAgenticOpen(true)}>
-            Connect agentic inbox
-          </Button>
-        )}
-        {imapEnabled && (
-          <Button variant="outline" onClick={() => setImapOpen(true)}>
-            Connect IMAP mailbox
-          </Button>
-        )}
+          )}
+          {imapEnabled && (
+            <Button variant="outline" onClick={() => setImapOpen(true)}>
+              Connect IMAP mailbox
+            </Button>
+          )}
+        </div>
       </div>
       {!googleConfigured && (
         <p className="text-sm text-muted-foreground">{EMAIL_SYNC_STRINGS.gmailNotConfigured}</p>

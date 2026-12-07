@@ -23,7 +23,8 @@ reverse proxy that terminates TLS with automatic Let's Encrypt certificates. One
 - Ports 80 and 443 open. Caddy needs port 80 for the ACME challenge.
 - A sign-in provider: a Google OAuth client (Workspace) or any OpenID Connect provider such as
   Authelia, Authentik or Keycloak. Google is only needed for sign-in if you use it, but it is
-  needed if you want the Gmail integration. Covered below.
+  needed if you want the Gmail integration. Covered below. A deployment that connects
+  mailboxes over IMAP/SMTP instead sets `IMAP_ENABLED=true` and needs no Google values.
 
 ## 1. Configure the environment
 
@@ -85,6 +86,7 @@ stating plainly:
 | `OIDC_ALLOWED_GROUPS` | Comma-separated group names allowed to sign in. Required once `OIDC_ISSUER_URL` is set, and fail-closed: an empty value rejects every OIDC sign-in. |
 | `AVATAR_GRAVATAR_ENABLED` | Defaults to `false`, so browsers never request images from gravatar.com. Set `true` to use gravatar.com for invited users and for users whose IdP sends no picture; existing users without an avatar get one at their next sign-in. Turning it back off clears each stored gravatar.com avatar at that user's next sign-in. |
 | `APP_VERSION` | Version shown as "current" by the update banner. |
+| `IMAP_ENABLED` | Defaults to `false`. Set `true` to offer IMAP/SMTP mailboxes alongside Google ones, for any mail server that is not Google Workspace. Gates the connect controls only; an already connected IMAP mailbox keeps syncing either way. See [Email](./features/email.md#mail-providers). |
 | `MCP_ENABLED` | Defaults to `true`. Turns on the MCP server and its OAuth endpoints, and requires `OAUTH_SIGNING_KEY`. Set `false` to opt out. |
 | `OAUTH_SIGNING_KEY` | Base64 of exactly 32 bytes. Signs MCP access tokens. Required while `MCP_ENABLED` is `true`. |
 | `DISABLE_UPDATE_CHECK` | Set `true` to disable the update banner and its GitHub poll. |

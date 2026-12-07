@@ -138,6 +138,17 @@ The app runs at `http://localhost:3000`. Sign-in needs a provider: Google (see
 [`docs/deploy.md`](docs/deploy.md)) or any OIDC IdP. For local exploration you can sign in without
 either, using the dev-login route or the bundled Authelia provider.
 
+To exercise email without a Google tenant, set `IMAP_ENABLED=true` in `.env` and bring up the
+bundled mail services:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d dovecot mailpit ca-bundle-init
+```
+
+Then connect a mailbox over IMAP and SMTP from settings. [`docs/email-dev.md`](docs/email-dev.md) has the
+development credentials, the walkthrough for sending, receiving and trashing against the real
+servers, and what the IMAP provider deliberately does not do.
+
 To exercise single sign-on without a Google tenant, bring up the bundled Authelia provider and sign
 in with **Sign in with SSO**:
 

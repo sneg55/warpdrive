@@ -2,7 +2,6 @@
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Checkbox } from "@/components/ui/Checkbox";
 import {
   Dialog,
   DialogContent,
@@ -13,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { ToggleField } from "@/components/ui/ToggleField";
 import {
   TEAM_MAILBOX_BACKFILL_CHOICES,
   TEAM_MAILBOX_DEFAULT_BACKFILL,
@@ -80,6 +80,7 @@ export function ImapConnectDialog({
   const [backfill, setBackfill] = useState(String(TEAM_MAILBOX_DEFAULT_BACKFILL));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const historyLabelId = useId();
   const reconnecting = reconnectTarget !== null;
   function changeOpen(next: boolean): void {
     if (!next) setPassword("");
@@ -160,24 +161,28 @@ export function ImapConnectDialog({
           {!reconnecting && <Field label="Mailbox address" value={address} onChange={setAddress} />}
           <Field label="Username" value={username} onChange={setUsername} />
           <Field label="Password" type="password" value={password} onChange={setPassword} />
-          <Checkbox checked={secure} onCheckedChange={setSecure} label="Implicit TLS" />
-          <Checkbox
+          <ToggleField label="Implicit TLS" checked={secure} onCheckedChange={setSecure} />
+          <ToggleField
+            label="Allow self-signed certificates"
             checked={allowSelfSigned}
             onCheckedChange={setAllowSelfSigned}
-            label="Allow self-signed certificates"
           />
           {kind === "team" && !reconnecting && (
             <>
               <Field label="Display name" value={displayName} onChange={setDisplayName} />
-              <Select
-                ariaLabel="Import history"
-                value={backfill}
-                onChange={setBackfill}
-                options={TEAM_MAILBOX_BACKFILL_CHOICES.map((value) => ({
-                  value: String(value),
-                  label: `${value} days`,
-                }))}
-              />
+              <div className="space-y-1 text-sm">
+                <span id={historyLabelId}>Import history</span>
+                <Select
+                  ariaLabel="Import history"
+                  ariaLabelledBy={historyLabelId}
+                  value={backfill}
+                  onChange={setBackfill}
+                  options={TEAM_MAILBOX_BACKFILL_CHOICES.map((value) => ({
+                    value: String(value),
+                    label: `${value} days`,
+                  }))}
+                />
+              </div>
             </>
           )}
           {error !== null && (

@@ -56,7 +56,7 @@ describe.skipIf(test === null)("imap probe against a real server", () => {
     expect(result.ok).toBe(true);
   });
 
-  it("rejects an untrusted certificate unless allowSelfSigned is set", async () => {
+  it("names a rejected certificate separately from an unreachable server", async () => {
     if (test!.caFile !== undefined) return;
     const result = await probeImapMailbox(
       credentials({ allowSelfSigned: false }),
@@ -64,7 +64,7 @@ describe.skipIf(test === null)("imap probe against a real server", () => {
       signal(),
     );
     if (result.ok) throw new Error("expected a tls failure");
-    expect(result.error.id).toBe("E_IMAP_002");
+    expect(result.error.id).toBe("E_IMAP_013");
   });
 
   it("fetches new sources without marking them seen", async () => {
@@ -91,10 +91,11 @@ describe.skipIf(test === null)("imap probe against a real server", () => {
         "utf8",
       );
       const appended = await setup.append("INBOX", raw);
+      const opened = await setup.mailboxOpen("INBOX", { readOnly: true });
       const uid =
         typeof appended === "object" && appended.uid !== undefined
           ? appended.uid
-          : (await setup.mailboxOpen("INBOX", { readOnly: true })).uidNext - 1;
+          : opened.uidNext - 1;
 
       const session = await openImapSession(credentials(), test!.host, signal());
       expect(session.ok).toBe(true);

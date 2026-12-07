@@ -17,6 +17,7 @@ interface SelectProps {
   onChange: (v: string) => void;
   options: SelectOption[];
   ariaLabel: string;
+  ariaLabelledBy?: string;
   placeholder?: string;
   triggerClassName?: string;
   triggerContent?: React.ReactNode;
@@ -120,6 +121,7 @@ export function Select({
   onChange,
   options,
   ariaLabel,
+  ariaLabelledBy,
   placeholder = "Select",
   triggerClassName,
   triggerContent,
@@ -134,6 +136,7 @@ export function Select({
     >
       <RadixSelect.Trigger
         aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
         title={triggerTitle}
         className={cn(
           "group flex w-full items-center justify-between rounded-md border bg-card px-2.5 py-1.5 text-sm outline-none transition-[border-color,box-shadow,background-color] duration-150 ease-out focus:border-ring focus:ring-2 focus:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none",

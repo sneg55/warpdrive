@@ -164,3 +164,39 @@ it("tells the admin to enable the self-signed option when the certificate is rej
     await screen.findByText(/private certificate, enable the self-signed option/i),
   ).toBeInTheDocument();
 });
+
+it("shows a visible label for the TLS, self-signed and history controls", () => {
+  render(
+    <ImapConnectDialog
+      open
+      onOpenChange={vi.fn()}
+      kind="team"
+      reconnectTarget={null}
+      defaultAddress="sales@example.com"
+    />,
+  );
+  expect(screen.getByText("Implicit TLS")).toBeVisible();
+  expect(screen.getByText("Allow self-signed certificates")).toBeVisible();
+  expect(screen.getByText("Import history")).toBeVisible();
+  expect(screen.getByText("Display name")).toBeVisible();
+});
+
+it("ties each visible label to its control so clicking the text works", async () => {
+  render(
+    <ImapConnectDialog
+      open
+      onOpenChange={vi.fn()}
+      kind="personal"
+      reconnectTarget={null}
+      defaultAddress="me@example.com"
+    />,
+  );
+  const tls = screen.getByLabelText("Implicit TLS");
+  expect(tls).toBeChecked();
+  await userEvent.click(screen.getByText("Implicit TLS"));
+  expect(tls).not.toBeChecked();
+  const selfSigned = screen.getByLabelText("Allow self-signed certificates");
+  expect(selfSigned).not.toBeChecked();
+  await userEvent.click(screen.getByText("Allow self-signed certificates"));
+  expect(selfSigned).toBeChecked();
+});
