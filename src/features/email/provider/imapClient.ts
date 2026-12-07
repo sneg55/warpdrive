@@ -101,7 +101,32 @@ function errorCode(e: unknown): string | undefined {
     : undefined;
 }
 
+const CERTIFICATE_CODES = new Set([
+  "DEPTH_ZERO_SELF_SIGNED_CERT",
+  "SELF_SIGNED_CERT_IN_CHAIN",
+  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+  "ERR_TLS_CERT_ALTNAME_INVALID",
+  "CERT_HAS_EXPIRED",
+  "ERR_TLS_CERT_SIGNATURE_ALGORITHM_UNSUPPORTED",
+  "ERR_SSL_WRONG_VERSION_NUMBER",
+]);
+
+function isCertificateFailure(e: unknown): boolean {
+  if (typeof e === "object" && e !== null && (e as { tlsFailed?: unknown }).tlsFailed === true) {
+    return true;
+  }
+  const code = errorCode(e);
+  return code !== undefined && CERTIFICATE_CODES.has(code);
+}
+
 export function classifyImapError(e: unknown): AppError {
+  if (isCertificateFailure(e)) {
+    return new AppError(
+      ERROR_IDS.IMAP_CERTIFICATE_REJECTED,
+      "the server certificate was rejected",
+      { code: errorCode(e) },
+    );
+  }
   if (
     e instanceof AuthenticationFailure ||
     (typeof e === "object" &&

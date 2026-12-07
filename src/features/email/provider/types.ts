@@ -76,6 +76,8 @@ export interface MailProvider {
   getAttachment(a: {
     messageId: string;
     attachmentId: string;
+    providerFolder: string | null;
+    providerUid: number | null;
     signal: AbortSignal;
   }): Promise<Result<{ dataBase64: string }, AppError>>;
 }
