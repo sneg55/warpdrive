@@ -8,7 +8,7 @@ import { trashImapThread } from "../imapTrash";
 import { capabilitiesFor } from "./capabilities";
 import { type ImapSession, type ImapSessionFn, openImapSession } from "./imapClient";
 import type { ImapCredentials } from "./imapCredentials";
-import { bareMessageId, parseImapSource } from "./imapParse";
+import { bareMessageId, imapReplyHeaders, parseImapSource } from "./imapParse";
 import type { MailProvider, MailProviderCapabilities, ProviderSendOutcome } from "./types";
 
 export interface ImapFolders {
@@ -139,8 +139,10 @@ export function imapProvider(
         }),
       );
     },
-    replyHeaders() {
-      return Promise.resolve({});
+    replyHeaders({ parentProviderMessageId, parentReferences }) {
+      return Promise.resolve(
+        imapReplyHeaders({ parentMessageId: parentProviderMessageId, parentReferences }),
+      );
     },
     async send({ message, signal }) {
       if (config.smtp === null) return unavailable("send");

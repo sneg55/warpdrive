@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { RECONCILE_WINDOW_MS } from "@/constants/email";
 import { AppError } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
@@ -19,14 +20,32 @@ import { checkRecipientLimit } from "./sendInput";
 
 export { enqueueSend } from "./outboxEnqueue";
 
+async function parentReferences(
+  db: Db,
+  accountId: string,
+  parentProviderMessageId: string,
+  signal: AbortSignal,
+): Promise<string | null> {
+  const rows = await db.execute(sql`
+    SELECT provider_references FROM email_messages
+    WHERE account_id=${accountId} AND provider_message_id=${parentProviderMessageId}
+  `);
+  signal.throwIfAborted();
+  const row = rows.rows[0] as { provider_references: string | null } | undefined;
+  return row?.provider_references ?? null;
+}
+
 async function loadReplyThreadHeaders(
+  db: Db,
+  accountId: string,
   provider: MailProvider,
   parentProviderMessageId: string | null,
   providerThreadId: string | null,
   signal: AbortSignal,
 ): Promise<ReplyThreadHeaders> {
   if (providerThreadId === null || parentProviderMessageId === null) return {};
-  return provider.replyHeaders({ parentProviderMessageId, signal });
+  const references = await parentReferences(db, accountId, parentProviderMessageId, signal);
+  return provider.replyHeaders({ parentProviderMessageId, parentReferences: references, signal });
 }
 
 interface SendRun extends OutcomeRun {
@@ -127,6 +146,8 @@ async function deliver(
   if (!limit.ok) return settle({ kind: "rejected", error: limit.error });
 
   const threading = await loadReplyThreadHeaders(
+    db,
+    run.accountId,
     run.provider,
     parentProviderMessageId,
     providerThreadId,

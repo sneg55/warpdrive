@@ -26,6 +26,11 @@ const smtpEndpoint = readFileSync(
   "utf8",
 );
 
+const threadingHeaders = readFileSync(
+  new URL("./drizzle/0095_imap_threading_headers.sql", import.meta.url),
+  "utf8",
+);
+
 describe("0091 provider neutral thread ids migration", () => {
   it("renames the gmail id columns instead of dropping them", () => {
     expect(threadIds).toContain(
@@ -104,5 +109,20 @@ describe("0094 imap smtp endpoint migration", () => {
 
   it("adds only nullable columns so existing mailboxes are untouched", () => {
     expect(smtpEndpoint).not.toMatch(/NOT NULL|DROP|DELETE|UPDATE/i);
+  });
+});
+
+describe("0095 imap threading headers migration", () => {
+  it("stores the references chain and in-reply-to per message", () => {
+    expect(threadingHeaders).toContain(
+      'ALTER TABLE "email_messages" ADD COLUMN "provider_references" text',
+    );
+    expect(threadingHeaders).toContain(
+      'ALTER TABLE "email_messages" ADD COLUMN "provider_in_reply_to" text',
+    );
+  });
+
+  it("adds only nullable columns so existing mail is untouched", () => {
+    expect(threadingHeaders).not.toMatch(/NOT NULL|DROP|DELETE|UPDATE/i);
   });
 });

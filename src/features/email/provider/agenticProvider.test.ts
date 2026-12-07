@@ -66,7 +66,11 @@ describe("agenticProvider", () => {
     fake.seedEmail({ id: "p2", message_id: "<only@acme>", email_references: null });
     fake.seedEmail({ id: "p3", message_id: null });
     const reply = (id: string) =>
-      provider.replyHeaders({ parentProviderMessageId: id, signal: signal() });
+      provider.replyHeaders({
+        parentProviderMessageId: id,
+        parentReferences: null,
+        signal: signal(),
+      });
     expect(await reply("p1")).toEqual({
       inReplyTo: "<c@acme>",
       references: "<a@acme> <b@acme> <c@acme>",

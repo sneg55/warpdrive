@@ -76,6 +76,8 @@ export const emailMessages = pgTable(
     bodyHtmlPlain: text("body_html_plain").generatedAlwaysAs(sql`search_plain_text(body_html)`),
     sentAt: timestamp("sent_at", { withTimezone: true }),
     trackingEnabled: boolean("tracking_enabled").notNull().default(false),
+    providerReferences: text("provider_references"),
+    providerInReplyTo: text("provider_in_reply_to"),
     providerFolder: text("provider_folder"),
     providerUid: bigint("provider_uid", { mode: "number" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

@@ -19,6 +19,8 @@ export interface ParsedMessage {
   direction?: (typeof EMAIL_MESSAGE_DIRECTION)[number];
   providerFolder?: string | null;
   providerUid?: number | null;
+  providerReferences?: string | null;
+  providerInReplyTo?: string | null;
 }
 
 type GmailPart = NonNullable<GmailMessage["payload"]>;

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { imapThreadId, parseImapSource } from "./imapParse";
+import { imapReplyHeaders, imapThreadId, parseImapSource } from "./imapParse";
 
 function raw(headers: string[], body: string): Buffer {
   return Buffer.from([...headers, "", body].join("\r\n"), "utf8");
@@ -165,4 +165,65 @@ it("defaults the sender when the from header is missing", async () => {
   expect(parsed.fromEmail).toBe("");
   expect(parsed.fromName).toBeNull();
   expect(parsed.participants).toEqual(["b@example.com"]);
+});
+
+it("keeps the references chain and in-reply-to for later replies", async () => {
+  const parsed = await parseImapSource({
+    folder: "INBOX",
+    uidValidity: "5",
+    uid: 12,
+    source: raw(
+      [
+        "Message-ID: <child@example.com>",
+        "In-Reply-To: <parent@example.com>",
+        "References: <root@example.com> <parent@example.com>",
+      ],
+      "hi",
+    ),
+  });
+  expect(parsed.providerReferences).toBe("<root@example.com> <parent@example.com>");
+  expect(parsed.providerInReplyTo).toBe("<parent@example.com>");
+});
+
+it("leaves the threading columns empty when the message has no such headers", async () => {
+  const parsed = await parseImapSource({
+    folder: "INBOX",
+    uidValidity: "5",
+    uid: 13,
+    source: raw(["Message-ID: <solo@example.com>"], "hi"),
+  });
+  expect(parsed.providerReferences).toBeNull();
+  expect(parsed.providerInReplyTo).toBeNull();
+});
+
+it("builds reply headers from the parent chain", () => {
+  expect(
+    imapReplyHeaders({
+      parentMessageId: "parent@example.com",
+      parentReferences: "<root@example.com> <parent@example.com>",
+    }),
+  ).toEqual({
+    inReplyTo: "<parent@example.com>",
+    references: "<root@example.com> <parent@example.com>",
+  });
+});
+
+it("appends the parent to the chain when the stored chain stops short", () => {
+  expect(
+    imapReplyHeaders({
+      parentMessageId: "parent@example.com",
+      parentReferences: "<root@example.com>",
+    }),
+  ).toEqual({
+    inReplyTo: "<parent@example.com>",
+    references: "<root@example.com> <parent@example.com>",
+  });
+});
+
+it("falls back to in-reply-to alone when no chain was stored", () => {
+  expect(
+    imapReplyHeaders({ parentMessageId: "parent@example.com", parentReferences: null }),
+  ).toEqual({
+    inReplyTo: "<parent@example.com>",
+  });
 });
