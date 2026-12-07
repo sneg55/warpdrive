@@ -79,6 +79,7 @@ export function TeamMailboxSettingsCard({
   const disconnected = mailbox.status === "disconnected";
   const agentic = mailbox.provider === EMAIL_PROVIDER_KIND.agenticInbox;
   const imap = mailbox.provider === EMAIL_PROVIDER_KIND.imap;
+  const folderRoles = imap ? mailbox.folder_roles : null;
   async function disconnect(): Promise<void> {
     setPending(true);
     try {
@@ -99,6 +100,12 @@ export function TeamMailboxSettingsCard({
         </p>
         {agentic && <Badge variant="secondary">Agentic inbox</Badge>}
         {imap && <Badge variant="secondary">IMAP</Badge>}
+        {folderRoles !== null && (
+          <p className="text-sm text-muted-foreground">
+            Inbox: {folderRoles.inbox ?? "none"}, Sent: {folderRoles.sent ?? "none"}, Trash:{" "}
+            {folderRoles.trash ?? "none"}
+          </p>
+        )}
       </div>
       {agentic && (
         <AgenticMailboxNotice

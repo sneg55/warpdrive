@@ -40,6 +40,7 @@ it("shows import status and design-system controls and saves team settings", asy
           member_ids: ["member"],
           provider: "gmail",
           provider_base_url: null,
+          folder_roles: { inbox: null, sent: null, trash: null },
         },
       ]}
     />,
@@ -55,4 +56,34 @@ it("shows import status and design-system controls and saves team settings", asy
     { accountId: "team", displayName: "Partners", overdueAfterHours: 24 },
     null,
   );
+});
+
+it("shows the folders IMAP resolved so a wrong mapping is diagnosable", () => {
+  render(
+    <TeamMailboxSettings
+      users={[]}
+      googleConfigured
+      imapEnabled
+      mailboxes={[
+        {
+          id: "team",
+          email_address: "sales@example.com",
+          display_name: "Sales",
+          status: "connected",
+          overdue_after_hours: 24,
+          backfill_status: "done",
+          backfill_error_id: null,
+          last_error_id: null,
+          backfill_days: 90,
+          member_ids: [],
+          provider: "imap",
+          provider_base_url: "imap.example.com",
+          folder_roles: { inbox: "INBOX", sent: "Sent Items", trash: null },
+        },
+      ]}
+    />,
+  );
+  expect(screen.getByText(/inbox: INBOX/i)).toBeInTheDocument();
+  expect(screen.getByText(/sent: Sent Items/i)).toBeInTheDocument();
+  expect(screen.getByText(/trash: none/i)).toBeInTheDocument();
 });

@@ -32,6 +32,7 @@ const mailbox = {
   status: "error",
   provider: "agentic_inbox" as const,
   provider_base_url: null,
+  folder_roles: { inbox: null, sent: null, trash: null },
 };
 
 it("shows the connect button only when the flag is passed down", () => {

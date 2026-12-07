@@ -30,6 +30,11 @@ const mailbox = {
   member_ids: [],
   provider: "gmail" as const,
   provider_base_url: null as string | null,
+  folder_roles: { inbox: null, sent: null, trash: null } as {
+    inbox: string | null;
+    sent: string | null;
+    trash: string | null;
+  },
 };
 
 const imapMailbox = {
