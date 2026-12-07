@@ -113,6 +113,15 @@ describe("gitlab ci pipeline", () => {
     expect(block).toContain("host:'mailpit',port:8025");
   });
 
+  it("seeds the dovecot folders before the integration suite runs", () => {
+    const block = job("test:integration");
+    expect(block).toContain("node_modules/.bin/tsx scripts/seedDovecot.ts");
+    const beforeScript = block.indexOf("scripts/seedDovecot.ts");
+    const script = block.indexOf("vitest run --project integration");
+    expect(beforeScript).toBeGreaterThan(-1);
+    expect(beforeScript).toBeLessThan(script);
+  });
+
   it("points the mail harness at the new services through its own variables", () => {
     const block = job("test:integration");
     expect(block).toContain("IMAP_TEST_HOST: dovecot");

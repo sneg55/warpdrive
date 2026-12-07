@@ -159,6 +159,24 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  dovecot-seed:
+    image: warpdrive-dev-dev-deps
+    command: ["node_modules/.bin/tsx", "scripts/seedDovecot.ts"]
+    environment:
+      IMAP_TEST_HOST: dovecot
+      IMAP_TEST_SECURE_PORT: "31993"
+      IMAP_TEST_USER: imap1
+      IMAP_TEST_PASSWORD: imap-password
+    volumes:
+      - .:/app
+      - dev_node_modules:/app/node_modules
+    restart: "no"
+    depends_on:
+      dev-deps:
+        condition: service_completed_successfully
+      dovecot:
+        condition: service_started
+
   mailpit:
     image: docker.io/axllent/mailpit:v1.34
     environment:
