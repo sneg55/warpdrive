@@ -23,38 +23,69 @@ describe("dovecot seed", () => {
   });
 });
 
-describe("dovecot seed connection retry", () => {
+describe("dovecot seed transient failure retry", () => {
   function refused(): Error {
     const e = new Error("connect ECONNREFUSED 127.0.0.1:31993");
     (e as { code?: string }).code = "ECONNREFUSED";
     return e;
   }
 
+  interface ImapAuthFailure extends Error {
+    authenticationFailed: boolean;
+    serverResponseCode: string;
+  }
+
+  function authFailure(serverResponseCode: string): ImapAuthFailure {
+    const e = new Error("Command failed") as ImapAuthFailure;
+    e.authenticationFailed = true;
+    e.serverResponseCode = serverResponseCode;
+    return e;
+  }
+
   it("retries a refused connection and succeeds once the server comes up", async () => {
-    const { retryOnRefused } = await import("./seedDovecot");
+    const { retryTransient } = await import("./seedDovecot");
     const run = vi
       .fn()
       .mockRejectedValueOnce(refused())
       .mockRejectedValueOnce(refused())
       .mockResolvedValue("seeded");
-    const result = await retryOnRefused(run, { attempts: 5, delayMs: 0 });
+    const result = await retryTransient(run, { attempts: 5, delayMs: 0 });
     expect(result).toBe("seeded");
     expect(run).toHaveBeenCalledTimes(3);
   });
 
-  it("fails immediately on an error that is not a refused connection", async () => {
-    const { retryOnRefused } = await import("./seedDovecot");
+  it("retries a temporary authentication failure until the server accepts the credential", async () => {
+    const { retryTransient } = await import("./seedDovecot");
+    const run = vi
+      .fn()
+      .mockRejectedValueOnce(authFailure("UNAVAILABLE"))
+      .mockResolvedValue("seeded");
+    await expect(retryTransient(run, { attempts: 5, delayMs: 0 })).resolves.toBe("seeded");
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it("fails immediately when the server rejects the credential", async () => {
+    const { retryTransient } = await import("./seedDovecot");
+    const run = vi.fn().mockRejectedValue(authFailure("AUTHENTICATIONFAILED"));
+    await expect(retryTransient(run, { attempts: 5, delayMs: 0 })).rejects.toThrow(
+      "Command failed",
+    );
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails immediately on an error that is not transient", async () => {
+    const { retryTransient } = await import("./seedDovecot");
     const run = vi.fn().mockRejectedValue(new Error("authentication failed"));
-    await expect(retryOnRefused(run, { attempts: 5, delayMs: 0 })).rejects.toThrow(
+    await expect(retryTransient(run, { attempts: 5, delayMs: 0 })).rejects.toThrow(
       "authentication failed",
     );
     expect(run).toHaveBeenCalledTimes(1);
   });
 
   it("gives up after the configured attempts and rethrows the last error", async () => {
-    const { retryOnRefused } = await import("./seedDovecot");
+    const { retryTransient } = await import("./seedDovecot");
     const run = vi.fn().mockRejectedValue(refused());
-    await expect(retryOnRefused(run, { attempts: 3, delayMs: 0 })).rejects.toThrow("ECONNREFUSED");
+    await expect(retryTransient(run, { attempts: 3, delayMs: 0 })).rejects.toThrow("ECONNREFUSED");
     expect(run).toHaveBeenCalledTimes(3);
   });
 });

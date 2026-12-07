@@ -52,13 +52,30 @@ const REFUSED_CODES = new Set([
   "ECONNRESET",
 ]);
 
-function isRefused(e: unknown): boolean {
-  const code =
-    typeof e === "object" && e !== null && "code" in e ? (e as { code?: unknown }).code : undefined;
-  return typeof code === "string" && REFUSED_CODES.has(code);
+const TRANSIENT_AUTH_RESPONSE_CODES = new Set(["UNAVAILABLE"]);
+
+interface ImapErrorFields {
+  code?: unknown;
+  authenticationFailed?: unknown;
+  serverResponseCode?: unknown;
 }
 
-export async function retryOnRefused<T>(
+function imapErrorFields(e: unknown): ImapErrorFields {
+  if (typeof e !== "object" || e === null) return {};
+  return e;
+}
+
+export function isTransientFailure(e: unknown): boolean {
+  const fields = imapErrorFields(e);
+  if (typeof fields.code === "string" && REFUSED_CODES.has(fields.code)) return true;
+  return (
+    fields.authenticationFailed === true &&
+    typeof fields.serverResponseCode === "string" &&
+    TRANSIENT_AUTH_RESPONSE_CODES.has(fields.serverResponseCode)
+  );
+}
+
+export async function retryTransient<T>(
   run: () => Promise<T>,
   args: { attempts: number; delayMs: number },
 ): Promise<T> {
@@ -66,7 +83,7 @@ export async function retryOnRefused<T>(
     try {
       return await run();
     } catch (e) {
-      if (!isRefused(e) || attempt >= args.attempts) throw e;
+      if (!isTransientFailure(e) || attempt >= args.attempts) throw e;
       console.warn(`[dovecot-seed] waiting for the imap server (${attempt}/${args.attempts - 1})`);
       await new Promise((resolve) => setTimeout(resolve, args.delayMs));
     }
@@ -124,7 +141,7 @@ function fromEnv(): SeedTarget {
 }
 
 async function main(): Promise<void> {
-  const created = await retryOnRefused(() => seedMailboxes(fromEnv()), {
+  const created = await retryTransient(() => seedMailboxes(fromEnv()), {
     attempts: SEED_CONNECT_ATTEMPTS,
     delayMs: SEED_CONNECT_DELAY_MS,
   });
