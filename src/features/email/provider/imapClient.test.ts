@@ -117,3 +117,28 @@ describe.skipIf(test === null)("imap probe against a real server", () => {
     }
   });
 });
+
+describe.skipIf(test === null)("seeded mailbox content", () => {
+  it("has the seeded inbox, sent and trash messages the live suites expect", async () => {
+    const session = await openImapSession(credentials(), test!.host, AbortSignal.timeout(20_000));
+    expect(session.ok).toBe(true);
+    if (!session.ok) return;
+    try {
+      const expected: [string, string][] = [
+        ["INBOX", "seed-inbox@warpdrive.local"],
+        ["Sent", "seed-sent@warpdrive.local"],
+        ["Trash", "seed-trash@warpdrive.local"],
+      ];
+      for (const [folder, messageId] of expected) {
+        const found = await session.value.searchByMessageId(
+          folder,
+          `<${messageId}>`,
+          AbortSignal.timeout(20_000),
+        );
+        expect(found.ok && found.value.length > 0, `${folder} ${messageId}`).toBe(true);
+      }
+    } finally {
+      await session.value.logout(AbortSignal.timeout(20_000));
+    }
+  });
+});

@@ -154,6 +154,14 @@ describe("mail development stack", () => {
     expect(dovecot).toMatch(/ports:\s*\n\s+- "31993:31993"\n\s+- "31143:31143"/);
   });
 
+  it("seeds inbox, sent and trash before the mail tests run", () => {
+    const seed = service("dovecot-seed");
+    expect(seed).toContain('command: ["node_modules/.bin/tsx", "scripts/seedDovecot.ts"]');
+    expect(seed).toContain("IMAP_TEST_HOST: dovecot");
+    expect(seed).toContain('restart: "no"');
+    expect(seed).toContain("dev_node_modules:/app/node_modules");
+  });
+
   it("generates the dovecot certificate with a one-shot before dovecot starts", () => {
     const init = service("dovecot-init");
     expect(init).toMatch(/^ {4}image: docker.io\/alpine:3\.20$/m);

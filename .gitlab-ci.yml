@@ -213,6 +213,8 @@ test:integration:
         node -e "require('net').createConnection({host:'mailpit',port:8025}).on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))" && break
         echo "waiting for mailpit..."; sleep 2
       done
+    # seed inbox, sent and trash so the live imap suites assert against real folders
+    - node_modules/.bin/tsx scripts/seedDovecot.ts
   script:
     - node_modules/.bin/vitest run --project integration --reporter=default --reporter=junit --outputFile.junit=junit.xml
   artifacts:
