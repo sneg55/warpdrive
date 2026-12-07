@@ -1,7 +1,9 @@
 import { z } from "zod";
 import {
   IMAP_DEFAULT_IMAPS_PORT,
+  IMAP_DEFAULT_SMTPS_PORT,
   IMAP_DEFAULT_STARTTLS_PORT,
+  IMAP_DEFAULT_SUBMISSION_PORT,
   IMAP_MAX_HOST_LENGTH,
   IMAP_MAX_PASSWORD_LENGTH,
   IMAP_MAX_USERNAME_LENGTH,
@@ -33,11 +35,19 @@ const backfillDays = z
   .union([z.literal(0), ...TEAM_MAILBOX_BACKFILL_CHOICES.map((d) => z.literal(d))])
   .default(0);
 
+const smtpPort = z.number().int().min(1).max(65535).optional();
+
+export function defaultSmtpHost(imapHost: string): string {
+  return imapHost.startsWith("imap.") ? `smtp.${imapHost.slice(5)}` : imapHost;
+}
+
 const connectBase = z.object({
   kind: z.enum(EMAIL_ACCOUNT_KIND),
   host,
   port,
   secure: z.boolean().default(true),
+  smtpHost: host.optional(),
+  smtpPort,
   address: z.string().trim().toLowerCase().pipe(z.email()),
   username,
   password,
@@ -51,6 +61,8 @@ export const imapConnectSchema = connectBase.transform((v) => ({
   host: v.host,
   port: v.port ?? (v.secure ? IMAP_DEFAULT_IMAPS_PORT : IMAP_DEFAULT_STARTTLS_PORT),
   secure: v.secure,
+  smtpHost: v.smtpHost ?? defaultSmtpHost(v.host),
+  smtpPort: v.smtpPort ?? (v.secure ? IMAP_DEFAULT_SMTPS_PORT : IMAP_DEFAULT_SUBMISSION_PORT),
   address: v.address,
   username: v.username ?? v.address,
   password: v.password,
@@ -67,6 +79,8 @@ const reconnectBase = z.object({
   host,
   port,
   secure: z.boolean().default(true),
+  smtpHost: host.optional(),
+  smtpPort,
   username,
   password,
   allowSelfSigned: z.boolean().default(false),
@@ -78,6 +92,8 @@ export const imapReconnectSchema = reconnectBase.transform((v) => ({
   host: v.host,
   port: v.port ?? (v.secure ? IMAP_DEFAULT_IMAPS_PORT : IMAP_DEFAULT_STARTTLS_PORT),
   secure: v.secure,
+  smtpHost: v.smtpHost ?? defaultSmtpHost(v.host),
+  smtpPort: v.smtpPort ?? (v.secure ? IMAP_DEFAULT_SMTPS_PORT : IMAP_DEFAULT_SUBMISSION_PORT),
   username: v.username ?? null,
   password: v.password,
   allowSelfSigned: v.allowSelfSigned,

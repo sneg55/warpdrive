@@ -1,0 +1,88 @@
+import { expect, it, vi } from "vitest";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
+import { err, ok, type Result } from "@/types/result";
+import { trashImapThread } from "./imapTrash";
+
+interface FakeSession {
+  supportsMove: boolean;
+  searchByThread: (
+    folder: string,
+    root: string,
+    s: AbortSignal,
+  ) => Promise<Result<number[], AppError>>;
+  moveTo: (folder: string, uids: number[], target: string, s: AbortSignal) => Promise<unknown>;
+  copyTo: (folder: string, uids: number[], target: string, s: AbortSignal) => Promise<unknown>;
+  addFlags: (folder: string, uids: number[], flags: string[], s: AbortSignal) => Promise<unknown>;
+  expunge: (folder: string, uids: number[], s: AbortSignal) => Promise<unknown>;
+}
+
+function session(over: Partial<FakeSession> = {}): FakeSession {
+  return {
+    supportsMove: true,
+    searchByThread: vi.fn(() => Promise.resolve(ok([4, 9]))),
+    moveTo: vi.fn(() => Promise.resolve(ok(undefined))),
+    copyTo: vi.fn(() => Promise.resolve(ok(undefined))),
+    addFlags: vi.fn(() => Promise.resolve(ok(undefined))),
+    expunge: vi.fn(() => Promise.resolve(ok(undefined))),
+    ...over,
+  };
+}
+
+const args = { inboxFolder: "INBOX", trashFolder: "Trash", rootMessageId: "root@example.com" };
+const signal = AbortSignal.timeout(8000);
+
+it("moves the thread UIDs to Trash when the server advertises MOVE", async () => {
+  const s = session();
+  const result = await trashImapThread(s as never, args, signal);
+  expect(result.ok).toBe(true);
+  expect(s.moveTo).toHaveBeenCalledWith("INBOX", [4, 9], "Trash", signal);
+  expect(s.copyTo).not.toHaveBeenCalled();
+});
+
+it("copies, flags and expunges the same UIDs when MOVE is not advertised", async () => {
+  const s = session({ supportsMove: false });
+  const result = await trashImapThread(s as never, args, signal);
+  expect(result.ok).toBe(true);
+  expect(s.copyTo).toHaveBeenCalledWith("INBOX", [4, 9], "Trash", signal);
+  expect(s.addFlags).toHaveBeenCalledWith("INBOX", [4, 9], ["\\Deleted"], signal);
+  expect(s.expunge).toHaveBeenCalledWith("INBOX", [4, 9], signal);
+});
+
+it("expunges only the thread UIDs so other deleted mail survives", async () => {
+  const s = session({ supportsMove: false });
+  await trashImapThread(s as never, args, signal);
+  expect(s.expunge).toHaveBeenCalledWith("INBOX", [4, 9], signal);
+});
+
+it("fails with an E_IMAP_012 typed error when the mailbox has no Trash folder", async () => {
+  const s = session();
+  const result = await trashImapThread(s as never, { ...args, trashFolder: null }, signal);
+  expect(result.ok ? null : result.error.id).toBe("E_IMAP_012");
+  expect(s.searchByThread).not.toHaveBeenCalled();
+});
+
+it("is a no-op when no message belongs to the thread", async () => {
+  const s = session({ searchByThread: vi.fn(() => Promise.resolve(ok([]))) });
+  const result = await trashImapThread(s as never, args, signal);
+  expect(result.ok).toBe(true);
+  expect(s.moveTo).not.toHaveBeenCalled();
+});
+
+it("propagates a search failure", async () => {
+  const s = session({
+    searchByThread: vi.fn(() =>
+      Promise.resolve(err(new AppError(ERROR_IDS.IMAP_CONNECTION_FAILED, "boom", {}))),
+    ),
+  });
+  const result = await trashImapThread(s as never, args, signal);
+  expect(result.ok ? null : result.error.id).toBe("E_IMAP_002");
+});
+
+it("propagates a move failure without falling back to copy", async () => {
+  const s = session({
+    moveTo: () => Promise.resolve(err(new AppError(ERROR_IDS.IMAP_TRASH_FAILED, "boom", {}))),
+  });
+  const result = await trashImapThread(s as never, args, signal);
+  expect(result.ok ? null : result.error.id).toBe("E_IMAP_011");
+  expect(s.copyTo).not.toHaveBeenCalled();
+});

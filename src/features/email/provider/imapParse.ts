@@ -49,6 +49,7 @@ export interface ImapSourceRef {
   uidValidity: string;
   uid: number;
   source: Buffer;
+  direction?: "inbound" | "outbound";
 }
 
 export async function parseImapSource(ref: ImapSourceRef): Promise<ParsedMessage> {
@@ -87,5 +88,6 @@ export async function parseImapSource(ref: ImapSourceRef): Promise<ParsedMessage
     })),
     providerFolder: ref.folder,
     providerUid: ref.uid,
+    ...(ref.direction === undefined ? {} : { direction: ref.direction }),
   };
 }

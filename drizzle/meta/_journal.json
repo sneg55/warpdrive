@@ -652,6 +652,13 @@
       "when": 1796644105677,
       "tag": "0092_imap_folder_state",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1796644105678,
+      "tag": "0093_imap_smtp_endpoint",
+      "breakpoints": true
     }
   ]
 }

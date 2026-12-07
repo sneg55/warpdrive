@@ -56,6 +56,8 @@ export const emailAccounts = pgTable(
     providerCredentialsEnc: bytea("provider_credentials_enc"),
     providerCapabilities: jsonb("provider_capabilities").$type<MailProviderCapabilities | null>(),
     providerCursor: bigint("provider_cursor", { mode: "number" }),
+    smtpHost: text("smtp_host"),
+    smtpPort: integer("smtp_port"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

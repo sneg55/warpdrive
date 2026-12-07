@@ -69,6 +69,8 @@ export function ImapConnectDialog({
   const router = useRouter();
   const [host, setHost] = useState(reconnectTarget?.host ?? "");
   const [port, setPort] = useState("");
+  const [smtpHost, setSmtpHost] = useState("");
+  const [smtpPort, setSmtpPort] = useState("");
   const [address, setAddress] = useState(defaultAddress ?? "");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -83,39 +85,47 @@ export function ImapConnectDialog({
     if (!next) setPassword("");
     onOpenChange(next);
   }
+  function endpointFields(): Record<string, unknown> {
+    return {
+      host,
+      ...(port.trim() !== "" ? { port: Number(port) } : {}),
+      secure,
+      ...(smtpHost.trim() !== "" ? { smtpHost: smtpHost.trim() } : {}),
+      ...(smtpPort.trim() !== "" ? { smtpPort: Number(smtpPort) } : {}),
+      ...(username.trim() !== "" ? { username: username.trim() } : {}),
+      password,
+      allowSelfSigned,
+    };
+  }
+  function connectFields(): Record<string, unknown> {
+    return {
+      ...endpointFields(),
+      kind,
+      address,
+      ...(kind === "team"
+        ? {
+            ...(displayName.trim() !== "" ? { displayName: displayName.trim() } : {}),
+            backfillDays: Number(backfill),
+          }
+        : {}),
+    };
+  }
+  function submitRequest(): Promise<{ ok: boolean; error?: { id: string } }> {
+    return reconnecting
+      ? reconnectImapMailboxAction(readCsrfToken(), {
+          ...endpointFields(),
+          kind,
+          accountId: reconnectTarget.accountId,
+        })
+      : connectImapMailboxAction(readCsrfToken(), connectFields());
+  }
   async function submit(): Promise<void> {
     setPending(true);
     setError(null);
     try {
-      const result = reconnecting
-        ? await reconnectImapMailboxAction(readCsrfToken(), {
-            kind,
-            accountId: reconnectTarget.accountId,
-            host,
-            ...(port.trim() !== "" ? { port: Number(port) } : {}),
-            secure,
-            ...(username.trim() !== "" ? { username: username.trim() } : {}),
-            password,
-            allowSelfSigned,
-          })
-        : await connectImapMailboxAction(readCsrfToken(), {
-            kind,
-            host,
-            ...(port.trim() !== "" ? { port: Number(port) } : {}),
-            secure,
-            address,
-            ...(username.trim() !== "" ? { username: username.trim() } : {}),
-            password,
-            allowSelfSigned,
-            ...(kind === "team"
-              ? {
-                  ...(displayName.trim() !== "" ? { displayName: displayName.trim() } : {}),
-                  backfillDays: Number(backfill),
-                }
-              : {}),
-          });
+      const result = await submitRequest();
       if (!result.ok) {
-        setError(imapConnectMessage(result.error.id));
+        setError(imapConnectMessage(result.error?.id ?? ""));
         return;
       }
       onOpenChange(false);
@@ -142,6 +152,10 @@ export function ImapConnectDialog({
           <div className="grid grid-cols-[1fr_5rem] gap-3">
             <Field label="IMAP host" value={host} onChange={setHost} />
             <Field label="Port" value={port} onChange={setPort} />
+          </div>
+          <div className="grid grid-cols-[1fr_5rem] gap-3">
+            <Field label="SMTP host" value={smtpHost} onChange={setSmtpHost} />
+            <Field label="SMTP port" value={smtpPort} onChange={setSmtpPort} />
           </div>
           {!reconnecting && <Field label="Mailbox address" value={address} onChange={setAddress} />}
           <Field label="Username" value={username} onChange={setUsername} />

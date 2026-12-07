@@ -1,18 +1,35 @@
 import { EMAIL_PROVIDER_KIND } from "@/constants/email";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { err, ok, type Result } from "@/types/result";
+import { buildImapOutbound, type SmtpSendFn, sendViaSmtp } from "../imapSend";
 import { syncImapMailbox } from "../imapSync";
-import type { ParsedMessage } from "../mimeParse";
-import type { ReplyThreadHeaders } from "../replyHeaders";
+import { trashImapThread } from "../imapTrash";
 import { capabilitiesFor } from "./capabilities";
+import { type ImapSession, type ImapSessionFn, openImapSession } from "./imapClient";
 import type { ImapCredentials } from "./imapCredentials";
-import type { MailProvider, MailProviderCapabilities } from "./types";
+import { bareMessageId, parseImapSource } from "./imapParse";
+import type { MailProvider, MailProviderCapabilities, ProviderSendOutcome } from "./types";
+
+export interface ImapFolders {
+  inbox: string;
+  sent: string | null;
+  trash: string | null;
+}
 
 export interface ImapProviderConfig {
   host: string;
   credentials: ImapCredentials;
   storedCapabilities: MailProviderCapabilities | null;
+  smtp: { host: string; port: number } | null;
+  folders: ImapFolders;
 }
+
+export interface ImapProviderDeps {
+  openSession: ImapSessionFn;
+  sendSmtp: SmtpSendFn;
+}
+
+const defaultDeps: ImapProviderDeps = { openSession: openImapSession, sendSmtp: sendViaSmtp };
 
 function unavailable(what: string): Result<never, AppError> {
   return err(
@@ -20,7 +37,40 @@ function unavailable(what: string): Result<never, AppError> {
   );
 }
 
-export function imapProvider(config: ImapProviderConfig): MailProvider {
+function smtpFailure(error: AppError): ProviderSendOutcome {
+  const kind = classifySmtpFailureKind(error);
+  if (kind === "rejected") return { kind: "rejected", error };
+  if (kind === "retry_later") return { kind: "retry_later", notBefore: null, error };
+  return { kind: "unknown", error };
+}
+
+function classifySmtpFailureKind(error: AppError): "rejected" | "retry_later" | "unknown" {
+  if (error.id === ERROR_IDS.IMAP_SEND_REJECTED) return "rejected";
+  const code = error.context?.status ?? error.context?.code;
+  if (typeof code === "number" && code >= 400 && code < 500) return "retry_later";
+  return "unknown";
+}
+
+function withSession<T>(
+  config: ImapProviderConfig,
+  deps: ImapProviderDeps,
+  signal: AbortSignal,
+  run: (session: ImapSession) => Promise<Result<T, AppError>>,
+): Promise<Result<T, AppError>> {
+  return deps.openSession(config.credentials, config.host, signal).then(async (opened) => {
+    if (!opened.ok) return opened;
+    try {
+      return await run(opened.value);
+    } finally {
+      await opened.value.logout(signal).catch(() => undefined);
+    }
+  });
+}
+
+export function imapProvider(
+  config: ImapProviderConfig,
+  deps: ImapProviderDeps = defaultDeps,
+): MailProvider {
   const capabilities = capabilitiesFor(EMAIL_PROVIDER_KIND.imap, config.storedCapabilities);
   return {
     kind: EMAIL_PROVIDER_KIND.imap,
@@ -44,26 +94,128 @@ export function imapProvider(config: ImapProviderConfig): MailProvider {
         ),
       );
     },
-    trashThread() {
-      return Promise.resolve(unavailable("trash"));
+    async trashThread({ providerThreadId, signal }) {
+      const ran = await withSession(config, deps, signal, (session) =>
+        trashImapThread(
+          session,
+          {
+            inboxFolder: config.folders.inbox,
+            trashFolder: config.folders.trash,
+            rootMessageId: providerThreadId,
+          },
+          signal,
+        ),
+      );
+      if (!ran.ok) return ran;
+      return ok(undefined);
     },
-    findSentByMessageIdHeader() {
-      return Promise.resolve(ok(null));
+    async findSentByMessageIdHeader({ messageIdHeader, signal }) {
+      const sentFolder = config.folders.sent;
+      if (sentFolder === null) return ok(null);
+      const ran = await withSession(config, deps, signal, (session) =>
+        session.searchByMessageId(sentFolder, messageIdHeader, signal),
+      );
+      if (!ran.ok) return ran;
+      return ok(ran.value[0] === undefined ? null : `${sentFolder}/${ran.value[0]}`);
     },
-    fetchParsed(): Promise<Result<ParsedMessage | null, AppError>> {
-      return Promise.resolve(unavailable("message fetch"));
+    async fetchParsed({ id, signal }) {
+      const parsed = parseMailRef(id);
+      if (parsed === null) return unavailable("message fetch");
+      const ran = await withSession(config, deps, signal, (session) =>
+        session.fetchOne(parsed.folder, parsed.uid, signal),
+      );
+      if (!ran.ok) return ran;
+      if (ran.value === null) return ok(null);
+      return ok(
+        await parseImapSource({
+          folder: parsed.folder,
+          uidValidity: parsed.uidValidity,
+          uid: ran.value.uid,
+          source: ran.value.source,
+        }),
+      );
     },
-    replyHeaders(): Promise<ReplyThreadHeaders> {
+    replyHeaders() {
       return Promise.resolve({});
     },
-    send() {
-      return Promise.resolve(unavailable("send"));
+    async send({ message, signal }) {
+      if (config.smtp === null) return unavailable("send");
+      const built = buildImapOutbound(message);
+      const envelopeTo = [...message.to, ...message.cc, ...message.bcc];
+      const sent = await deps.sendSmtp(
+        {
+          host: config.smtp.host,
+          port: config.smtp.port,
+          secure: config.smtp.port === 465,
+          allowSelfSigned: config.credentials.allowSelfSigned,
+          username: config.credentials.username,
+          password: config.credentials.password,
+        },
+        { from: message.from, to: envelopeTo },
+        built.raw,
+        signal,
+      );
+      signal.throwIfAborted();
+      if (!sent.ok) return ok(smtpFailure(sent.error));
+      const sentFolder = config.folders.sent;
+      if (sentFolder !== null && capabilities.savesSentCopy) {
+        const appended = await withSession(config, deps, signal, (session) =>
+          session.append(sentFolder, built.raw, signal),
+        );
+        if (!appended.ok) {
+          console.error("[imap send] sent copy failed", { code: appended.error.id });
+        }
+      }
+      return ok({
+        kind: "sent",
+        providerMessageId: built.messageId,
+        providerThreadId: built.threadId,
+      });
     },
-    sentCopy() {
-      return Promise.resolve(unavailable("sent copy"));
+    async sentCopy({ providerMessageId, signal }) {
+      const sentFolder = config.folders.sent;
+      if (sentFolder === null) {
+        return err(new AppError(ERROR_IDS.IMAP_SENT_COPY_FAILED, "mailbox has no Sent folder", {}));
+      }
+      const fallback = ok({ threadId: providerMessageId, snippet: null });
+      const ran = await withSession(config, deps, signal, (session) =>
+        session.searchByMessageId(sentFolder, `<${providerMessageId}>`, signal),
+      );
+      if (!ran.ok) return fallback;
+      const uid = ran.value[0];
+      if (uid === undefined) return fallback;
+      const fetched = await withSession(config, deps, signal, (session) =>
+        session.fetchOne(sentFolder, uid, signal),
+      );
+      if (!fetched.ok || fetched.value === null) return fallback;
+      const parsed = await parseImapSource({
+        folder: sentFolder,
+        uidValidity: "0",
+        uid: fetched.value.uid,
+        source: fetched.value.source,
+        direction: "outbound",
+      });
+      return ok({
+        threadId: parsed.threadId === "" ? providerMessageId : parsed.threadId,
+        snippet: parsed.snippet,
+      });
     },
     getAttachment() {
       return Promise.resolve(unavailable("attachment fetch"));
     },
   };
 }
+
+function parseMailRef(id: string): { folder: string; uid: number; uidValidity: string } | null {
+  const parts = id.split("/");
+  if (parts.length < 3) return null;
+  const uid = Number(parts[parts.length - 1]);
+  if (!Number.isInteger(uid)) return null;
+  return {
+    folder: parts.slice(0, parts.length - 2).join("/"),
+    uidValidity: parts[parts.length - 2] ?? "0",
+    uid,
+  };
+}
+
+export { bareMessageId };

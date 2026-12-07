@@ -33,6 +33,7 @@ export interface ImapFetchedMessage {
 }
 
 export interface ImapSession {
+  supportsMove: boolean;
   mailboxInfo(folder: string, signal: AbortSignal): Promise<Result<ImapMailboxInfo, AppError>>;
   fetchSince(
     folder: string,
@@ -40,7 +41,41 @@ export interface ImapSession {
     limit: number,
     signal: AbortSignal,
   ): Promise<Result<ImapFetchedMessage[], AppError>>;
+  fetchOne(
+    folder: string,
+    uid: number,
+    signal: AbortSignal,
+  ): Promise<Result<ImapFetchedMessage | null, AppError>>;
+  searchByMessageId(
+    folder: string,
+    messageIdHeader: string,
+    signal: AbortSignal,
+  ): Promise<Result<number[], AppError>>;
+  searchByThread(
+    folder: string,
+    rootMessageId: string,
+    signal: AbortSignal,
+  ): Promise<Result<number[], AppError>>;
   append(folder: string, source: Buffer, signal: AbortSignal): Promise<Result<void, AppError>>;
+  moveTo(
+    folder: string,
+    uids: number[],
+    target: string,
+    signal: AbortSignal,
+  ): Promise<Result<void, AppError>>;
+  copyTo(
+    folder: string,
+    uids: number[],
+    target: string,
+    signal: AbortSignal,
+  ): Promise<Result<void, AppError>>;
+  addFlags(
+    folder: string,
+    uids: number[],
+    flags: string[],
+    signal: AbortSignal,
+  ): Promise<Result<void, AppError>>;
+  expunge(folder: string, uids: number[], signal: AbortSignal): Promise<Result<void, AppError>>;
   logout(signal: AbortSignal): Promise<void>;
 }
 
@@ -149,6 +184,7 @@ export const openImapSession: ImapSessionFn = async (credentials, host, signal) 
     signal.removeEventListener("abort", onAbort);
   };
   const session: ImapSession = {
+    supportsMove: client.capabilities.has("MOVE"),
     async mailboxInfo(folder, mailboxSignal) {
       try {
         const box = await client.mailboxOpen(folder, { readOnly: true });
@@ -179,6 +215,99 @@ export const openImapSession: ImapSessionFn = async (credentials, host, signal) 
         return ok(messages.sort((a, b) => a.uid - b.uid));
       } catch (e) {
         return err(guard(fetchSignal, e));
+      }
+    },
+    async fetchOne(folder, uid, oneSignal) {
+      try {
+        await client.mailboxOpen(folder, { readOnly: true });
+        oneSignal.throwIfAborted();
+        const found = await client.fetchOne(`${uid}`, { uid: true, source: true }, { uid: true });
+        oneSignal.throwIfAborted();
+        if (found === false || found.source === undefined) return ok(null);
+        return ok({ uid: found.uid, source: found.source });
+      } catch (e) {
+        return err(guard(oneSignal, e));
+      }
+    },
+    async searchByMessageId(folder, messageIdHeader, searchSignal) {
+      try {
+        const box = await client.mailboxOpen(folder, { readOnly: true });
+        searchSignal.throwIfAborted();
+        if (box.exists === 0) return ok([]);
+        const found = await client.search(
+          { header: { "message-id": messageIdHeader } },
+          { uid: true },
+        );
+        searchSignal.throwIfAborted();
+        return ok(found === false || found === undefined ? [] : found);
+      } catch (e) {
+        return err(guard(searchSignal, e));
+      }
+    },
+    async searchByThread(folder, rootMessageId, searchSignal) {
+      try {
+        const box = await client.mailboxOpen(folder, { readOnly: true });
+        searchSignal.throwIfAborted();
+        if (box.exists === 0) return ok([]);
+        const bracketed = `<${rootMessageId}>`;
+        const found = await client.search(
+          {
+            or: [
+              { header: { "message-id": bracketed } },
+              { header: { "in-reply-to": bracketed } },
+              { header: { references: bracketed } },
+            ],
+          },
+          { uid: true },
+        );
+        searchSignal.throwIfAborted();
+        return ok(found === false || found === undefined ? [] : found);
+      } catch (e) {
+        return err(guard(searchSignal, e));
+      }
+    },
+    async moveTo(folder, uids, target, moveSignal) {
+      try {
+        await client.mailboxOpen(folder);
+        moveSignal.throwIfAborted();
+        await client.messageMove(uids, target, { uid: true });
+        moveSignal.throwIfAborted();
+        return ok(undefined);
+      } catch (e) {
+        return err(guard(moveSignal, e));
+      }
+    },
+    async copyTo(folder, uids, target, copySignal) {
+      try {
+        await client.mailboxOpen(folder);
+        copySignal.throwIfAborted();
+        await client.messageCopy(uids, target, { uid: true });
+        copySignal.throwIfAborted();
+        return ok(undefined);
+      } catch (e) {
+        return err(guard(copySignal, e));
+      }
+    },
+    async addFlags(folder, uids, flags, flagSignal) {
+      try {
+        await client.mailboxOpen(folder);
+        flagSignal.throwIfAborted();
+        await client.messageFlagsAdd(uids, flags, { uid: true });
+        flagSignal.throwIfAborted();
+        return ok(undefined);
+      } catch (e) {
+        return err(guard(flagSignal, e));
+      }
+    },
+    async expunge(folder, uids, expungeSignal) {
+      try {
+        await client.mailboxOpen(folder);
+        expungeSignal.throwIfAborted();
+        await client.messageDelete(uids, { uid: true });
+        expungeSignal.throwIfAborted();
+        return ok(undefined);
+      } catch (e) {
+        return err(guard(expungeSignal, e));
       }
     },
     async append(folder, source, appendSignal) {
