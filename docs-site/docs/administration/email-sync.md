@@ -1,12 +1,13 @@
 ---
 sidebar_position: 6
 title: Email sync
-description: "Connect a Gmail mailbox to Warpdrive over OAuth, understand what the first sync does, and troubleshoot a disconnected mailbox."
+description: "Connect a Gmail or IMAP/SMTP mailbox to Warpdrive, understand what the first sync does, and troubleshoot a disconnected mailbox."
 ---
 
 # Email sync
 
-Each user connects their own Gmail mailbox. Admins can additionally connect shared
+Each user connects their own mailbox, either a Google mailbox over OAuth or an
+IMAP/SMTP mailbox with its server details. Admins can additionally connect shared
 team mailboxes at `/settings/team-mailboxes`; see
 [Team mailboxes](../features/team-mailboxes.md).
 
@@ -26,10 +27,13 @@ for (`GOOGLE_WORKSPACE_DOMAIN`). A personal Gmail account, or an account on anot
 domain, is rejected. A personal connection must also be the same address you signed in
 with.
 
-This is independent of how you sign in: mailboxes are always Google, even when sign-in
-goes through another provider. That provider therefore has to report your workspace
-address as your verified email, or personal connection is refused. See
+This is independent of how you sign in: a Google mailbox is always a Google mailbox,
+even when sign-in goes through another provider. That provider therefore has to report
+your workspace address as your verified email, or personal connection is refused. See
 [Single sign-on](./single-sign-on.md#gmail-and-sso-together).
+
+An IMAP/SMTP mailbox has no such requirement, because it does not go through Google.
+The address still has to be the one you signed in with.
 
 ### Required scopes
 
@@ -49,6 +53,28 @@ token is rejected rather than silently accepted.
 The OAuth exchange is protected by a state cookie that expires after 10 minutes and is
 deleted as soon as the callback reads it. Leaving the consent screen open longer than
 that requires restarting the connection.
+
+## IMAP and SMTP mailboxes
+
+The rest of this page describes Google mailboxes, whose requirements come from Google's
+OAuth rules. An IMAP/SMTP mailbox is an alternative that a deployment opts into with
+`IMAP_ENABLED=true`; with the flag unset, the connect controls stay hidden and existing
+IMAP mailboxes keep syncing.
+
+An admin connects one from `/settings/email-sync`, or from
+`/settings/team-mailboxes` for a shared mailbox, by entering the IMAP host and port, the
+SMTP host and port, and the username and password. The same account binds a personal
+mailbox to your signed-in address.
+
+Both hosts and ports are stored per mailbox, so a server that does not follow the usual
+`imap.` to `smtp.` convention needs the SMTP values entered explicitly. Implicit TLS
+defaults on, which means port 993; STARTTLS servers need it turned off and port 143.
+**Allow self-signed certificates** exists for a server with a private certificate, and
+the connect error names it when a certificate is rejected. Credentials are encrypted at
+rest like every other provider's.
+
+What IMAP/SMTP deliberately does not do is described in
+[Mail providers](../features/email.md#mail-providers).
 
 ## What the first sync does
 

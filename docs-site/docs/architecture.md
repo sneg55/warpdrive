@@ -23,7 +23,7 @@ just want to use it, start with the feature pages instead.
 | Realtime | Self-hosted WebSocket server plus Postgres `LISTEN`/`NOTIFY` |
 | Background jobs | pg-boss |
 | Object storage | Garage, S3-compatible |
-| Email | Gmail API over OAuth |
+| Email | Gmail API over OAuth, or IMAP/SMTP |
 | Support history | Intercom API, optional |
 | Auth | Google SSO or any OpenID Connect provider, with server-side sessions |
 | Package manager | pnpm |

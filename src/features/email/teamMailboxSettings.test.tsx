@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { TeamMailboxSettings } from "./TeamMailboxSettings";
@@ -17,7 +17,7 @@ afterEach(cleanup);
 
 it("hides the team mailbox connect controls when Google is not configured", () => {
   render(<TeamMailboxSettings users={[]} mailboxes={[]} googleConfigured={false} />);
-  expect(screen.queryByRole("button", { name: "Connect team mailbox" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Connect Google mailbox" })).not.toBeInTheDocument();
   expect(screen.queryByRole("combobox", { name: "Import history" })).not.toBeInTheDocument();
   expect(screen.getByText("Gmail is not configured for this deployment.")).toBeInTheDocument();
 });
@@ -45,7 +45,7 @@ it("shows import status and design-system controls and saves team settings", asy
       ]}
     />,
   );
-  expect(screen.getByRole("button", { name: "Connect team mailbox" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Connect Google mailbox" })).toBeInTheDocument();
   expect(screen.getByRole("combobox", { name: "Import history" })).toBeInTheDocument();
   expect(screen.getByText(/E_GMAIL_001/)).toBeInTheDocument();
   const input = screen.getByRole("textbox", { name: "Display name" });
@@ -86,4 +86,34 @@ it("shows the folders IMAP resolved so a wrong mapping is diagnosable", () => {
   expect(screen.getByText(/inbox: INBOX/i)).toBeInTheDocument();
   expect(screen.getByText(/sent: Sent Items/i)).toBeInTheDocument();
   expect(screen.getByText(/trash: none/i)).toBeInTheDocument();
+});
+
+it("labels the history select next to the connect button instead of leaving it bare", () => {
+  render(<TeamMailboxSettings users={[]} mailboxes={[]} googleConfigured />);
+  expect(screen.getByText("Import history")).toBeVisible();
+  const select = screen.getByRole("combobox", { name: "Import history" });
+  expect(select).toHaveAccessibleName("Import history");
+});
+
+it("names the Google flow as Google and keeps its history option with it", () => {
+  render(
+    <TeamMailboxSettings users={[]} mailboxes={[]} googleConfigured imapEnabled agenticEnabled />,
+  );
+  expect(screen.getByText("Google Workspace")).toBeVisible();
+  expect(screen.getByRole("button", { name: "Connect Google mailbox" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Connect team mailbox" })).not.toBeInTheDocument();
+  const group = screen.getByRole("group", { name: "Google Workspace" });
+  expect(within(group).getByRole("combobox", { name: "Import history" })).toBeInTheDocument();
+  expect(within(group).getByRole("button", { name: "Connect Google mailbox" })).toBeInTheDocument();
+  expect(within(group).queryByRole("button", { name: "Connect IMAP mailbox" })).toBeNull();
+});
+
+it("keeps the agentic and IMAP buttons outside the Google group", () => {
+  render(
+    <TeamMailboxSettings users={[]} mailboxes={[]} googleConfigured imapEnabled agenticEnabled />,
+  );
+  const group = screen.getByRole("group", { name: "Google Workspace" });
+  expect(within(group).queryByRole("button", { name: "Connect agentic inbox" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Connect IMAP mailbox" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Connect agentic inbox" })).toBeInTheDocument();
 });

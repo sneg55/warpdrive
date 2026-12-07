@@ -53,6 +53,17 @@ and search indexes, so tests see the same schema either way. Runs must not overl
 the same server, and nothing is dropped at teardown, so do not point it at a server
 whose `wd_template` already matters.
 
+### Email tests
+
+The live IMAP tests need a real mail server, which CI provides and
+`docker-compose.dev.yml` provides locally. They skip unless pointed at one. The dev stack,
+its credentials and both ways to run those tests are documented in
+[`docs/email-dev.md`](https://github.com/sneg55/warpdrive/blob/main/docs/email-dev.md) in the
+repository.
+
+Every other email suite drives a fake session and needs only Postgres, so an unset
+`IMAP_TEST_*` costs no coverage of the sync, send, trash and backfill logic.
+
 ## Conventions
 
 Most conventions are enforced by lint and by hooks rather than by review, so the
