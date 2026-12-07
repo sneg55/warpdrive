@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { raw, SEED_MESSAGES } from "./seedDovecot";
 
 describe("dovecot seed", () => {
@@ -20,5 +20,41 @@ describe("dovecot seed", () => {
     expect(built).toContain(`Subject: ${message.subject}`);
     expect(built).toContain(`From: ${message.from}`);
     expect(built.split("\r\n\r\n")[1]).toBe(message.body);
+  });
+});
+
+describe("dovecot seed connection retry", () => {
+  function refused(): Error {
+    const e = new Error("connect ECONNREFUSED 127.0.0.1:31993");
+    (e as { code?: string }).code = "ECONNREFUSED";
+    return e;
+  }
+
+  it("retries a refused connection and succeeds once the server comes up", async () => {
+    const { retryOnRefused } = await import("./seedDovecot");
+    const run = vi
+      .fn()
+      .mockRejectedValueOnce(refused())
+      .mockRejectedValueOnce(refused())
+      .mockResolvedValue("seeded");
+    const result = await retryOnRefused(run, { attempts: 5, delayMs: 0 });
+    expect(result).toBe("seeded");
+    expect(run).toHaveBeenCalledTimes(3);
+  });
+
+  it("fails immediately on an error that is not a refused connection", async () => {
+    const { retryOnRefused } = await import("./seedDovecot");
+    const run = vi.fn().mockRejectedValue(new Error("authentication failed"));
+    await expect(retryOnRefused(run, { attempts: 5, delayMs: 0 })).rejects.toThrow(
+      "authentication failed",
+    );
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up after the configured attempts and rethrows the last error", async () => {
+    const { retryOnRefused } = await import("./seedDovecot");
+    const run = vi.fn().mockRejectedValue(refused());
+    await expect(retryOnRefused(run, { attempts: 3, delayMs: 0 })).rejects.toThrow("ECONNREFUSED");
+    expect(run).toHaveBeenCalledTimes(3);
   });
 });

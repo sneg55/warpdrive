@@ -12,6 +12,10 @@ all_present() {
 }
 
 if all_present; then
+  chmod 0644 "$GENERATED_DIR/tls.key" 2>/dev/null || {
+    echo "generate.sh: cannot update $GENERATED_DIR/tls.key; delete the directory and restart" >&2
+    exit 1
+  }
   exit 0
 fi
 
@@ -38,8 +42,9 @@ for name in $OUTPUTS; do
 done
 
 cp "$work/ca.crt" "$work/ca.key" "$work/tls.crt" "$work/tls.key" "$GENERATED_DIR/"
-chmod 0600 "$GENERATED_DIR/ca.key" "$GENERATED_DIR/tls.key"
+chmod 0600 "$GENERATED_DIR/ca.key"
 chmod 0644 "$GENERATED_DIR/ca.crt" "$GENERATED_DIR/tls.crt"
+chmod 0644 "$GENERATED_DIR/tls.key"
 
 if [ "$(id -u)" -eq 0 ]; then
   chown -R "$(stat -c '%u:%g' "$GENERATED_DIR")" "$GENERATED_DIR"

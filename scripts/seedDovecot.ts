@@ -41,6 +41,38 @@ export function raw(message: (typeof SEED_MESSAGES)[number]): Buffer {
   );
 }
 
+const SEED_CONNECT_ATTEMPTS = 30;
+const SEED_CONNECT_DELAY_MS = 2_000;
+
+const REFUSED_CODES = new Set([
+  "ECONNREFUSED",
+  "ETIMEDOUT",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "ECONNRESET",
+]);
+
+function isRefused(e: unknown): boolean {
+  const code =
+    typeof e === "object" && e !== null && "code" in e ? (e as { code?: unknown }).code : undefined;
+  return typeof code === "string" && REFUSED_CODES.has(code);
+}
+
+export async function retryOnRefused<T>(
+  run: () => Promise<T>,
+  args: { attempts: number; delayMs: number },
+): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await run();
+    } catch (e) {
+      if (!isRefused(e) || attempt >= args.attempts) throw e;
+      console.warn(`[dovecot-seed] waiting for the imap server (${attempt}/${args.attempts - 1})`);
+      await new Promise((resolve) => setTimeout(resolve, args.delayMs));
+    }
+  }
+}
+
 export interface SeedTarget {
   host: string;
   port: number;
@@ -92,7 +124,10 @@ function fromEnv(): SeedTarget {
 }
 
 async function main(): Promise<void> {
-  const created = await seedMailboxes(fromEnv());
+  const created = await retryOnRefused(() => seedMailboxes(fromEnv()), {
+    attempts: SEED_CONNECT_ATTEMPTS,
+    delayMs: SEED_CONNECT_DELAY_MS,
+  });
   console.warn(`[dovecot-seed] appended ${created.length} message(s)`);
 }
 

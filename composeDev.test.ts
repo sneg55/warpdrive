@@ -3,6 +3,13 @@ import { describe, expect, it } from "vitest";
 
 const compose = readFileSync(new URL("./docker-compose.dev.yml", import.meta.url), "utf8");
 
+const dovecotGenerate = readFileSync(
+  new URL("./contrib/dovecot/generate.sh", import.meta.url),
+  "utf8",
+);
+
+const caBundleScript = readFileSync(new URL("./contrib/dev-ca-bundle.sh", import.meta.url), "utf8");
+
 const LONG_RUNNING_SERVICES = ["app", "ws", "worker", "migrate"] as const;
 const BUILT_SERVICES = ["app", "ws", "worker", "migrate", "dev-deps"] as const;
 const WATCHED_ENTRYPOINTS = [
@@ -105,8 +112,19 @@ describe("oidc development provider", () => {
     expect(service("authelia")).toContain("X_AUTHELIA_CONFIG_FILTERS: template");
   });
 
-  it.each(["authelia", "app"])("%s waits for the generated material to exist", (name) => {
-    expect(service(name)).toMatch(/authelia-init:\n\s+condition: service_completed_successfully/);
+  it("authelia waits for the generated material to exist", () => {
+    expect(service("authelia")).toMatch(
+      /authelia-init:\n\s+condition: service_completed_successfully/,
+    );
+  });
+
+  it("app and worker wait for the CA bundle, which itself waits for both generators", () => {
+    for (const name of ["app", "worker"]) {
+      expect(service(name)).not.toMatch(/authelia-init:/);
+      expect(service(name)).toMatch(
+        /ca-bundle-init:\n\s+condition: service_completed_successfully/,
+      );
+    }
   });
 
   it("is reachable on the issuer hostname from both the browser and the app container", () => {
@@ -129,8 +147,36 @@ describe("oidc development provider", () => {
     expect(compose).not.toMatch(/OIDC_CLIENT_SECRET:/);
   });
 
-  it("trusts the generated dev CA so the app can reach the https issuer", () => {
-    expect(service("app")).toContain("NODE_EXTRA_CA_CERTS: /app/contrib/authelia/generated/ca.crt");
+  it("trusts the bundled dev CAs so the app can reach the https issuer and the mail server", () => {
+    for (const name of ["app", "worker"]) {
+      expect(service(name)).toContain("NODE_EXTRA_CA_CERTS: /app/contrib/dev-ca-bundle.pem");
+      expect(service(name)).not.toContain("NODE_EXTRA_CA_CERTS: /app/contrib/authelia");
+    }
+  });
+
+  it("bundles every dev CA that exists into one file node can actually load", () => {
+    expect(caBundleScript).toContain('OUT="${' + '1:-/app/contrib/dev-ca-bundle.pem}"');
+    expect(caBundleScript).toContain("contrib/authelia/generated/ca.crt");
+    expect(caBundleScript).toContain("contrib/dovecot/generated/ca.crt");
+    expect(caBundleScript).toMatch(/\[ -s "\$cert" \]/);
+  });
+
+  it("builds the bundle after both CA generators, before the app and worker start", () => {
+    const init = service("ca-bundle-init");
+    expect(init).toMatch(/^ {4}image: docker.io\/alpine:3\.20$/m);
+    expect(init).toContain(
+      'entrypoint: ["/bin/sh", "/init/dev-ca-bundle.sh", "/contrib/dev-ca-bundle.pem"]',
+    );
+    expect(init).toContain("./contrib/dev-ca-bundle.sh:/init/dev-ca-bundle.sh:ro");
+    expect(init).toContain("./contrib:/contrib");
+    expect(init).toContain('restart: "no"');
+    expect(init).toMatch(/authelia-init:\n\s+condition: service_completed_successfully/);
+    expect(init).toMatch(/dovecot-init:\n\s+condition: service_completed_successfully/);
+    for (const name of ["app", "worker"]) {
+      expect(service(name)).toMatch(
+        /ca-bundle-init:\n\s+condition: service_completed_successfully/,
+      );
+    }
   });
 });
 
@@ -174,12 +220,13 @@ describe("mail development stack", () => {
     );
   });
 
-  it("trusts the generated dovecot CA in every service that speaks mail", () => {
-    for (const name of ["app", "worker"]) {
-      expect(service(name)).toContain(
-        "NODE_EXTRA_CA_CERTS: /app/contrib/authelia/generated/ca.crt:/app/contrib/dovecot/generated/ca.crt",
-      );
-    }
+  it("leaves the tls key readable by a dovecot that is not the file owner", () => {
+    const chmods = dovecotGenerate.match(/chmod 0644 "\$GENERATED_DIR\/tls\.key"/g);
+    expect(chmods).toHaveLength(2);
+    expect(dovecotGenerate).toContain('chmod 0600 "$GENERATED_DIR/ca.key"');
+    expect(dovecotGenerate).not.toContain(
+      'chmod 0600 "$GENERATED_DIR/ca.key" "$GENERATED_DIR/tls.key"',
+    );
   });
 
   it("runs mailpit with chaos enabled for the SMTP failure tests", () => {
