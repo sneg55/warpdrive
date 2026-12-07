@@ -28,6 +28,17 @@ describe("eslint custom rules", () => {
     expect(envMessages).toHaveLength(0);
   });
 
+  test("does NOT flag process.env inside oxlint.config.test.ts, which passes the caller's PATH to the oxlint child process", async () => {
+    const results = await eslint.lintText(
+      "const { PATH } = process.env;\nexport const childEnv = { ...process.env, PATH };\n",
+      { filePath: "oxlint.config.test.ts" },
+    );
+    const envMessages = results[0]!.messages
+      .filter((m) => m.message.includes("Read env only via"))
+      .map((m) => m.message);
+    expect(envMessages).toHaveLength(0);
+  });
+
   test("flags raw throw new Error in app code", async () => {
     const results = await eslint.lintText("export function f(): void { throw new Error('x'); }\n", {
       filePath: "src/features/demo/boom.ts",
