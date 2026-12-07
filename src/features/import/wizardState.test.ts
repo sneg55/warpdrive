@@ -8,17 +8,20 @@ import {
 } from "./wizardState";
 
 const loaded = (): WizardState =>
-  wizardReducer(initialWizardState(), {
-    type: "loadFile",
-    filename: "contacts.csv",
-    headers: ["Full Name", "Email"],
-    rows: [{ "Full Name": "Jane", Email: "jane@a.com" }],
-  });
+  wizardReducer(
+    wizardReducer(initialWizardState(), { type: "setTarget", target: "person" }),
+    {
+      type: "loadFile",
+      filename: "contacts.csv",
+      headers: ["Full Name", "Email"],
+      rows: [{ "Full Name": "Jane", Email: "jane@a.com" }],
+    },
+  );
 
-it("starts on the upload step targeting person", () => {
+it("starts on the upload step targeting organization", () => {
   const s = initialWizardState();
   expect(s.step).toBe("upload");
-  expect(s.target).toBe("person");
+  expect(s.target).toBe("organization");
 });
 
 it("loadFile stores headers/rows and seeds every column unmapped", () => {

@@ -12,8 +12,8 @@ import { readCsrfToken } from "@/utils/csrfCookie";
 
 const IMP = STRINGS.settings.importer;
 const TARGETS: { value: ImportTarget; label: string }[] = [
-  { value: "person", label: IMP.person },
   { value: "organization", label: IMP.organization },
+  { value: "person", label: IMP.person },
   { value: "deal", label: IMP.deal },
   { value: "lead", label: IMP.lead },
   { value: "activity", label: IMP.activity },

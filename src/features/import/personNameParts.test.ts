@@ -90,12 +90,15 @@ describe("import: person name parts", () => {
 
   it("completes the mapping step on the parts alone, with no name column mapped", () => {
     const loaded = (): WizardState =>
-      wizardReducer(initialWizardState(), {
-        type: "loadFile",
-        filename: "contacts.csv",
-        headers: ["First", "Last"],
-        rows: [{ First: "Ada", Last: "Lovelace" }],
-      });
+      wizardReducer(
+        wizardReducer(initialWizardState(), { type: "setTarget", target: "person" }),
+        {
+          type: "loadFile",
+          filename: "contacts.csv",
+          headers: ["First", "Last"],
+          rows: [{ First: "Ada", Last: "Lovelace" }],
+        },
+      );
     let s = loaded();
     expect(isMappingComplete(s)).toBe(false);
 

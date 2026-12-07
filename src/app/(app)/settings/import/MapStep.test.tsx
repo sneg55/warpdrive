@@ -38,7 +38,7 @@ const DEFS: CustomFieldDef[] = [
 
 function Harness({ onContinue }: { onContinue: () => void }): React.ReactNode {
   const [state, dispatch] = useReducer(wizardReducer, undefined, () =>
-    wizardReducer(initialWizardState(), {
+    wizardReducer(wizardReducer(initialWizardState(), { type: "setTarget", target: "person" }), {
       type: "loadFile",
       filename: "c.csv",
       headers: ["Full Name", "Profile"],

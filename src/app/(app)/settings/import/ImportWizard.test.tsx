@@ -230,6 +230,7 @@ it("seeds the map step from label suggestions for a csv source", async () => {
   render(
     <ImportWizard personDefs={[]} orgDefs={[]} dealDefs={[]} activityDefs={[]} leadDefs={[]} />,
   );
+  fireEvent.click(screen.getByLabelText("People"));
   const file = new File(["name\nJane\n"], "c.csv", { type: "text/csv" });
   fireEvent.change(screen.getByLabelText("CSV file", { selector: "input[type=file]" }), {
     target: { files: [file] },
@@ -244,6 +245,7 @@ it("creates a pipedrive batch and gates Continue on the Pipedrive ID", async () 
     <ImportWizard personDefs={[]} orgDefs={[]} dealDefs={[]} activityDefs={[]} leadDefs={[]} />,
   );
   fireEvent.click(screen.getByRole("radio", { name: "Pipedrive export" }));
+  fireEvent.click(screen.getByLabelText("People"));
   const file = new File(["name\nJane\n"], "c.csv", { type: "text/csv" });
   fireEvent.change(screen.getByLabelText("CSV file", { selector: "input[type=file]" }), {
     target: { files: [file] },
@@ -281,6 +283,7 @@ it("returns from preview to the map step and re-saves a refined mapping", async 
   render(
     <ImportWizard personDefs={[]} orgDefs={[]} dealDefs={[]} activityDefs={[]} leadDefs={[]} />,
   );
+  fireEvent.click(screen.getByLabelText("People"));
   const file = new File(["name\nJane\n"], "c.csv", { type: "text/csv" });
   fireEvent.change(screen.getByLabelText("CSV file", { selector: "input[type=file]" }), {
     target: { files: [file] },

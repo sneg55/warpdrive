@@ -81,7 +81,7 @@ it("setSource back to csv moves a note target to a csv target and clears columns
   let s = wizardReducer(initialWizardState(), { type: "setSource", source: "pipedrive" });
   s = wizardReducer(s, { type: "setTarget", target: "note" });
   s = wizardReducer(s, { type: "setSource", source: "csv" });
-  expect(s.target).toBe("person");
+  expect(s.target).toBe("organization");
   expect(s.columns).toEqual({});
 });
 
