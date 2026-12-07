@@ -62,6 +62,7 @@ export interface MailProvider {
   }): Promise<Result<ParsedMessage | null, AppError>>;
   replyHeaders(a: {
     parentProviderMessageId: string;
+    parentReferences: string | null;
     signal: AbortSignal;
   }): Promise<ReplyThreadHeaders>;
   send(a: {

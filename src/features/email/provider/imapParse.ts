@@ -88,6 +88,28 @@ export async function parseImapSource(ref: ImapSourceRef): Promise<ParsedMessage
     })),
     providerFolder: ref.folder,
     providerUid: ref.uid,
+    providerReferences: email.references ?? null,
+    providerInReplyTo: email.inReplyTo ?? null,
     ...(ref.direction === undefined ? {} : { direction: ref.direction }),
   };
+}
+
+export interface ImapReplyHeaders {
+  inReplyTo: string;
+  references?: string;
+}
+
+export function imapReplyHeaders(args: {
+  parentMessageId: string;
+  parentReferences: string | null;
+}): ImapReplyHeaders {
+  const parent = `<${bareMessageId(args.parentMessageId)}>`;
+  const chain =
+    args.parentReferences === null
+      ? []
+      : args.parentReferences.split(/\s+/).filter((part) => part !== "");
+  if (chain.length === 0) return { inReplyTo: parent };
+  const tail = chain[chain.length - 1];
+  const references = tail === parent ? chain : [...chain, parent];
+  return { inReplyTo: parent, references: references.join(" ") };
 }
