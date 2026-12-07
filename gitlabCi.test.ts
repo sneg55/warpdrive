@@ -95,6 +95,36 @@ describe("gitlab ci pipeline", () => {
     expect(block).not.toContain("DATABASE_URL:");
   });
 
+  it("runs dovecot and mailpit as services for the imap and smtp tests", () => {
+    const block = job("test:integration");
+    expect(block).toContain("name: docker.io/dovecot/dovecot:2.4.5");
+    expect(block).toContain("alias: dovecot");
+    expect(block).toContain(
+      'USER_PASSWORD: "{CRYPT}$6$wdvltst$31ECC73CqxrgekL04EW1AqKmVZUFUiH2eSNSXj903RFbtSobTp9sTiUOGrAmEoo.Zx462aGW.JcSmGX/CY5OD1"',
+    );
+    expect(block).toContain("name: docker.io/axllent/mailpit:v1.34");
+    expect(block).toContain("alias: mailpit");
+    expect(block).toContain('MP_ENABLE_CHAOS: "true"');
+  });
+
+  it("waits for dovecot and mailpit next to the postgres wait loop", () => {
+    const block = job("test:integration");
+    expect(block).toContain("host:'dovecot',port:31993");
+    expect(block).toContain("host:'mailpit',port:8025");
+  });
+
+  it("points the mail harness at the new services through its own variables", () => {
+    const block = job("test:integration");
+    expect(block).toContain("IMAP_TEST_HOST: dovecot");
+    expect(block).toContain('IMAP_TEST_SECURE_PORT: "31993"');
+    expect(block).toContain('IMAP_TEST_STARTTLS_PORT: "31143"');
+    expect(block).toContain("IMAP_TEST_USER: imap1");
+    expect(block).toContain("IMAP_TEST_PASSWORD: imap-password");
+    expect(block).toContain("SMTP_TEST_HOST: mailpit");
+    expect(block).toContain('SMTP_TEST_PORT: "1025"');
+    expect(block).toContain("MAILPIT_API_URL: http://mailpit:8025");
+  });
+
   it("records junit output for both test suites, with the reporter vitest can actually parse", () => {
     for (const name of ["test:unit", "test:integration"]) {
       const block = job(name);

@@ -638,6 +638,20 @@
       "when": 1796644105675,
       "tag": "0090_provider_neutral_thread_ids",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1796644105676,
+      "tag": "0091_add_imap_provider",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1796644105677,
+      "tag": "0092_imap_folder_state",
+      "breakpoints": true
     }
   ]
 }

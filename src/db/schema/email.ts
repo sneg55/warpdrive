@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   foreignKey,
   index,
@@ -75,11 +76,14 @@ export const emailMessages = pgTable(
     bodyHtmlPlain: text("body_html_plain").generatedAlwaysAs(sql`search_plain_text(body_html)`),
     sentAt: timestamp("sent_at", { withTimezone: true }),
     trackingEnabled: boolean("tracking_enabled").notNull().default(false),
+    providerFolder: text("provider_folder"),
+    providerUid: bigint("provider_uid", { mode: "number" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     unique("uq_msg_acct_provider").on(t.accountId, t.providerMessageId),
     index("email_messages_thread_idx").on(t.threadId),
+    index("email_messages_acct_folder_uid_idx").on(t.accountId, t.providerFolder, t.providerUid),
     foreignKey({
       columns: [t.threadId, t.accountId],
       foreignColumns: [emailThreads.id, emailThreads.accountId],

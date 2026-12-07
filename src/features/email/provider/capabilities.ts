@@ -14,4 +14,17 @@ export const PROVIDER_CAPABILITIES: Record<ProviderKind, MailProviderCapabilitie
     savesSentCopy: true,
     idempotentSend: true,
   },
+  [EMAIL_PROVIDER_KIND.imap]: {
+    canTrash: false,
+    maxRecipients: null,
+    savesSentCopy: false,
+    idempotentSend: false,
+  },
 };
+
+export function capabilitiesFor(
+  kind: ProviderKind,
+  stored: MailProviderCapabilities | null,
+): MailProviderCapabilities {
+  return stored ?? PROVIDER_CAPABILITIES[kind];
+}

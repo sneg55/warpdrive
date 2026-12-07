@@ -5,7 +5,7 @@ import type { MimeAttachment } from "../mime";
 import type { ParsedMessage } from "../mimeParse";
 import type { ReplyThreadHeaders } from "../replyHeaders";
 
-export type ProviderKind = "gmail" | "agentic_inbox";
+export type ProviderKind = "gmail" | "agentic_inbox" | "imap";
 
 export interface MailProviderCapabilities {
   canTrash: boolean;

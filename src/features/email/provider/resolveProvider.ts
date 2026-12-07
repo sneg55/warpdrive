@@ -58,9 +58,27 @@ function resolveAgentic(row: AccountRow, accountId: string): Result<MailProvider
   return ok(agenticProvider(client, row.email_address));
 }
 
+function resolveImap(
+  _db: Db,
+  row: AccountRow,
+): Promise<Result<MailProvider, AppError>> {
+  return Promise.resolve(
+    err(
+      new AppError(
+        ERROR_IDS.EMAIL_PROVIDER_NOT_REGISTERED,
+        "imap provider is not implemented yet",
+        {
+          accountId: row.id,
+        },
+      ),
+    ),
+  );
+}
+
 export const providerFactories: Record<ProviderKind, ProviderFactory> = {
   [EMAIL_PROVIDER_KIND.gmail]: resolveGmail,
   [EMAIL_PROVIDER_KIND.agenticInbox]: (_db, row) => Promise.resolve(resolveAgentic(row, row.id)),
+  [EMAIL_PROVIDER_KIND.imap]: resolveImap,
 };
 
 export async function resolveProvider(

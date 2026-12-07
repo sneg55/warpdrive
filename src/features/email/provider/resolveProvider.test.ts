@@ -32,9 +32,17 @@ describe("resolveProvider", () => {
     expect(Object.keys(providerFactories).sort()).toEqual([...EMAIL_PROVIDER].sort());
   });
 
-  it("fails closed when no factory is registered for a provider kind", () => {
-    const unknown = (providerFactories as Record<string, unknown>).imap;
-    expect(unknown).toBeUndefined();
+  it("resolves an imap mailbox to a typed not-implemented error until the provider lands", async () => {
+    const u = await seedUser(ctx.db);
+    const row = (
+      await ctx.db.execute(
+        sql`INSERT INTO email_accounts (user_id, email_address, provider, status)
+          VALUES (${u.id}, ${`${u.id}@imap.example.com`}, 'imap', 'disconnected') RETURNING id`,
+      )
+    ).rows[0] as { id: string };
+
+    const r = await resolveProvider(ctx.db, row.id, AbortSignal.timeout(8000));
+    expect(r.ok ? null : r.error.id).toBe("E_EMAIL_001");
   });
 
   it("returns a Gmail provider after refreshing the token", async () => {

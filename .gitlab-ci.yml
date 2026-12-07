@@ -153,6 +153,16 @@ test:integration:
   image: $CI_REGISTRY_IMAGE/deps:$DEPS_TAG
   variables:
     WD_TEST_PG_URL: postgres://warpdrive:warpdrive@postgres:5432/warpdrive
+    # mail harness: unset IMAP_TEST_HOST (as in local runs without the services) makes the
+    # IMAP integration tests skip instead of fail
+    IMAP_TEST_HOST: dovecot
+    IMAP_TEST_SECURE_PORT: "31993"
+    IMAP_TEST_STARTTLS_PORT: "31143"
+    IMAP_TEST_USER: imap1
+    IMAP_TEST_PASSWORD: imap-password
+    SMTP_TEST_HOST: mailpit
+    SMTP_TEST_PORT: "1025"
+    MAILPIT_API_URL: http://mailpit:8025
   services:
     - name: docker.io/postgres:16-alpine
       alias: postgres
@@ -171,6 +181,19 @@ test:integration:
         POSTGRES_USER: warpdrive
         POSTGRES_PASSWORD: warpdrive
         POSTGRES_DB: warpdrive
+    # IMAP server for the IMAP provider tests. Stock config with the image's self-signed
+    # certificate (services cannot mount volumes), so the harness runs in accept-self-signed
+    # mode here and in verified-TLS mode against the dev stack. The committed {CRYPT} hash
+    # lets any user (imap1, imap2, ...) log in with the shared test password.
+    - name: docker.io/dovecot/dovecot:2.4.5
+      alias: dovecot
+      variables:
+        USER_PASSWORD: "{CRYPT}$6$wdvltst$31ECC73CqxrgekL04EW1AqKmVZUFUiH2eSNSXj903RFbtSobTp9sTiUOGrAmEoo.Zx462aGW.JcSmGX/CY5OD1"
+    # SMTP endpoint for the send tests; chaos enabled so tests can force 5xx rejections.
+    - name: docker.io/axllent/mailpit:v1.34
+      alias: mailpit
+      variables:
+        MP_ENABLE_CHAOS: "true"
   before_script:
     - ln -s /app/node_modules node_modules
     # wait for the postgres service (no pg_isready in the image, plain node net check)
@@ -178,6 +201,17 @@ test:integration:
       for i in $(seq 1 30); do
         node -e "require('net').createConnection({host:'postgres',port:5432}).on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))" && break
         echo "waiting for postgres..."; sleep 2
+      done
+    # wait for dovecot and mailpit the same way
+    - |
+      for i in $(seq 1 30); do
+        node -e "require('net').createConnection({host:'dovecot',port:31993}).on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))" && break
+        echo "waiting for dovecot..."; sleep 2
+      done
+    - |
+      for i in $(seq 1 30); do
+        node -e "require('net').createConnection({host:'mailpit',port:8025}).on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))" && break
+        echo "waiting for mailpit..."; sleep 2
       done
   script:
     - node_modules/.bin/vitest run --project integration --reporter=default --reporter=junit --outputFile.junit=junit.xml
