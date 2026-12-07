@@ -188,7 +188,7 @@ test:integration:
     - name: docker.io/dovecot/dovecot:2.4.5
       alias: dovecot
       variables:
-        USER_PASSWORD: "{CRYPT}$6$wdvltst$31ECC73CqxrgekL04EW1AqKmVZUFUiH2eSNSXj903RFbtSobTp9sTiUOGrAmEoo.Zx462aGW.JcSmGX/CY5OD1"
+        USER_PASSWORD: "{CRYPT}$$6$$wdvltst$$31ECC73CqxrgekL04EW1AqKmVZUFUiH2eSNSXj903RFbtSobTp9sTiUOGrAmEoo.Zx462aGW.JcSmGX/CY5OD1"
     # SMTP endpoint for the send tests; chaos enabled so tests can force 5xx rejections.
     - name: docker.io/axllent/mailpit:v1.34
       alias: mailpit

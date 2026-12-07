@@ -25,6 +25,39 @@ function blockOf(startLine: string): string {
 
 const job = (name: string): string => blockOf(`${name}:`);
 
+const DOVECOT_CREDENTIAL =
+  "{CRYPT}$6$wdvltst$31ECC73CqxrgekL04EW1AqKmVZUFUiH2eSNSXj903RFbtSobTp9sTiUOGrAmEoo.Zx462aGW.JcSmGX/CY5OD1";
+
+const SHELL_SPECIAL_VARIABLE = /^[*#$@!?0-9]$/;
+const VARIABLE_NAME = /^[A-Za-z0-9_]+/;
+
+function expandServiceVariable(value: string): string {
+  let expanded = "";
+  let index = 0;
+  while (index < value.length) {
+    const char = value.charAt(index);
+    const rest = value.slice(index + 1);
+    const name = SHELL_SPECIAL_VARIABLE.test(rest.charAt(0))
+      ? rest.charAt(0)
+      : (VARIABLE_NAME.exec(rest)?.[0] ?? "");
+    if (char !== "$" || name === "") {
+      expanded += char;
+      index += 1;
+      continue;
+    }
+    if (name === "$") expanded += "$";
+    index += 1 + name.length;
+  }
+  return expanded;
+}
+
+function dovecotPassword(block: string): string {
+  const match = /^ {8}USER_PASSWORD: "(.*)"$/m.exec(block);
+  const value = match?.[1];
+  if (value === undefined) throw new Error("test:integration has no dovecot USER_PASSWORD");
+  return value;
+}
+
 describe("gitlab ci pipeline", () => {
   it("runs prepare, deps builds, tests, final build, final tests and tag in that order", () => {
     const stages = blockOf("stages:");
@@ -99,12 +132,15 @@ describe("gitlab ci pipeline", () => {
     const block = job("test:integration");
     expect(block).toContain("name: docker.io/dovecot/dovecot:2.4.5");
     expect(block).toContain("alias: dovecot");
-    expect(block).toContain(
-      'USER_PASSWORD: "{CRYPT}$6$wdvltst$31ECC73CqxrgekL04EW1AqKmVZUFUiH2eSNSXj903RFbtSobTp9sTiUOGrAmEoo.Zx462aGW.JcSmGX/CY5OD1"',
-    );
     expect(block).toContain("name: docker.io/axllent/mailpit:v1.34");
     expect(block).toContain("alias: mailpit");
     expect(block).toContain('MP_ENABLE_CHAOS: "true"');
+  });
+
+  it("escapes the dovecot credential so gitlab expansion hands the server the shared hash", () => {
+    const password = dovecotPassword(job("test:integration"));
+    expect(password).toContain("$$");
+    expect(expandServiceVariable(password)).toBe(DOVECOT_CREDENTIAL);
   });
 
   it("waits for dovecot and mailpit next to the postgres wait loop", () => {
