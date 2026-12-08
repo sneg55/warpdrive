@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { requestImportUploadAction } from "@/features/import/actions";
 import { initialWizardState } from "@/features/import/wizardState";
@@ -37,7 +37,7 @@ it("runs the presign handshake and dispatches uploaded", async () => {
       type: "uploaded",
       batchId: "b1",
       source: "csv",
-      target: "person",
+      target: "organization",
     }),
   );
 });
@@ -55,7 +55,7 @@ it("uploads a file dropped onto the dropzone", async () => {
       type: "uploaded",
       batchId: "b1",
       source: "csv",
-      target: "person",
+      target: "organization",
     }),
   );
 });
@@ -87,6 +87,17 @@ it("dispatches setSource when Pipedrive export is chosen", () => {
   );
   fireEvent.click(screen.getByRole("radio", { name: "Pipedrive export" }));
   expect(dispatch).toHaveBeenCalledWith({ type: "setSource", source: "pipedrive" });
+});
+
+it("lists the entity choices in import order: Organizations before People", () => {
+  render(
+    <UploadStep state={initialWizardState()} dispatch={vi.fn()} busy={false} onError={() => {}} />,
+  );
+  const fieldset = screen.getByText("Import as").closest("fieldset") as HTMLElement;
+  const labels = within(fieldset)
+    .getAllByRole("radio")
+    .map((r) => r.closest("label")?.textContent ?? "");
+  expect(labels).toEqual(["Organizations", "People", "Deals", "Leads", "Activities"]);
 });
 
 it("offers the Notes target only for a Pipedrive source", () => {

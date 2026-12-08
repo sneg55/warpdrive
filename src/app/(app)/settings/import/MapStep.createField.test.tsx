@@ -58,7 +58,7 @@ function Harness({ canCreateFields }: { canCreateFields: boolean }): React.React
   const [defs, setDefs] = useState<CustomFieldDef[]>([def("linkedin", "LinkedIn")]);
   const [state, dispatch] = useReducer(wizardReducer, undefined, () =>
     wizardReducer(
-      wizardReducer(initialWizardState(), {
+      wizardReducer(wizardReducer(initialWizardState(), { type: "setTarget", target: "person" }), {
         type: "loadFile",
         filename: "c.csv",
         headers: ["Full Name", "Profile"],

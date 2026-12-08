@@ -36,7 +36,7 @@ export function initialWizardState(): WizardState {
     step: "upload",
     source: DEFAULT_IMPORT_SOURCE,
     createMissingStages: false,
-    target: "person",
+    target: "organization",
     filename: "",
     headers: [],
     rows: [],
@@ -85,7 +85,9 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
         columns: reseed(state.headers, action.target, state.source, action.suggest),
       };
     case "setSource": {
-      const target = targetsFor(action.source).includes(state.target) ? state.target : "person";
+      const target = targetsFor(action.source).includes(state.target)
+        ? state.target
+        : "organization";
       return {
         ...state,
         source: action.source,

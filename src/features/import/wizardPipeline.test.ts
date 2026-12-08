@@ -80,7 +80,8 @@ it("drives create -> map -> validate -> commit from a parsed CSV + built mapping
       "Full Name,Work Email\nJane Doe,jane@a.com\nBob Roe,bob@b.com\n",
     );
 
-    let state = wizardReducer(initialWizardState(), {
+    let state = wizardReducer(initialWizardState(), { type: "setTarget", target: "person" });
+    state = wizardReducer(state, {
       type: "loadFile",
       filename: "contacts.csv",
       headers,

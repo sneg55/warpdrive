@@ -90,7 +90,7 @@ describe("import: person name parts", () => {
 
   it("completes the mapping step on the parts alone, with no name column mapped", () => {
     const loaded = (): WizardState =>
-      wizardReducer(initialWizardState(), {
+      wizardReducer(wizardReducer(initialWizardState(), { type: "setTarget", target: "person" }), {
         type: "loadFile",
         filename: "contacts.csv",
         headers: ["First", "Last"],
