@@ -16,4 +16,6 @@ export interface VersionStatus {
   updateAvailable: boolean | null;
   checkedAt: string | null;
   disabled: boolean;
+  commit: string | null;
+  currentReleaseUrl: string | null;
 }

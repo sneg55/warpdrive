@@ -1,7 +1,8 @@
 import { compareVersions } from "./compareVersions";
+import { releasePageUrl } from "./constants";
 import type { ReleaseRow, VersionStatus } from "./types";
 
-const OFF: Omit<VersionStatus, "current" | "disabled"> = {
+const OFF: Omit<VersionStatus, "current" | "disabled" | "commit" | "currentReleaseUrl"> = {
   latest: null,
   releaseUrl: null,
   releaseNotes: null,
@@ -13,11 +14,17 @@ export function computeStatus(
   current: string,
   row: ReleaseRow | null,
   disabled: boolean,
+  commit: string,
 ): VersionStatus {
-  if (disabled) return { current, ...OFF, disabled: true };
-  if (row === null) return { current, ...OFF, disabled: false };
-  return {
+  const info = {
     current,
+    commit: commit.length === 0 ? null : commit,
+    currentReleaseUrl: current === "dev" ? null : releasePageUrl(`v${current}`),
+  };
+  if (disabled) return { ...info, ...OFF, disabled: true };
+  if (row === null) return { ...info, ...OFF, disabled: false };
+  return {
+    ...info,
     latest: row.latestTag,
     releaseUrl: row.releaseUrl,
     releaseNotes: row.releaseNotes,

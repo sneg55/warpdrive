@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { VersionStamp } from "@/features/release/ui/VersionStamp";
 import { AppearanceMenuSection } from "@/features/theme/AppearanceMenuSection";
 import { APPEARANCE_DEFAULT, type Appearance } from "@/features/theme/appearance";
 import { useAppearanceChoice } from "@/features/theme/useAppearanceChoice";
@@ -75,6 +76,7 @@ export function UserMenu({
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <AppearanceMenuSection choice={appearanceChoice} />
+        <VersionStamp />
       </DropdownMenuContent>
     </DropdownMenu>
   );

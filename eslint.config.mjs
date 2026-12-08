@@ -153,6 +153,13 @@ export default tseslint.config(
   },
 
   {
+    files: ["oxlint.config.test.ts"],
+    rules: {
+      "no-restricted-properties": "off",
+    },
+  },
+
+  {
     files: ["**/*.test.ts", "**/*.test.tsx", "*.test.ts", "*.test.tsx", "src/test/**/*.ts"],
     rules: {
       "no-restricted-syntax": "off",

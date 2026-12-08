@@ -14,7 +14,7 @@ async function clientWith(vars: Record<string, string>): Promise<StorageClient> 
 
 function requiresExactly(conditions: unknown[], field: string, value: string): boolean {
   return conditions.some((c) => {
-    if (Array.isArray(c)) return c[0] === "eq" && c[1] === "$" + field && c[2] === value;
+    if (Array.isArray(c)) return c[0] === "eq" && c[1] === `$${field}` && c[2] === value;
     return (c as Record<string, unknown>)[field] === value;
   });
 }
@@ -63,12 +63,12 @@ describe("storage client", () => {
     if (!result.ok) return;
     expect(new URL(result.value.url).pathname).toBe(`/${env.S3_BUCKET}`);
     const fields = result.value.fields;
-    expect(fields["key"]).toBe("imports/batch/file.csv");
+    expect(fields.key).toBe("imports/batch/file.csv");
     expect(fields["Content-Type"]).toBe("text/csv");
     expect(fields["x-amz-credential"] ?? fields["X-Amz-Credential"]).toMatch(
       new RegExp(`/${env.S3_REGION}/s3/aws4_request$`),
     );
-    const policyField = fields["policy"] ?? fields["Policy"] ?? "";
+    const policyField = fields.policy ?? fields.Policy ?? "";
     const policy = JSON.parse(Buffer.from(policyField, "base64").toString("utf8")) as {
       expiration: string;
       conditions: unknown[];
