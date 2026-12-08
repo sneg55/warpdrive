@@ -85,7 +85,9 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
         columns: reseed(state.headers, action.target, state.source, action.suggest),
       };
     case "setSource": {
-      const target = targetsFor(action.source).includes(state.target) ? state.target : "organization";
+      const target = targetsFor(action.source).includes(state.target)
+        ? state.target
+        : "organization";
       return {
         ...state,
         source: action.source,

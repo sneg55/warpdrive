@@ -8,15 +8,12 @@ import {
 } from "./wizardState";
 
 const loaded = (): WizardState =>
-  wizardReducer(
-    wizardReducer(initialWizardState(), { type: "setTarget", target: "person" }),
-    {
-      type: "loadFile",
-      filename: "contacts.csv",
-      headers: ["Full Name", "Email"],
-      rows: [{ "Full Name": "Jane", Email: "jane@a.com" }],
-    },
-  );
+  wizardReducer(wizardReducer(initialWizardState(), { type: "setTarget", target: "person" }), {
+    type: "loadFile",
+    filename: "contacts.csv",
+    headers: ["Full Name", "Email"],
+    rows: [{ "Full Name": "Jane", Email: "jane@a.com" }],
+  });
 
 it("starts on the upload step targeting organization", () => {
   const s = initialWizardState();
