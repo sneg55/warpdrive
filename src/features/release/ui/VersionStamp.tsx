@@ -1,10 +1,10 @@
 "use client";
 import type React from "react";
-import { cn } from "@/lib/utils";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { useVersion } from "./useVersion";
 
 const SHORT_SHA_LENGTH = 7;
-const LINE_CLASS = "block px-2 pb-1 text-xs text-muted-foreground";
+const LINE_CLASS = "px-2 py-1.5 text-xs text-muted-foreground";
 
 function versionLabel(current: string): string {
   return current === "dev" ? "dev" : `v${current}`;
@@ -20,17 +20,18 @@ export function VersionStamp(): React.ReactNode {
   const { data } = useVersion();
   if (data === undefined) return null;
   const label = stampLabel(data.current, data.commit);
-  if (data.currentReleaseUrl === null) {
-    return <span className={LINE_CLASS}>{label}</span>;
-  }
   return (
-    <a
-      className={cn(LINE_CLASS, "underline-offset-2 hover:underline")}
-      href={data.currentReleaseUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      {label}
-    </a>
+    <>
+      <DropdownMenuSeparator />
+      {data.currentReleaseUrl === null ? (
+        <span className={`block ${LINE_CLASS}`}>{label}</span>
+      ) : (
+        <DropdownMenuItem asChild className={LINE_CLASS}>
+          <a href={data.currentReleaseUrl} target="_blank" rel="noopener noreferrer">
+            {label}
+          </a>
+        </DropdownMenuItem>
+      )}
+    </>
   );
 }

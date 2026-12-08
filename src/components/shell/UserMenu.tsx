@@ -76,7 +76,6 @@ export function UserMenu({
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <AppearanceMenuSection choice={appearanceChoice} />
-        <DropdownMenuSeparator />
         <VersionStamp />
       </DropdownMenuContent>
     </DropdownMenu>
