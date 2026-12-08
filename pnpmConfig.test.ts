@@ -50,7 +50,6 @@ describe("pnpm configuration", () => {
   });
 
   it.each([
-    "site",
     "docs-site",
   ])("gives %s its own workspace root so pnpm there never adopts the app's settings", (dir) => {
     const own = read(`./${dir}/pnpm-workspace.yaml`);

@@ -2,6 +2,13 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.28.0 - 2026-12-07
+
+### Added
+
+- **release**: show the app version and commit in the account menu
+- **import**: list Organizations before People in the import picker
+
 ## 2.27.1 - 2026-12-07
 
 ### Fixed

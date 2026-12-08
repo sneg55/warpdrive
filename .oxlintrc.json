@@ -9,7 +9,6 @@
     ".next/**",
     "dist/**",
     "**/parity-tools/**",
-    "site/**",
     "docs-site/**",
     ".claude/**",
     "next-env.d.ts"

@@ -8,12 +8,7 @@ function collectTests(dir: string, acc: string[] = []): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (
-        entry.name === "node_modules" ||
-        entry.name === "site" ||
-        entry.name === "docs-site" ||
-        entry.name.startsWith(".")
-      )
+      if (entry.name === "node_modules" || entry.name === "docs-site" || entry.name.startsWith("."))
         continue;
       collectTests(full, acc);
     } else if (/\.test\.tsx?$/.test(entry.name) && entry.name !== "testHarness.test.ts") {

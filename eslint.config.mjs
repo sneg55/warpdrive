@@ -22,7 +22,6 @@ export default tseslint.config(
       "dist/**",
       "node_modules/**",
       "**/parity-tools/**",
-      "site/**",
       "docs-site/**",
       ".claude/**",
       "next-env.d.ts",
