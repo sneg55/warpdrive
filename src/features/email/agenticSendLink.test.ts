@@ -43,10 +43,10 @@ function linkedSend(key: string, link: { dealId: string; personId: string }) {
   });
 }
 
-async function threadLink(gmailThreadId: string) {
+async function threadLink(providerThreadId: string) {
   return (
     await ctx.db.execute(sql`SELECT deal_id, person_id, visibility FROM email_threads
-      WHERE account_id=${f.accountId} AND gmail_thread_id=${gmailThreadId}`)
+      WHERE account_id=${f.accountId} AND provider_thread_id=${providerThreadId}`)
   ).rows;
 }
 

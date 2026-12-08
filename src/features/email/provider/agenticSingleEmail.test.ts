@@ -99,7 +99,11 @@ it("sentCopy succeeds against the real single-email shape", async () => {
 it("replyHeaders reads message_id and email_references from the real shape", async () => {
   const { provider } = fakeAgenticProvider(fake);
   expect(
-    await provider.replyHeaders({ parentProviderMessageId: forkRow.id, signal: signal() }),
+    await provider.replyHeaders({
+      parentProviderMessageId: forkRow.id,
+      parentReferences: null,
+      signal: signal(),
+    }),
   ).toEqual({
     inReplyTo: "<lHScoqeX@example.com>",
     references: "<root@acme> <parent@acme> <lHScoqeX@example.com>",

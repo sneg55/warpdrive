@@ -21,7 +21,7 @@ async function personal(db: TestDb, userId: string, set: string): Promise<string
 
 async function addThread(db: TestDb, accountId: string): Promise<void> {
   await db.execute(
-    sql`INSERT INTO email_threads (gmail_thread_id, account_id, subject, last_message_at, archived_at) VALUES ('g1', ${accountId}, 'S', now(), now())`,
+    sql`INSERT INTO email_threads (provider_thread_id, account_id, subject, last_message_at, archived_at) VALUES ('g1', ${accountId}, 'S', now(), now())`,
   );
 }
 

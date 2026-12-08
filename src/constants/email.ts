@@ -9,11 +9,35 @@ export const EMAIL_SEND_STATUS = [
   "needs_review",
   "waiting_for_limit",
 ] as const;
-export const EMAIL_PROVIDER_KIND = { gmail: "gmail", agenticInbox: "agentic_inbox" } as const;
+export const EMAIL_PROVIDER_KIND = {
+  gmail: "gmail",
+  agenticInbox: "agentic_inbox",
+  imap: "imap",
+} as const;
 export const EMAIL_PROVIDER = [
   EMAIL_PROVIDER_KIND.gmail,
   EMAIL_PROVIDER_KIND.agenticInbox,
+  EMAIL_PROVIDER_KIND.imap,
 ] as const;
+export const IMAP_FOLDER_ROLE = ["inbox", "sent", "trash"] as const;
+export const IMAP_INBOX_FOLDER = "INBOX";
+export const IMAP_SENT_FOLDER_NAMES = ["sent", "sent items", "sent messages"] as const;
+export const IMAP_TRASH_FOLDER_NAMES = ["trash", "deleted", "bin"] as const;
+export const IMAP_DEFAULT_IMAPS_PORT = 993;
+export const IMAP_DEFAULT_STARTTLS_PORT = 143;
+export const IMAP_MAX_HOST_LENGTH = 253;
+export const IMAP_MAX_USERNAME_LENGTH = 254;
+export const IMAP_MAX_PASSWORD_LENGTH = 1000;
+export const IMAP_CONNECT_TIMEOUT_MS = 10_000;
+export const IMAP_SOCKET_TIMEOUT_MS = 30_000;
+export const IMAP_ACTION_TIMEOUT_MS = 30_000;
+export const IMAP_BACKFILL_PAGE_SIZE = 50;
+export const IMAP_SYNC_BATCH_SIZE = 50;
+export const IMAP_SYNC_MAX_BATCHES = 4;
+export const IMAP_DEFAULT_SMTPS_PORT = 465;
+export const IMAP_DEFAULT_SUBMISSION_PORT = 587;
+export const IMAP_SEND_TIMEOUT_MS = 30_000;
+export const IMAP_SMTP_MAX_MESSAGE_BYTES = 25 * 1024 * 1024;
 export const EMAIL_SNIPPET_MAX_CHARS = 200;
 export const AGENTIC_CHANGES_PAGE_LIMIT = 100;
 export const AGENTIC_FOLDER = {

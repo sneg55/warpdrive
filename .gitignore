@@ -9,6 +9,7 @@ dist
 .harness/ledger.jsonl
 drizzle/meta/_journal.json.bak
 next-env.d.ts
+contrib/dev-ca-bundle.pem
 .smoke/
 .claude/scheduled_tasks.lock
 # Pipedrive parity reference screenshots: contain real account PII (names, emails,

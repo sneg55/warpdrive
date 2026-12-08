@@ -25,6 +25,39 @@ function blockOf(startLine: string): string {
 
 const job = (name: string): string => blockOf(`${name}:`);
 
+const DOVECOT_CREDENTIAL =
+  "{CRYPT}$6$wdvltst$31ECC73CqxrgekL04EW1AqKmVZUFUiH2eSNSXj903RFbtSobTp9sTiUOGrAmEoo.Zx462aGW.JcSmGX/CY5OD1";
+
+const SHELL_SPECIAL_VARIABLE = /^[*#$@!?0-9]$/;
+const VARIABLE_NAME = /^[A-Za-z0-9_]+/;
+
+function expandServiceVariable(value: string): string {
+  let expanded = "";
+  let index = 0;
+  while (index < value.length) {
+    const char = value.charAt(index);
+    const rest = value.slice(index + 1);
+    const name = SHELL_SPECIAL_VARIABLE.test(rest.charAt(0))
+      ? rest.charAt(0)
+      : (VARIABLE_NAME.exec(rest)?.[0] ?? "");
+    if (char !== "$" || name === "") {
+      expanded += char;
+      index += 1;
+      continue;
+    }
+    if (name === "$") expanded += "$";
+    index += 1 + name.length;
+  }
+  return expanded;
+}
+
+function dovecotPassword(block: string): string {
+  const match = /^ {8}USER_PASSWORD: "(.*)"$/m.exec(block);
+  const value = match?.[1];
+  if (value === undefined) throw new Error("test:integration has no dovecot USER_PASSWORD");
+  return value;
+}
+
 describe("gitlab ci pipeline", () => {
   it("runs prepare, deps builds, tests, final build, final tests and tag in that order", () => {
     const stages = blockOf("stages:");
@@ -93,6 +126,48 @@ describe("gitlab ci pipeline", () => {
       "WD_TEST_PG_URL: postgres://warpdrive:warpdrive@postgres:5432/warpdrive",
     );
     expect(block).not.toContain("DATABASE_URL:");
+  });
+
+  it("runs dovecot and mailpit as services for the imap and smtp tests", () => {
+    const block = job("test:integration");
+    expect(block).toContain("name: docker.io/dovecot/dovecot:2.4.5");
+    expect(block).toContain("alias: dovecot");
+    expect(block).toContain("name: docker.io/axllent/mailpit:v1.34");
+    expect(block).toContain("alias: mailpit");
+    expect(block).toContain('MP_ENABLE_CHAOS: "true"');
+  });
+
+  it("escapes the dovecot credential so gitlab expansion hands the server the shared hash", () => {
+    const password = dovecotPassword(job("test:integration"));
+    expect(password).toContain("$$");
+    expect(expandServiceVariable(password)).toBe(DOVECOT_CREDENTIAL);
+  });
+
+  it("waits for dovecot and mailpit next to the postgres wait loop", () => {
+    const block = job("test:integration");
+    expect(block).toContain("host:'dovecot',port:31993");
+    expect(block).toContain("host:'mailpit',port:8025");
+  });
+
+  it("seeds the dovecot folders before the integration suite runs", () => {
+    const block = job("test:integration");
+    expect(block).toContain("node_modules/.bin/tsx scripts/seedDovecot.ts");
+    const beforeScript = block.indexOf("scripts/seedDovecot.ts");
+    const script = block.indexOf("vitest run --project integration");
+    expect(beforeScript).toBeGreaterThan(-1);
+    expect(beforeScript).toBeLessThan(script);
+  });
+
+  it("points the mail harness at the new services through its own variables", () => {
+    const block = job("test:integration");
+    expect(block).toContain("IMAP_TEST_HOST: dovecot");
+    expect(block).toContain('IMAP_TEST_SECURE_PORT: "31993"');
+    expect(block).toContain('IMAP_TEST_STARTTLS_PORT: "31143"');
+    expect(block).toContain("IMAP_TEST_USER: imap1");
+    expect(block).toContain("IMAP_TEST_PASSWORD: imap-password");
+    expect(block).toContain("SMTP_TEST_HOST: mailpit");
+    expect(block).toContain('SMTP_TEST_PORT: "1025"');
+    expect(block).toContain("MAILPIT_API_URL: http://mailpit:8025");
   });
 
   it("records junit output for both test suites, with the reporter vitest can actually parse", () => {

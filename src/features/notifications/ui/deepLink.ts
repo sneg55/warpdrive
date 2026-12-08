@@ -7,8 +7,8 @@ const FALLBACK: Record<NotificationType, string> = {
   activity_assigned: "/activities/calendar",
   activity_reminder: "/activities/calendar",
   deal_followed_update: "/",
-  email_open: "/inbox",
-  email_click: "/inbox",
+  email_open: "/email",
+  email_click: "/email",
   deal_won: "/",
   deal_lost: "/",
   comment_reply: "/",
@@ -17,7 +17,7 @@ const FALLBACK: Record<NotificationType, string> = {
 
 function threadHref(item: NotificationFeedItem): string | null {
   const threadId = typeof item.payload.threadId === "string" ? item.payload.threadId : null;
-  return threadId !== null ? `/inbox/${threadId}` : null;
+  return threadId !== null ? `/email/${threadId}` : null;
 }
 
 export function notificationHref(item: NotificationFeedItem): string {

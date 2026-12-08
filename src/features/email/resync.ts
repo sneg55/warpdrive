@@ -54,14 +54,14 @@ export async function recoverFrom404(
   } while (pageToken !== undefined);
 
   const linkedThreads = await db.execute(
-    sql`SELECT gmail_thread_id FROM email_threads
+    sql`SELECT provider_thread_id FROM email_threads
         WHERE account_id=${args.accountId}
           AND (person_id IS NOT NULL OR deal_id IS NOT NULL OR lead_id IS NOT NULL)`,
   );
   args.signal.throwIfAborted();
-  for (const row of linkedThreads.rows as { gmail_thread_id: string }[]) {
+  for (const row of linkedThreads.rows as { provider_thread_id: string }[]) {
     const threadResult = await args.gmail.getThread({
-      id: row.gmail_thread_id,
+      id: row.provider_thread_id,
       signal: args.signal,
     });
     args.signal.throwIfAborted();
@@ -72,7 +72,7 @@ export async function recoverFrom404(
     await reconcileThreadTrash(
       db,
       args.accountId,
-      row.gmail_thread_id,
+      row.provider_thread_id,
       threadResult.value.messages,
     );
     args.signal.throwIfAborted();

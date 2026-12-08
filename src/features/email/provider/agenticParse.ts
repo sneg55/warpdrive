@@ -40,7 +40,7 @@ export function agenticParse(e: ChangeEmail, mailbox: string): ParsedMessage {
   const ccEmails = splitAddresses(e.cc ?? undefined);
   const isHtml = e.body !== null && HTML_TAG.test(e.body);
   return {
-    gmailMessageId: e.id,
+    providerMessageId: e.id,
     threadId: agenticThreadId(e),
     fromEmail,
     fromName,
@@ -59,7 +59,7 @@ export function agenticParse(e: ChangeEmail, mailbox: string): ParsedMessage {
         filename: a.filename,
         mimeType: a.mimetype,
         sizeBytes: a.size,
-        gmailAttachmentId: a.id,
+        providerAttachmentId: a.id,
       })),
   };
 }

@@ -61,7 +61,7 @@ it("offers Unarchive for an archived thread and returns to the Archive folder it
   screen.getByRole("button", { name: "Unarchive" }).click();
   await waitFor(() => expect(unarchiveMock).toHaveBeenCalledWith("csrf", { threadId: "t1" }));
   expect(archiveMock).not.toHaveBeenCalled();
-  await waitFor(() => expect(push).toHaveBeenCalledWith("/inbox?folder=archive"));
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/email?folder=archive"));
 });
 
 it("offers Archive for an unarchived thread opened from an Archive-folder search", async () => {
@@ -70,7 +70,7 @@ it("offers Archive for an unarchived thread opened from an Archive-folder search
   screen.getByRole("button", { name: "Archive" }).click();
   await waitFor(() => expect(archiveMock).toHaveBeenCalledWith("csrf", { threadId: "t1" }));
   expect(unarchiveMock).not.toHaveBeenCalled();
-  await waitFor(() => expect(push).toHaveBeenCalledWith("/inbox?folder=archive"));
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/email?folder=archive"));
 });
 
 it("offers Unarchive for an archived thread opened outside the Archive folder", async () => {
@@ -78,14 +78,14 @@ it("offers Unarchive for an archived thread opened outside the Archive folder", 
   render(<ReaderTopBar threadId="t1" canManage archived />);
   screen.getByRole("button", { name: "Unarchive" }).click();
   await waitFor(() => expect(unarchiveMock).toHaveBeenCalledWith("csrf", { threadId: "t1" }));
-  await waitFor(() => expect(push).toHaveBeenCalledWith("/inbox"));
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/email"));
 });
 
 it("keeps Archive disabled after a successful archive so a second click cannot fire", async () => {
   searchParamsStr = "folder=inbox";
   render(<ReaderTopBar threadId="t1" canManage archived={false} />);
   screen.getByRole("button", { name: "Archive" }).click();
-  await waitFor(() => expect(push).toHaveBeenCalledWith("/inbox"));
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/email"));
   expect(screen.getByRole("button", { name: /Archiving/ })).toBeDisabled();
 });
 

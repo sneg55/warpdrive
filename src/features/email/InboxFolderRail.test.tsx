@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
-let pathname = "/inbox";
+let pathname = "/email";
 let searchParamsStr = "";
 vi.mock("next/navigation", () => ({
   usePathname: () => pathname,
@@ -30,33 +30,33 @@ afterEach(() => {
   cleanup();
   unreadCount.mockReturnValue(0);
   xAccounts.mockReturnValue([]);
-  pathname = "/inbox";
+  pathname = "/email";
   searchParamsStr = "";
 });
 
 it("renders every folder as a link carrying ?folder= and marks the one from ?folder= active", () => {
-  pathname = "/inbox";
+  pathname = "/email";
   searchParamsStr = "folder=sent";
   render(<InboxFolderRail newEmailEnabled={false} />);
   expect(screen.getByRole("link", { name: /Inbox/ })).toHaveAttribute(
     "href",
-    "/inbox?folder=inbox",
+    "/email?folder=inbox",
   );
   const sent = screen.getByRole("link", { name: /Sent/ });
-  expect(sent).toHaveAttribute("href", "/inbox?folder=sent");
+  expect(sent).toHaveAttribute("href", "/email?folder=sent");
   expect(sent).toHaveAttribute("aria-current", "page");
   expect(screen.queryByText(/soon/)).toBeNull();
 });
 
 it("defaults the list route with no ?folder= to Inbox active", () => {
-  pathname = "/inbox";
+  pathname = "/email";
   searchParamsStr = "";
   render(<InboxFolderRail newEmailEnabled={false} />);
   expect(screen.getByRole("link", { name: /Inbox/ })).toHaveAttribute("aria-current", "page");
 });
 
 it("keeps Inbox active on the reader route (a thread is open)", () => {
-  pathname = "/inbox/thread-abc123";
+  pathname = "/email/thread-abc123";
   searchParamsStr = "";
   render(<InboxFolderRail newEmailEnabled={true} />);
   expect(screen.getByRole("link", { name: /Inbox/ })).toHaveAttribute("aria-current", "page");
@@ -64,7 +64,7 @@ it("keeps Inbox active on the reader route (a thread is open)", () => {
 });
 
 it("marks New email active on the compose route and leaves every folder inactive", () => {
-  pathname = "/inbox/compose";
+  pathname = "/email/compose";
   searchParamsStr = "";
   render(<InboxFolderRail newEmailEnabled={true} />);
   expect(screen.getByRole("link", { name: /New email/ })).toHaveAttribute("aria-current", "page");
@@ -79,7 +79,7 @@ it("New email is a disabled, non-navigating button without a mailbox", () => {
 
 it("New email navigates to the full-pane compose route when a mailbox is connected", () => {
   render(<InboxFolderRail newEmailEnabled={true} />);
-  expect(screen.getByRole("link", { name: /New email/ })).toHaveAttribute("href", "/inbox/compose");
+  expect(screen.getByRole("link", { name: /New email/ })).toHaveAttribute("href", "/email/compose");
 });
 
 it("shows an unread count badge on Inbox when the count is greater than zero", () => {
@@ -95,13 +95,13 @@ it("shows no badge when the unread count is zero", () => {
 });
 
 it("re-derives the highlight on navigation without remounting the nav element", () => {
-  pathname = "/inbox";
+  pathname = "/email";
   searchParamsStr = "folder=inbox";
   const { rerender } = render(<InboxFolderRail newEmailEnabled={true} />);
   const navBefore = screen.getByRole("navigation", { name: "Mail folders" });
   expect(screen.getByRole("link", { name: /Inbox/ })).toHaveAttribute("aria-current", "page");
 
-  pathname = "/inbox/thread-xyz";
+  pathname = "/email/thread-xyz";
   searchParamsStr = "";
   rerender(<InboxFolderRail newEmailEnabled={true} />);
   const navAfter = screen.getByRole("navigation", { name: "Mail folders" });
@@ -114,15 +114,15 @@ it("rail lists X accounts with unread", () => {
     { id: "x1", displayName: "Brand X", username: "brand", unread: 4 },
     { id: "x2", displayName: "Support X", username: "support", unread: 0 },
   ]);
-  pathname = "/inbox/x/x1";
+  pathname = "/email/x/x1";
   render(<InboxFolderRail newEmailEnabled={false} />);
   expect(screen.getByText("Team")).toBeInTheDocument();
   const brand = screen.getByRole("link", { name: /Brand X/ });
-  expect(brand).toHaveAttribute("href", "/inbox/x/x1");
+  expect(brand).toHaveAttribute("href", "/email/x/x1");
   expect(brand).toHaveAttribute("aria-current", "page");
   expect(brand).toHaveTextContent("4");
   const support = screen.getByRole("link", { name: /Support X/ });
-  expect(support).toHaveAttribute("href", "/inbox/x/x2");
+  expect(support).toHaveAttribute("href", "/email/x/x2");
   expect(support).not.toHaveTextContent("0");
   expect(screen.getByRole("link", { name: /Inbox/ })).not.toHaveAttribute("aria-current");
 });

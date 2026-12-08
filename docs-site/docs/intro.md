@@ -2,7 +2,7 @@
 sidebar_position: 1
 slug: /
 title: Introduction
-description: "Warpdrive is an open-source, self-hosted CRM for business-development teams: pipeline management, a deal workspace, contacts, and two-way Gmail, on your own infrastructure."
+description: "Warpdrive is an open-source, self-hosted CRM for business-development teams: pipeline management, a deal workspace, contacts, and two-way email over Gmail or IMAP/SMTP, on your own infrastructure."
 ---
 
 # Warpdrive
@@ -24,9 +24,9 @@ vendor holding your customer data.
 - **Contacts.** People and organizations, linked to each other and to deals.
 - **Leads.** A separate inbox for unqualified prospects, convertible into deals.
   Custom fields work on leads too, and can be shown as columns in the list views.
-- **Email.** Two-way Gmail over OAuth: send from inside the CRM, and see replies on
+- **Email.** Two-way email over Gmail (OAuth) or IMAP/SMTP: send from inside the CRM, and see replies on
   the record they belong to. The inbox shows an inbox-zero state once it is cleared.
-- **Team mailboxes.** Connect shared Gmail mailboxes for a team. See
+- **Team mailboxes.** Connect shared Gmail or IMAP/SMTP mailboxes for a team. See
   [Team mailboxes](./features/team-mailboxes.md).
 - **Intercom.** Optionally show Intercom support conversations in the history of
   people, deals, and leads. See [Intercom](./features/intercom.md).

@@ -203,7 +203,7 @@ export function SharedComposeBar({
             ) : (
               <p className="px-3 py-4 text-sm text-muted-foreground text-pretty">
                 Connect a Gmail mailbox in the{" "}
-                <Link href="/inbox" className="text-primary hover:underline">
+                <Link href="/email" className="text-primary hover:underline">
                   Inbox
                 </Link>{" "}
                 to send email from here.

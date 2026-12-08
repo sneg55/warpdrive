@@ -14,9 +14,10 @@ Personal mailboxes are unchanged. See [Email](./email.md) for those.
 
 ## Requirements
 
-The mailbox must be a Google Workspace account on the domain the deployment is
-configured for. Consumer Gmail accounts are not supported, and neither are accounts on
-other domains. Team mailboxes check only the domain, not who is signed in, so they are
+For a Google mailbox, the account must be a Google Workspace account on the domain the
+deployment is configured for. Consumer Gmail accounts are not supported, and neither
+are accounts on other domains. An IMAP mailbox has no domain requirement; the mail
+server only has to accept the credentials. Team mailboxes check only the domain, not who is signed in, so they are
 unaffected by whether users sign in through Google or another provider. An address that is already connected as someone's personal mailbox
 cannot be connected as a team mailbox.
 
@@ -26,18 +27,31 @@ Team mailboxes are managed at `/settings/team-mailboxes`, which only admins see 
 settings navigation.
 
 1. Choose how much history to import (see below).
-2. Select **Connect team mailbox**. Google shows an account chooser with consent, so you
-   can pick the shared account instead of your own.
+2. In the **Google Workspace** group, select **Connect Google mailbox**. Google shows an
+   account chooser with consent, so you can pick the shared account instead of your own.
 3. Back in Warpdrive, set the **display name**, the **overdue threshold** in hours
    (default 24), and the **members**, then select **Save mailbox**.
 
 Only members can see or send from the mailbox. Changing the member list takes effect on
 save.
 
+### Connecting over IMAP instead
+
+When the deployment enables IMAP/SMTP, **Connect IMAP mailbox** connects a shared
+mailbox without Google: enter the address, the IMAP host and port, the SMTP host and
+port, and the username and password. The history choice is part of that dialog. This is
+the option for a mailbox on a mail server other than Google Workspace, and it behaves
+like any other team mailbox once connected.
+
+The same body of limitations applies as for a personal IMAP mailbox: read state, labels
+and archive stay local, while Trash reconciles in both directions. See
+[Mail providers](./email.md#mail-providers).
+
 ### History import
 
 When connecting, an admin chooses to import **30, 90, or 180 days** of existing mail.
-The default is 90. The import runs in the background worker and can resume if it is
+The default is 90. The same choice exists for both providers: it is the **Import
+history** field next to the Google connect button, and a field inside the IMAP dialog. The import runs in the background worker and can resume if it is
 interrupted. The settings card shows its status.
 
 Imported conversations start as read, and a conversation nobody has answered keeps its
@@ -91,7 +105,7 @@ Each team thread carries a chip showing whether it has been answered:
 Team mailboxes do not have:
 
 - Assigning a thread to a member.
-- Write-back of read state to Gmail's UNREAD label.
+- Write-back of read state to the server, on either provider.
 - Response-time reports.
 - Notifications for overdue threads.
 - Converting an existing personal mailbox into a team mailbox.

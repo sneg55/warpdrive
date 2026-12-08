@@ -90,11 +90,11 @@ describe("DealXConversationCard", () => {
     const { rerender } = render(
       <DealXConversationCard conversation={conversation()} dealId="d1" />,
     );
-    expect(screen.queryByRole("link", { name: "Open in inbox" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Open in Email" })).toBeNull();
     rerender(<DealXConversationCard conversation={conversation({ isMember: true })} dealId="d1" />);
-    expect(screen.getByRole("link", { name: "Open in inbox" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Open in Email" })).toHaveAttribute(
       "href",
-      "/inbox/x/a1/c1",
+      "/email/x/a1/c1",
     );
   });
 
@@ -105,9 +105,9 @@ describe("DealXConversationCard", () => {
         dealId="d1"
       />,
     );
-    expect(screen.getByRole("link", { name: "Open in inbox" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Open in Email" })).toHaveAttribute(
       "href",
-      "/inbox/x/a1/c1?view=archived",
+      "/email/x/a1/c1?view=archived",
     );
   });
 

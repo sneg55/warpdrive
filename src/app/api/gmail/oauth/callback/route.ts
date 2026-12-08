@@ -14,7 +14,7 @@ import { createContext } from "@/server/trpc/context";
 const querySchema = z.object({ code: z.string().min(1), state: z.string().min(1) });
 
 function redirect(status: "ok" | "error"): NextResponse {
-  return NextResponse.redirect(new URL(`/inbox?connect=${status}`, env.BASE_URL));
+  return NextResponse.redirect(new URL(`/email?connect=${status}`, env.BASE_URL));
 }
 
 export async function GET(req: NextRequest): Promise<NextResponse> {

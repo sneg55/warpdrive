@@ -59,8 +59,8 @@ it("returns to the team mailbox after opening and archiving its thread", async (
   render(<ReaderTopBar threadId="t1" canManage archived={false} />);
   expect(screen.getByRole("link", { name: /back/i })).toHaveAttribute(
     "href",
-    "/inbox?mailbox=team-id",
+    "/email?mailbox=team-id",
   );
   screen.getByRole("button", { name: "Archive" }).click();
-  await waitFor(() => expect(push).toHaveBeenCalledWith("/inbox?mailbox=team-id"));
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/email?mailbox=team-id"));
 });

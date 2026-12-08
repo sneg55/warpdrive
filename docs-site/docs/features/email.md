@@ -1,13 +1,13 @@
 ---
 sidebar_position: 6
 title: Email
-description: "Two-way Gmail in Warpdrive: connecting a mailbox, how sync works, how threads link to deals and contacts, composing, merge fields, scheduled send, and tracking."
+description: "Two-way email in Warpdrive over Gmail or IMAP/SMTP: connecting a mailbox, how sync works, how threads link to deals and contacts, composing, merge fields, scheduled send, and tracking."
 ---
 
 # Email
 
-Warpdrive connects to Gmail over OAuth so that mail sent and received about a deal
-shows up on the deal, without anyone copying and pasting.
+Warpdrive connects to a mailbox so that mail sent and received about a deal shows up on
+the deal, without anyone copying and pasting.
 
 Each user connects their own mailbox. See
 [Email sync](../administration/email-sync.md) for connecting one. Admins can also
@@ -16,10 +16,53 @@ connect shared [team mailboxes](./team-mailboxes.md).
 Support conversations from Intercom, when configured, show next to email in a
 record's history. See [Intercom](./intercom.md).
 
+## Mail providers
+
+A mailbox is either a **Google** mailbox, connected over OAuth, or an **IMAP/SMTP**
+mailbox, connected with the server details. Both behave the same once connected: mail
+arrives in the Inbox, threads link to records, and sending stores a copy in the Sent
+folder on the server.
+
+| | Google | IMAP/SMTP |
+| --- | --- | --- |
+| Connecting | OAuth consent screen | IMAP host, port, username, password, plus the SMTP host and port |
+| Account | Google Workspace address on the configured domain | Any mailbox the server accepts |
+| Sync | Gmail history from the connect point forward | Each folder polled on a 90 second cadence |
+
+IMAP/SMTP is enabled per deployment. When it is off, the connect controls do not
+appear. Ask an admin to set `IMAP_ENABLED=true`; see
+[Email sync](../administration/email-sync.md#imap-and-smtp-mailboxes).
+
+Connecting an IMAP/SMTP mailbox asks for two more things. **Implicit TLS** is on by
+default, which is port 993 for IMAP; turn it off for a server that offers STARTTLS on
+port 143 instead. **Allow self-signed certificates** is off by default and is only for
+a server whose certificate was not issued by a public authority.
+
+The SMTP host and port default from the IMAP host, by swapping `imap.` for `smtp.` and
+picking 465 for implicit TLS or 587 otherwise. A server that does not follow that
+convention needs both entered explicitly, or sending fails while receiving works.
+
+### What IMAP/SMTP does not mirror
+
+Warpdrive stores mail and links it to records; it does not mirror mailbox state. On an
+IMAP/SMTP mailbox:
+
+- Opening a message in Warpdrive does not mark it read on the server, and reading it in
+  another mail client does not mark it read here.
+- Labels, archive and read state stay local to Warpdrive.
+- Deleting a thread moves its messages into the server's Trash folder, and mail trashed
+  in another client is marked trashed here on the next sync. Trash is the one state that
+  reconciles in both directions, because a trashed message is unambiguous where a flag
+  is not.
+
+A mailbox with no Trash folder cannot delete threads, and a mailbox with no Sent folder
+cannot confirm that sent mail was stored on the server. Both are detected at connect and
+shown in team mailbox settings.
+
 ## The Inbox
 
-`/inbox` lists the threads in your connected mailbox, and `/inbox/[threadId]` opens
-one.
+The **Email** entry in the left navigation leads to `/email`, which lists the threads in your
+connected mailbox, and `/email/[threadId]` opens one.
 
 ![The inbox](/img/screenshots/email/inbox.png)
 
@@ -42,8 +85,8 @@ from a filter or a search shows the usual empty list instead.
 
 ## How sync works
 
-Connecting a mailbox stores Gmail's **current** history cursor and begins applying
-changes from that point forward.
+Connecting a mailbox records the **current** position of the mailbox and begins
+applying changes from that point forward.
 
 :::caution
 **Personal mailboxes have no backfill.** Mail already in the mailbox before you connect
@@ -53,20 +96,31 @@ Team mailboxes differ: the admin picks 30, 90, or 180 days of history to import 
 connecting. See [Team mailboxes](./team-mailboxes.md#history-import).
 :::
 
-Sync then polls Gmail's history, pages through the changes, and advances the cursor
-only once every page has been applied. It processes added messages and Trash and
-Spam transitions, rather than reconciling every Gmail label, so mail Gmail marks as
-spam stays out of the Warpdrive Inbox.
+On a Google mailbox, sync polls Gmail's history and pages through the changes,
+advancing the cursor only once every page has been applied. It processes added messages
+and Trash and Spam transitions, rather than reconciling every Gmail label, so mail Gmail
+marks as spam stays out of the Warpdrive Inbox.
+
+On an IMAP/SMTP mailbox, sync reads each expected folder by its role, meaning the
+server's inbox, sent and trash folders, and advances a per-folder cursor after each
+page. It fetches message bodies in a way that leaves them unread on the server. If the
+server reports a new mailbox identity for a folder, meaning the folder was recreated,
+Warpdrive rescans it and deduplicates by message id rather than importing the mail
+twice. A single pass applies at most 200 new messages, so a large backlog catches up
+over several passes.
 
 Sync runs in the background worker process. If mail stops arriving in Warpdrive but
-still arrives in Gmail, an absent worker is the first thing to check.
+still arrives in the mail client, an absent worker is the first thing to check.
 
 ### When a mailbox disconnects itself
 
-If Google rejects the stored credentials outright (an `invalid_grant` response),
-Warpdrive disconnects the mailbox and discards the token, because the grant will not
-recover on its own. Transient network failures and decryption errors do **not**
+A Google mailbox disconnects itself when Google rejects the stored credentials outright (an `invalid_grant` response). Warpdrive then discards the token, because the grant will
+not recover on its own. Transient network failures and decryption errors do **not**
 disconnect it.
+
+An IMAP/SMTP mailbox keeps its connection and records the error instead, so a server
+that is briefly unreachable recovers on its own. Changing the password on the server
+needs a **Reconnect**, which replaces the stored credentials.
 
 Disconnecting is soft in both cases: the account row and everything already synced are
 kept, so reconnecting picks up where it left off.
@@ -101,7 +155,7 @@ interleaved with activities and notes. See
 
 ## Composing
 
-`/inbox/compose` opens a full-page composer, and the same composer is available in
+`/email/compose` opens a full-page composer, and the same composer is available in
 place on a deal or a contact.
 
 ![The composer](/img/screenshots/email/compose.png)
@@ -165,6 +219,7 @@ thread to a deal makes it visible to everyone who can see that deal.
 
 - [Email sync](../administration/email-sync.md), for connecting and troubleshooting a
   mailbox.
+- [Team mailboxes](./team-mailboxes.md), for shared inboxes and history import.
 - [Team mailboxes](./team-mailboxes.md), for shared inboxes.
 - [Intercom](./intercom.md), for support conversations in record history.
 - [Deal workspace](./deal-workspace.md), where deal threads appear.

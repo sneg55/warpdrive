@@ -9,7 +9,7 @@ export const emailMessageAttachments = pgTable(
       .notNull()
       .references(() => emailMessages.id, { onDelete: "cascade" }),
     accountId: uuid("account_id").notNull(),
-    gmailAttachmentId: text("gmail_attachment_id").notNull(),
+    providerAttachmentId: text("provider_attachment_id").notNull(),
     filename: text("filename").notNull(),
     mimeType: text("mime_type").notNull(),
     sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),

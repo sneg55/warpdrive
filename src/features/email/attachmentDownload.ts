@@ -46,8 +46,10 @@ export async function resolveAttachmentDownload(
     .select({
       filename: emailMessageAttachments.filename,
       mimeType: emailMessageAttachments.mimeType,
-      gmailAttachmentId: emailMessageAttachments.gmailAttachmentId,
-      gmailMessageId: emailMessages.gmailMessageId,
+      providerAttachmentId: emailMessageAttachments.providerAttachmentId,
+      providerMessageId: emailMessages.providerMessageId,
+      providerFolder: emailMessages.providerFolder,
+      providerUid: emailMessages.providerUid,
       accountId: emailThreads.accountId,
       visibility: emailThreads.visibility,
       dealId: emailThreads.dealId,
@@ -79,8 +81,10 @@ export async function resolveAttachmentDownload(
   if (!provider.ok) return provider;
 
   const data = await provider.value.getAttachment({
-    messageId: row.gmailMessageId,
-    attachmentId: row.gmailAttachmentId,
+    messageId: row.providerMessageId,
+    attachmentId: row.providerAttachmentId,
+    providerFolder: row.providerFolder,
+    providerUid: row.providerUid,
     signal,
   });
   if (!data.ok) return data;

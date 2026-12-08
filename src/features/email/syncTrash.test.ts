@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { withTestDb } from "@/db/testing";
 import { FakeGmailClient } from "./gmailFake";
 import type { GmailMessage } from "./gmailSchemas";
+import { gmailProvider } from "./provider/gmailProvider";
 import { syncMailbox } from "./sync";
 
 function trashedMsg(id: string, threadId: string): GmailMessage {
@@ -43,7 +44,7 @@ async function seedAccount(db: TestDb, startHistoryId: string): Promise<string> 
 
 async function seedThread(db: TestDb, acctId: string, trashed: boolean): Promise<void> {
   await db.execute(sql`
-    INSERT INTO email_threads (gmail_thread_id, account_id, subject, last_message_at, trashed_at)
+    INSERT INTO email_threads (provider_thread_id, account_id, subject, last_message_at, trashed_at)
     VALUES ('t1', ${acctId}, 'S', now(), ${trashed ? sql`now()` : null})
   `);
 }
@@ -51,7 +52,7 @@ async function seedThread(db: TestDb, acctId: string, trashed: boolean): Promise
 async function trashedAt(db: TestDb, acctId: string): Promise<string | null> {
   const r = (
     await db.execute(
-      sql`SELECT trashed_at FROM email_threads WHERE gmail_thread_id='t1' AND account_id=${acctId}`,
+      sql`SELECT trashed_at FROM email_threads WHERE provider_thread_id='t1' AND account_id=${acctId}`,
     )
   ).rows[0] as { trashed_at: string | null };
   return r.trashed_at;
@@ -75,7 +76,12 @@ describe("syncMailbox TRASH handling", () => {
       fake.threads.set("t1", { id: "t1", messages: [{ id: "m1", labelIds: ["TRASH"] }] });
       fake.historyPages = [trashAddedPage];
 
-      const r = await syncMailbox(db, { accountId: acctId, gmail: fake, signal: newSignal() });
+      const r = await syncMailbox(db, {
+        accountId: acctId,
+        gmail: fake,
+        provider: gmailProvider(fake),
+        signal: newSignal(),
+      });
       expect(r.ok).toBe(true);
       expect(await trashedAt(db, acctId)).not.toBeNull();
     });
@@ -95,7 +101,12 @@ describe("syncMailbox TRASH handling", () => {
       });
       fake.historyPages = [trashAddedPage];
 
-      const r = await syncMailbox(db, { accountId: acctId, gmail: fake, signal: newSignal() });
+      const r = await syncMailbox(db, {
+        accountId: acctId,
+        gmail: fake,
+        provider: gmailProvider(fake),
+        signal: newSignal(),
+      });
       expect(r.ok).toBe(true);
       expect(await trashedAt(db, acctId)).toBeNull();
     });
@@ -109,7 +120,12 @@ describe("syncMailbox TRASH handling", () => {
       fake.threads.set("t1", { id: "t1", messages: [{ id: "m1", labelIds: ["INBOX"] }] });
       fake.historyPages = [trashRemovedPage];
 
-      const r = await syncMailbox(db, { accountId: acctId, gmail: fake, signal: newSignal() });
+      const r = await syncMailbox(db, {
+        accountId: acctId,
+        gmail: fake,
+        provider: gmailProvider(fake),
+        signal: newSignal(),
+      });
       expect(r.ok).toBe(true);
       expect(await trashedAt(db, acctId)).toBeNull();
     });
@@ -129,7 +145,12 @@ describe("syncMailbox TRASH handling", () => {
         },
       ];
 
-      const r = await syncMailbox(db, { accountId: acctId, gmail: fake, signal: newSignal() });
+      const r = await syncMailbox(db, {
+        accountId: acctId,
+        gmail: fake,
+        provider: gmailProvider(fake),
+        signal: newSignal(),
+      });
       expect(r.ok).toBe(true);
       expect(await trashedAt(db, acctId)).not.toBeNull();
     });
@@ -149,7 +170,12 @@ describe("syncMailbox TRASH handling", () => {
         },
       ];
 
-      const r = await syncMailbox(db, { accountId: acctId, gmail: fake, signal: newSignal() });
+      const r = await syncMailbox(db, {
+        accountId: acctId,
+        gmail: fake,
+        provider: gmailProvider(fake),
+        signal: newSignal(),
+      });
       expect(r.ok).toBe(true);
       expect(await trashedAt(db, acctId)).toBeNull();
     });
@@ -164,7 +190,12 @@ describe("syncMailbox TRASH handling", () => {
       fake.historyPages = [trashAddedPage];
       fake.profileHistoryId = "150";
 
-      const r = await syncMailbox(db, { accountId: acctId, gmail: fake, signal: newSignal() });
+      const r = await syncMailbox(db, {
+        accountId: acctId,
+        gmail: fake,
+        provider: gmailProvider(fake),
+        signal: newSignal(),
+      });
       expect(r.ok).toBe(true);
       expect(await trashedAt(db, acctId)).not.toBeNull();
       const cursor = (

@@ -58,7 +58,7 @@ export function EmailCardMenu({
             </>
           )}
           <DropdownMenuItem asChild>
-            <Link href={`/inbox/${threadId}`}>{STRINGS.inbox.openInInbox}</Link>
+            <Link href={`/email/${threadId}`}>{STRINGS.inbox.openInInbox}</Link>
           </DropdownMenuItem>
           {canCompose && (
             <DropdownMenuItem onSelect={() => setConfirming(true)}>{unlinkLabel}</DropdownMenuItem>

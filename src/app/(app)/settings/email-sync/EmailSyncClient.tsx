@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ERROR_IDS } from "@/constants/errorIds";
 import { connectGmailStart, disconnectMailboxAction } from "@/features/email/actions";
+import { ImapConnectDialog } from "@/features/email/ImapConnectDialog";
+import type { ProviderKind } from "@/features/email/provider/types";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import {
   SettingsCard,
@@ -24,6 +26,8 @@ export interface MailboxView {
   status: "connected" | "disconnected" | "error";
   lastSyncAtIso: string | null;
   lastErrorId: string | null;
+  provider: ProviderKind;
+  providerBaseUrl?: string | null;
 }
 
 function formatSync(iso: string | null): string {
@@ -69,9 +73,11 @@ function MailboxActionButton({
 export function EmailSyncClient({
   mailbox,
   googleConfigured = true,
+  imapEnabled = false,
 }: {
   mailbox: MailboxView | null;
   googleConfigured?: boolean;
+  imapEnabled?: boolean;
 }): React.ReactNode {
   const router = useRouter();
   const [now, setNow] = useState<Date | null>(null);
@@ -79,7 +85,9 @@ export function EmailSyncClient({
   useEffect(() => setNow(new Date()), []);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [imapDialog, setImapDialog] = useState<"connect" | "reconnect" | null>(null);
   const connected = mailbox !== null && mailbox.status === "connected";
+  const isImap = mailbox !== null && mailbox.provider === "imap";
   const health = mailboxDisplayHealth(mailbox, now);
 
   async function startConnect(): Promise<void> {
@@ -150,15 +158,64 @@ export function EmailSyncClient({
 
       <SettingsCardFooter>
         {error !== null ? <span className="mr-auto text-sm text-red-600">{error}</span> : null}
-        <MailboxActionButton
-          connected={connected}
-          hasMailbox={mailbox !== null}
-          pending={pending}
-          googleConfigured={googleConfigured}
-          onConnect={() => void startConnect()}
-          onDisconnect={() => void disconnect()}
-        />
+        {mailbox === null && (
+          <div className="flex items-center gap-2">
+            {imapEnabled && (
+              <Button type="button" variant="outline" onClick={() => setImapDialog("connect")}>
+                Connect IMAP
+              </Button>
+            )}
+            <MailboxActionButton
+              connected={false}
+              hasMailbox={false}
+              pending={pending}
+              googleConfigured={googleConfigured}
+              onConnect={() => void startConnect()}
+              onDisconnect={() => void disconnect()}
+            />
+          </div>
+        )}
+        {mailbox !== null && isImap && (
+          <div className="flex items-center gap-2">
+            {imapEnabled && (
+              <Button type="button" variant="outline" onClick={() => setImapDialog("reconnect")}>
+                {S.reconnect}
+              </Button>
+            )}
+            <Button type="button" disabled={pending} onClick={() => void disconnect()}>
+              {pending ? S.disconnecting : S.disconnect}
+            </Button>
+          </div>
+        )}
+        {mailbox !== null && !isImap && (
+          <MailboxActionButton
+            connected={connected}
+            hasMailbox
+            pending={pending}
+            googleConfigured={googleConfigured}
+            onConnect={() => void startConnect()}
+            onDisconnect={() => void disconnect()}
+          />
+        )}
       </SettingsCardFooter>
+      {imapDialog !== null && (
+        <ImapConnectDialog
+          open
+          onOpenChange={(openNext) => {
+            if (!openNext) setImapDialog(null);
+          }}
+          kind="personal"
+          reconnectTarget={
+            imapDialog === "reconnect" && mailbox !== null
+              ? {
+                  accountId: mailbox.id,
+                  address: mailbox.emailAddress,
+                  host: mailbox.providerBaseUrl ?? "",
+                }
+              : null
+          }
+        />
+      )}
     </SettingsCard>
   );
 }

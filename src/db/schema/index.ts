@@ -16,6 +16,7 @@ export * from "./emailAccounts";
 export * from "./emailAttachments";
 export * from "./emailAuthoring";
 export * from "./emailDrafts";
+export * from "./emailFolderState";
 export * from "./emailOAuthIntents";
 export * from "./emailReads";
 export * from "./enrichment";

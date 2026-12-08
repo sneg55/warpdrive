@@ -65,7 +65,7 @@ async function notify(
     {
       send: (_acct, msg) => {
         calls.push(msg);
-        return Promise.resolve(ok({ gmailMessageId: "x" }));
+        return Promise.resolve(ok({ providerMessageId: "x" }));
       },
     },
   );
@@ -208,12 +208,12 @@ describe("notification email details", () => {
       );
       const thread = await one<{ id: string }>(
         db,
-        sql`INSERT INTO email_threads (gmail_thread_id, account_id, subject)
+        sql`INSERT INTO email_threads (provider_thread_id, account_id, subject)
             VALUES ('t-1', ${accountId}, 'Proposal') RETURNING id`,
       );
       const message = await one<{ id: string }>(
         db,
-        sql`INSERT INTO email_messages (thread_id, account_id, gmail_message_id, direction, from_email, to_emails, subject, sent_by_user_id)
+        sql`INSERT INTO email_messages (thread_id, account_id, provider_message_id, direction, from_email, to_emails, subject, sent_by_user_id)
             VALUES (${thread.id}, ${accountId}, 'g-1', 'outbound', 'olga@example.com',
                     '["cto@acme.com"]'::jsonb, 'Proposal', ${owner.id}) RETURNING id`,
       );

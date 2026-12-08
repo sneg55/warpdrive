@@ -4,7 +4,7 @@ import { expect, it, vi } from "vitest";
 import { InboxFolderRail } from "./InboxFolderRail";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/inbox",
+  usePathname: () => "/email",
   useSearchParams: () => new URLSearchParams("mailbox=team"),
 }));
 vi.mock("@/lib/trpc-client", () => ({
@@ -21,7 +21,7 @@ vi.mock("@/lib/trpc-client", () => ({
 it("shows team entry and keeps folder navigation scoped", () => {
   render(<InboxFolderRail newEmailEnabled />);
   expect(screen.getByRole("link", { name: /Sales/ }).getAttribute("href")).toBe(
-    "/inbox?mailbox=team",
+    "/email?mailbox=team",
   );
   expect(screen.getByRole("link", { name: "Sent" }).getAttribute("href")).toContain("mailbox=team");
 });

@@ -26,7 +26,7 @@ describe("EmailCardMenu", () => {
 
     expect(screen.getByRole("menuitem", { name: "Reply all" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Forward" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Open in Inbox" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Open in Email" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Unlink from deal" })).toBeInTheDocument();
   });
 
@@ -44,7 +44,7 @@ describe("EmailCardMenu", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /more email actions/i }));
 
-    expect(screen.getByRole("menuitem", { name: "Open in Inbox" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Open in Email" })).toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: "Reply all" })).not.toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: "Forward" })).not.toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: /unlink/i })).not.toBeInTheDocument();
@@ -64,9 +64,9 @@ describe("EmailCardMenu", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /more email actions/i }));
 
-    expect(screen.getByRole("menuitem", { name: "Open in Inbox" })).toHaveAttribute(
+    expect(screen.getByRole("menuitem", { name: "Open in Email" })).toHaveAttribute(
       "href",
-      "/inbox/t-42",
+      "/email/t-42",
     );
   });
 

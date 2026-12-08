@@ -187,7 +187,7 @@ it("archives and returns to the list, and reports a failed mark unread with its 
   render(<XConversationPane conversationId="c1" accountId="a1" view="inbox" isAdmin={false} />);
   await user.click(screen.getByRole("button", { name: "Archive" }));
   expect(state.archive).toHaveBeenCalledWith({ conversationId: "c1" });
-  expect(state.push).toHaveBeenCalledWith("/inbox/x/a1");
+  expect(state.push).toHaveBeenCalledWith("/email/x/a1");
   state.markUnread.mockReturnValueOnce({ fail: "E_X_007" });
   await user.click(screen.getByRole("button", { name: "Mark as unread" }));
   expect(state.reportError).toHaveBeenCalledWith("E_X_007");
@@ -198,7 +198,7 @@ it("offers Unarchive in the archived view", async () => {
   render(<XConversationPane conversationId="c1" accountId="a1" view="archived" isAdmin={false} />);
   await user.click(screen.getByRole("button", { name: "Unarchive" }));
   expect(state.unarchive).toHaveBeenCalledWith({ conversationId: "c1" });
-  expect(state.push).toHaveBeenCalledWith("/inbox/x/a1?view=archived");
+  expect(state.push).toHaveBeenCalledWith("/email/x/a1?view=archived");
 });
 
 const unreadable = { text: "", hasMedia: false, unreadable: true, sentByFirstName: null };

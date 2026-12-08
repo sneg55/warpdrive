@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { RECONCILE_WINDOW_MS } from "@/constants/email";
 import { AppError } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
@@ -19,14 +20,32 @@ import { checkRecipientLimit } from "./sendInput";
 
 export { enqueueSend } from "./outboxEnqueue";
 
+async function parentReferences(
+  db: Db,
+  accountId: string,
+  parentProviderMessageId: string,
+  signal: AbortSignal,
+): Promise<string | null> {
+  const rows = await db.execute(sql`
+    SELECT provider_references FROM email_messages
+    WHERE account_id=${accountId} AND provider_message_id=${parentProviderMessageId}
+  `);
+  signal.throwIfAborted();
+  const row = rows.rows[0] as { provider_references: string | null } | undefined;
+  return row?.provider_references ?? null;
+}
+
 async function loadReplyThreadHeaders(
+  db: Db,
+  accountId: string,
   provider: MailProvider,
-  parentGmailMessageId: string | null,
-  gmailThreadId: string | null,
+  parentProviderMessageId: string | null,
+  providerThreadId: string | null,
   signal: AbortSignal,
 ): Promise<ReplyThreadHeaders> {
-  if (gmailThreadId === null || parentGmailMessageId === null) return {};
-  return provider.replyHeaders({ parentProviderMessageId: parentGmailMessageId, signal });
+  if (providerThreadId === null || parentProviderMessageId === null) return {};
+  const references = await parentReferences(db, accountId, parentProviderMessageId, signal);
+  return provider.replyHeaders({ parentProviderMessageId, parentReferences: references, signal });
 }
 
 interface SendRun extends OutcomeRun {
@@ -58,9 +77,10 @@ export async function processSendAttempt(
     return err(new AppError("E_DB_002", "processSendAttempt: no attempt row", args));
   }
   if (existing.status === "sent") {
-    return ok({ status: "sent", gmailMessageId: existing.gmail_message_id ?? undefined });
+    return ok({ status: "sent", providerMessageId: existing.provider_message_id ?? undefined });
   }
-  if (args.provider.idempotentSend && existing.status === "failed") return ok({ status: "failed" });
+  if (args.provider.capabilities.idempotentSend && existing.status === "failed")
+    return ok({ status: "failed" });
   if (existing.send_started_at !== null) return settleStarted(db, existing, run);
 
   const access = await assertAttemptSender(db, existing.id, args.signal);
@@ -83,7 +103,7 @@ async function settleStarted(
   attempt: AttemptRow,
   run: SendRun,
 ): Promise<Result<SendOutcome, AppError>> {
-  if (!run.provider.idempotentSend) {
+  if (!run.provider.capabilities.idempotentSend) {
     return reconcile(db, {
       attempt,
       provider: run.provider,
@@ -112,7 +132,7 @@ async function deliver(
       attemptId: attempt.id,
       outcome,
       resendStartedAt,
-      idempotentSend: run.provider.idempotentSend,
+      idempotentSend: run.provider.capabilities.idempotentSend,
       run,
     });
 
@@ -120,15 +140,17 @@ async function deliver(
   if (inputs === undefined)
     return err(new AppError("E_DB_002", "send inputs not found", { id: attempt.id }));
   run.signal.throwIfAborted();
-  const { from, fromName, payload, gmailThreadId, parentGmailMessageId } = inputs;
+  const { from, fromName, payload, providerThreadId, parentProviderMessageId } = inputs;
 
-  const limit = checkRecipientLimit(run.provider.kind, payload);
+  const limit = checkRecipientLimit(run.provider.capabilities.maxRecipients, payload);
   if (!limit.ok) return settle({ kind: "rejected", error: limit.error });
 
   const threading = await loadReplyThreadHeaders(
+    db,
+    run.accountId,
     run.provider,
-    parentGmailMessageId,
-    gmailThreadId,
+    parentProviderMessageId,
+    providerThreadId,
     run.signal,
   );
 
@@ -152,7 +174,7 @@ async function deliver(
       messageIdHeader: attempt.message_id_header,
       inReplyTo: threading.inReplyTo,
       references: threading.references,
-      providerThreadId: gmailThreadId,
+      providerThreadId,
       attachments: attResult.value,
       attemptId: attempt.id,
     },

@@ -23,14 +23,16 @@ it("persists the team import anchor with the initial live cursor and preserves i
   const { accountId } = await seedTeamMailbox(ctx.db, [], signal);
   const gmail = new FakeGmailClient();
   gmail.profileHistoryId = "100";
-  expect((await syncMailbox(ctx.db, { accountId, gmail, signal })).ok).toBe(true);
+  expect(
+    (await syncMailbox(ctx.db, { accountId, gmail, provider: gmailProvider(gmail), signal })).ok,
+  ).toBe(true);
   const before = (
     await ctx.db.execute(sql`SELECT last_history_id, backfill_started_at,
     backfill_started_at=last_sync_at AS same_anchor FROM email_accounts WHERE id=${accountId}`)
   ).rows[0];
   expect(before).toMatchObject({ last_history_id: "100", same_anchor: true });
   gmail.historyPages = [{ historyId: "101", history: [] }];
-  await syncMailbox(ctx.db, { accountId, gmail, signal });
+  await syncMailbox(ctx.db, { accountId, gmail, provider: gmailProvider(gmail), signal });
   expect(
     (
       await ctx.db.execute(
@@ -50,7 +52,8 @@ it.each([
   await ctx.db.execute(sql`UPDATE email_accounts SET backfill_days=90 WHERE id=${accountId}`);
   await ctx.db.execute(sql`UPDATE email_threads SET archived_at=now() WHERE id=${threadId}`);
   const gmail = new FakeGmailClient();
-  if (initializer === "sync") await syncMailbox(ctx.db, { accountId, gmail, signal });
+  if (initializer === "sync")
+    await syncMailbox(ctx.db, { accountId, gmail, provider: gmailProvider(gmail), signal });
   const clock = (await ctx.db.execute(sql`SELECT now() AS value`)).rows[0] as { value: string };
   const arrival = new Date(new Date(clock.value).getTime() + 1000);
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -73,14 +76,13 @@ it.each([
   }
   const result = await runTeamBackfillPage(ctx.db, {
     accountId,
-    provider: gmailProvider(gmail),
-    signal,
-    listThreads: ({ signal }) => {
+    provider: gmailProvider(gmail, ({ signal }) => {
       signal.throwIfAborted();
       return Promise.resolve(
         ok({ threads: messages.map((message) => ({ id: message.threadId })) }),
       );
-    },
+    }),
+    signal,
   });
   expect(result.ok).toBe(true);
   expect(
@@ -90,13 +92,15 @@ it.each([
   expect(
     (
       await ctx.db.execute(sql`SELECT team_read_at < last_inbound_at AS unread
-    FROM email_threads WHERE account_id=${accountId} AND gmail_thread_id='new-conversation'`)
+    FROM email_threads WHERE account_id=${accountId} AND provider_thread_id='new-conversation'`)
     ).rows[0]?.unread,
   ).toBe(true);
   gmail.historyPages = [
     { historyId: "2", history: [{ messagesAdded: messages.map((message) => ({ message })) }] },
   ];
-  expect(await syncMailbox(ctx.db, { accountId, gmail, signal })).toEqual({
+  expect(
+    await syncMailbox(ctx.db, { accountId, gmail, provider: gmailProvider(gmail), signal }),
+  ).toEqual({
     ok: true,
     value: { applied: 0 },
   });

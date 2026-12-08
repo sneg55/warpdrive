@@ -31,26 +31,26 @@ export async function sweepSpam(
   if (spamThreadIds.size === 0) return ok({ hidden: 0 });
 
   const local = await db.execute(sql`
-    SELECT gmail_thread_id FROM email_threads
+    SELECT provider_thread_id FROM email_threads
     WHERE account_id = ${args.accountId}
       AND trashed_at IS NULL
-      AND gmail_thread_id IN (
+      AND provider_thread_id IN (
         SELECT jsonb_array_elements_text(${JSON.stringify([...spamThreadIds])}::jsonb)
       )
   `);
   args.signal.throwIfAborted();
 
   let hidden = 0;
-  for (const row of local.rows as { gmail_thread_id: string }[]) {
-    const thread = await args.gmail.getThread({ id: row.gmail_thread_id, signal: args.signal });
+  for (const row of local.rows as { provider_thread_id: string }[]) {
+    const thread = await args.gmail.getThread({ id: row.provider_thread_id, signal: args.signal });
     args.signal.throwIfAborted();
     if (!thread.ok) return thread;
-    await reconcileThreadTrash(db, args.accountId, row.gmail_thread_id, thread.value.messages);
+    await reconcileThreadTrash(db, args.accountId, row.provider_thread_id, thread.value.messages);
     args.signal.throwIfAborted();
     const stamped = await db.execute(sql`
       SELECT 1 FROM email_threads
       WHERE account_id = ${args.accountId}
-        AND gmail_thread_id = ${row.gmail_thread_id}
+        AND provider_thread_id = ${row.provider_thread_id}
         AND trashed_at IS NOT NULL
     `);
     if (stamped.rows.length > 0) hidden += 1;

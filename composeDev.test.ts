@@ -3,6 +3,13 @@ import { describe, expect, it } from "vitest";
 
 const compose = readFileSync(new URL("./docker-compose.dev.yml", import.meta.url), "utf8");
 
+const dovecotGenerate = readFileSync(
+  new URL("./contrib/dovecot/generate.sh", import.meta.url),
+  "utf8",
+);
+
+const caBundleScript = readFileSync(new URL("./contrib/dev-ca-bundle.sh", import.meta.url), "utf8");
+
 const LONG_RUNNING_SERVICES = ["app", "ws", "worker", "migrate"] as const;
 const BUILT_SERVICES = ["app", "ws", "worker", "migrate", "dev-deps"] as const;
 const WATCHED_ENTRYPOINTS = [
@@ -105,8 +112,19 @@ describe("oidc development provider", () => {
     expect(service("authelia")).toContain("X_AUTHELIA_CONFIG_FILTERS: template");
   });
 
-  it.each(["authelia", "app"])("%s waits for the generated material to exist", (name) => {
-    expect(service(name)).toMatch(/authelia-init:\n\s+condition: service_completed_successfully/);
+  it("authelia waits for the generated material to exist", () => {
+    expect(service("authelia")).toMatch(
+      /authelia-init:\n\s+condition: service_completed_successfully/,
+    );
+  });
+
+  it("app and worker wait for the CA bundle, which itself waits for both generators", () => {
+    for (const name of ["app", "worker"]) {
+      expect(service(name)).not.toMatch(/authelia-init:/);
+      expect(service(name)).toMatch(
+        /ca-bundle-init:\n\s+condition: service_completed_successfully/,
+      );
+    }
   });
 
   it("is reachable on the issuer hostname from both the browser and the app container", () => {
@@ -129,7 +147,92 @@ describe("oidc development provider", () => {
     expect(compose).not.toMatch(/OIDC_CLIENT_SECRET:/);
   });
 
-  it("trusts the generated dev CA so the app can reach the https issuer", () => {
-    expect(service("app")).toContain("NODE_EXTRA_CA_CERTS: /app/contrib/authelia/generated/ca.crt");
+  it("trusts the bundled dev CAs so the app can reach the https issuer and the mail server", () => {
+    for (const name of ["app", "worker"]) {
+      expect(service(name)).toContain("NODE_EXTRA_CA_CERTS: /app/contrib/dev-ca-bundle.pem");
+      expect(service(name)).not.toContain("NODE_EXTRA_CA_CERTS: /app/contrib/authelia");
+    }
+  });
+
+  it("bundles every dev CA that exists into one file node can actually load", () => {
+    expect(caBundleScript).toContain('OUT="${' + '1:-/app/contrib/dev-ca-bundle.pem}"');
+    expect(caBundleScript).toContain("contrib/authelia/generated/ca.crt");
+    expect(caBundleScript).toContain("contrib/dovecot/generated/ca.crt");
+    expect(caBundleScript).toMatch(/\[ -s "\$cert" \]/);
+  });
+
+  it("builds the bundle after both CA generators, before the app and worker start", () => {
+    const init = service("ca-bundle-init");
+    expect(init).toMatch(/^ {4}image: docker.io\/alpine:3\.20$/m);
+    expect(init).toContain(
+      'entrypoint: ["/bin/sh", "/init/dev-ca-bundle.sh", "/contrib/dev-ca-bundle.pem"]',
+    );
+    expect(init).toContain("./contrib/dev-ca-bundle.sh:/init/dev-ca-bundle.sh:ro");
+    expect(init).toContain("./contrib:/contrib");
+    expect(init).toContain('restart: "no"');
+    expect(init).toMatch(/authelia-init:\n\s+condition: service_completed_successfully/);
+    expect(init).toMatch(/dovecot-init:\n\s+condition: service_completed_successfully/);
+    for (const name of ["app", "worker"]) {
+      expect(service(name)).toMatch(
+        /ca-bundle-init:\n\s+condition: service_completed_successfully/,
+      );
+    }
+  });
+});
+
+describe("mail development stack", () => {
+  it("runs a pinned dovecot image with the shared test credential hash", () => {
+    const dovecot = service("dovecot");
+    expect(dovecot).toMatch(/^ {4}image: docker.io\/dovecot\/dovecot:2\.4\.5$/m);
+    expect(dovecot).toContain(
+      'USER_PASSWORD: "{CRYPT}$$6$$wdvltst$$31ECC73CqxrgekL04EW1AqKmVZUFUiH2eSNSXj903RFbtSobTp9sTiUOGrAmEoo.Zx462aGW.JcSmGX/CY5OD1"',
+    );
+  });
+
+  it("mounts the generated certificate as the documented tls pair and persists the mail", () => {
+    const dovecot = service("dovecot");
+    expect(dovecot).toContain("./contrib/dovecot/generated:/etc/dovecot/ssl");
+    expect(dovecot).toContain("dovecotmail:/srv/mail");
+  });
+
+  it("exposes the 2.4 image's IMAPS and STARTTLS ports to the host", () => {
+    const dovecot = service("dovecot");
+    expect(dovecot).toMatch(/ports:\s*\n\s+- "31993:31993"\n\s+- "31143:31143"/);
+  });
+
+  it("seeds inbox, sent and trash before the mail tests run", () => {
+    const seed = service("dovecot-seed");
+    expect(seed).toContain('command: ["node_modules/.bin/tsx", "scripts/seedDovecot.ts"]');
+    expect(seed).toContain("IMAP_TEST_HOST: dovecot");
+    expect(seed).toContain('restart: "no"');
+    expect(seed).toContain("dev_node_modules:/app/node_modules");
+  });
+
+  it("generates the dovecot certificate with a one-shot before dovecot starts", () => {
+    const init = service("dovecot-init");
+    expect(init).toMatch(/^ {4}image: docker.io\/alpine:3\.20$/m);
+    expect(init).toContain("apk add --no-cache openssl");
+    expect(init).toContain("./contrib/dovecot/generate.sh:/init/generate.sh:ro");
+    expect(init).toContain("./contrib/dovecot/generated:/generated");
+    expect(init).toContain('restart: "no"');
+    expect(service("dovecot")).toMatch(
+      /dovecot-init:\n\s+condition: service_completed_successfully/,
+    );
+  });
+
+  it("leaves the tls key readable by a dovecot that is not the file owner", () => {
+    const chmods = dovecotGenerate.match(/chmod 0644 "\$GENERATED_DIR\/tls\.key"/g);
+    expect(chmods).toHaveLength(2);
+    expect(dovecotGenerate).toContain('chmod 0600 "$GENERATED_DIR/ca.key"');
+    expect(dovecotGenerate).not.toContain(
+      'chmod 0600 "$GENERATED_DIR/ca.key" "$GENERATED_DIR/tls.key"',
+    );
+  });
+
+  it("runs mailpit with chaos enabled for the SMTP failure tests", () => {
+    const mailpit = service("mailpit");
+    expect(mailpit).toMatch(/^ {4}image: docker.io\/axllent\/mailpit:v1\.34$/m);
+    expect(mailpit).toContain('MP_ENABLE_CHAOS: "true"');
+    expect(mailpit).toMatch(/ports:\s*\n\s+- "1025:1025"\n\s+- "8025:8025"/);
   });
 });

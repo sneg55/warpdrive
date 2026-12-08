@@ -15,7 +15,7 @@ const captureExceptionMock = vi.fn();
 vi.mock("@/features/observability/capture", () => ({
   capture: vi.fn(),
   captureException: (...a: unknown[]) => captureExceptionMock(...(a as [])),
-  currentRoute: () => "/inbox",
+  currentRoute: () => "/email",
 }));
 
 import { useDraftAutosave } from "./useDraftAutosave";

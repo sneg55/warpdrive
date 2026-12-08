@@ -23,9 +23,19 @@ export interface TestPgConnection {
   template: string;
 }
 
+export interface ImapTestConnection {
+  host: string;
+  securePort: number;
+  starttlsPort: number;
+  user: string;
+  password: string;
+  caFile?: string;
+}
+
 declare module "vitest" {
   interface ProvidedContext {
     testPg: TestPgConnection;
+    imapTest?: ImapTestConnection;
   }
 }
 
@@ -47,6 +57,25 @@ export function externalTarget(): ExternalTarget | undefined {
     user: decodeURIComponent(parsed.username),
     password: decodeURIComponent(parsed.password),
     adminDatabase: parsed.pathname.replace(/^\//, ""),
+  };
+}
+
+export function imapTarget(): ImapTestConnection | undefined {
+  const host = process.env.IMAP_TEST_HOST;
+  const user = process.env.IMAP_TEST_USER;
+  const password = process.env.IMAP_TEST_PASSWORD;
+  const securePort = process.env.IMAP_TEST_SECURE_PORT;
+  const starttlsPort = process.env.IMAP_TEST_STARTTLS_PORT;
+  if (host === undefined || user === undefined || password === undefined) return undefined;
+  if (securePort === undefined || starttlsPort === undefined) return undefined;
+  const caFile = process.env.IMAP_TEST_CA;
+  return {
+    host,
+    user,
+    password,
+    securePort: Number(securePort),
+    starttlsPort: Number(starttlsPort),
+    caFile: caFile === undefined || caFile.length === 0 ? undefined : caFile,
   };
 }
 
@@ -98,6 +127,8 @@ export default async function setup(project: TestProject): Promise<() => Promise
   await templatePool.end();
 
   project.provide("testPg", { ...endpoint, adminDatabase, template: TEMPLATE_DB });
+  const imap = imapTarget();
+  if (imap !== undefined) project.provide("imapTest", imap);
 
   return async () => {
     await container?.stop();

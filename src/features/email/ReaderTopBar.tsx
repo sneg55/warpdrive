@@ -46,12 +46,12 @@ export function ReaderTopBar({
   const params = useSearchParams();
   const folder = readFolder(params.get("folder"));
   const mailbox = params.get("mailbox");
-  const inboxHref = mailbox === null ? "/inbox" : `/inbox?mailbox=${encodeURIComponent(mailbox)}`;
+  const inboxHref = mailbox === null ? "/email" : `/email?mailbox=${encodeURIComponent(mailbox)}`;
   const mailboxSuffix = mailbox === null ? "" : `&mailbox=${encodeURIComponent(mailbox)}`;
   const { data: neighbors } = trpc.email.thread.neighbors.useQuery({ threadId, folder });
   const [busy, setBusy] = useState(false);
   const [archiving, setArchiving] = useState(false);
-  const listHref = folder === "archive" ? `/inbox?folder=archive${mailboxSuffix}` : inboxHref;
+  const listHref = folder === "archive" ? `/email?folder=archive${mailboxSuffix}` : inboxHref;
   const archiveLabel = archived
     ? archiving
       ? STRINGS.inbox.unarchiving
@@ -100,7 +100,7 @@ export function ReaderTopBar({
 
   function goTo(id: string | null): void {
     if (id === null) return;
-    router.push(`/inbox/${id}?folder=${folder}${mailboxSuffix}`);
+    router.push(`/email/${id}?folder=${folder}${mailboxSuffix}`);
   }
 
   return (

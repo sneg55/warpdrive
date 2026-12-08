@@ -37,7 +37,7 @@ describe("gmailProvider", () => {
     const real = await provider.fetchParsed({ id: "m1", signal });
 
     expect(draft).toEqual(ok(null));
-    expect(real.ok && real.value?.gmailMessageId).toBe("m1");
+    expect(real.ok && real.value?.providerMessageId).toBe("m1");
     expect(real.ok && real.value?.threadId).toBe("t2");
   });
 

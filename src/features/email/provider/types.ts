@@ -1,12 +1,18 @@
 import type { AppError } from "@/constants/errorIds";
+import type { Db } from "@/db/client";
 import type { Result } from "@/types/result";
-import type { GmailClient } from "../gmailClient";
 import type { MimeAttachment } from "../mime";
 import type { ParsedMessage } from "../mimeParse";
 import type { ReplyThreadHeaders } from "../replyHeaders";
-import type { AgenticClient } from "./agenticClient";
 
-export type ProviderKind = "gmail" | "agentic_inbox";
+export type ProviderKind = "gmail" | "agentic_inbox" | "imap";
+
+export interface MailProviderCapabilities {
+  canTrash: boolean;
+  maxRecipients: number | null;
+  savesSentCopy: boolean;
+  idempotentSend: boolean;
+}
 
 export interface OutboundMessage {
   from: string;
@@ -31,20 +37,32 @@ export type ProviderSendOutcome =
   | { kind: "unknown"; error: AppError }
   | { kind: "retry_later"; notBefore: Date | null; error: AppError };
 
-export type MailProvider = MailProviderOps &
-  (
-    | { kind: "gmail"; gmail: GmailClient; agentic: null }
-    | { kind: "agentic_inbox"; gmail: null; agentic: AgenticClient }
-  );
-
-interface MailProviderOps {
-  idempotentSend: boolean;
+export interface MailProvider {
+  kind: ProviderKind;
+  capabilities: MailProviderCapabilities;
+  sync(
+    db: Db,
+    args: { accountId: string; signal: AbortSignal },
+  ): Promise<Result<{ applied: number }, AppError>>;
+  backfill(
+    db: Db,
+    args: { accountId: string; sinceDays: number; signal: AbortSignal },
+  ): Promise<Result<{ done: boolean }, AppError>>;
+  trashThread(args: {
+    providerThreadId: string;
+    signal: AbortSignal;
+  }): Promise<Result<undefined, AppError>>;
+  findSentByMessageIdHeader(args: {
+    messageIdHeader: string;
+    signal: AbortSignal;
+  }): Promise<Result<string | null, AppError>>;
   fetchParsed(a: {
     id: string;
     signal: AbortSignal;
   }): Promise<Result<ParsedMessage | null, AppError>>;
   replyHeaders(a: {
     parentProviderMessageId: string;
+    parentReferences: string | null;
     signal: AbortSignal;
   }): Promise<ReplyThreadHeaders>;
   send(a: {
@@ -58,6 +76,8 @@ interface MailProviderOps {
   getAttachment(a: {
     messageId: string;
     attachmentId: string;
+    providerFolder: string | null;
+    providerUid: number | null;
     signal: AbortSignal;
   }): Promise<Result<{ dataBase64: string }, AppError>>;
 }

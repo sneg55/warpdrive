@@ -61,7 +61,7 @@ it("defers a queued import until members exist, then resolves historical CRM lin
     messages: [{ id: "history", labelIds: ["INBOX"] }],
   });
   const listThreads = vi.fn(() => Promise.resolve(ok({ threads: [{ id: "history" }] })));
-  const args = { accountId, provider: gmailProvider(gmail), listThreads, signal };
+  const args = { accountId, provider: gmailProvider(gmail, listThreads), signal };
   expect((await runTeamBackfillPage(ctx.db, args)).ok).toBe(true);
   expect(listThreads).not.toHaveBeenCalled();
   expect(

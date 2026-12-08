@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { withTestDb } from "@/db/testing";
 import { FakeGmailClient } from "./gmailFake";
 import type { GmailMessage } from "./gmailSchemas";
+import { gmailProvider } from "./provider/gmailProvider";
 import { syncMailbox } from "./sync";
 
 type TestDb = Parameters<Parameters<typeof withTestDb>[0]>[0];
@@ -43,7 +44,7 @@ async function seedAccount(db: TestDb, startHistoryId: string): Promise<string> 
 
 async function seedThread(db: TestDb, acctId: string, hidden: boolean): Promise<void> {
   await db.execute(sql`
-    INSERT INTO email_threads (gmail_thread_id, account_id, subject, last_message_at, trashed_at)
+    INSERT INTO email_threads (provider_thread_id, account_id, subject, last_message_at, trashed_at)
     VALUES ('t1', ${acctId}, 'S', now(), ${hidden ? sql`now()` : null})
   `);
 }
@@ -51,7 +52,7 @@ async function seedThread(db: TestDb, acctId: string, hidden: boolean): Promise<
 async function hiddenAt(db: TestDb, acctId: string): Promise<string | null> {
   const r = (
     await db.execute(
-      sql`SELECT trashed_at FROM email_threads WHERE gmail_thread_id='t1' AND account_id=${acctId}`,
+      sql`SELECT trashed_at FROM email_threads WHERE provider_thread_id='t1' AND account_id=${acctId}`,
     )
   ).rows[0] as { trashed_at: string | null };
   return r.trashed_at;
@@ -71,7 +72,12 @@ describe("syncMailbox SPAM handling", () => {
         },
       ];
 
-      const r = await syncMailbox(db, { accountId: acctId, gmail: fake, signal: newSignal() });
+      const r = await syncMailbox(db, {
+        accountId: acctId,
+        gmail: fake,
+        provider: gmailProvider(fake),
+        signal: newSignal(),
+      });
       expect(r.ok).toBe(true);
       expect(await hiddenAt(db, acctId)).not.toBeNull();
     });
@@ -92,7 +98,12 @@ describe("syncMailbox SPAM handling", () => {
         },
       ];
 
-      const r = await syncMailbox(db, { accountId: acctId, gmail: fake, signal: newSignal() });
+      const r = await syncMailbox(db, {
+        accountId: acctId,
+        gmail: fake,
+        provider: gmailProvider(fake),
+        signal: newSignal(),
+      });
       expect(r.ok).toBe(true);
       expect(await hiddenAt(db, acctId)).not.toBeNull();
     });
@@ -113,7 +124,12 @@ describe("syncMailbox SPAM handling", () => {
         },
       ];
 
-      const r = await syncMailbox(db, { accountId: acctId, gmail: fake, signal: newSignal() });
+      const r = await syncMailbox(db, {
+        accountId: acctId,
+        gmail: fake,
+        provider: gmailProvider(fake),
+        signal: newSignal(),
+      });
       expect(r.ok).toBe(true);
       expect(await hiddenAt(db, acctId)).toBeNull();
     });
@@ -140,7 +156,12 @@ describe("syncMailbox SPAM handling", () => {
         },
       ];
 
-      const r = await syncMailbox(db, { accountId: acctId, gmail: fake, signal: newSignal() });
+      const r = await syncMailbox(db, {
+        accountId: acctId,
+        gmail: fake,
+        provider: gmailProvider(fake),
+        signal: newSignal(),
+      });
       expect(r.ok).toBe(true);
       expect(await hiddenAt(db, acctId)).toBeNull();
     });

@@ -29,7 +29,7 @@ async function seedAccount(
 async function seedThread(db: TestDb, acctId: string): Promise<string> {
   const t = (
     await db.execute(
-      sql`INSERT INTO email_threads (gmail_thread_id, account_id, visibility, subject, last_message_at)
+      sql`INSERT INTO email_threads (provider_thread_id, account_id, visibility, subject, last_message_at)
           VALUES ('t1', ${acctId}, 'private', 'S', now()) RETURNING id`,
     )
   ).rows[0] as { id: string };
@@ -89,7 +89,7 @@ describe("setThreadVisibility", () => {
       ).rows[0] as { id: string };
       const threadId = (
         await db.execute(
-          sql`INSERT INTO email_threads (gmail_thread_id, account_id, visibility, person_id, subject, last_message_at)
+          sql`INSERT INTO email_threads (provider_thread_id, account_id, visibility, person_id, subject, last_message_at)
               VALUES ('t2', ${acctId}, 'shared', ${person.id}, 'S', now()) RETURNING id`,
         )
       ).rows[0] as { id: string };

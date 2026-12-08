@@ -78,13 +78,13 @@ export interface AttemptState {
   send_started_at: string | null;
   claim_token: string | null;
   next_attempt_at: string | null;
-  gmail_message_id: string | null;
+  provider_message_id: string | null;
 }
 
 export async function attemptState(db: Db, attemptId: string): Promise<AttemptState> {
   const row = (
     await db.execute(sql`SELECT status, error_id, send_started_at, claim_token, next_attempt_at,
-      gmail_message_id FROM email_send_attempts WHERE id=${attemptId}`)
+      provider_message_id FROM email_send_attempts WHERE id=${attemptId}`)
   ).rows[0] as AttemptState | undefined;
   if (row === undefined) throw new AppError("E_DB_002", "no attempt row", { attemptId });
   return row;

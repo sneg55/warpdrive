@@ -82,7 +82,9 @@ it("classifies team sends, restores only newly delivered inbound and syncs witho
   ).not.toBeNull();
   await ctx.db.execute(sql`UPDATE email_accounts SET last_history_id='1' WHERE id=${accountId}`);
   gmail.historyPages = [{ historyId: "2", history: [] }];
-  expect(await syncMailbox(ctx.db, { accountId, gmail, signal })).toEqual({
+  expect(
+    await syncMailbox(ctx.db, { accountId, gmail, provider: gmailProvider(gmail), signal }),
+  ).toEqual({
     ok: true,
     value: { applied: 0 },
   });

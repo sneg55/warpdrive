@@ -158,12 +158,12 @@ async function runSend(
   });
   if (!outcome.ok) return outcome;
 
-  if (outcome.value.status === "sent" && outcome.value.gmailMessageId !== undefined) {
+  if (outcome.value.status === "sent" && outcome.value.providerMessageId !== undefined) {
     const stored = await storeOutboundCopy(db, {
       sentByUserId: args.actorId,
       accountId: input.accountId,
       fromEmail: emailAddress,
-      gmailMessageId: outcome.value.gmailMessageId,
+      providerMessageId: outcome.value.providerMessageId,
       input: { ...input, subject: mergedSubject },
       resolvedTrackingEnabled: resolvedTrackOpens || resolvedTrackLinks,
       bodyHtml: bodyForCopy,
@@ -183,9 +183,9 @@ async function runSend(
       messageId: stored.value.messageId,
       signal,
     });
-    return ok({ status: "sent", messageId: outcome.value.gmailMessageId });
+    return ok({ status: "sent", messageId: outcome.value.providerMessageId });
   }
 
   await disableUnsentTokens(db, attemptId, outcome.value.status, signal);
-  return ok({ status: outcome.value.status, messageId: outcome.value.gmailMessageId });
+  return ok({ status: outcome.value.status, messageId: outcome.value.providerMessageId });
 }

@@ -45,12 +45,12 @@ async function emailOnDeal(visibility: "private" | "shared"): Promise<SystemMess
     );
     const thread = await row<{ id: string }>(
       db,
-      sql`INSERT INTO email_threads (gmail_thread_id, account_id, subject, deal_id, visibility)
+      sql`INSERT INTO email_threads (provider_thread_id, account_id, subject, deal_id, visibility)
           VALUES ('t-1', ${ownerBox.id}, 'Secret terms', ${deal.id}, ${visibility}) RETURNING id`,
     );
     const message = await row<{ id: string }>(
       db,
-      sql`INSERT INTO email_messages (thread_id, account_id, gmail_message_id, direction, from_email, subject)
+      sql`INSERT INTO email_messages (thread_id, account_id, provider_message_id, direction, from_email, subject)
           VALUES (${thread.id}, ${ownerBox.id}, 'g-1', 'inbound', 'cto@acme.com', 'Secret terms')
           RETURNING id`,
     );
@@ -74,7 +74,7 @@ async function emailOnDeal(visibility: "private" | "shared"): Promise<SystemMess
     await runEmailNotificationJob(db, { notificationId: n.id }, new AbortController().signal, {
       send: (_acct, msg) => {
         sent.push(msg);
-        return Promise.resolve(ok({ gmailMessageId: "x" }));
+        return Promise.resolve(ok({ providerMessageId: "x" }));
       },
     });
   });

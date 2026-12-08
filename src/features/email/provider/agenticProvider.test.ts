@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { AGENTIC_MAX_RECIPIENTS } from "@/constants/email";
 import { ok } from "@/types/result";
 import { fakeAgenticProvider } from "../agentic.test-helpers";
 import { type FakeAgenticServer, startFakeAgenticServer } from "./agenticFakeServer";
@@ -34,14 +35,15 @@ function outbound(partial: Partial<OutboundMessage> = {}): OutboundMessage {
 }
 
 describe("agenticProvider", () => {
-  it("has no Gmail client and sends idempotently", () => {
-    const { provider, client } = fakeAgenticProvider(fake);
-    expect([provider.kind, provider.idempotentSend, provider.gmail]).toEqual([
-      "agentic_inbox",
-      true,
-      null,
-    ]);
-    expect(provider.agentic).toBe(client);
+  it("reports agentic kind with agentic capabilities", () => {
+    const { provider } = fakeAgenticProvider(fake);
+    expect(provider.kind).toBe("agentic_inbox");
+    expect(provider.capabilities).toEqual({
+      canTrash: false,
+      maxRecipients: AGENTIC_MAX_RECIPIENTS,
+      savesSentCopy: true,
+      idempotentSend: true,
+    });
   });
 
   it("fetchParsed returns null for a missing message and for a draft", async () => {
@@ -51,7 +53,7 @@ describe("agenticProvider", () => {
     expect(await provider.fetchParsed({ id: "gone", signal: signal() })).toEqual(ok(null));
     expect(await provider.fetchParsed({ id: "d1", signal: signal() })).toEqual(ok(null));
     const m1 = await provider.fetchParsed({ id: "m1", signal: signal() });
-    expect(m1.ok && m1.value?.gmailMessageId).toBe("m1");
+    expect(m1.ok && m1.value?.providerMessageId).toBe("m1");
   });
 
   it("replyHeaders chains the parent's references and message id in angle brackets", async () => {
@@ -64,7 +66,11 @@ describe("agenticProvider", () => {
     fake.seedEmail({ id: "p2", message_id: "<only@acme>", email_references: null });
     fake.seedEmail({ id: "p3", message_id: null });
     const reply = (id: string) =>
-      provider.replyHeaders({ parentProviderMessageId: id, signal: signal() });
+      provider.replyHeaders({
+        parentProviderMessageId: id,
+        parentReferences: null,
+        signal: signal(),
+      });
     expect(await reply("p1")).toEqual({
       inReplyTo: "<c@acme>",
       references: "<a@acme> <b@acme> <c@acme>",
@@ -159,7 +165,13 @@ describe("agenticProvider", () => {
     const { provider } = fakeAgenticProvider(fake);
     fake.setAttachment("m1", "a1", new Uint8Array([0xfb, 0xff]));
     expect(
-      await provider.getAttachment({ messageId: "m1", attachmentId: "a1", signal: signal() }),
+      await provider.getAttachment({
+        messageId: "m1",
+        attachmentId: "a1",
+        providerFolder: null,
+        providerUid: null,
+        signal: signal(),
+      }),
     ).toEqual(ok({ dataBase64: Buffer.from([0xfb, 0xff]).toString("base64url") }));
   });
 });
