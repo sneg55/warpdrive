@@ -4,6 +4,7 @@ warpdrive ships as a self-contained Docker Compose stack: the Next.js app, a Web
 background worker, Postgres, Garage object storage, and a Caddy reverse proxy that terminates TLS
 with automatic Let's Encrypt certificates. One `docker compose up -d --build` brings up the whole
 thing. Design: `docs/superpowers/specs/2026-07-07-docker-single-box-deploy-design.md`.
+For the managed-hosting alternative, see [Deploying warpdrive on Floo](deploy-floo.md).
 
 ## Prerequisites
 
