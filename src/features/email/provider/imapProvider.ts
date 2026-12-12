@@ -121,7 +121,7 @@ export function imapProvider(
         session.searchByMessageId(sentFolder, messageIdHeader, signal),
       );
       if (!ran.ok) return ran;
-      return ok(ran.value[0] === undefined ? null : `${sentFolder}/${ran.value[0]}`);
+      return ok(ran.value[0] === undefined ? null : bareMessageId(messageIdHeader));
     },
     async fetchParsed({ id, signal }) {
       const parsed = parseMailRef(id);
