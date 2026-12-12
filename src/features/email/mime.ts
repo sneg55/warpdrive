@@ -49,6 +49,10 @@ function makeBoundary(): string {
   return `=_wd_${randomBytes(18).toString("hex")}_=`;
 }
 
+const HEADER_SEPARATOR = "\r\n\r\n";
+const BCC_HEADER = /^bcc:/i;
+const HEADER_FOLD = /^[ \t]/;
+
 export interface MimeAttachment {
   filename: string;
   contentType: string;
@@ -138,6 +142,22 @@ export function buildMime(args: {
   }
 
   return lines.join("\r\n");
+}
+
+export function stripBccHeader(raw: Buffer): Buffer {
+  const text = raw.toString("latin1");
+  const split = text.indexOf(HEADER_SEPARATOR);
+  if (split === -1) return raw;
+  const headerLines = text.slice(0, split).split("\r\n");
+  const kept: string[] = [];
+  let insideBcc = false;
+  for (const line of headerLines) {
+    if (insideBcc && HEADER_FOLD.test(line)) continue;
+    insideBcc = BCC_HEADER.test(line);
+    if (!insideBcc) kept.push(line);
+  }
+  if (kept.length === headerLines.length) return raw;
+  return Buffer.from(`${kept.join("\r\n")}${text.slice(split)}`, "latin1");
 }
 
 export function toRawBase64(mime: string): string {

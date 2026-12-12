@@ -2,7 +2,7 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { IMAP_SEND_TIMEOUT_MS } from "@/constants/email";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { err, ok, type Result } from "@/types/result";
-import { buildMime } from "./mime";
+import { buildMime, stripBccHeader } from "./mime";
 import { bareMessageId } from "./provider/imapParse";
 import type { OutboundMessage } from "./provider/types";
 import { bodySnippet } from "./snippetText";
@@ -120,6 +120,10 @@ export type SmtpSendFn = (
   signal: AbortSignal,
 ) => Promise<Result<void, AppError>>;
 
+export type SmtpTransport = Pick<Transporter, "sendMail" | "close">;
+
+export type SmtpTransportFactory = (endpoint: SmtpEndpoint) => SmtpTransport;
+
 function transportFor(endpoint: SmtpEndpoint): Transporter {
   return nodemailer.createTransport({
     host: endpoint.host,
@@ -133,25 +137,29 @@ function transportFor(endpoint: SmtpEndpoint): Transporter {
   });
 }
 
-export const sendViaSmtp: SmtpSendFn = async (endpoint, envelope, raw, signal) => {
-  const transport = transportFor(endpoint);
-  const onAbort = () => {
-    transport.close();
+export function makeSmtpSender(transportForEndpoint: SmtpTransportFactory): SmtpSendFn {
+  return async (endpoint, envelope, raw, signal) => {
+    const transport = transportForEndpoint(endpoint);
+    const onAbort = () => {
+      transport.close();
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+    try {
+      await transport.sendMail({
+        envelope: { from: envelope.from, to: envelope.to },
+        raw: stripBccHeader(raw),
+      });
+      signal.throwIfAborted();
+      return ok(undefined);
+    } catch (e) {
+      if (signal.aborted) throw e;
+      const failure = classifySmtpFailure(e);
+      return err(failure.error);
+    } finally {
+      signal.removeEventListener("abort", onAbort);
+      transport.close();
+    }
   };
-  signal.addEventListener("abort", onAbort, { once: true });
-  try {
-    await transport.sendMail({
-      envelope: { from: envelope.from, to: envelope.to },
-      raw,
-    });
-    signal.throwIfAborted();
-    return ok(undefined);
-  } catch (e) {
-    if (signal.aborted) throw e;
-    const failure = classifySmtpFailure(e);
-    return err(failure.error);
-  } finally {
-    signal.removeEventListener("abort", onAbort);
-    transport.close();
-  }
-};
+}
+
+export const sendViaSmtp: SmtpSendFn = makeSmtpSender(transportFor);

@@ -1,6 +1,14 @@
+import nodemailer, { type SendMailOptions } from "nodemailer";
 import { expect, it } from "vitest";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
-import { buildImapOutbound, classifySmtpFailure, smtpRetryLater } from "./imapSend";
+import {
+  buildImapOutbound,
+  classifySmtpFailure,
+  makeSmtpSender,
+  type SmtpEndpoint,
+  type SmtpTransport,
+  smtpRetryLater,
+} from "./imapSend";
 import type { OutboundMessage } from "./provider/types";
 
 function outbound(over: Partial<OutboundMessage> = {}): OutboundMessage {
@@ -17,6 +25,18 @@ function outbound(over: Partial<OutboundMessage> = {}): OutboundMessage {
     providerThreadId: null,
     attachments: [],
     attemptId: "attempt-1",
+    ...over,
+  };
+}
+
+function smtpEndpoint(over: Partial<SmtpEndpoint> = {}): SmtpEndpoint {
+  return {
+    host: "smtp.example.com",
+    port: 587,
+    secure: false,
+    allowSelfSigned: false,
+    username: "team@example.com",
+    password: "secret",
     ...over,
   };
 }
@@ -95,4 +115,63 @@ it("keeps an unknown append failure soft by returning the send outcome unchanged
       ? new AppError(ERROR_IDS.IMAP_SEND_UNKNOWN, "send unknown", {}).id
       : null,
   ).toBe("E_IMAP_007");
+});
+
+function deliveredMessages(): {
+  transport: SmtpTransport;
+  delivered: { wire: string; envelope: { from: string; to: string[] } }[];
+} {
+  const stream = nodemailer.createTransport({ streamTransport: true, buffer: true });
+  const delivered: { wire: string; envelope: { from: string; to: string[] } }[] = [];
+  return {
+    delivered,
+    transport: {
+      sendMail: async (mail: SendMailOptions) => {
+        const info = await stream.sendMail(mail);
+        delivered.push({
+          wire: Buffer.from(info.message as Buffer).toString("utf8"),
+          envelope: info.envelope as { from: string; to: string[] },
+        });
+        return info;
+      },
+      close: () => stream.close(),
+    },
+  };
+}
+
+it("keeps bcc in the SMTP envelope and strips it from the transmitted message", async () => {
+  const { transport, delivered: sent } = deliveredMessages();
+  const sender = makeSmtpSender(() => transport);
+  const built = buildImapOutbound(
+    outbound({
+      to: ["alice@example.com"],
+      cc: ["carol@example.com"],
+      bcc: ["secret@example.com"],
+    }),
+  );
+  expect(built.raw.toString("utf8")).toContain("Bcc: secret@example.com");
+
+  const delivered = await sender(
+    smtpEndpoint(),
+    {
+      from: "team@example.com",
+      to: ["alice@example.com", "carol@example.com", "secret@example.com"],
+    },
+    built.raw,
+    AbortSignal.timeout(8000),
+  );
+
+  expect(delivered.ok).toBe(true);
+  expect(sent).toHaveLength(1);
+  expect(sent[0]?.envelope).toEqual({
+    from: "team@example.com",
+    to: ["alice@example.com", "carol@example.com", "secret@example.com"],
+  });
+  const wire = sent[0]?.wire ?? "";
+  expect(wire).not.toMatch(/^bcc:/im);
+  expect(wire).not.toContain("secret@example.com");
+  expect(wire).toContain("To: alice@example.com");
+  expect(wire).toContain("Cc: carol@example.com");
+  expect(wire).toContain("Subject: Quarterly update");
+  expect(wire).toContain(Buffer.from("<p>Hello</p>", "utf8").toString("base64"));
 });
