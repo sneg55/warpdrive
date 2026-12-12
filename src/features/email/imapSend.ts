@@ -1,4 +1,4 @@
-import nodemailer, { type Transporter } from "nodemailer";
+import nodemailer, { type SendMailOptions, type Transporter } from "nodemailer";
 import { IMAP_SEND_TIMEOUT_MS } from "@/constants/email";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { err, ok, type Result } from "@/types/result";
@@ -142,6 +142,14 @@ function transportFor(endpoint: SmtpEndpoint): Transporter {
   return nodemailer.createTransport(smtpTransportOptions(endpoint));
 }
 
+function rejectedRecipients(info: unknown): string[] {
+  if (typeof info !== "object" || info === null) return [];
+  const rejected = (info as { rejected?: unknown }).rejected;
+  return Array.isArray(rejected)
+    ? rejected.filter((value): value is string => typeof value === "string")
+    : [];
+}
+
 export function makeSmtpSender(transportForEndpoint: SmtpTransportFactory): SmtpSendFn {
   return async (endpoint, envelope, raw, signal) => {
     const transport = transportForEndpoint(endpoint);
@@ -150,11 +158,21 @@ export function makeSmtpSender(transportForEndpoint: SmtpTransportFactory): Smtp
     };
     signal.addEventListener("abort", onAbort, { once: true });
     try {
-      await transport.sendMail({
+      const mail: SendMailOptions = {
         envelope: { from: envelope.from, to: envelope.to },
         raw: stripBccHeader(raw),
-      });
+        signal,
+      };
+      const info = await transport.sendMail(mail);
       signal.throwIfAborted();
+      const rejected = rejectedRecipients(info);
+      if (rejected.length > 0) {
+        return err(
+          new AppError(ERROR_IDS.IMAP_SEND_REJECTED, "smtp rejected some recipients", {
+            rejected,
+          }),
+        );
+      }
       return ok(undefined);
     } catch (e) {
       if (signal.aborted) throw e;

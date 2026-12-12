@@ -1,4 +1,4 @@
-import nodemailer, { type SendMailOptions } from "nodemailer";
+import nodemailer, { type SendMailOptions, type SentMessageInfo } from "nodemailer";
 import { expect, it } from "vitest";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import {
@@ -187,4 +187,69 @@ it("uses implicit TLS for SMTP without requiring STARTTLS when secure", () => {
   const options = smtpTransportOptions(smtpEndpoint({ secure: true }));
   expect(options.secure).toBe(true);
   expect(options.requireTLS).toBeUndefined();
+});
+
+it("passes the abort signal into sendMail", async () => {
+  const signal = new AbortController().signal;
+  const sent: unknown[] = [];
+  const sender = makeSmtpSender(() => ({
+    sendMail: (mail: SendMailOptions): Promise<SentMessageInfo> => {
+      sent.push(mail);
+      return Promise.resolve({} as SentMessageInfo);
+    },
+    close: () => undefined,
+  }));
+
+  const result = await sender(
+    smtpEndpoint(),
+    { from: "team@example.com", to: ["alice@example.com"] },
+    Buffer.from("raw", "utf8"),
+    signal,
+  );
+
+  expect(result.ok).toBe(true);
+  expect((sent[0] as { signal?: AbortSignal }).signal).toBe(signal);
+});
+
+it("fails and reports recipients when sendMail partially rejects them", async () => {
+  const sender = makeSmtpSender(() => ({
+    sendMail: (): Promise<SentMessageInfo> =>
+      Promise.resolve({
+        accepted: ["alice@example.com"],
+        rejected: ["bob@example.com"],
+        rejectedErrors: [Object.assign(new Error("no such user"), { responseCode: 550 })],
+      } as unknown as SentMessageInfo),
+    close: () => undefined,
+  }));
+
+  const result = await sender(
+    smtpEndpoint(),
+    { from: "team@example.com", to: ["alice@example.com", "bob@example.com"] },
+    Buffer.from("raw", "utf8"),
+    AbortSignal.timeout(2000),
+  );
+
+  expect(result.ok ? null : result.error.id).toBe("E_IMAP_006");
+  expect(result.ok ? null : result.error.context?.rejected).toEqual(["bob@example.com"]);
+});
+
+it("accepts a send when every recipient is accepted", async () => {
+  const sender = makeSmtpSender(() => ({
+    sendMail: (): Promise<SentMessageInfo> =>
+      Promise.resolve({
+        accepted: ["alice@example.com"],
+        rejected: [],
+        rejectedErrors: [],
+      } as unknown as SentMessageInfo),
+    close: () => undefined,
+  }));
+
+  const result = await sender(
+    smtpEndpoint(),
+    { from: "team@example.com", to: ["alice@example.com"] },
+    Buffer.from("raw", "utf8"),
+    AbortSignal.timeout(2000),
+  );
+
+  expect(result.ok).toBe(true);
 });
