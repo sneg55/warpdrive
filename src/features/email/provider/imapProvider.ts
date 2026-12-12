@@ -105,6 +105,7 @@ export function imapProvider(
           session,
           {
             inboxFolder: config.folders.inbox,
+            sentFolder: config.folders.sent,
             trashFolder: config.folders.trash,
             rootMessageId: providerThreadId,
           },

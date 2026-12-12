@@ -181,14 +181,20 @@ it("fails sentCopy with a typed error when there is no Sent folder", async () =>
   expect(result.ok ? null : result.error.id).toBe("E_IMAP_008");
 });
 
-it("trashes a whole thread by searching the inbox for its root message id", async () => {
-  const boxes = fakeBoxes(["INBOX", "Trash"]);
+it("trashes both the inbox and sent sides of a thread by its root message id", async () => {
+  const boxes = fakeBoxes(["INBOX", "Sent", "Trash"]);
   appendTo(boxes, "INBOX", ["Message-ID: <root@example.com>", "Subject: root"], "one");
   appendTo(
     boxes,
     "INBOX",
     ["Message-ID: <child@example.com>", "References: <root@example.com>"],
     "two",
+  );
+  appendTo(
+    boxes,
+    "Sent",
+    ["Message-ID: <reply@example.com>", "References: <root@example.com>"],
+    "three",
   );
   const session = fakeSession(boxes);
   const moved = vi.spyOn(session, "moveTo");
@@ -202,6 +208,7 @@ it("trashes a whole thread by searching the inbox for its root message id", asyn
   });
   expect(result.ok).toBe(true);
   expect(moved).toHaveBeenCalledWith("INBOX", [1, 2], "Trash", expect.any(AbortSignal));
+  expect(moved).toHaveBeenCalledWith("Sent", [1], "Trash", expect.any(AbortSignal));
 });
 
 it("refuses trash with E_IMAP_012 when the mailbox has no Trash folder", async () => {

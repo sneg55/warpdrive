@@ -30,7 +30,12 @@ function session(over: Partial<FakeSession> = {}): FakeSession {
   };
 }
 
-const args = { inboxFolder: "INBOX", trashFolder: "Trash", rootMessageId: "root@example.com" };
+const args = {
+  inboxFolder: "INBOX",
+  sentFolder: "Sent",
+  trashFolder: "Trash",
+  rootMessageId: "root@example.com",
+};
 const signal = AbortSignal.timeout(8000);
 
 it("moves the thread UIDs to Trash when the server advertises MOVE", async () => {
@@ -109,4 +114,49 @@ it("refuses to trash without MOVE or UIDPLUS instead of expunging the whole mail
   expect(s.copyTo).not.toHaveBeenCalled();
   expect(s.addFlags).not.toHaveBeenCalled();
   expect(s.expunge).not.toHaveBeenCalled();
+});
+
+it("moves the Sent-side UIDs too so sent-only threads leave Sent", async () => {
+  const s = session({
+    searchByThread: vi.fn((folder: string) => Promise.resolve(ok(folder === "Sent" ? [9] : []))),
+  });
+  const result = await trashImapThread(s as never, args, signal);
+  expect(result.ok).toBe(true);
+  expect(s.searchByThread).toHaveBeenCalledWith("INBOX", args.rootMessageId, signal);
+  expect(s.searchByThread).toHaveBeenCalledWith("Sent", args.rootMessageId, signal);
+  expect(s.moveTo).toHaveBeenCalledWith("Sent", [9], "Trash", signal);
+  expect(s.moveTo).not.toHaveBeenCalledWith("INBOX", expect.anything(), "Trash", signal);
+});
+
+it("moves each side of a mixed thread from its own folder", async () => {
+  const s = session({
+    searchByThread: vi.fn((folder: string) => Promise.resolve(ok(folder === "Sent" ? [9] : [4]))),
+  });
+  const result = await trashImapThread(s as never, args, signal);
+  expect(result.ok).toBe(true);
+  expect(s.moveTo).toHaveBeenCalledWith("INBOX", [4], "Trash", signal);
+  expect(s.moveTo).toHaveBeenCalledWith("Sent", [9], "Trash", signal);
+});
+
+it("copy-and-expunges each side from its own folder without MOVE", async () => {
+  const s = session({
+    supportsMove: false,
+    searchByThread: vi.fn((folder: string) => Promise.resolve(ok(folder === "Sent" ? [9] : [4]))),
+  });
+  const result = await trashImapThread(s as never, args, signal);
+  expect(result.ok).toBe(true);
+  expect(s.copyTo).toHaveBeenCalledWith("INBOX", [4], "Trash", signal);
+  expect(s.addFlags).toHaveBeenCalledWith("INBOX", [4], ["\\Deleted"], signal);
+  expect(s.expunge).toHaveBeenCalledWith("INBOX", [4], signal);
+  expect(s.copyTo).toHaveBeenCalledWith("Sent", [9], "Trash", signal);
+  expect(s.addFlags).toHaveBeenCalledWith("Sent", [9], ["\\Deleted"], signal);
+  expect(s.expunge).toHaveBeenCalledWith("Sent", [9], signal);
+});
+
+it("searches only INBOX when the mailbox has no Sent folder", async () => {
+  const s = session();
+  const result = await trashImapThread(s as never, { ...args, sentFolder: null }, signal);
+  expect(result.ok).toBe(true);
+  expect(s.searchByThread).toHaveBeenCalledTimes(1);
+  expect(s.searchByThread).toHaveBeenCalledWith("INBOX", args.rootMessageId, signal);
 });

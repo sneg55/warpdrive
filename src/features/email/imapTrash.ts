@@ -32,23 +32,38 @@ export interface TrashSession {
 
 export interface TrashThreadArgs {
   inboxFolder: string;
+  sentFolder: string | null;
   trashFolder: string | null;
   rootMessageId: string;
 }
 
 async function copyAndExpunge(
   session: TrashSession,
-  args: TrashThreadArgs,
+  sourceFolder: string,
+  trashFolder: string,
   uids: number[],
   signal: AbortSignal,
 ): Promise<Result<void, AppError>> {
-  const copied = await session.copyTo(args.inboxFolder, uids, args.trashFolder ?? "", signal);
+  const copied = await session.copyTo(sourceFolder, uids, trashFolder, signal);
   signal.throwIfAborted();
   if (!copied.ok) return copied;
-  const flagged = await session.addFlags(args.inboxFolder, uids, ["\\Deleted"], signal);
+  const flagged = await session.addFlags(sourceFolder, uids, ["\\Deleted"], signal);
   signal.throwIfAborted();
   if (!flagged.ok) return flagged;
-  return session.expunge(args.inboxFolder, uids, signal);
+  return session.expunge(sourceFolder, uids, signal);
+}
+
+async function trashFolderThread(
+  session: TrashSession,
+  folder: string,
+  trashFolder: string,
+  uids: number[],
+  signal: AbortSignal,
+): Promise<Result<void, AppError>> {
+  if (session.supportsMove) {
+    return session.moveTo(folder, uids, trashFolder, signal);
+  }
+  return copyAndExpunge(session, folder, trashFolder, uids, signal);
 }
 
 export async function trashImapThread(
@@ -68,12 +83,18 @@ export async function trashImapThread(
       ),
     );
   }
-  const found = await session.searchByThread(args.inboxFolder, args.rootMessageId, signal);
-  signal.throwIfAborted();
-  if (!found.ok) return found;
-  if (found.value.length === 0) return ok(undefined);
-  if (session.supportsMove) {
-    return session.moveTo(args.inboxFolder, found.value, args.trashFolder, signal);
+  const folders =
+    args.sentFolder === null || args.sentFolder === args.inboxFolder
+      ? [args.inboxFolder]
+      : [args.inboxFolder, args.sentFolder];
+  for (const folder of folders) {
+    const found = await session.searchByThread(folder, args.rootMessageId, signal);
+    signal.throwIfAborted();
+    if (!found.ok) return found;
+    if (found.value.length === 0) continue;
+    const trashed = await trashFolderThread(session, folder, args.trashFolder, found.value, signal);
+    signal.throwIfAborted();
+    if (!trashed.ok) return trashed;
   }
-  return copyAndExpunge(session, args, found.value, signal);
+  return ok(undefined);
 }
