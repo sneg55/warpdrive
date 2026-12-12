@@ -1,4 +1,4 @@
-import { AuthenticationFailure, ImapFlow, type ListResponse } from "imapflow";
+import { AuthenticationFailure, ImapFlow, type ImapFlowOptions, type ListResponse } from "imapflow";
 import { IMAP_CONNECT_TIMEOUT_MS, IMAP_SOCKET_TIMEOUT_MS } from "@/constants/email";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { err, ok, type Result } from "@/types/result";
@@ -149,18 +149,23 @@ function toListed(folders: readonly ListResponse[]): ListedImapFolder[] {
   return folders.map((folder) => ({ name: folder.path, attributes: [...folder.flags] }));
 }
 
-function connectClient(credentials: ImapCredentials, host: string): ImapFlow {
-  return new ImapFlow({
+export function imapConnectionOptions(credentials: ImapCredentials, host: string): ImapFlowOptions {
+  return {
     host,
     port: credentials.port,
     secure: credentials.secure,
+    doSTARTTLS: credentials.secure ? undefined : true,
     auth: { user: credentials.username, pass: credentials.password },
     tls: credentials.allowSelfSigned ? { rejectUnauthorized: false } : undefined,
     logger: false,
     disableAutoIdle: true,
     connectionTimeout: IMAP_CONNECT_TIMEOUT_MS,
     socketTimeout: IMAP_SOCKET_TIMEOUT_MS,
-  });
+  };
+}
+
+function connectClient(credentials: ImapCredentials, host: string): ImapFlow {
+  return new ImapFlow(imapConnectionOptions(credentials, host));
 }
 
 function commandNotConfirmed(

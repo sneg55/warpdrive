@@ -124,17 +124,22 @@ export type SmtpTransport = Pick<Transporter, "sendMail" | "close">;
 
 export type SmtpTransportFactory = (endpoint: SmtpEndpoint) => SmtpTransport;
 
-function transportFor(endpoint: SmtpEndpoint): Transporter {
-  return nodemailer.createTransport({
+export function smtpTransportOptions(endpoint: SmtpEndpoint) {
+  return {
     host: endpoint.host,
     port: endpoint.port,
     secure: endpoint.secure,
+    requireTLS: endpoint.secure ? undefined : true,
     auth: { user: endpoint.username, pass: endpoint.password },
     tls: endpoint.allowSelfSigned ? { rejectUnauthorized: false } : undefined,
     connectionTimeout: IMAP_SEND_TIMEOUT_MS,
     greetingTimeout: IMAP_SEND_TIMEOUT_MS,
     socketTimeout: IMAP_SEND_TIMEOUT_MS,
-  });
+  };
+}
+
+function transportFor(endpoint: SmtpEndpoint): Transporter {
+  return nodemailer.createTransport(smtpTransportOptions(endpoint));
 }
 
 export function makeSmtpSender(transportForEndpoint: SmtpTransportFactory): SmtpSendFn {

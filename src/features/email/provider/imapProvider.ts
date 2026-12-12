@@ -153,7 +153,7 @@ export function imapProvider(
         {
           host: config.smtp.host,
           port: config.smtp.port,
-          secure: config.smtp.port === 465,
+          secure: config.credentials.secure,
           allowSelfSigned: config.credentials.allowSelfSigned,
           username: config.credentials.username,
           password: config.credentials.password,

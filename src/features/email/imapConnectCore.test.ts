@@ -302,6 +302,52 @@ it("reconnect rotates the password and restores an errored mailbox", async () =>
   expect(enqueue.backfill).not.toHaveBeenCalled();
 });
 
+it("reconnect keeps the stored cursor when UIDVALIDITY is unchanged so missed mail syncs", async () => {
+  const admin = await seedUser(ctx.db, { isAdmin: true });
+  const created = await connect({ actorId: admin.id });
+  expect(created.ok).toBe(true);
+  if (!created.ok) return;
+  const accountId = created.value.accountId;
+  probe.mockImplementation(async () =>
+    Promise.resolve(
+      ok({
+        folders: [
+          { path: "INBOX", attributes: ["\\Inbox"], uidValidity: 111, uidNext: 60 },
+          { path: "Sent", attributes: ["\\Sent"], uidValidity: 222, uidNext: 9 },
+          { path: "Trash", attributes: ["\\Trash"], uidValidity: 333, uidNext: 4 },
+        ],
+      }),
+    ),
+  );
+  const reconnected = await reconnectImapMailbox(
+    ctx.db,
+    {
+      enabled: true,
+      actorId: admin.id,
+      kind: "team",
+      accountId,
+      host: "imap.example.com",
+      port: 993,
+      secure: true,
+      smtpHost: "smtp.example.com",
+      smtpPort: 465,
+      username: null,
+      password: "pw",
+      allowSelfSigned: false,
+    },
+    enqueue,
+    AbortSignal.timeout(8000),
+    { probe },
+  );
+  expect(reconnected.ok).toBe(true);
+  expect(await folderRows(accountId)).toEqual([
+    { folder: "INBOX", role: "inbox", uidvalidity: "111", last_uid: "41" },
+    { folder: "Sent", role: "sent", uidvalidity: "222", last_uid: "6" },
+    { folder: "Trash", role: "trash", uidvalidity: "333", last_uid: "2" },
+  ]);
+  expect(enqueue.sync).toHaveBeenCalledWith(accountId);
+});
+
 it("reconnect refuses a gmail mailbox with E_EMAIL_003", async () => {
   const admin = await seedUser(ctx.db, { isAdmin: true });
   const row = (

@@ -99,6 +99,17 @@ function roleFolders(roles: ReturnType<typeof resolveImapFolderRoles>): string[]
   ];
 }
 
+export function probeFolderState(
+  probe: { uidValidity: number | null; uidNext: number | null } | undefined,
+  stored: { uidvalidity: string; lastUid: string } | undefined,
+): { uidvalidity: string; lastUid: string } {
+  const uidvalidity = String(probe?.uidValidity ?? 0);
+  if (stored !== undefined && stored.uidvalidity === uidvalidity) {
+    return { uidvalidity, lastUid: stored.lastUid };
+  }
+  return { uidvalidity, lastUid: String(Math.max(0, (probe?.uidNext ?? 1) - 1)) };
+}
+
 async function writeFolderState(
   tx: Db,
   accountId: string,
@@ -107,16 +118,26 @@ async function writeFolderState(
   prune: boolean,
 ): Promise<void> {
   const now = new Date();
+  const stored = await tx
+    .select({
+      folder: emailAccountFolderState.folder,
+      uidvalidity: emailAccountFolderState.uidvalidity,
+      lastUid: emailAccountFolderState.lastUid,
+    })
+    .from(emailAccountFolderState)
+    .where(eq(emailAccountFolderState.accountId, accountId));
+  const storedByFolder = new Map(stored.map((row) => [row.folder, row]));
   const rows = roleFolders(roles).map((folder) => {
     const found = probe.folders.find((f) => f.path === folder);
     const role: "inbox" | "sent" | "trash" =
       folder === roles.inbox ? "inbox" : folder === roles.sent ? "sent" : "trash";
+    const state = probeFolderState(found, storedByFolder.get(folder));
     return {
       accountId,
       folder,
       role,
-      uidvalidity: String(found?.uidValidity ?? 0),
-      lastUid: String(Math.max(0, (found?.uidNext ?? 1) - 1)),
+      uidvalidity: state.uidvalidity,
+      lastUid: state.lastUid,
       lastSyncedAt: now,
     };
   });

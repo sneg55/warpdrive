@@ -8,6 +8,7 @@ import {
   type SmtpEndpoint,
   type SmtpTransport,
   smtpRetryLater,
+  smtpTransportOptions,
 } from "./imapSend";
 import type { OutboundMessage } from "./provider/types";
 
@@ -174,4 +175,16 @@ it("keeps bcc in the SMTP envelope and strips it from the transmitted message", 
   expect(wire).toContain("Cc: carol@example.com");
   expect(wire).toContain("Subject: Quarterly update");
   expect(wire).toContain(Buffer.from("<p>Hello</p>", "utf8").toString("base64"));
+});
+
+it("requires STARTTLS for SMTP when implicit TLS is off", () => {
+  const options = smtpTransportOptions(smtpEndpoint({ secure: false }));
+  expect(options.secure).toBe(false);
+  expect(options.requireTLS).toBe(true);
+});
+
+it("uses implicit TLS for SMTP without requiring STARTTLS when secure", () => {
+  const options = smtpTransportOptions(smtpEndpoint({ secure: true }));
+  expect(options.secure).toBe(true);
+  expect(options.requireTLS).toBeUndefined();
 });
