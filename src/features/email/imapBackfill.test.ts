@@ -77,13 +77,14 @@ function run(accountId: string, boxes: Map<string, FakeBox>, over: { sinceDays?:
 async function accountRow(accountId: string) {
   return (
     await ctx.db.execute(sql`
-      SELECT backfill_page_token, backfill_status, backfill_started_at
+      SELECT backfill_page_token, backfill_status, backfill_started_at, backfill_error_id
       FROM email_accounts WHERE id=${accountId}
     `)
   ).rows[0] as {
     backfill_page_token: string | null;
     backfill_status: string | null;
     backfill_started_at: Date | null;
+    backfill_error_id: string | null;
   };
 }
 
@@ -191,6 +192,10 @@ it("fails with E_IMAP_004 when the inbox folder state has vanished", async () =>
   await ctx.db.execute(sql`DELETE FROM email_account_folder_state WHERE account_id=${accountId}`);
   const result = await run(accountId, fakeBoxes(["INBOX"]));
   expect(result.ok ? null : result.error.id).toBe("E_IMAP_004");
+  expect(await accountRow(accountId)).toMatchObject({
+    backfill_status: "failed",
+    backfill_error_id: "E_IMAP_004",
+  });
 });
 
 it("restarts the window at the highest uid when uidvalidity changed", async () => {

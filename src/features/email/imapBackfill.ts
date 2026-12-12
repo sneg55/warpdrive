@@ -5,6 +5,7 @@ import { MILLISECONDS_PER_DAY } from "@/constants/teamMailbox";
 import type { Db } from "@/db/client";
 import { err, ok, type Result } from "@/types/result";
 import { applyParsedMessages } from "./applyMessages";
+import { recordBackfillFailure } from "./backfillFailure";
 import type { ParsedMessage } from "./mimeParse";
 import { type ImapSession, type ImapSessionFn, openImapSession } from "./provider/imapClient";
 import type { ImapCredentials } from "./provider/imapCredentials";
@@ -142,14 +143,12 @@ async function pageOf(
   return ok(candidates);
 }
 
-export async function backfillImapMailbox(
+async function runBackfill(
   db: Db,
   args: ImapBackfillArgs,
-  deps: ImapBackfillDeps = defaultDeps,
+  deps: ImapBackfillDeps,
+  account: BackfillAccount,
 ): Promise<Result<{ done: boolean }, AppError>> {
-  args.signal.throwIfAborted();
-  const account = await startRun(db, args.accountId, args.signal);
-  if (account === null) return ok({ done: true });
   const folderRow = await inboxFolderRow(db, args.accountId, args.signal);
   if (folderRow === null) {
     return err(
@@ -203,4 +202,19 @@ export async function backfillImapMailbox(
   } finally {
     await session.logout(args.signal).catch(() => undefined);
   }
+}
+
+export async function backfillImapMailbox(
+  db: Db,
+  args: ImapBackfillArgs,
+  deps: ImapBackfillDeps = defaultDeps,
+): Promise<Result<{ done: boolean }, AppError>> {
+  args.signal.throwIfAborted();
+  const account = await startRun(db, args.accountId, args.signal);
+  if (account === null) return ok({ done: true });
+  const result = await runBackfill(db, args, deps, account);
+  if (!result.ok) {
+    return recordBackfillFailure(db, args.accountId, result, args.signal);
+  }
+  return result;
 }
