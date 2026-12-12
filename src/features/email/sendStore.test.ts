@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { withTestDb } from "@/db/testing";
 import { seedUser } from "@/db/testing/factories";
 import type { AuthUser } from "@/features/permissions/types";
 import { FakeGmailClient } from "./gmailFake";
 import { gmailProvider } from "./provider/gmailProvider";
+import { imapProvider } from "./provider/imapProvider";
 import type { SendEmailInput } from "./send";
 import { storeOutboundCopy } from "./sendStore";
 
@@ -76,6 +77,55 @@ async function threadLink(
     )
   ).rows[0] as { person_id: string | null; deal_id: string | null };
 }
+
+describe("storeOutboundCopy without a Sent folder", () => {
+  it("stores the CRM copy when the mailbox does not save sent mail", async () => {
+    await withTestDb(async (db) => {
+      const owner = await seedUser(db, { email: "me@acme.com" });
+      const acctId = await seedAccount(db, owner.id);
+      const provider = imapProvider(
+        {
+          host: "imap.example.com",
+          credentials: {
+            username: "me@acme.com",
+            password: "pw",
+            allowSelfSigned: false,
+            port: 993,
+            secure: true,
+          },
+          storedCapabilities: {
+            canTrash: false,
+            maxRecipients: null,
+            savesSentCopy: false,
+            idempotentSend: false,
+          },
+          smtp: null,
+          folders: { inbox: "INBOX", sent: null, trash: null },
+        },
+        { openSession: vi.fn(), sendSmtp: vi.fn() },
+      );
+
+      const r = await storeOutboundCopy(db, {
+        accountId: acctId,
+        fromEmail: "me@acme.com",
+        providerMessageId: "no-sent@acme.com",
+        input: inputTo("buyer@corp.com"),
+        resolvedTrackingEnabled: false,
+        bodyHtml: "<p>hi</p>",
+        provider,
+        signal: SIG(),
+      });
+
+      expect(r.ok).toBe(true);
+      const rows = (
+        await db.execute(sql`
+          SELECT provider_message_id, direction FROM email_messages WHERE account_id=${acctId}
+        `)
+      ).rows;
+      expect(rows).toEqual([{ provider_message_id: "no-sent@acme.com", direction: "outbound" }]);
+    });
+  });
+});
 
 describe("storeOutboundCopy thread linking", () => {
   it("auto-links a new thread to the recipient's person and sole open deal", async () => {

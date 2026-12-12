@@ -16,6 +16,17 @@ interface OutboundLinkContext {
   explicitDealId: string | null;
 }
 
+export async function outboundCopyDetails(
+  provider: Pick<MailProvider, "capabilities" | "sentCopy">,
+  providerMessageId: string,
+  signal: AbortSignal,
+): Promise<Result<{ threadId: string; snippet: string | null }, AppError>> {
+  if (!provider.capabilities.savesSentCopy) {
+    return ok({ threadId: providerMessageId, snippet: null });
+  }
+  return provider.sentCopy({ providerMessageId, signal });
+}
+
 export interface StoreOutboundArgs {
   sentByUserId?: string;
   accountId: string;
@@ -34,10 +45,7 @@ export async function storeOutboundCopy(
   db: Db,
   args: StoreOutboundArgs,
 ): Promise<Result<{ messageId: string }, AppError>> {
-  const fetched = await args.provider.sentCopy({
-    providerMessageId: args.providerMessageId,
-    signal: args.signal,
-  });
+  const fetched = await outboundCopyDetails(args.provider, args.providerMessageId, args.signal);
   args.signal.throwIfAborted();
   if (!fetched.ok) return fetched;
   const providerThreadId = fetched.value.threadId;
