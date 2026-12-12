@@ -108,7 +108,7 @@ export function imapReplyHeaders(args: {
     args.parentReferences === null
       ? []
       : args.parentReferences.split(/\s+/).filter((part) => part !== "");
-  if (chain.length === 0) return { inReplyTo: parent };
+  if (chain.length === 0) return { inReplyTo: parent, references: parent };
   const tail = chain[chain.length - 1];
   const references = tail === parent ? chain : [...chain, parent];
   return { inReplyTo: parent, references: references.join(" ") };

@@ -220,10 +220,11 @@ it("appends the parent to the chain when the stored chain stops short", () => {
   });
 });
 
-it("falls back to in-reply-to alone when no chain was stored", () => {
+it("starts the references chain at the parent when no chain was stored", () => {
   expect(
     imapReplyHeaders({ parentMessageId: "parent@example.com", parentReferences: null }),
   ).toEqual({
     inReplyTo: "<parent@example.com>",
+    references: "<parent@example.com>",
   });
 });
