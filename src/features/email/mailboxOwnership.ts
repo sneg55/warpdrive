@@ -30,6 +30,8 @@ export interface ActorMailboxStatus {
   lastErrorId: string | null;
   provider: ProviderKind;
   providerBaseUrl: string | null;
+  smtpHost: string | null;
+  smtpPort: number | null;
 }
 
 export async function getActorMailboxStatus(
@@ -40,7 +42,8 @@ export async function getActorMailboxStatus(
   signal.throwIfAborted();
   const row = (
     await db.execute(sql`
-      SELECT id, email_address, status, last_sync_at, last_error_id, provider, provider_base_url
+      SELECT id, email_address, status, last_sync_at, last_error_id, provider, provider_base_url,
+        smtp_host, smtp_port
       FROM email_accounts WHERE user_id=${actorId}
     `)
   ).rows[0] as
@@ -52,6 +55,8 @@ export async function getActorMailboxStatus(
         last_error_id: string | null;
         provider: ProviderKind;
         provider_base_url: string | null;
+        smtp_host: string | null;
+        smtp_port: number | null;
       }
     | undefined;
   if (row === undefined) return null;
@@ -64,6 +69,8 @@ export async function getActorMailboxStatus(
     lastErrorId: row.last_error_id,
     provider: row.provider,
     providerBaseUrl: row.provider_base_url,
+    smtpHost: row.smtp_host,
+    smtpPort: row.smtp_port,
   };
 }
 

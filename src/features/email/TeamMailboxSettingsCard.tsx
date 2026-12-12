@@ -217,6 +217,8 @@ export function TeamMailboxSettingsCard({
             accountId: mailbox.id,
             address: mailbox.email_address,
             host: mailbox.provider_base_url ?? "",
+            smtpHost: mailbox.smtp_host,
+            smtpPort: mailbox.smtp_port,
           }}
         />
       )}

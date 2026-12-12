@@ -25,6 +25,11 @@ export interface ImapReconnectTarget {
   accountId: string;
   address: string;
   host: string;
+  port?: number | null;
+  secure?: boolean | null;
+  smtpHost?: string | null;
+  smtpPort?: number | null;
+  allowSelfSigned?: boolean | null;
 }
 
 function Field({
@@ -68,14 +73,22 @@ export function ImapConnectDialog({
 }): React.ReactNode {
   const router = useRouter();
   const [host, setHost] = useState(reconnectTarget?.host ?? "");
-  const [port, setPort] = useState("");
-  const [smtpHost, setSmtpHost] = useState("");
-  const [smtpPort, setSmtpPort] = useState("");
+  const [port, setPort] = useState(
+    reconnectTarget?.port === null || reconnectTarget?.port === undefined
+      ? ""
+      : String(reconnectTarget.port),
+  );
+  const [smtpHost, setSmtpHost] = useState(reconnectTarget?.smtpHost ?? "");
+  const [smtpPort, setSmtpPort] = useState(
+    reconnectTarget?.smtpPort === null || reconnectTarget?.smtpPort === undefined
+      ? ""
+      : String(reconnectTarget.smtpPort),
+  );
   const [address, setAddress] = useState(defaultAddress ?? "");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [secure, setSecure] = useState(true);
-  const [allowSelfSigned, setAllowSelfSigned] = useState(false);
+  const [secure, setSecure] = useState(reconnectTarget?.secure ?? true);
+  const [allowSelfSigned, setAllowSelfSigned] = useState(reconnectTarget?.allowSelfSigned ?? false);
   const [displayName, setDisplayName] = useState("");
   const [backfill, setBackfill] = useState(String(TEAM_MAILBOX_DEFAULT_BACKFILL));
   const [pending, setPending] = useState(false);
@@ -93,7 +106,7 @@ export function ImapConnectDialog({
       secure,
       ...(smtpHost.trim() !== "" ? { smtpHost: smtpHost.trim() } : {}),
       ...(smtpPort.trim() !== "" ? { smtpPort: Number(smtpPort) } : {}),
-      ...(username.trim() !== "" ? { username: username.trim() } : {}),
+      username: username.trim() !== "" ? username.trim() : reconnectTarget?.address,
       password,
       allowSelfSigned,
     };

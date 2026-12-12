@@ -30,6 +30,8 @@ const mailbox = {
   member_ids: [],
   provider: "gmail" as const,
   provider_base_url: null as string | null,
+  smtp_host: null as string | null,
+  smtp_port: null as number | null,
   folder_roles: { inbox: null, sent: null, trash: null } as {
     inbox: string | null;
     sent: string | null;
@@ -41,6 +43,8 @@ const imapMailbox = {
   ...mailbox,
   provider: "imap" as const,
   provider_base_url: "imap.example.com",
+  smtp_host: "smtp.example.com",
+  smtp_port: 465,
 };
 
 it("offers a reconnect for a disconnected team mailbox, signed in as that mailbox", async () => {

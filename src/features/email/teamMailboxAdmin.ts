@@ -39,6 +39,8 @@ export interface TeamMailboxSettings {
   member_ids: string[];
   provider: ProviderKind;
   provider_base_url: string | null;
+  smtp_host: string | null;
+  smtp_port: number | null;
   folder_roles: { inbox: string | null; sent: string | null; trash: string | null };
 }
 
@@ -51,7 +53,7 @@ export async function listTeamMailboxSettings(
   if (!allowed.ok) return allowed;
   const rows =
     await db.execute(sql`SELECT a.id, a.email_address, COALESCE(a.display_name, a.email_address) AS display_name,
-    a.status, a.overdue_after_hours, a.backfill_status, a.backfill_error_id, a.last_error_id, a.backfill_days, a.provider, a.provider_base_url,
+    a.status, a.overdue_after_hours, a.backfill_status, a.backfill_error_id, a.last_error_id, a.backfill_days, a.provider, a.provider_base_url, a.smtp_host, a.smtp_port,
     ARRAY(SELECT am.user_id FROM email_account_members am JOIN users u ON u.id=am.user_id AND u.is_active WHERE am.account_id=a.id) AS member_ids,
     jsonb_build_object(
       'inbox', (SELECT fs.folder FROM email_account_folder_state fs WHERE fs.account_id=a.id AND fs.role='inbox'),

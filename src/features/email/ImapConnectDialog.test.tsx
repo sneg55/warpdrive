@@ -129,6 +129,7 @@ it("reconnect mode fixes the account, prefills the host and asks only for creden
     accountId: "a",
     host: "imap.example.com",
     secure: true,
+    username: "sales@example.com",
     password: "fresh",
     allowSelfSigned: false,
   });

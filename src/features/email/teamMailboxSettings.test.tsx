@@ -40,6 +40,8 @@ it("shows import status and design-system controls and saves team settings", asy
           member_ids: ["member"],
           provider: "gmail",
           provider_base_url: null,
+          smtp_host: null,
+          smtp_port: null,
           folder_roles: { inbox: null, sent: null, trash: null },
         },
       ]}
@@ -78,6 +80,8 @@ it("shows the folders IMAP resolved so a wrong mapping is diagnosable", () => {
           member_ids: [],
           provider: "imap",
           provider_base_url: "imap.example.com",
+          smtp_host: "smtp.example.com",
+          smtp_port: 465,
           folder_roles: { inbox: "INBOX", sent: "Sent Items", trash: null },
         },
       ]}
