@@ -79,6 +79,14 @@ function assertInbox(probe: ImapProbe): Result<void, AppError> {
     : err(new AppError(ERROR_IDS.IMAP_INBOX_UNAVAILABLE, "mailbox has no INBOX folder", {}));
 }
 
+export function visibleProbeResult(
+  probed: Result<ImapProbe, AppError>,
+  detailed: boolean,
+): Result<ImapProbe, AppError> {
+  if (probed.ok || detailed) return probed;
+  return err(new AppError(ERROR_IDS.IMAP_CONNECTION_FAILED, "imap connection failed", {}));
+}
+
 function capabilitiesForRoles(roles: {
   sent: string | null;
   trash: string | null;
@@ -213,17 +221,19 @@ async function assertPersonalAddress(
   actorId: string,
   address: string,
   signal: AbortSignal,
-): Promise<Result<void, AppError>> {
-  const rows = await db.execute(sql`SELECT email FROM users WHERE id=${actorId} AND is_active`);
+): Promise<Result<{ isAdmin: boolean }, AppError>> {
+  const rows = await db.execute(
+    sql`SELECT email, is_admin FROM users WHERE id=${actorId} AND is_active`,
+  );
   signal.throwIfAborted();
-  const user = rows.rows[0] as { email: string } | undefined;
+  const user = rows.rows[0] as { email: string; is_admin: boolean } | undefined;
   if (user === undefined) return denied("unauthenticated");
   if (user.email.toLowerCase() !== address) {
     return err(
       new AppError(ERROR_IDS.AUTH_LOGIN_REJECTED, "personal mailbox must match your email", {}),
     );
   }
-  return ok(undefined);
+  return ok({ isAdmin: user.is_admin === true });
 }
 
 export async function connectImapMailbox(
@@ -235,12 +245,14 @@ export async function connectImapMailbox(
 ): Promise<Result<{ accountId: string }, AppError>> {
   if (!args.enabled) return denied("imap mailboxes are not enabled");
   const address = args.address.trim().toLowerCase();
+  let detailedProbe = true;
   if (args.kind === "team") {
     const allowed = await assertTeamMailboxAdmin(db, args.actorId, signal);
     if (!allowed.ok) return allowed;
   } else {
     const bound = await assertPersonalAddress(db, args.actorId, address, signal);
     if (!bound.ok) return bound;
+    detailedProbe = bound.value.isAdmin;
   }
   const available = await assertAddressAvailable(db, args.kind, args.actorId, address, signal);
   if (!available.ok) return available;
@@ -251,7 +263,10 @@ export async function connectImapMailbox(
     port: args.port,
     secure: args.secure,
   };
-  const probed = await deps.probe(credentials, args.host, signal);
+  const probed = visibleProbeResult(
+    await deps.probe(credentials, args.host, signal),
+    detailedProbe,
+  );
   if (!probed.ok) return probed;
   const inbox = assertInbox(probed.value);
   if (!inbox.ok) return inbox;
@@ -321,8 +336,11 @@ export async function reconnectImapMailbox(
 ): Promise<Result<{ accountId: string }, AppError>> {
   if (!args.enabled) return denied("imap mailboxes are not enabled");
   const rows = await db.execute(
-    sql`SELECT kind, user_id, email_address, provider_credentials_enc FROM email_accounts
-    WHERE id=${args.accountId} AND provider='imap'`,
+    sql`SELECT a.kind, a.user_id, a.email_address, a.provider_credentials_enc,
+      EXISTS (
+        SELECT 1 FROM users u WHERE u.id=${args.actorId} AND u.is_admin AND u.is_active
+      ) AS actor_is_admin
+    FROM email_accounts a WHERE a.id=${args.accountId} AND a.provider='imap'`,
   );
   signal.throwIfAborted();
   const row = rows.rows[0] as
@@ -331,6 +349,7 @@ export async function reconnectImapMailbox(
         user_id: string | null;
         email_address: string;
         provider_credentials_enc: Buffer | null;
+        actor_is_admin: boolean;
       }
     | undefined;
   if (row === undefined) {
@@ -355,7 +374,10 @@ export async function reconnectImapMailbox(
     port: args.port,
     secure: args.secure,
   };
-  const probed = await deps.probe(credentials, args.host, signal);
+  const probed = visibleProbeResult(
+    await deps.probe(credentials, args.host, signal),
+    row.kind === "team" || row.actor_is_admin,
+  );
   if (!probed.ok) return probed;
   const inbox = assertInbox(probed.value);
   if (!inbox.ok) return inbox;

@@ -231,6 +231,84 @@ it("a personal connect binds the session user and stores no member", async () =>
   expect(enqueue.backfill).not.toHaveBeenCalled();
 });
 
+it("a personal connect hides detailed probe failures from a non-admin", async () => {
+  const user = await seedUser(ctx.db, { email: "me@example.com" });
+  probe.mockImplementation(async () =>
+    Promise.resolve(
+      err(new AppError(ERROR_IDS.IMAP_CERTIFICATE_REJECTED, "wrong TLS version", {})),
+    ),
+  );
+  const result = await connect({
+    actorId: user.id,
+    kind: "personal",
+    address: "me@example.com",
+    username: "me@example.com",
+    displayName: null,
+    backfillDays: 0,
+  });
+  expect(result.ok ? null : result.error.id).toBe("E_IMAP_002");
+  expect(result.ok ? null : result.error.context).toEqual({});
+  expect(await accountRow("me@example.com")).toBeUndefined();
+});
+
+it("a personal connect keeps probe failure details for an admin", async () => {
+  const admin = await seedUser(ctx.db, { email: "me@example.com", isAdmin: true });
+  probe.mockImplementation(async () =>
+    Promise.resolve(
+      err(new AppError(ERROR_IDS.IMAP_CERTIFICATE_REJECTED, "certificate rejected", {})),
+    ),
+  );
+  const result = await connect({
+    actorId: admin.id,
+    kind: "personal",
+    address: "me@example.com",
+    username: "me@example.com",
+    displayName: null,
+    backfillDays: 0,
+  });
+  expect(result.ok ? null : result.error.id).toBe("E_IMAP_013");
+});
+
+it("a personal reconnect hides detailed probe failures from a non-admin", async () => {
+  const user = await seedUser(ctx.db, { email: "me@example.com" });
+  const created = await connect({
+    actorId: user.id,
+    kind: "personal",
+    address: "me@example.com",
+    username: "me@example.com",
+    displayName: null,
+    backfillDays: 0,
+  });
+  expect(created.ok).toBe(true);
+  if (!created.ok) return;
+  probe.mockImplementation(async () =>
+    Promise.resolve(
+      err(new AppError(ERROR_IDS.IMAP_CERTIFICATE_REJECTED, "wrong TLS version", {})),
+    ),
+  );
+  const result = await reconnectImapMailbox(
+    ctx.db,
+    {
+      enabled: true,
+      actorId: user.id,
+      kind: "personal",
+      accountId: created.value.accountId,
+      host: "imap.example.com",
+      port: 993,
+      secure: true,
+      smtpHost: "smtp.example.com",
+      smtpPort: 465,
+      username: null,
+      password: "fresh",
+      allowSelfSigned: false,
+    },
+    enqueue,
+    AbortSignal.timeout(8000),
+    { probe },
+  );
+  expect(result.ok ? null : result.error.id).toBe("E_IMAP_002");
+});
+
 it("a mailbox without Sent and Trash maps to disabled capabilities", async () => {
   const admin = await seedUser(ctx.db, { isAdmin: true });
   probe.mockImplementation(async () =>
