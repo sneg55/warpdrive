@@ -200,6 +200,7 @@ export async function syncImapMailbox(
         accountId: args.accountId,
         session,
         trashFolder: trash,
+        survivingFolders: folders,
         signal: args.signal,
       });
       if (!reconciled.ok) return reconciled;

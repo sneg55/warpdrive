@@ -13,6 +13,24 @@ export function trashedProviderMessageIds(
     .filter((id) => id !== "");
 }
 
+export async function survivingMessageIds(
+  session: ImapSession,
+  folders: readonly string[],
+  signal: AbortSignal,
+): Promise<Result<string[], AppError>> {
+  const ids = new Set<string>();
+  for (const folder of folders) {
+    const envelopes = await session.fetchEnvelopes(folder, signal);
+    signal.throwIfAborted();
+    if (!envelopes.ok) return envelopes;
+    for (const envelope of envelopes.value) {
+      const id = bareMessageId(envelope.messageId ?? undefined);
+      if (id !== "") ids.add(id);
+    }
+  }
+  return ok([...ids]);
+}
+
 async function trashedMessageIds(
   session: ImapSession,
   trashFolder: string,
@@ -30,11 +48,17 @@ export async function reconcileImapTrash(
     accountId: string;
     session: ImapSession;
     trashFolder: string;
+    survivingFolders: readonly string[];
     signal: AbortSignal;
   },
 ): Promise<Result<{ trashed: number; restored: number }, AppError>> {
   const ids = await trashedMessageIds(args.session, args.trashFolder, args.signal);
   if (!ids.ok) return ids;
+  const survivingFolders = [...new Set(args.survivingFolders)].filter(
+    (folder) => folder !== args.trashFolder,
+  );
+  const surviving = await survivingMessageIds(args.session, survivingFolders, args.signal);
+  if (!surviving.ok) return surviving;
   const stamped = await db.execute(sql`
     UPDATE email_threads t SET trashed_at = now()
     WHERE t.account_id = ${args.accountId} AND t.trashed_at IS NULL
@@ -55,7 +79,7 @@ export async function reconcileImapTrash(
       AND EXISTS (
         SELECT 1 FROM email_messages m
         WHERE m.thread_id = t.id AND m.account_id = ${args.accountId}
-          AND NOT (m.provider_message_id IN (SELECT jsonb_array_elements_text(${JSON.stringify(ids.value)}::jsonb)))
+          AND m.provider_message_id IN (SELECT jsonb_array_elements_text(${JSON.stringify(surviving.value)}::jsonb))
       )
   `);
   args.signal.throwIfAborted();

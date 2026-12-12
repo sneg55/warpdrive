@@ -128,6 +128,22 @@ it("clears the flag when the message comes back out of Trash", async () => {
   expect((await threadRows(accountId))[0]?.trashed_at).toBeNull();
 });
 
+it("keeps the flag when the trashed messages are permanently deleted", async () => {
+  const accountId = await seedAccount();
+  const boxes = fakeBoxes(["INBOX", "Trash"]);
+  appendTo(boxes, "INBOX", headers("deleted@example.com"), "arrived");
+  await sync(accountId, boxes);
+  boxes.get("INBOX")?.bodies.clear();
+  appendTo(boxes, "Trash", headers("deleted@example.com"), "arrived");
+  await sync(accountId, boxes);
+  expect((await threadRows(accountId))[0]?.trashed_at).not.toBeNull();
+
+  boxes.get("Trash")?.bodies.clear();
+  await sync(accountId, boxes);
+
+  expect((await threadRows(accountId))[0]?.trashed_at).not.toBeNull();
+});
+
 it("does nothing when the mailbox has no Trash folder", async () => {
   const accountId = await seedAccount();
   await ctx.db.execute(sql`DELETE FROM email_account_folder_state WHERE role='trash'`);
