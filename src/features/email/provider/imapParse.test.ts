@@ -1,5 +1,5 @@
-import { expect, it } from "vitest";
-import { imapReplyHeaders, imapThreadId, parseImapSource } from "./imapParse";
+import { expect, it, vi } from "vitest";
+import { imapReplyHeaders, imapThreadId, parseImapSource, tryParseImapSource } from "./imapParse";
 
 function raw(headers: string[], body: string): Buffer {
   return Buffer.from([...headers, "", body].join("\r\n"), "utf8");
@@ -227,4 +227,45 @@ it("starts the references chain at the parent when no chain was stored", () => {
     inReplyTo: "<parent@example.com>",
     references: "<parent@example.com>",
   });
+});
+
+it("returns null for an unparseable message so the caller can move past it", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  try {
+    const parsed = await tryParseImapSource(
+      {
+        folder: "INBOX",
+        uidValidity: "7",
+        uid: 3,
+        source: Buffer.from("broken", "utf8"),
+      },
+      AbortSignal.timeout(1000),
+      () => Promise.reject(new Error("bad message")),
+    );
+    expect(parsed).toBeNull();
+    expect(warn).toHaveBeenCalledWith("[imap] skipping unparseable message", {
+      folder: "INBOX",
+      uid: 3,
+      name: "Error",
+    });
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+it("rethrows a parse failure when the operation was aborted", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  await expect(
+    tryParseImapSource(
+      {
+        folder: "INBOX",
+        uidValidity: "7",
+        uid: 3,
+        source: Buffer.from("broken", "utf8"),
+      },
+      controller.signal,
+      () => Promise.reject(new Error("bad message")),
+    ),
+  ).rejects.toThrow("bad message");
 });

@@ -13,7 +13,7 @@ import {
   openImapSession,
 } from "./provider/imapClient";
 import type { ImapCredentials } from "./provider/imapCredentials";
-import { parseImapSource } from "./provider/imapParse";
+import { tryParseImapSource } from "./provider/imapParse";
 
 export interface ImapSyncDeps {
   openSession: ImapSessionFn;
@@ -99,15 +99,17 @@ async function applyBatch(
 ): Promise<Result<number, AppError>> {
   const parsed: ParsedMessage[] = [];
   for (const message of page) {
-    parsed.push(
-      await parseImapSource({
+    const one = await tryParseImapSource(
+      {
         folder: scope.folder,
         uidValidity: scope.uidvalidity,
         uid: message.uid,
         source: message.source,
         direction: scope.role === "sent" ? "outbound" : "inbound",
-      }),
+      },
+      args.signal,
     );
+    if (one !== null) parsed.push(one);
   }
   return applyParsedMessages({ db, accountId: args.accountId, signal: args.signal }, parsed);
 }

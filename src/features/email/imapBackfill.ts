@@ -8,7 +8,7 @@ import { applyParsedMessages } from "./applyMessages";
 import type { ParsedMessage } from "./mimeParse";
 import { type ImapSession, type ImapSessionFn, openImapSession } from "./provider/imapClient";
 import type { ImapCredentials } from "./provider/imapCredentials";
-import { parseImapSource } from "./provider/imapParse";
+import { tryParseImapSource } from "./provider/imapParse";
 import type { ImapFolders } from "./provider/imapProvider";
 
 export interface ImapBackfillDeps {
@@ -77,16 +77,20 @@ async function parsePage(
   uidvalidity: string,
   messages: readonly { uid: number; source: Buffer }[],
   mailbox: string,
+  signal: AbortSignal,
 ): Promise<ParsedMessage[]> {
   const parsed: ParsedMessage[] = [];
   for (const message of messages) {
-    const one = await parseImapSource({
-      folder: box,
-      uidValidity: uidvalidity,
-      uid: message.uid,
-      source: message.source,
-    });
-    parsed.push({ ...one, direction: directionFor(one.fromEmail, mailbox) });
+    const one = await tryParseImapSource(
+      {
+        folder: box,
+        uidValidity: uidvalidity,
+        uid: message.uid,
+        source: message.source,
+      },
+      signal,
+    );
+    if (one !== null) parsed.push({ ...one, direction: directionFor(one.fromEmail, mailbox) });
   }
   return parsed;
 }
@@ -180,6 +184,7 @@ export async function backfillImapMailbox(
       uidvalidity,
       fetched.value,
       account.email_address,
+      args.signal,
     );
     const applied = await applyParsedMessages(
       {

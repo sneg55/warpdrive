@@ -94,6 +94,24 @@ export async function parseImapSource(ref: ImapSourceRef): Promise<ParsedMessage
   };
 }
 
+export async function tryParseImapSource(
+  ref: ImapSourceRef,
+  signal: AbortSignal,
+  parse: (ref: ImapSourceRef) => Promise<ParsedMessage> = parseImapSource,
+): Promise<ParsedMessage | null> {
+  try {
+    return await parse(ref);
+  } catch (e) {
+    if (signal.aborted) throw e;
+    console.warn("[imap] skipping unparseable message", {
+      folder: ref.folder,
+      uid: ref.uid,
+      name: e instanceof Error ? e.name : "unknown",
+    });
+    return null;
+  }
+}
+
 export interface ImapReplyHeaders {
   inReplyTo: string;
   references?: string;
