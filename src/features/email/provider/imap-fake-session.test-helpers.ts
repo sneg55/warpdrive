@@ -66,7 +66,7 @@ export function fakeSession(boxes: Map<string, FakeBox>): ImapSession {
         ok(
           [...box(folder).bodies.entries()].map(([uid, source]) => {
             const header = /^message-id:\s*(.+)$/im.exec(source.toString("utf8"));
-            const raw = header?.[1]?.trim().replace(/^<|>$/g, "") ?? null;
+            const raw = header?.[1]?.trim() ?? null;
             return { uid, messageId: raw === "" ? null : raw };
           }),
         ),

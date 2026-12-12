@@ -3,6 +3,15 @@ import type { AppError } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { ok, type Result } from "@/types/result";
 import type { ImapSession } from "./provider/imapClient";
+import { bareMessageId } from "./provider/imapParse";
+
+export function trashedProviderMessageIds(
+  envelopes: readonly { messageId: string | null }[],
+): string[] {
+  return envelopes
+    .map((envelope) => bareMessageId(envelope.messageId ?? undefined))
+    .filter((id) => id !== "");
+}
 
 async function trashedMessageIds(
   session: ImapSession,
@@ -12,10 +21,7 @@ async function trashedMessageIds(
   const envelopes = await session.fetchEnvelopes(trashFolder, signal);
   signal.throwIfAborted();
   if (!envelopes.ok) return envelopes;
-  const ids = envelopes.value
-    .map((envelope) => envelope.messageId)
-    .filter((id): id is string => id !== null && id !== "");
-  return ok(ids);
+  return ok(trashedProviderMessageIds(envelopes.value));
 }
 
 export async function reconcileImapTrash(
