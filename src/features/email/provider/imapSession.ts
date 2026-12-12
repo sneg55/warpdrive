@@ -104,6 +104,18 @@ export function imapSessionFor(client: ImapFlow, settled: () => void): ImapSessi
         return err(guard(sinceSignal, e));
       }
     },
+    async searchSinceRange(folder, since, lowUid, highUid, searchSignal) {
+      try {
+        const box = await client.mailboxOpen(folder, { readOnly: true });
+        searchSignal.throwIfAborted();
+        if (box.exists === 0) return ok([]);
+        const found = await client.search({ since, uid: `${lowUid}:${highUid}` }, { uid: true });
+        searchSignal.throwIfAborted();
+        return searchResult(found, folder);
+      } catch (e) {
+        return err(guard(searchSignal, e));
+      }
+    },
     async fetchUids(folder, uids, uidsSignal) {
       if (uids.length === 0) return ok([]);
       try {

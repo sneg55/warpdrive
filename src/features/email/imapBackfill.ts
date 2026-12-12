@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { IMAP_BACKFILL_PAGE_SIZE } from "@/constants/email";
+import { IMAP_BACKFILL_PAGE_SIZE, IMAP_BACKFILL_UID_SPAN } from "@/constants/email";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { MILLISECONDS_PER_DAY } from "@/constants/teamMailbox";
 import type { Db } from "@/db/client";
@@ -126,21 +126,47 @@ async function resetFolderAnchors(
   args.signal.throwIfAborted();
 }
 
+export async function findBackfillPage(args: {
+  token: string | null;
+  uidNext: number;
+  pageSize: number;
+  initialSpan: number;
+  search: (lowUid: number, highUid: number) => Promise<Result<number[], AppError>>;
+}): Promise<Result<number[], AppError>> {
+  let high = args.token === null ? args.uidNext - 1 : Number(args.token);
+  if (high < 1) return ok([]);
+  let span = Math.max(1, args.initialSpan);
+  const found = new Set<number>();
+  while (high >= 1 && found.size < args.pageSize) {
+    const low = Math.max(1, high - span + 1);
+    const batch = await args.search(low, high);
+    if (!batch.ok) return batch;
+    for (const uid of batch.value) {
+      if (uid >= low && uid <= high) found.add(uid);
+    }
+    high = low - 1;
+    span *= 2;
+  }
+  return ok([...found].sort((a, b) => b - a).slice(0, args.pageSize));
+}
+
 async function pageOf(
   session: ImapSession,
   args: ImapBackfillArgs,
   cutoff: Date,
   token: string | null,
+  uidNext: number,
 ): Promise<Result<number[], AppError>> {
-  const found = await session.searchSince(args.folders.inbox, cutoff, args.signal);
+  const page = await findBackfillPage({
+    token,
+    uidNext,
+    pageSize: IMAP_BACKFILL_PAGE_SIZE,
+    initialSpan: IMAP_BACKFILL_UID_SPAN,
+    search: (lowUid, highUid) =>
+      session.searchSinceRange(args.folders.inbox, cutoff, lowUid, highUid, args.signal),
+  });
   args.signal.throwIfAborted();
-  if (!found.ok) return found;
-  const ceiling = token === null ? Number.POSITIVE_INFINITY : Number(token);
-  const candidates = found.value
-    .filter((uid) => uid <= ceiling)
-    .sort((a, b) => b - a)
-    .slice(0, IMAP_BACKFILL_PAGE_SIZE);
-  return ok(candidates);
+  return page;
 }
 
 async function runBackfill(
@@ -170,7 +196,7 @@ async function runBackfill(
     const cutoff = new Date(
       new Date(account.backfill_started_at).getTime() - args.sinceDays * MILLISECONDS_PER_DAY,
     );
-    const page = await pageOf(session, args, cutoff, token);
+    const page = await pageOf(session, args, cutoff, token, info.value.uidNext);
     if (!page.ok) return page;
     if (page.value.length === 0) {
       await finish(db, args.accountId, null, true, args.signal);

@@ -86,6 +86,18 @@ export function fakeSession(boxes: Map<string, FakeBox>): ImapSession {
         .map(([uid]) => uid);
       return Promise.resolve(ok(inWindow.sort((a, b) => a - b)));
     },
+    searchSinceRange: (folder, since, lowUid, highUid) => {
+      const inWindow = [...box(folder).bodies.entries()]
+        .filter(([uid, source]) => {
+          if (uid < lowUid || uid > highUid) return false;
+          const header = /^date:\s*(.+)$/im.exec(source.toString("utf8"));
+          if (header === null) return true;
+          const sentAt = new Date(header[1] ?? "");
+          return Number.isNaN(sentAt.getTime()) ? true : sentAt >= since;
+        })
+        .map(([uid]) => uid);
+      return Promise.resolve(ok(inWindow.sort((a, b) => a - b)));
+    },
     fetchUids: (folder, uids) => {
       const messages = uids
         .map((uid) => ({ uid, source: box(folder).bodies.get(uid) }))

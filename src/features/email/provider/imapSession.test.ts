@@ -107,3 +107,14 @@ it("fails searchByThread when the server refuses the search", async () => {
   const result = await session.searchByThread("INBOX", "root@x.test", signal);
   expect(result.ok ? null : result.error.id).toBe("E_IMAP_015");
 });
+
+it("searches a bounded UID window", async () => {
+  const since = new Date("2025-01-01T00:00:00Z");
+  const search = vi.fn(() => Promise.resolve([1000, 999]));
+  const session = sessionWith({ search });
+
+  const result = await session.searchSinceRange("INBOX", since, 801, 1000, signal);
+
+  expect(result).toEqual({ ok: true, value: [1000, 999] });
+  expect(search).toHaveBeenCalledWith({ since, uid: "801:1000" }, { uid: true });
+});

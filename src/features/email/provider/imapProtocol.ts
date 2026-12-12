@@ -56,6 +56,13 @@ export interface ImapSession {
     since: Date,
     signal: AbortSignal,
   ): Promise<Result<number[], AppError>>;
+  searchSinceRange(
+    folder: string,
+    since: Date,
+    lowUid: number,
+    highUid: number,
+    signal: AbortSignal,
+  ): Promise<Result<number[], AppError>>;
   fetchUids(
     folder: string,
     uids: readonly number[],
