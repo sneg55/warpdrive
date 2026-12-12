@@ -207,7 +207,7 @@ export function imapProvider(
         snippet: parsed.snippet,
       });
     },
-    async getAttachment({ attachmentId, providerFolder, providerUid, signal }) {
+    async getAttachment({ messageId, attachmentId, providerFolder, providerUid, signal }) {
       if (providerFolder === null || providerUid === null) {
         return err(
           new AppError(
@@ -235,6 +235,27 @@ export function imapProvider(
         );
       }
       const parsed = await PostalMime.parse(ran.value.source);
+      const parsedMessageId = bareMessageId(parsed.messageId);
+      const matches =
+        parsedMessageId !== ""
+          ? parsedMessageId === messageId
+          : await fallbackIdentityMatches(
+              config,
+              deps,
+              providerFolder,
+              providerUid,
+              messageId,
+              signal,
+            );
+      if (!matches) {
+        return err(
+          new AppError(
+            ERROR_IDS.IMAP_ATTACHMENT_UNAVAILABLE,
+            "attachment no longer belongs to this message",
+            { providerUid },
+          ),
+        );
+      }
       const part = parsed.attachments[index - 1];
       if (part === undefined) {
         return err(
@@ -247,6 +268,21 @@ export function imapProvider(
       return ok({ dataBase64: toBase64Url(attachmentBytes(part.content)) });
     },
   };
+}
+
+async function fallbackIdentityMatches(
+  config: ImapProviderConfig,
+  deps: ImapProviderDeps,
+  folder: string,
+  uid: number,
+  messageId: string,
+  signal: AbortSignal,
+): Promise<boolean> {
+  const info = await withSession(config, deps, signal, (session) =>
+    session.mailboxInfo(folder, signal),
+  );
+  if (!info.ok) return false;
+  return messageId === `${folder}/${String(info.value.uidValidity)}/${uid}`;
 }
 
 function parseMailRef(id: string): { folder: string; uid: number; uidValidity: string } | null {
