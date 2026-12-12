@@ -18,6 +18,18 @@ function commandNotConfirmed(
   );
 }
 
+function searchResult(
+  found: number[] | false | undefined,
+  folder: string,
+): Result<number[], AppError> {
+  if (found === false || found === undefined) {
+    return err(
+      new AppError(ERROR_IDS.IMAP_SEARCH_FAILED, "imap search did not complete", { folder }),
+    );
+  }
+  return ok(found);
+}
+
 export function imapSessionFor(client: ImapFlow, settled: () => void): ImapSession {
   return {
     supportsMove: client.capabilities.has("MOVE"),
@@ -87,7 +99,7 @@ export function imapSessionFor(client: ImapFlow, settled: () => void): ImapSessi
         if (box.exists === 0) return ok([]);
         const found = await client.search({ since }, { uid: true });
         sinceSignal.throwIfAborted();
-        return ok(found === false || found === undefined ? [] : found);
+        return searchResult(found, folder);
       } catch (e) {
         return err(guard(sinceSignal, e));
       }
@@ -122,7 +134,7 @@ export function imapSessionFor(client: ImapFlow, settled: () => void): ImapSessi
           { uid: true },
         );
         searchSignal.throwIfAborted();
-        return ok(found === false || found === undefined ? [] : found);
+        return searchResult(found, folder);
       } catch (e) {
         return err(guard(searchSignal, e));
       }
@@ -144,7 +156,7 @@ export function imapSessionFor(client: ImapFlow, settled: () => void): ImapSessi
           { uid: true },
         );
         searchSignal.throwIfAborted();
-        return ok(found === false || found === undefined ? [] : found);
+        return searchResult(found, folder);
       } catch (e) {
         return err(guard(searchSignal, e));
       }

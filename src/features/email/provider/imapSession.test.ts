@@ -52,6 +52,7 @@ function sessionWith(overrides: Record<string, unknown>): ImapSession {
     messageFlagsAdd: vi.fn(() => Promise.resolve(true)),
     messageDelete: vi.fn(() => Promise.resolve(true)),
     append: vi.fn(() => Promise.resolve({ uid: 1 })),
+    search: vi.fn(() => Promise.resolve([])),
     logout: vi.fn(() => Promise.resolve()),
     close: vi.fn(),
     ...overrides,
@@ -87,4 +88,22 @@ it("fails the append when the server does not confirm it", async () => {
   const session = sessionWith({ append: vi.fn(() => Promise.resolve(false)) });
   const result = await session.append("Sent", Buffer.from("raw"), signal);
   expect(result.ok ? null : result.error.id).toBe("E_IMAP_008");
+});
+
+it("fails searchSince when the server refuses the search", async () => {
+  const session = sessionWith({ search: vi.fn(() => Promise.resolve(false)) });
+  const result = await session.searchSince("INBOX", new Date(), signal);
+  expect(result.ok ? null : result.error.id).toBe("E_IMAP_015");
+});
+
+it("fails searchByMessageId when the search does not complete", async () => {
+  const session = sessionWith({ search: vi.fn(() => Promise.resolve(undefined)) });
+  const result = await session.searchByMessageId("INBOX", "<m@x.test>", signal);
+  expect(result.ok ? null : result.error.id).toBe("E_IMAP_015");
+});
+
+it("fails searchByThread when the server refuses the search", async () => {
+  const session = sessionWith({ search: vi.fn(() => Promise.resolve(false)) });
+  const result = await session.searchByThread("INBOX", "root@x.test", signal);
+  expect(result.ok ? null : result.error.id).toBe("E_IMAP_015");
 });
