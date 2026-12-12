@@ -5,6 +5,7 @@ import { trashImapThread } from "./imapTrash";
 
 interface FakeSession {
   supportsMove: boolean;
+  supportsUidPlus: boolean;
   searchByThread: (
     folder: string,
     root: string,
@@ -19,6 +20,7 @@ interface FakeSession {
 function session(over: Partial<FakeSession> = {}): FakeSession {
   return {
     supportsMove: true,
+    supportsUidPlus: true,
     searchByThread: vi.fn(() => Promise.resolve(ok([4, 9]))),
     moveTo: vi.fn(() => Promise.resolve(ok(undefined))),
     copyTo: vi.fn(() => Promise.resolve(ok(undefined))),
@@ -39,7 +41,7 @@ it("moves the thread UIDs to Trash when the server advertises MOVE", async () =>
   expect(s.copyTo).not.toHaveBeenCalled();
 });
 
-it("copies, flags and expunges the same UIDs when MOVE is not advertised", async () => {
+it("copies, flags and expunges the same UIDs when MOVE is not advertised but UIDPLUS is", async () => {
   const s = session({ supportsMove: false });
   const result = await trashImapThread(s as never, args, signal);
   expect(result.ok).toBe(true);
@@ -85,4 +87,14 @@ it("propagates a move failure without falling back to copy", async () => {
   const result = await trashImapThread(s as never, args, signal);
   expect(result.ok ? null : result.error.id).toBe("E_IMAP_011");
   expect(s.copyTo).not.toHaveBeenCalled();
+});
+
+it("refuses to trash without MOVE or UIDPLUS instead of expunging the whole mailbox", async () => {
+  const s = session({ supportsMove: false, supportsUidPlus: false });
+  const result = await trashImapThread(s as never, args, signal);
+  expect(result.ok ? null : result.error.id).toBe("E_IMAP_010");
+  expect(s.searchByThread).not.toHaveBeenCalled();
+  expect(s.copyTo).not.toHaveBeenCalled();
+  expect(s.addFlags).not.toHaveBeenCalled();
+  expect(s.expunge).not.toHaveBeenCalled();
 });

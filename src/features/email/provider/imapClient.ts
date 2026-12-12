@@ -34,6 +34,7 @@ export interface ImapFetchedMessage {
 
 export interface ImapSession {
   supportsMove: boolean;
+  supportsUidPlus: boolean;
   mailboxInfo(folder: string, signal: AbortSignal): Promise<Result<ImapMailboxInfo, AppError>>;
   fetchSince(
     folder: string,
@@ -216,24 +217,10 @@ export function makeImapProbe(clientFor: ImapProbeClientFactory): ImapProbeFn {
 
 export const probeImapMailbox: ImapProbeFn = makeImapProbe(connectClient);
 
-export const openImapSession: ImapSessionFn = async (credentials, host, signal) => {
-  const client = connectClient(credentials, host);
-  const onAbort = () => {
-    client.close();
-  };
-  signal.addEventListener("abort", onAbort, { once: true });
-  try {
-    await client.connect();
-    signal.throwIfAborted();
-  } catch (e) {
-    signal.removeEventListener("abort", onAbort);
-    return err(guard(signal, e));
-  }
-  const settled = (): void => {
-    signal.removeEventListener("abort", onAbort);
-  };
-  const session: ImapSession = {
+export function imapSessionFor(client: ImapFlow, settled: () => void): ImapSession {
+  return {
     supportsMove: client.capabilities.has("MOVE"),
+    supportsUidPlus: client.capabilities.has("UIDPLUS"),
     async mailboxInfo(folder, mailboxSignal) {
       try {
         const box = await client.mailboxOpen(folder, { readOnly: true });
@@ -395,6 +382,15 @@ export const openImapSession: ImapSessionFn = async (credentials, host, signal) 
       }
     },
     async expunge(folder, uids, expungeSignal) {
+      if (!client.capabilities.has("UIDPLUS")) {
+        return err(
+          new AppError(
+            ERROR_IDS.IMAP_OPERATION_UNAVAILABLE,
+            "imap cannot expunge specific messages without UIDPLUS",
+            { folder },
+          ),
+        );
+      }
       try {
         await client.mailboxOpen(folder);
         expungeSignal.throwIfAborted();
@@ -419,5 +415,23 @@ export const openImapSession: ImapSessionFn = async (credentials, host, signal) 
       await client.logout().catch(() => client.close());
     },
   };
-  return ok(session);
+}
+
+export const openImapSession: ImapSessionFn = async (credentials, host, signal) => {
+  const client = connectClient(credentials, host);
+  const onAbort = () => {
+    client.close();
+  };
+  signal.addEventListener("abort", onAbort, { once: true });
+  try {
+    await client.connect();
+    signal.throwIfAborted();
+  } catch (e) {
+    signal.removeEventListener("abort", onAbort);
+    return err(guard(signal, e));
+  }
+  const settled = (): void => {
+    signal.removeEventListener("abort", onAbort);
+  };
+  return ok(imapSessionFor(client, settled));
 };

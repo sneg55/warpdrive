@@ -3,6 +3,7 @@ import { err, ok, type Result } from "@/types/result";
 
 export interface TrashSession {
   supportsMove: boolean;
+  supportsUidPlus: boolean;
   searchByThread(
     folder: string,
     rootMessageId: string,
@@ -57,6 +58,15 @@ export async function trashImapThread(
 ): Promise<Result<void, AppError>> {
   if (args.trashFolder === null) {
     return err(new AppError(ERROR_IDS.IMAP_SENT_FOLDER_MISSING, "mailbox has no Trash folder", {}));
+  }
+  if (!session.supportsMove && !session.supportsUidPlus) {
+    return err(
+      new AppError(
+        ERROR_IDS.IMAP_OPERATION_UNAVAILABLE,
+        "imap cannot expunge specific messages without UIDPLUS",
+        { folder: args.inboxFolder },
+      ),
+    );
   }
   const found = await session.searchByThread(args.inboxFolder, args.rootMessageId, signal);
   signal.throwIfAborted();

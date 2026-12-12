@@ -42,6 +42,7 @@ export function fakeSession(boxes: Map<string, FakeBox>): ImapSession {
   };
   return {
     supportsMove: true,
+    supportsUidPlus: true,
     mailboxInfo: (folder) =>
       Promise.resolve(
         ok({ uidValidity: BigInt(box(folder).uidValidity), uidNext: box(folder).next }),
