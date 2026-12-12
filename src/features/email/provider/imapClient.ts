@@ -164,8 +164,20 @@ export function imapConnectionOptions(credentials: ImapCredentials, host: string
   };
 }
 
-function connectClient(credentials: ImapCredentials, host: string): ImapFlow {
-  return new ImapFlow(imapConnectionOptions(credentials, host));
+export type ImapClientFactory = (options: ImapFlowOptions) => ImapFlow;
+
+function reportImapClientError(error: unknown): void {
+  console.error("[imap] connection error", { code: errorCode(error) });
+}
+
+export function connectClient(
+  credentials: ImapCredentials,
+  host: string,
+  create: ImapClientFactory = (options) => new ImapFlow(options),
+): ImapFlow {
+  const client = create(imapConnectionOptions(credentials, host));
+  client.on("error", reportImapClientError);
+  return client;
 }
 
 function commandNotConfirmed(
