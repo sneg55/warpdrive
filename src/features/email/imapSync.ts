@@ -122,6 +122,19 @@ async function anchorFolder(
   return ok(0);
 }
 
+export function nextSyncCursor(args: {
+  afterUid: number;
+  page: readonly { uid: number }[];
+  uidNext: number;
+  limit: number;
+}): number | null {
+  const last = args.page[args.page.length - 1];
+  if (last !== undefined) return last.uid;
+  const lastPossible = Math.max(args.afterUid, args.uidNext - 1);
+  if (args.afterUid >= lastPossible) return null;
+  return Math.min(args.afterUid + args.limit, lastPossible);
+}
+
 async function syncOneFolder(
   db: Db,
   args: ImapSyncArgs,
@@ -140,11 +153,19 @@ async function syncOneFolder(
   for (let batch = 0; batch < IMAP_SYNC_MAX_BATCHES; batch++) {
     const page = await session.fetchSince(folder, afterUid, IMAP_SYNC_BATCH_SIZE, args.signal);
     if (!page.ok) return page;
-    if (page.value.length === 0) return ok(applied);
-    const done = await applyBatch(db, args, page.value, scope);
-    if (!done.ok) return done;
-    applied += done.value;
-    afterUid = page.value[page.value.length - 1]?.uid ?? afterUid;
+    const cursor = nextSyncCursor({
+      afterUid,
+      page: page.value,
+      uidNext: info.value.uidNext,
+      limit: IMAP_SYNC_BATCH_SIZE,
+    });
+    if (cursor === null) return ok(applied);
+    if (page.value.length > 0) {
+      const done = await applyBatch(db, args, page.value, scope);
+      if (!done.ok) return done;
+      applied += done.value;
+    }
+    afterUid = cursor;
     await saveFolderState(db, args.accountId, scope, String(afterUid));
   }
   return ok(applied);

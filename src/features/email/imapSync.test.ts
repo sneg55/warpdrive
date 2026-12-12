@@ -248,6 +248,36 @@ it("caps a tick at four batches and the next tick continues", async () => {
   expect(await messageRows(accountId)).toHaveLength(250);
 });
 
+it("advances past an empty UID window so newer mail is not wedged", async () => {
+  const accountId = await seedAccount();
+  const box = fakeBoxes(["INBOX"]);
+  const first = message("first@example.com");
+  appendTo(box, "INBOX", first.headers, first.body);
+  const deps = { openSession: vi.fn(() => Promise.resolve(ok(fakeSession(box)))) };
+  const args = {
+    accountId,
+    credentials,
+    host: "imap.example.com",
+    signal: AbortSignal.timeout(8000),
+  };
+  await syncImapMailbox(ctx.db, args, deps);
+  expect(await folderStateRow(accountId)).toEqual({ uidvalidity: "7", last_uid: "1" });
+
+  const inbox = box.get("INBOX");
+  if (inbox === undefined) throw new Error("missing INBOX");
+  inbox.next = 52;
+  const newer = message("newer@example.com");
+  appendTo(box, "INBOX", newer.headers, newer.body);
+
+  const result = await syncImapMailbox(ctx.db, args, deps);
+  expect(result.ok ? result.value.applied : null).toBe(1);
+  expect(await folderStateRow(accountId)).toEqual({ uidvalidity: "7", last_uid: "52" });
+  expect((await messageRows(accountId)).map((row) => row.provider_message_id)).toEqual([
+    "first@example.com",
+    "newer@example.com",
+  ]);
+});
+
 it("skips a disconnected account without opening a session", async () => {
   const accountId = await seedAccount("disconnected");
   const openSession = vi.fn();

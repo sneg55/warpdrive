@@ -47,16 +47,20 @@ export function fakeSession(boxes: Map<string, FakeBox>): ImapSession {
       Promise.resolve(
         ok({ uidValidity: BigInt(box(folder).uidValidity), uidNext: box(folder).next }),
       ),
-    fetchSince: (folder, afterUid, limit) =>
-      Promise.resolve(
+    fetchSince: (folder, afterUid, limit) => {
+      const found = box(folder);
+      const lastPossible = Math.max(afterUid, found.next - 1);
+      if (afterUid >= lastPossible) return Promise.resolve(ok([]));
+      const end = Math.min(afterUid + limit, lastPossible);
+      return Promise.resolve(
         ok(
-          [...box(folder).bodies.entries()]
-            .filter(([uid]) => uid > afterUid)
+          [...found.bodies.entries()]
+            .filter(([uid]) => uid > afterUid && uid <= end)
             .sort(([a], [b]) => a - b)
-            .slice(0, limit)
             .map(([uid, source]) => ({ uid, source })),
         ),
-      ),
+      );
+    },
     fetchOne: (folder, uid) => {
       const source = box(folder).bodies.get(uid);
       return Promise.resolve(ok(source === undefined ? null : { uid, source }));
