@@ -163,6 +163,15 @@ function connectClient(credentials: ImapCredentials, host: string): ImapFlow {
   });
 }
 
+function commandNotConfirmed(
+  command: string,
+  context: Record<string, unknown>,
+): Result<never, AppError> {
+  return err(
+    new AppError(ERROR_IDS.IMAP_TRASH_FAILED, `imap ${command} was not confirmed`, context),
+  );
+}
+
 function guard(signal: AbortSignal, e: unknown): AppError {
   if (signal.aborted) throw e;
   return classifyImapError(e);
@@ -352,8 +361,11 @@ export function imapSessionFor(client: ImapFlow, settled: () => void): ImapSessi
       try {
         await client.mailboxOpen(folder);
         moveSignal.throwIfAborted();
-        await client.messageMove(uids, target, { uid: true });
+        const moved = await client.messageMove(uids, target, { uid: true });
         moveSignal.throwIfAborted();
+        if (moved === false) {
+          return commandNotConfirmed("move", { folder, target, count: uids.length });
+        }
         return ok(undefined);
       } catch (e) {
         return err(guard(moveSignal, e));
@@ -363,8 +375,11 @@ export function imapSessionFor(client: ImapFlow, settled: () => void): ImapSessi
       try {
         await client.mailboxOpen(folder);
         copySignal.throwIfAborted();
-        await client.messageCopy(uids, target, { uid: true });
+        const copied = await client.messageCopy(uids, target, { uid: true });
         copySignal.throwIfAborted();
+        if (copied === false) {
+          return commandNotConfirmed("copy", { folder, target, count: uids.length });
+        }
         return ok(undefined);
       } catch (e) {
         return err(guard(copySignal, e));
@@ -374,8 +389,11 @@ export function imapSessionFor(client: ImapFlow, settled: () => void): ImapSessi
       try {
         await client.mailboxOpen(folder);
         flagSignal.throwIfAborted();
-        await client.messageFlagsAdd(uids, flags, { uid: true });
+        const flagged = await client.messageFlagsAdd(uids, flags, { uid: true });
         flagSignal.throwIfAborted();
+        if (flagged === false) {
+          return commandNotConfirmed("flag", { folder, count: uids.length });
+        }
         return ok(undefined);
       } catch (e) {
         return err(guard(flagSignal, e));
@@ -394,8 +412,11 @@ export function imapSessionFor(client: ImapFlow, settled: () => void): ImapSessi
       try {
         await client.mailboxOpen(folder);
         expungeSignal.throwIfAborted();
-        await client.messageDelete(uids, { uid: true });
+        const deleted = await client.messageDelete(uids, { uid: true });
         expungeSignal.throwIfAborted();
+        if (deleted === false) {
+          return commandNotConfirmed("expunge", { folder, count: uids.length });
+        }
         return ok(undefined);
       } catch (e) {
         return err(guard(expungeSignal, e));
@@ -403,8 +424,15 @@ export function imapSessionFor(client: ImapFlow, settled: () => void): ImapSessi
     },
     async append(folder, source, appendSignal) {
       try {
-        await client.append(folder, source);
+        const appended = await client.append(folder, source);
         appendSignal.throwIfAborted();
+        if (appended === false) {
+          return err(
+            new AppError(ERROR_IDS.IMAP_SENT_COPY_FAILED, "imap append was not confirmed", {
+              folder,
+            }),
+          );
+        }
         return ok(undefined);
       } catch (e) {
         return err(guard(appendSignal, e));

@@ -56,6 +56,18 @@ it("expunges only the thread UIDs so other deleted mail survives", async () => {
   expect(s.expunge).toHaveBeenCalledWith("INBOX", [4, 9], signal);
 });
 
+it("stops before flagging and expunging when the copy fails", async () => {
+  const s = session({
+    supportsMove: false,
+    copyTo: () =>
+      Promise.resolve(err(new AppError(ERROR_IDS.IMAP_TRASH_FAILED, "copy failed", {}))),
+  });
+  const result = await trashImapThread(s as never, args, signal);
+  expect(result.ok ? null : result.error.id).toBe("E_IMAP_011");
+  expect(s.addFlags).not.toHaveBeenCalled();
+  expect(s.expunge).not.toHaveBeenCalled();
+});
+
 it("fails with an E_IMAP_012 typed error when the mailbox has no Trash folder", async () => {
   const s = session();
   const result = await trashImapThread(s as never, { ...args, trashFolder: null }, signal);

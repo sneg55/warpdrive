@@ -1,6 +1,6 @@
 import type { ImapFlow } from "imapflow";
 import { expect, it, vi } from "vitest";
-import { imapSessionFor } from "./imapClient";
+import { type ImapSession, imapSessionFor } from "./imapClient";
 
 const signal = AbortSignal.timeout(2000);
 
@@ -41,4 +41,50 @@ it("expunges only the given UIDs when the server advertises UIDPLUS", async () =
   expect(result.ok).toBe(true);
   expect(session.supportsUidPlus).toBe(true);
   expect(messageDelete).toHaveBeenCalledWith([4, 9], { uid: true });
+});
+
+function sessionWith(overrides: Record<string, unknown>): ImapSession {
+  const client = {
+    capabilities: new Map([["UIDPLUS", true]]),
+    mailboxOpen: vi.fn(() => Promise.resolve({ path: "INBOX" })),
+    messageCopy: vi.fn(() => Promise.resolve({ uidMap: new Map() })),
+    messageMove: vi.fn(() => Promise.resolve({ uidMap: new Map() })),
+    messageFlagsAdd: vi.fn(() => Promise.resolve(true)),
+    messageDelete: vi.fn(() => Promise.resolve(true)),
+    append: vi.fn(() => Promise.resolve({ uid: 1 })),
+    logout: vi.fn(() => Promise.resolve()),
+    close: vi.fn(),
+    ...overrides,
+  } as unknown as ImapFlow;
+  return imapSessionFor(client, () => undefined);
+}
+
+it("fails the copy when the server does not confirm it", async () => {
+  const session = sessionWith({ messageCopy: vi.fn(() => Promise.resolve(false)) });
+  const result = await session.copyTo("INBOX", [4, 9], "Trash", signal);
+  expect(result.ok ? null : result.error.id).toBe("E_IMAP_011");
+});
+
+it("fails the move when the server does not confirm it", async () => {
+  const session = sessionWith({ messageMove: vi.fn(() => Promise.resolve(false)) });
+  const result = await session.moveTo("INBOX", [4, 9], "Trash", signal);
+  expect(result.ok ? null : result.error.id).toBe("E_IMAP_011");
+});
+
+it("fails the flag change when the server does not confirm it", async () => {
+  const session = sessionWith({ messageFlagsAdd: vi.fn(() => Promise.resolve(false)) });
+  const result = await session.addFlags("INBOX", [4, 9], ["\\Deleted"], signal);
+  expect(result.ok ? null : result.error.id).toBe("E_IMAP_011");
+});
+
+it("fails the expunge when the server does not confirm it", async () => {
+  const session = sessionWith({ messageDelete: vi.fn(() => Promise.resolve(false)) });
+  const result = await session.expunge("INBOX", [4, 9], signal);
+  expect(result.ok ? null : result.error.id).toBe("E_IMAP_011");
+});
+
+it("fails the append when the server does not confirm it", async () => {
+  const session = sessionWith({ append: vi.fn(() => Promise.resolve(false)) });
+  const result = await session.append("Sent", Buffer.from("raw"), signal);
+  expect(result.ok ? null : result.error.id).toBe("E_IMAP_008");
 });
