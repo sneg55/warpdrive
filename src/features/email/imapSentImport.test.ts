@@ -50,6 +50,14 @@ beforeEach(async () => {
   );
 });
 
+function sync(accountId: string, boxes: ReturnType<typeof fakeBoxes>) {
+  return syncImapMailbox(
+    ctx.db,
+    { accountId, credentials, host: "imap.example.com", signal: AbortSignal.timeout(8000) },
+    { openSession: vi.fn(() => Promise.resolve(ok(fakeSession(boxes)))) },
+  );
+}
+
 it("imports a phone-sent message from the Sent folder as outbound", async () => {
   const accountId = await seedAccount();
   const box = fakeBoxes(["INBOX", "Sent"]);
@@ -121,4 +129,91 @@ it("converges an appended Sent copy on the outbound row the send already stored"
     )
   ).rows;
   expect(threads).toEqual([{ provider_thread_id: "root@example.com" }]);
+});
+
+it("fills the IMAP location, threading headers and attachments on the later Sent import", async () => {
+  const accountId = await seedAccount();
+  const box = fakeBoxes(["INBOX", "Sent"]);
+  const thread = (
+    await ctx.db.execute(
+      sql`INSERT INTO email_threads (account_id, provider_thread_id, subject, last_message_at)
+        VALUES (${accountId}, 'root@example.com', 'hi', now()) RETURNING id`,
+    )
+  ).rows[0] as { id: string };
+  await ctx.db.execute(sql`
+    INSERT INTO email_messages (thread_id, account_id, provider_message_id, direction, from_email, sent_at)
+    VALUES (${thread.id}, ${accountId}, 'sent-later@example.com', 'outbound', 'team@example.com', now())
+  `);
+  appendTo(
+    box,
+    "Sent",
+    [
+      "Message-ID: <sent-later@example.com>",
+      "From: team@example.com",
+      "To: alice@example.com",
+      "Subject: hi",
+      "Date: Mon, 07 Apr 2025 10:00:00 +0000",
+      "MIME-Version: 1.0",
+      'Content-Type: multipart/mixed; boundary="BOUND"',
+      "References: <root@example.com>",
+    ],
+    [
+      "--BOUND",
+      "Content-Type: text/plain; charset=utf-8",
+      "",
+      "see attached",
+      "--BOUND",
+      'Content-Type: application/pdf; name="report.pdf"',
+      'Content-Disposition: attachment; filename="report.pdf"',
+      "Content-Transfer-Encoding: base64",
+      "",
+      "aGVsbG8gd29ybGQh",
+      "--BOUND--",
+    ].join("\r\n"),
+  );
+
+  const first = await sync(accountId, box);
+  expect(first.ok ? first.value.applied : null).toBe(0);
+
+  const message = (
+    await ctx.db.execute(sql`
+      SELECT provider_folder, provider_uid::text, provider_references, provider_in_reply_to
+      FROM email_messages
+      WHERE account_id=${accountId} AND provider_message_id='sent-later@example.com'
+    `)
+  ).rows[0];
+  expect(message).toEqual({
+    provider_folder: "Sent",
+    provider_uid: "1",
+    provider_references: "<root@example.com>",
+    provider_in_reply_to: null,
+  });
+
+  const attachments = (
+    await ctx.db.execute(sql`
+      SELECT provider_attachment_id, filename, mime_type
+      FROM email_message_attachments
+      WHERE account_id=${accountId}
+      ORDER BY provider_attachment_id
+    `)
+  ).rows;
+  expect(attachments).toEqual([
+    {
+      provider_attachment_id: "1",
+      filename: "report.pdf",
+      mime_type: "application/pdf",
+    },
+  ]);
+
+  await ctx.db.execute(sql`
+    UPDATE email_account_folder_state SET last_uid='0'
+    WHERE account_id=${accountId} AND folder='Sent'
+  `);
+  await sync(accountId, box);
+  const afterReplay = (
+    await ctx.db.execute(sql`
+      SELECT count(*)::int AS count FROM email_message_attachments WHERE account_id=${accountId}
+    `)
+  ).rows[0];
+  expect(afterReplay).toEqual({ count: 1 });
 });

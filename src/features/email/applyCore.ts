@@ -83,10 +83,25 @@ export async function applyOne(
         RETURNING id
       `);
     args.signal.throwIfAborted();
-    const row = msgRows.rows[0] as { id: string } | undefined;
+    const insertedRow = msgRows.rows[0] as { id: string } | undefined;
+    const inserted = insertedRow !== undefined;
+    let row = insertedRow;
+    if (row === undefined) {
+      const updated = await tx.execute(sql`
+        UPDATE email_messages SET
+          provider_folder = COALESCE(${parsed.providerFolder ?? null}, provider_folder),
+          provider_uid = COALESCE(${parsed.providerUid ?? null}, provider_uid),
+          provider_references = COALESCE(provider_references, ${parsed.providerReferences ?? null}),
+          provider_in_reply_to = COALESCE(provider_in_reply_to, ${parsed.providerInReplyTo ?? null})
+        WHERE account_id=${args.accountId} AND provider_message_id=${parsed.providerMessageId}
+        RETURNING id
+      `);
+      args.signal.throwIfAborted();
+      row = updated.rows[0] as { id: string } | undefined;
+    }
     if (row === undefined) return false;
 
-    if (mailbox.kind === "team" && direction === "inbound") {
+    if (inserted && mailbox.kind === "team" && direction === "inbound") {
       const isNewArrival =
         args.importedAt === undefined ||
         (parsed.sentAt !== null && parsed.sentAt > args.importedAt);
@@ -98,10 +113,16 @@ export async function applyOne(
     for (const a of parsed.attachments) {
       await tx.execute(sql`
           INSERT INTO email_message_attachments (message_id, account_id, provider_attachment_id, filename, mime_type, size_bytes)
-          VALUES (${row.id}, ${args.accountId}, ${a.providerAttachmentId}, ${a.filename}, ${a.mimeType}, ${a.sizeBytes})
+          SELECT ${row.id}, ${args.accountId}, ${a.providerAttachmentId}, ${a.filename}, ${a.mimeType}, ${a.sizeBytes}
+          WHERE NOT EXISTS (
+            SELECT 1 FROM email_message_attachments
+            WHERE message_id=${row.id} AND provider_attachment_id=${a.providerAttachmentId}
+          )
         `);
       args.signal.throwIfAborted();
     }
+
+    if (!inserted) return false;
 
     for (const recipient of recipients)
       await publishEvent(
