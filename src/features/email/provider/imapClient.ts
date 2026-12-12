@@ -167,44 +167,54 @@ function guard(signal: AbortSignal, e: unknown): AppError {
   return classifyImapError(e);
 }
 
-export const probeImapMailbox: ImapProbeFn = async (credentials, host, signal) => {
-  const client = connectClient(credentials, host);
-  const onAbort = () => {
-    client.close();
-  };
-  signal.addEventListener("abort", onAbort, { once: true });
-  try {
-    await client.connect();
-    signal.throwIfAborted();
-    const listed = toListed(await client.list());
-    signal.throwIfAborted();
-    const roles = resolveImapFolderRoles(listed);
-    const probes: ImapFolderProbe[] = listed.map((folder) => ({
-      path: folder.name,
-      attributes: folder.attributes,
-      uidValidity: null,
-      uidNext: null,
-    }));
-    for (const anchor of [roles.inbox, roles.sent, roles.trash]) {
-      if (anchor === null) continue;
-      const box = await client.mailboxOpen(anchor);
+export type ImapProbeClient = Pick<ImapFlow, "connect" | "list" | "status" | "logout" | "close">;
+
+export type ImapProbeClientFactory = (
+  credentials: ImapCredentials,
+  host: string,
+) => ImapProbeClient;
+
+export function makeImapProbe(clientFor: ImapProbeClientFactory): ImapProbeFn {
+  return async (credentials, host, signal) => {
+    const client = clientFor(credentials, host);
+    const onAbort = () => {
+      client.close();
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+    try {
+      await client.connect();
       signal.throwIfAborted();
-      const probe = probes.find((f) => f.path === anchor);
-      if (probe !== undefined) {
-        probe.uidValidity = Number(box.uidValidity);
-        probe.uidNext = box.uidNext;
+      const listed = toListed(await client.list());
+      signal.throwIfAborted();
+      const roles = resolveImapFolderRoles(listed);
+      const probes: ImapFolderProbe[] = listed.map((folder) => ({
+        path: folder.name,
+        attributes: folder.attributes,
+        uidValidity: null,
+        uidNext: null,
+      }));
+      for (const anchor of [roles.inbox, roles.sent, roles.trash]) {
+        if (anchor === null) continue;
+        const status = await client.status(anchor, { uidValidity: true, uidNext: true });
+        signal.throwIfAborted();
+        if (status === false) continue;
+        const probe = probes.find((f) => f.path === anchor);
+        if (probe !== undefined) {
+          probe.uidValidity = status.uidValidity === undefined ? null : Number(status.uidValidity);
+          probe.uidNext = status.uidNext ?? null;
+        }
       }
-      await client.mailboxClose();
-      signal.throwIfAborted();
+      return ok({ folders: probes });
+    } catch (e) {
+      return err(guard(signal, e));
+    } finally {
+      signal.removeEventListener("abort", onAbort);
+      await client.logout().catch(() => client.close());
     }
-    return ok({ folders: probes });
-  } catch (e) {
-    return err(guard(signal, e));
-  } finally {
-    signal.removeEventListener("abort", onAbort);
-    await client.logout().catch(() => client.close());
-  }
-};
+  };
+}
+
+export const probeImapMailbox: ImapProbeFn = makeImapProbe(connectClient);
 
 export const openImapSession: ImapSessionFn = async (credentials, host, signal) => {
   const client = connectClient(credentials, host);
