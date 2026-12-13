@@ -113,12 +113,16 @@ export interface SmtpEndpoint {
   password: string;
 }
 
+export interface SmtpSendResult {
+  rejectedRecipients: string[];
+}
+
 export type SmtpSendFn = (
   endpoint: SmtpEndpoint,
   envelope: { from: string; to: string[] },
   raw: Buffer,
   signal: AbortSignal,
-) => Promise<Result<void, AppError>>;
+) => Promise<Result<SmtpSendResult, AppError>>;
 
 export type SmtpTransport = Pick<Transporter, "sendMail" | "close">;
 
@@ -142,11 +146,11 @@ function transportFor(endpoint: SmtpEndpoint): Transporter {
   return nodemailer.createTransport(smtpTransportOptions(endpoint));
 }
 
-function rejectedRecipients(info: unknown): string[] {
+function addressList(info: unknown, field: "accepted" | "rejected"): string[] {
   if (typeof info !== "object" || info === null) return [];
-  const rejected = (info as { rejected?: unknown }).rejected;
-  return Array.isArray(rejected)
-    ? rejected.filter((value): value is string => typeof value === "string")
+  const value = (info as Record<string, unknown>)[field];
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
     : [];
 }
 
@@ -165,15 +169,15 @@ export function makeSmtpSender(transportForEndpoint: SmtpTransportFactory): Smtp
       };
       const info = await transport.sendMail(mail);
       signal.throwIfAborted();
-      const rejected = rejectedRecipients(info);
-      if (rejected.length > 0) {
+      const rejected = addressList(info, "rejected");
+      if (rejected.length > 0 && addressList(info, "accepted").length === 0) {
         return err(
-          new AppError(ERROR_IDS.IMAP_SEND_REJECTED, "smtp rejected some recipients", {
+          new AppError(ERROR_IDS.IMAP_SEND_REJECTED, "smtp rejected the message", {
             rejected,
           }),
         );
       }
-      return ok(undefined);
+      return ok({ rejectedRecipients: rejected });
     } catch (e) {
       if (signal.aborted) throw e;
       const failure = classifySmtpFailure(e);

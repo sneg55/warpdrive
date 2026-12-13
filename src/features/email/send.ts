@@ -34,7 +34,9 @@ export interface SendEmailArgs {
 export async function sendEmail(
   db: Db,
   args: SendEmailArgs,
-): Promise<Result<{ status: string; messageId?: string }, AppError>> {
+): Promise<
+  Result<{ status: string; messageId?: string; rejectedRecipients?: string[] }, AppError>
+> {
   const signal = args.signal;
   try {
     return await runSend(db, args, signal);
@@ -48,11 +50,22 @@ export async function sendEmail(
   }
 }
 
+function sentResult(
+  messageId: string,
+  rejectedRecipients?: string[],
+): { status: "sent"; messageId: string; rejectedRecipients?: string[] } {
+  return rejectedRecipients === undefined
+    ? { status: "sent", messageId }
+    : { status: "sent", messageId, rejectedRecipients };
+}
+
 async function runSend(
   db: Db,
   args: SendEmailArgs,
   signal: AbortSignal,
-): Promise<Result<{ status: string; messageId?: string }, AppError>> {
+): Promise<
+  Result<{ status: string; messageId?: string; rejectedRecipients?: string[] }, AppError>
+> {
   const { input } = args;
 
   const sender = await senderAddress(db, input, args.actorId, signal);
@@ -183,7 +196,7 @@ async function runSend(
       messageId: stored.value.messageId,
       signal,
     });
-    return ok({ status: "sent", messageId: outcome.value.providerMessageId });
+    return ok(sentResult(outcome.value.providerMessageId, outcome.value.rejectedRecipients));
   }
 
   await disableUnsentTokens(db, attemptId, outcome.value.status, signal);

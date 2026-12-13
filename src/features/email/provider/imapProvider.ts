@@ -178,6 +178,9 @@ export function imapProvider(
         kind: "sent",
         providerMessageId: built.messageId,
         providerThreadId: built.threadId,
+        ...(sent.value.rejectedRecipients.length > 0
+          ? { rejectedRecipients: sent.value.rejectedRecipients }
+          : {}),
       });
     },
     async sentCopy({ providerMessageId, signal }) {

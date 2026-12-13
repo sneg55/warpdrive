@@ -211,7 +211,7 @@ it("passes the abort signal into sendMail", async () => {
   expect((sent[0] as { signal?: AbortSignal }).signal).toBe(signal);
 });
 
-it("fails and reports recipients when sendMail partially rejects them", async () => {
+it("returns a partially rejected send as sent and reports the rejected recipients", async () => {
   const sender = makeSmtpSender(() => ({
     sendMail: (): Promise<SentMessageInfo> =>
       Promise.resolve({
@@ -225,6 +225,27 @@ it("fails and reports recipients when sendMail partially rejects them", async ()
   const result = await sender(
     smtpEndpoint(),
     { from: "team@example.com", to: ["alice@example.com", "bob@example.com"] },
+    Buffer.from("raw", "utf8"),
+    AbortSignal.timeout(2000),
+  );
+
+  expect(result.ok ? result.value.rejectedRecipients : null).toEqual(["bob@example.com"]);
+});
+
+it("fails when sendMail rejects every recipient", async () => {
+  const sender = makeSmtpSender(() => ({
+    sendMail: (): Promise<SentMessageInfo> =>
+      Promise.resolve({
+        accepted: [],
+        rejected: ["bob@example.com"],
+        rejectedErrors: [Object.assign(new Error("no such user"), { responseCode: 550 })],
+      } as unknown as SentMessageInfo),
+    close: () => undefined,
+  }));
+
+  const result = await sender(
+    smtpEndpoint(),
+    { from: "team@example.com", to: ["bob@example.com"] },
     Buffer.from("raw", "utf8"),
     AbortSignal.timeout(2000),
   );
@@ -251,5 +272,5 @@ it("accepts a send when every recipient is accepted", async () => {
     AbortSignal.timeout(2000),
   );
 
-  expect(result.ok).toBe(true);
+  expect(result.ok ? result.value.rejectedRecipients : null).toEqual([]);
 });

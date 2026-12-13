@@ -162,9 +162,18 @@ export async function applySendOutcome(
 ): Promise<Result<SendOutcome, AppError>> {
   const { attemptId, outcome, run } = args;
   switch (outcome.kind) {
-    case "sent":
+    case "sent": {
       await markSent(db, attemptId, outcome.providerMessageId, run.signal);
-      return ok({ status: "sent", providerMessageId: outcome.providerMessageId });
+      const rejectedRecipients = outcome.rejectedRecipients ?? [];
+      if (rejectedRecipients.length > 0) {
+        console.warn("[email send] some recipients rejected", { attemptId, rejectedRecipients });
+      }
+      return ok({
+        status: "sent",
+        providerMessageId: outcome.providerMessageId,
+        ...(rejectedRecipients.length > 0 ? { rejectedRecipients } : {}),
+      });
+    }
     case "rejected": {
       const rows = await db.execute(sql`
         UPDATE email_send_attempts

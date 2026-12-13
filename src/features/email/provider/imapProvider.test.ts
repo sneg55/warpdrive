@@ -70,7 +70,7 @@ it("sends over SMTP and appends the same bytes to Sent", async () => {
     appended.push(source);
     return Promise.resolve(ok(undefined));
   });
-  const sendSmtp = vi.fn(() => Promise.resolve(ok(undefined)));
+  const sendSmtp = vi.fn(() => Promise.resolve(ok({ rejectedRecipients: [] })));
   const provider = imapProvider(config(), {
     openSession: () => Promise.resolve(ok(session)),
     sendSmtp,
@@ -85,6 +85,26 @@ it("sends over SMTP and appends the same bytes to Sent", async () => {
   expect(appended[0]?.toString("utf8")).toContain("Message-ID: <acc.key@example.com>");
 });
 
+it("appends the Sent copy when only some recipients are rejected", async () => {
+  const boxes = fakeBoxes(["INBOX", "Sent"]);
+  const appended: Buffer[] = [];
+  const session = fakeSession(boxes);
+  vi.spyOn(session, "append").mockImplementation((_folder, source) => {
+    appended.push(source);
+    return Promise.resolve(ok(undefined));
+  });
+  const provider = imapProvider(config(), {
+    openSession: () => Promise.resolve(ok(session)),
+    sendSmtp: () => Promise.resolve(ok({ rejectedRecipients: ["bob@example.com"] })),
+  });
+  const result = await provider.send({ message: outbound(), signal: AbortSignal.timeout(8000) });
+  expect(result.ok && result.value).toMatchObject({
+    kind: "sent",
+    rejectedRecipients: ["bob@example.com"],
+  });
+  expect(appended).toHaveLength(1);
+});
+
 it("still reports sent when the Sent append fails", async () => {
   const boxes = fakeBoxes(["INBOX", "Sent"]);
   const session = fakeSession(boxes);
@@ -93,7 +113,7 @@ it("still reports sent when the Sent append fails", async () => {
   );
   const provider = imapProvider(config(), {
     openSession: () => Promise.resolve(ok(session)),
-    sendSmtp: () => Promise.resolve(ok(undefined)),
+    sendSmtp: () => Promise.resolve(ok({ rejectedRecipients: [] })),
   });
   const result = await provider.send({ message: outbound(), signal: AbortSignal.timeout(8000) });
   expect(result.ok && result.value.kind).toBe("sent");

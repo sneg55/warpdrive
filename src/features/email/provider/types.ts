@@ -32,7 +32,12 @@ export interface OutboundMessage {
 }
 
 export type ProviderSendOutcome =
-  | { kind: "sent"; providerMessageId: string; providerThreadId: string }
+  | {
+      kind: "sent";
+      providerMessageId: string;
+      providerThreadId: string;
+      rejectedRecipients?: string[];
+    }
   | { kind: "rejected"; error: AppError }
   | { kind: "unknown"; error: AppError }
   | { kind: "retry_later"; notBefore: Date | null; error: AppError };

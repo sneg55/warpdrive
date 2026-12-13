@@ -53,7 +53,7 @@ async function sentEndpoint(
   smtpSecure: boolean,
   smtpPort: number,
 ): Promise<{ secure?: boolean; port?: number }> {
-  const sendSmtp = vi.fn<SmtpSendFn>(() => Promise.resolve(ok(undefined)));
+  const sendSmtp = vi.fn<SmtpSendFn>(() => Promise.resolve(ok({ rejectedRecipients: [] })));
   const provider = imapProvider(config(imapSecure, smtpSecure, smtpPort), {
     openSession: vi.fn<ImapSessionFn>(),
     sendSmtp,
@@ -65,6 +65,23 @@ async function sentEndpoint(
   expect(result.ok).toBe(true);
   return sendSmtp.mock.calls[0]?.[0] ?? {};
 }
+
+it("reports a partially rejected send as sent with the rejected addresses", async () => {
+  const provider = imapProvider(config(true, true, 465), {
+    openSession: vi.fn<ImapSessionFn>(),
+    sendSmtp: vi.fn<SmtpSendFn>(() =>
+      Promise.resolve(ok({ rejectedRecipients: ["bob@example.com"] })),
+    ),
+  });
+  const result = await provider.send({
+    message: outbound(),
+    signal: AbortSignal.timeout(2000),
+  });
+  expect(result.ok && result.value).toMatchObject({
+    kind: "sent",
+    rejectedRecipients: ["bob@example.com"],
+  });
+});
 
 const COMMON_COMBINATIONS = [
   ["IMAPS 993 + submission 587 STARTTLS", true, false, 587, false],

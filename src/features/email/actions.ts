@@ -46,7 +46,7 @@ function scheduledStubGmail(): GmailClient {
 export async function sendEmail(
   csrfToken: string | null,
   rawInput: unknown,
-): Promise<ActionResult<{ status: string; messageId?: string }>> {
+): Promise<ActionResult<{ status: string; messageId?: string; rejectedRecipients?: string[] }>> {
   const csrf = await guardCsrf(csrfToken);
   if (!csrf.ok) return clientErr(new AppError("E_PERM_001", "csrf check failed", {}));
 
