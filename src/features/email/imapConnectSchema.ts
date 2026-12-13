@@ -46,6 +46,7 @@ const connectBase = z.object({
   host,
   port,
   secure: z.boolean().default(true),
+  smtpSecure: z.boolean().optional(),
   smtpHost: host.optional(),
   smtpPort,
   address: z.string().trim().toLowerCase().pipe(z.email()),
@@ -56,20 +57,24 @@ const connectBase = z.object({
   backfillDays,
 });
 
-export const imapConnectSchema = connectBase.transform((v) => ({
-  kind: v.kind,
-  host: v.host,
-  port: v.port ?? (v.secure ? IMAP_DEFAULT_IMAPS_PORT : IMAP_DEFAULT_STARTTLS_PORT),
-  secure: v.secure,
-  smtpHost: v.smtpHost ?? defaultSmtpHost(v.host),
-  smtpPort: v.smtpPort ?? (v.secure ? IMAP_DEFAULT_SMTPS_PORT : IMAP_DEFAULT_SUBMISSION_PORT),
-  address: v.address,
-  username: v.username ?? v.address,
-  password: v.password,
-  allowSelfSigned: v.allowSelfSigned,
-  displayName: v.kind === "team" ? (v.displayName ?? v.address) : null,
-  backfillDays: v.kind === "team" ? v.backfillDays : 0,
-}));
+export const imapConnectSchema = connectBase.transform((v) => {
+  const smtpSecure = v.smtpSecure ?? v.secure;
+  return {
+    kind: v.kind,
+    host: v.host,
+    port: v.port ?? (v.secure ? IMAP_DEFAULT_IMAPS_PORT : IMAP_DEFAULT_STARTTLS_PORT),
+    secure: v.secure,
+    smtpSecure,
+    smtpHost: v.smtpHost ?? defaultSmtpHost(v.host),
+    smtpPort: v.smtpPort ?? (smtpSecure ? IMAP_DEFAULT_SMTPS_PORT : IMAP_DEFAULT_SUBMISSION_PORT),
+    address: v.address,
+    username: v.username ?? v.address,
+    password: v.password,
+    allowSelfSigned: v.allowSelfSigned,
+    displayName: v.kind === "team" ? (v.displayName ?? v.address) : null,
+    backfillDays: v.kind === "team" ? v.backfillDays : 0,
+  };
+});
 
 export type ImapConnectInput = z.infer<typeof imapConnectSchema>;
 
@@ -79,6 +84,7 @@ const reconnectBase = z.object({
   host,
   port,
   secure: z.boolean().default(true),
+  smtpSecure: z.boolean().optional(),
   smtpHost: host.optional(),
   smtpPort,
   username,
@@ -86,17 +92,21 @@ const reconnectBase = z.object({
   allowSelfSigned: z.boolean().default(false),
 });
 
-export const imapReconnectSchema = reconnectBase.transform((v) => ({
-  kind: v.kind,
-  accountId: v.accountId,
-  host: v.host,
-  port: v.port ?? (v.secure ? IMAP_DEFAULT_IMAPS_PORT : IMAP_DEFAULT_STARTTLS_PORT),
-  secure: v.secure,
-  smtpHost: v.smtpHost ?? defaultSmtpHost(v.host),
-  smtpPort: v.smtpPort ?? (v.secure ? IMAP_DEFAULT_SMTPS_PORT : IMAP_DEFAULT_SUBMISSION_PORT),
-  username: v.username ?? null,
-  password: v.password,
-  allowSelfSigned: v.allowSelfSigned,
-}));
+export const imapReconnectSchema = reconnectBase.transform((v) => {
+  const smtpSecure = v.smtpSecure ?? v.secure;
+  return {
+    kind: v.kind,
+    accountId: v.accountId,
+    host: v.host,
+    port: v.port ?? (v.secure ? IMAP_DEFAULT_IMAPS_PORT : IMAP_DEFAULT_STARTTLS_PORT),
+    secure: v.secure,
+    smtpSecure,
+    smtpHost: v.smtpHost ?? defaultSmtpHost(v.host),
+    smtpPort: v.smtpPort ?? (smtpSecure ? IMAP_DEFAULT_SMTPS_PORT : IMAP_DEFAULT_SUBMISSION_PORT),
+    username: v.username ?? null,
+    password: v.password,
+    allowSelfSigned: v.allowSelfSigned,
+  };
+});
 
 export type ImapReconnectInput = z.infer<typeof imapReconnectSchema>;

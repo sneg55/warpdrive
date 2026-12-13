@@ -33,14 +33,15 @@ IMAP/SMTP is enabled per deployment. When it is off, the connect controls do not
 appear. Ask an admin to set `IMAP_ENABLED=true`; see
 [Email sync](../administration/email-sync.md#imap-and-smtp-mailboxes).
 
-Connecting an IMAP/SMTP mailbox asks for two more things. **Implicit TLS** is on by
-default, which is port 993 for IMAP; turn it off for a server that offers STARTTLS on
-port 143 instead. **Allow self-signed certificates** is off by default and is only for
-a server whose certificate was not issued by a public authority.
+Connecting an IMAP/SMTP mailbox asks for separate IMAP and SMTP connection-security
+settings, each choosing between SSL/TLS and STARTTLS. **Allow self-signed certificates**
+is off by default and is only for a server whose certificate was not issued by a public
+authority.
 
 The SMTP host and port default from the IMAP host, by swapping `imap.` for `smtp.` and
-picking 465 for implicit TLS or 587 otherwise. A server that does not follow that
-convention needs both entered explicitly, or sending fails while receiving works.
+picking 465 when SMTP security is SSL/TLS or 587 when it is STARTTLS. A server that does
+not follow that convention needs both entered explicitly, or sending fails while
+receiving works.
 
 ### What IMAP/SMTP does not mirror
 

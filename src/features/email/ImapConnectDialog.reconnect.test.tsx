@@ -30,6 +30,7 @@ const target: ImapReconnectTarget = {
   secure: false,
   smtpHost: "relay.acme.com",
   smtpPort: 2587,
+  smtpSecure: false,
   allowSelfSigned: true,
 };
 
@@ -42,7 +43,12 @@ it("prefills the stored endpoint and forwards it on a password-only reconnect", 
   expect(screen.getByLabelText("SMTP host")).toHaveValue("relay.acme.com");
   expect(screen.getByLabelText("SMTP port")).toHaveValue("2587");
   expect(screen.getByLabelText("Allow self-signed certificates")).toBeChecked();
-  expect(screen.getByLabelText("Implicit TLS")).not.toBeChecked();
+  expect(screen.getByRole("combobox", { name: "IMAP connection security" })).toHaveTextContent(
+    "STARTTLS",
+  );
+  expect(screen.getByRole("combobox", { name: "SMTP connection security" })).toHaveTextContent(
+    "STARTTLS",
+  );
 
   await userEvent.type(screen.getByLabelText("Password"), "fresh");
   await userEvent.click(screen.getByRole("button", { name: "Reconnect" }));
@@ -52,6 +58,7 @@ it("prefills the stored endpoint and forwards it on a password-only reconnect", 
     host: "mail.acme.com",
     port: 2993,
     secure: false,
+    smtpSecure: false,
     smtpHost: "relay.acme.com",
     smtpPort: 2587,
     username: "sales@example.com",

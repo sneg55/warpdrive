@@ -100,7 +100,11 @@ function resolveImap(row: AccountRow, folders: FolderRoles): Result<MailProvider
   const smtp =
     row.smtp_host === null || row.smtp_port === null
       ? null
-      : { host: row.smtp_host, port: row.smtp_port };
+      : {
+          host: row.smtp_host,
+          port: row.smtp_port,
+          secure: credentials.value.smtpSecure ?? row.smtp_port === 465,
+        };
   return ok(
     imapProvider({
       host: row.provider_base_url,

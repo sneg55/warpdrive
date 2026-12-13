@@ -10,6 +10,7 @@ const credentialsSchema = z.object({
   allowSelfSigned: z.boolean(),
   port: z.number().int().min(1).max(65535),
   secure: z.boolean(),
+  smtpSecure: z.boolean().optional(),
 });
 
 export type ImapCredentials = z.infer<typeof credentialsSchema>;

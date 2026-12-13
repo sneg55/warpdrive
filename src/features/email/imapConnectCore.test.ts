@@ -182,6 +182,7 @@ it("a team connect stores the account, capabilities, member and folder state", a
       allowSelfSigned: false,
       port: 993,
       secure: true,
+      smtpSecure: true,
     },
   });
   const member = await ctx.db.execute(
@@ -374,6 +375,7 @@ it("reconnect rotates the password and restores an errored mailbox", async () =>
       allowSelfSigned: false,
       port: 993,
       secure: true,
+      smtpSecure: true,
     },
   });
   expect(enqueue.sync).toHaveBeenCalledWith(accountId);
@@ -576,6 +578,7 @@ it("reconnect re-stores credentials after a disconnect cleared them", async () =
       allowSelfSigned: false,
       port: 993,
       secure: true,
+      smtpSecure: true,
     },
   });
 });

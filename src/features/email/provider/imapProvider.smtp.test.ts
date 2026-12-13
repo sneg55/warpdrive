@@ -16,17 +16,17 @@ function credentials(secure: boolean): ImapCredentials {
   };
 }
 
-function config(secure: boolean, smtpPort: number): ImapProviderConfig {
+function config(imapSecure: boolean, smtpSecure: boolean, smtpPort: number): ImapProviderConfig {
   return {
     host: "imap.example.com",
-    credentials: credentials(secure),
+    credentials: credentials(imapSecure),
     storedCapabilities: {
       canTrash: true,
       maxRecipients: null,
       savesSentCopy: false,
       idempotentSend: false,
     },
-    smtp: { host: "smtp.example.com", port: smtpPort },
+    smtp: { host: "smtp.example.com", port: smtpPort, secure: smtpSecure },
     folders: { inbox: "INBOX", sent: null, trash: "Trash" },
   };
 }
@@ -49,11 +49,12 @@ function outbound(): OutboundMessage {
 }
 
 async function sentEndpoint(
-  secure: boolean,
+  imapSecure: boolean,
+  smtpSecure: boolean,
   smtpPort: number,
 ): Promise<{ secure?: boolean; port?: number }> {
   const sendSmtp = vi.fn<SmtpSendFn>(() => Promise.resolve(ok(undefined)));
-  const provider = imapProvider(config(secure, smtpPort), {
+  const provider = imapProvider(config(imapSecure, smtpSecure, smtpPort), {
     openSession: vi.fn<ImapSessionFn>(),
     sendSmtp,
   });
@@ -65,10 +66,15 @@ async function sentEndpoint(
   return sendSmtp.mock.calls[0]?.[0] ?? {};
 }
 
-it("keeps SMTP unencrypted until STARTTLS even when the port is 465", async () => {
-  expect(await sentEndpoint(false, 465)).toMatchObject({ secure: false });
+it("uses SMTP STARTTLS when the SMTP security setting asks for it, even on port 465", async () => {
+  expect(await sentEndpoint(true, false, 465)).toMatchObject({ secure: false });
 });
 
-it("uses implicit SMTP TLS when the mailbox setting asks for it, even on port 587", async () => {
-  expect(await sentEndpoint(true, 587)).toMatchObject({ secure: true });
+it("uses implicit SMTP TLS when the SMTP security setting asks for it, even on port 587", async () => {
+  expect(await sentEndpoint(true, true, 587)).toMatchObject({ secure: true });
+});
+
+it("does not inherit SMTP TLS from the IMAP security setting", async () => {
+  expect(await sentEndpoint(false, true, 465)).toMatchObject({ secure: true });
+  expect(await sentEndpoint(true, false, 587)).toMatchObject({ secure: false });
 });

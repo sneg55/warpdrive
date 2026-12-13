@@ -19,6 +19,7 @@ it("normalizes host and address and resolves defaults for a personal connect", (
     host: "imap.fastmail.com",
     port: 993,
     secure: true,
+    smtpSecure: true,
     smtpHost: "smtp.fastmail.com",
     smtpPort: 465,
     address: "me@fastmail.com",
@@ -132,6 +133,7 @@ it("resolves reconnect defaults and leaves the username to the core", () => {
     host: "imap.example.com",
     port: 993,
     secure: true,
+    smtpSecure: true,
     smtpHost: "smtp.example.com",
     smtpPort: 465,
     username: null,
@@ -187,4 +189,13 @@ it("keeps an explicit submission endpoint", () => {
   if (!result.success) return;
   expect(result.data.smtpHost).toBe("relay.example.com");
   expect(result.data.smtpPort).toBe(2525);
+});
+
+it("keeps SMTP security independent from IMAP security", () => {
+  const result = imapConnectSchema.safeParse({ ...personal, secure: true, smtpSecure: false });
+  expect(result.success).toBe(true);
+  if (!result.success) return;
+  expect(result.data.secure).toBe(true);
+  expect(result.data.smtpSecure).toBe(false);
+  expect(result.data.smtpPort).toBe(587);
 });

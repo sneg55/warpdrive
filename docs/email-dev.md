@@ -50,9 +50,10 @@ Sign in, open settings/email-sync, press **Connect IMAP**, and fill in:
 | Password | `imap-password` |
 | IMAP host | `dovecot` |
 | Port | `31143` |
+| IMAP security | `STARTTLS` |
 | SMTP host | `mailpit` |
 | SMTP port | `1025` |
-| Implicit TLS | leave unchecked |
+| SMTP security | `STARTTLS` |
 
 Leave **Allow self-signed certificates** unchecked: the dev CA is trusted through the bundle, and
 the connect error for a rejected certificate names this checkbox anyway.
@@ -174,9 +175,9 @@ covers the environment.
 ## Running the app on the host
 
 With only the mail services in containers, the host ports apply: IMAP host `127.0.0.1` port
-`31143` with Implicit TLS unchecked, SMTP host `127.0.0.1` port `1025`. Generate the CA bundle
-first and point Node at it in the shell that starts the app, because Node reads
-`NODE_EXTRA_CA_CERTS` at launch:
+`31143` with IMAP security set to STARTTLS, SMTP host `127.0.0.1` port `1025` with SMTP security
+set to STARTTLS. Generate the CA bundle first and point Node at it in the shell that starts the
+app, because Node reads `NODE_EXTRA_CA_CERTS` at launch:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d dovecot mailpit ca-bundle-init

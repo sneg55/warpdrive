@@ -40,6 +40,7 @@ export interface ConnectImapArgs {
   host: string;
   port: number;
   secure: boolean;
+  smtpSecure?: boolean;
   smtpHost: string;
   smtpPort: number;
   address: string;
@@ -58,6 +59,7 @@ export interface ReconnectImapArgs {
   host: string;
   port: number;
   secure: boolean;
+  smtpSecure?: boolean;
   smtpHost: string;
   smtpPort: number;
   username: string | null;
@@ -93,6 +95,7 @@ export async function connectImapMailbox(
     allowSelfSigned: args.allowSelfSigned,
     port: args.port,
     secure: args.secure,
+    smtpSecure: args.smtpSecure ?? args.secure,
   };
   const probed = visibleProbeResult(
     await deps.probe(credentials, args.host, signal),
@@ -204,6 +207,7 @@ export async function reconnectImapMailbox(
     allowSelfSigned: args.allowSelfSigned,
     port: args.port,
     secure: args.secure,
+    smtpSecure: args.smtpSecure ?? args.secure,
   };
   const probed = visibleProbeResult(
     await deps.probe(credentials, args.host, signal),

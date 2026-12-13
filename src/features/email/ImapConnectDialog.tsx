@@ -29,7 +29,22 @@ export interface ImapReconnectTarget {
   secure?: boolean | null;
   smtpHost?: string | null;
   smtpPort?: number | null;
+  smtpSecure?: boolean | null;
   allowSelfSigned?: boolean | null;
+}
+
+const SECURITY_OPTIONS = [
+  { value: "tls", label: "SSL/TLS" },
+  { value: "starttls", label: "STARTTLS" },
+] as const;
+
+type ConnectionSecurity = (typeof SECURITY_OPTIONS)[number]["value"];
+
+function defaultSmtpSecurity(target: ImapReconnectTarget | null): ConnectionSecurity {
+  if (target?.smtpSecure === true) return "tls";
+  if (target?.smtpSecure === false) return "starttls";
+  if (target?.smtpPort === null || target?.smtpPort === undefined) return "tls";
+  return target.smtpPort === 465 ? "tls" : "starttls";
 }
 
 function Field({
@@ -55,6 +70,30 @@ function Field({
         onChange={(event) => onChange(event.target.value)}
       />
     </label>
+  );
+}
+
+function SecurityField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: ConnectionSecurity;
+  onChange: (value: ConnectionSecurity) => void;
+}): React.ReactNode {
+  const id = useId();
+  return (
+    <div className="space-y-1 text-sm">
+      <span id={id}>{label}</span>
+      <Select
+        ariaLabel={label}
+        ariaLabelledBy={id}
+        value={value}
+        onChange={(next) => onChange(next === "starttls" ? "starttls" : "tls")}
+        options={[...SECURITY_OPTIONS]}
+      />
+    </div>
   );
 }
 
@@ -87,7 +126,12 @@ export function ImapConnectDialog({
   const [address, setAddress] = useState(defaultAddress ?? "");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [secure, setSecure] = useState(reconnectTarget?.secure ?? true);
+  const [imapSecurity, setImapSecurity] = useState<ConnectionSecurity>(
+    reconnectTarget?.secure === false ? "starttls" : "tls",
+  );
+  const [smtpSecurity, setSmtpSecurity] = useState<ConnectionSecurity>(
+    defaultSmtpSecurity(reconnectTarget),
+  );
   const [allowSelfSigned, setAllowSelfSigned] = useState(reconnectTarget?.allowSelfSigned ?? false);
   const [displayName, setDisplayName] = useState("");
   const [backfill, setBackfill] = useState(String(TEAM_MAILBOX_DEFAULT_BACKFILL));
@@ -103,7 +147,8 @@ export function ImapConnectDialog({
     return {
       host,
       ...(port.trim() !== "" ? { port: Number(port) } : {}),
-      secure,
+      secure: imapSecurity === "tls",
+      smtpSecure: smtpSecurity === "tls",
       ...(smtpHost.trim() !== "" ? { smtpHost: smtpHost.trim() } : {}),
       ...(smtpPort.trim() !== "" ? { smtpPort: Number(smtpPort) } : {}),
       username: username.trim() !== "" ? username.trim() : reconnectTarget?.address,
@@ -151,7 +196,7 @@ export function ImapConnectDialog({
   }
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             {reconnecting ? "Reconnect IMAP mailbox" : "Connect IMAP mailbox"}
@@ -159,22 +204,37 @@ export function ImapConnectDialog({
           <DialogDescription>
             {reconnecting
               ? `Enter new credentials for ${reconnectTarget.address}.`
-              : "Connect a mailbox over IMAP and SMTP, for example Fastmail, iCloud or Dovecot."}
+              : "Connect a mailbox over IMAP (for receiving) and SMTP (for sending mail)."}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
-          <div className="grid grid-cols-[1fr_5rem] gap-3">
-            <Field label="IMAP host" value={host} onChange={setHost} />
-            <Field label="Port" value={port} onChange={setPort} />
-          </div>
-          <div className="grid grid-cols-[1fr_5rem] gap-3">
-            <Field label="SMTP host" value={smtpHost} onChange={setSmtpHost} />
-            <Field label="SMTP port" value={smtpPort} onChange={setSmtpPort} />
-          </div>
+          <fieldset aria-label="IMAP" className="space-y-3 rounded-lg border p-3">
+            <p className="text-sm font-medium">IMAP</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_5rem_12rem] sm:items-end">
+              <Field label="Hostname" value={host} onChange={setHost} />
+              <Field label="Port" value={port} onChange={setPort} />
+              <SecurityField
+                label="Connection security"
+                value={imapSecurity}
+                onChange={setImapSecurity}
+              />
+            </div>
+          </fieldset>
+          <fieldset aria-label="SMTP" className="space-y-3 rounded-lg border p-3">
+            <p className="text-sm font-medium">SMTP</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_5rem_12rem] sm:items-end">
+              <Field label="Hostname" value={smtpHost} onChange={setSmtpHost} />
+              <Field label="Port" value={smtpPort} onChange={setSmtpPort} />
+              <SecurityField
+                label="Connection security"
+                value={smtpSecurity}
+                onChange={setSmtpSecurity}
+              />
+            </div>
+          </fieldset>
           {!reconnecting && <Field label="Mailbox address" value={address} onChange={setAddress} />}
           <Field label="Username" value={username} onChange={setUsername} />
           <Field label="Password" type="password" value={password} onChange={setPassword} />
-          <ToggleField label="Implicit TLS" checked={secure} onCheckedChange={setSecure} />
           <ToggleField
             label="Allow self-signed certificates"
             checked={allowSelfSigned}

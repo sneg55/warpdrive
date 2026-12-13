@@ -67,11 +67,14 @@ SMTP host and port, and the username and password. The same account binds a pers
 mailbox to your signed-in address.
 
 Both hosts and ports are stored per mailbox, so a server that does not follow the usual
-`imap.` to `smtp.` convention needs the SMTP values entered explicitly. Implicit TLS
-defaults on, which means port 993; STARTTLS servers need it turned off and port 143.
-**Allow self-signed certificates** exists for a server with a private certificate, and
-the connect error names it when a certificate is rejected. Credentials are encrypted at
-rest like every other provider's.
+`imap.` to `smtp.` convention needs the SMTP values entered explicitly. IMAP and SMTP
+have separate connection-security settings, each choosing between SSL/TLS and STARTTLS.
+The defaults are SSL/TLS for both, which means port 993 for IMAP and 465 for SMTP;
+STARTTLS servers use port 143 for IMAP and 587 for SMTP. A server can use either mode
+for each endpoint independently, so the common IMAPS plus submission pairing is IMAP
+SSL/TLS on 993 with SMTP STARTTLS on 587. **Allow self-signed certificates** exists for
+a server with a private certificate, and the connect error names it when a certificate
+is rejected. Credentials are encrypted at rest like every other provider's.
 
 What IMAP/SMTP deliberately does not do is described in
 [Mail providers](../features/email.md#mail-providers).

@@ -22,7 +22,7 @@ export interface ImapProviderConfig {
   host: string;
   credentials: ImapCredentials;
   storedCapabilities: MailProviderCapabilities | null;
-  smtp: { host: string; port: number } | null;
+  smtp: { host: string; port: number; secure?: boolean } | null;
   folders: ImapFolders;
 }
 
@@ -154,7 +154,7 @@ export function imapProvider(
         {
           host: config.smtp.host,
           port: config.smtp.port,
-          secure: config.credentials.secure,
+          secure: config.smtp.secure ?? config.credentials.secure,
           allowSelfSigned: config.credentials.allowSelfSigned,
           username: config.credentials.username,
           password: config.credentials.password,

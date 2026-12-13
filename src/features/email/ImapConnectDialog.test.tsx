@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ImapConnectDialog } from "./ImapConnectDialog";
@@ -41,6 +41,7 @@ it("personal connect prefills the address and submits resolved defaults", async 
     kind: "personal",
     host: "IMAP.Fastmail.com",
     secure: true,
+    smtpSecure: true,
     address: "me@fastmail.com",
     password: "pw",
     allowSelfSigned: false,
@@ -63,6 +64,7 @@ it("sends port, username and self-signed opt-in when the user sets them", async 
     host: "imap.example.com",
     port: 2993,
     secure: true,
+    smtpSecure: true,
     address: "me@example.com",
     username: "other@example.com",
     password: "pw",
@@ -70,18 +72,45 @@ it("sends port, username and self-signed opt-in when the user sets them", async 
   });
 });
 
-it("sends secure false when implicit TLS is unchecked", async () => {
+function chooseSecurity(label: string, option: string): void {
+  fireEvent.click(screen.getByRole("combobox", { name: label }));
+  fireEvent.click(screen.getByRole("option", { name: option }));
+}
+
+it("can switch IMAP and SMTP security independently", async () => {
   connect.mockResolvedValue({ ok: true, value: { accountId: "a" } });
   render(<ImapConnectDialog open onOpenChange={vi.fn()} kind="personal" reconnectTarget={null} />);
   await userEvent.type(screen.getByLabelText("IMAP host"), "imap.example.com");
   await userEvent.type(screen.getByLabelText("Mailbox address"), "me@example.com");
   await userEvent.type(screen.getByLabelText("Password"), "pw");
-  await userEvent.click(screen.getByLabelText("Implicit TLS"));
+  chooseSecurity("IMAP connection security", "SSL/TLS");
+  chooseSecurity("SMTP connection security", "STARTTLS");
+  await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+  expect(connect).toHaveBeenCalledWith("csrf", {
+    kind: "personal",
+    host: "imap.example.com",
+    secure: true,
+    smtpSecure: false,
+    address: "me@example.com",
+    password: "pw",
+    allowSelfSigned: false,
+  });
+});
+
+it("can use STARTTLS for IMAP while keeping SMTP on SSL/TLS", async () => {
+  connect.mockResolvedValue({ ok: true, value: { accountId: "a" } });
+  render(<ImapConnectDialog open onOpenChange={vi.fn()} kind="personal" reconnectTarget={null} />);
+  await userEvent.type(screen.getByLabelText("IMAP host"), "imap.example.com");
+  await userEvent.type(screen.getByLabelText("Mailbox address"), "me@example.com");
+  await userEvent.type(screen.getByLabelText("Password"), "pw");
+  chooseSecurity("IMAP connection security", "STARTTLS");
+  chooseSecurity("SMTP connection security", "SSL/TLS");
   await userEvent.click(screen.getByRole("button", { name: "Connect" }));
   expect(connect).toHaveBeenCalledWith("csrf", {
     kind: "personal",
     host: "imap.example.com",
     secure: false,
+    smtpSecure: true,
     address: "me@example.com",
     password: "pw",
     allowSelfSigned: false,
@@ -102,6 +131,7 @@ it("team connect submits the display name and backfill window", async () => {
     kind: "team",
     host: "imap.example.com",
     secure: true,
+    smtpSecure: true,
     address: "sales@example.com",
     password: "pw",
     allowSelfSigned: false,
@@ -129,6 +159,7 @@ it("reconnect mode fixes the account, prefills the host and asks only for creden
     accountId: "a",
     host: "imap.example.com",
     secure: true,
+    smtpSecure: true,
     username: "sales@example.com",
     password: "fresh",
     allowSelfSigned: false,
@@ -176,7 +207,9 @@ it("shows a visible label for the TLS, self-signed and history controls", () => 
       defaultAddress="sales@example.com"
     />,
   );
-  expect(screen.getByText("Implicit TLS")).toBeVisible();
+  expect(screen.getByText("IMAP connection security")).toBeVisible();
+  expect(screen.getByRole("combobox", { name: "IMAP connection security" })).toBeVisible();
+  expect(screen.getByRole("combobox", { name: "SMTP connection security" })).toBeVisible();
   expect(screen.getByText("Allow self-signed certificates")).toBeVisible();
   expect(screen.getByText("Import history")).toBeVisible();
   expect(screen.getByText("Display name")).toBeVisible();
@@ -192,12 +225,30 @@ it("ties each visible label to its control so clicking the text works", async ()
       defaultAddress="me@example.com"
     />,
   );
-  const tls = screen.getByLabelText("Implicit TLS");
-  expect(tls).toBeChecked();
-  await userEvent.click(screen.getByText("Implicit TLS"));
-  expect(tls).not.toBeChecked();
+  const imap = screen.getByRole("combobox", { name: "IMAP connection security" });
+  expect(imap).toHaveTextContent("SSL/TLS");
+  chooseSecurity("IMAP connection security", "STARTTLS");
+  expect(imap).toHaveTextContent("STARTTLS");
   const selfSigned = screen.getByLabelText("Allow self-signed certificates");
   expect(selfSigned).not.toBeChecked();
   await userEvent.click(screen.getByText("Allow self-signed certificates"));
   expect(selfSigned).toBeChecked();
+});
+
+it("groups IMAP and SMTP settings into separate labelled groups", () => {
+  render(
+    <ImapConnectDialog
+      open
+      onOpenChange={vi.fn()}
+      kind="personal"
+      reconnectTarget={null}
+      defaultAddress="me@example.com"
+    />,
+  );
+  const imap = screen.getByRole("group", { name: "IMAP" });
+  expect(within(imap).getByLabelText("IMAP host")).toBeVisible();
+  expect(within(imap).getByRole("combobox", { name: "IMAP connection security" })).toBeVisible();
+  const smtp = screen.getByRole("group", { name: "SMTP" });
+  expect(within(smtp).getByLabelText("SMTP host")).toBeVisible();
+  expect(within(smtp).getByRole("combobox", { name: "SMTP connection security" })).toBeVisible();
 });
