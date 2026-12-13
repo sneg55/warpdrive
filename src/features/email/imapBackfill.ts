@@ -230,6 +230,13 @@ async function runBackfill(
   }
 }
 
+function thrownBackfillFailure(error: unknown): AppError {
+  if (error instanceof AppError) return error;
+  return new AppError(ERROR_IDS.IMAP_BACKFILL_FAILED, "imap backfill failed", {
+    cause: error instanceof Error ? error.message : String(error),
+  });
+}
+
 export async function backfillImapMailbox(
   db: Db,
   args: ImapBackfillArgs,
@@ -238,9 +245,19 @@ export async function backfillImapMailbox(
   args.signal.throwIfAborted();
   const account = await startRun(db, args.accountId, args.signal);
   if (account === null) return ok({ done: true });
-  const result = await runBackfill(db, args, deps, account);
-  if (!result.ok) {
-    return recordBackfillFailure(db, args.accountId, result, args.signal);
+  try {
+    const result = await runBackfill(db, args, deps, account);
+    if (!result.ok) {
+      return recordBackfillFailure(db, args.accountId, result, args.signal);
+    }
+    return result;
+  } catch (error) {
+    if (args.signal.aborted) throw error;
+    return recordBackfillFailure(
+      db,
+      args.accountId,
+      { ok: false, error: thrownBackfillFailure(error) },
+      args.signal,
+    );
   }
-  return result;
 }

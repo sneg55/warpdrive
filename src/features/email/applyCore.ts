@@ -6,6 +6,7 @@ import type { AuthUser } from "@/features/permissions/types";
 import { publishEvent } from "@/server/notify";
 import { upsertAppliedThread } from "./applyThread";
 import { mailboxVisibility } from "./mailboxVisibility";
+import { sanitizeParsedMessage } from "./messageSanitize";
 import type { ParsedMessage } from "./mimeParse";
 
 export interface ApplyArgs {
@@ -51,8 +52,9 @@ export async function loadApplyContext(args: ApplyArgs): Promise<ApplyContext | 
 export async function applyOne(
   args: ApplyArgs,
   ctx: ApplyContext,
-  parsed: ParsedMessage,
+  parsedMessage: ParsedMessage,
 ): Promise<boolean> {
+  const parsed = sanitizeParsedMessage(parsedMessage);
   const { mailbox, visible, recipients } = ctx;
   const ownAddress = mailbox.email_address;
   args.touchedThreadIds?.add(parsed.threadId);

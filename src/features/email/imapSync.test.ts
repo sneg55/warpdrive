@@ -138,6 +138,32 @@ it("applies a new message and advances the folder cursor", async () => {
   expect((await accountSyncRow(accountId)).last_sync_at).not.toBeNull();
 });
 
+it("strips a NUL body and imports later mail in the same tick", async () => {
+  const accountId = await seedAccount();
+  const box = fakeBoxes(["INBOX"]);
+  const nul = message("nul@example.com");
+  appendTo(box, "INBOX", nul.headers, "before\u0000after");
+  const later = message("later@example.com");
+  appendTo(box, "INBOX", later.headers, "later body");
+  const result = await syncImapMailbox(
+    ctx.db,
+    { accountId, credentials, host: "imap.example.com", signal: AbortSignal.timeout(8000) },
+    { openSession: vi.fn(() => Promise.resolve(ok(fakeSession(box)))) },
+  );
+  expect(result.ok ? result.value.applied : null).toBe(2);
+  const rows = (
+    await ctx.db.execute(sql`
+      SELECT provider_message_id, body_text FROM email_messages
+      WHERE account_id=${accountId} ORDER BY provider_message_id
+    `)
+  ).rows as { provider_message_id: string; body_text: string | null }[];
+  expect(rows.map((row) => ({ ...row, body_text: row.body_text?.trim() ?? null }))).toEqual([
+    { provider_message_id: "later@example.com", body_text: "later body" },
+    { provider_message_id: "nul@example.com", body_text: "beforeafter" },
+  ]);
+  expect(await folderStateRow(accountId)).toEqual({ uidvalidity: "7", last_uid: "2" });
+});
+
 it("applies nothing new on a second tick", async () => {
   const accountId = await seedAccount();
   const box = fakeBoxes(["INBOX"]);

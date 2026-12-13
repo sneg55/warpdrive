@@ -198,6 +198,31 @@ it("fails with E_IMAP_004 when the inbox folder state has vanished", async () =>
   });
 });
 
+it("marks the import failed when the page throws instead of leaving it running", async () => {
+  const { accountId } = await seedAccount();
+  const boxes = fakeBoxes(["INBOX"]);
+  appendTo(boxes, "INBOX", headers("boom@example.com", daysAgo(2)), "boom");
+  const session = fakeSession(boxes);
+  vi.spyOn(session, "fetchUids").mockRejectedValue(new Error("fetch failed"));
+  const result = await backfillImapMailbox(
+    ctx.db,
+    {
+      accountId,
+      credentials,
+      host: "imap.example.com",
+      folders,
+      sinceDays: 90,
+      signal: AbortSignal.timeout(8000),
+    },
+    { openSession: vi.fn(() => Promise.resolve(ok(session))) },
+  );
+  expect(result.ok).toBe(false);
+  expect(await accountRow(accountId)).toMatchObject({
+    backfill_status: "failed",
+    backfill_error_id: "E_IMAP_016",
+  });
+});
+
 it("restarts the window at the highest uid when uidvalidity changed", async () => {
   const { accountId } = await seedAccount();
   const boxes = fakeBoxes(["INBOX"]);
