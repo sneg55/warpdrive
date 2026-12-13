@@ -21,3 +21,7 @@ export function goalChartPoints(
     target: (total * (i + 1)) / days.length,
   }));
 }
+
+export function needsActualDot(points: GoalChartPoint[]): boolean {
+  return points.filter((p) => p.actual !== null).length === 1;
+}

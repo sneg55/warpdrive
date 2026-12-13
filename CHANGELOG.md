@@ -2,6 +2,22 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.29.0 - 2026-12-13
+
+### Added
+
+- **email**: link older threads when a person gains an email address
+
+### Fixed
+
+- **email**: rename the nav entry to Email and rework the mailbox rail into a tree
+- **goals**: mark the booked value on a goal chart's first day
+- **goals**: track monthly, quarterly and yearly goals by calendar period; default Performance to the current month
+
+### Security
+
+- clear 3 advisories (css-what@6.2.2 -> 8.1.0)
+
 ## 2.28.0 - 2026-12-07
 
 ### Added

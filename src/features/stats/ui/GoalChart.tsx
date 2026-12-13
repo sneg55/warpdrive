@@ -12,7 +12,7 @@ import type { Goal } from "@/db/schema/goals";
 import type { GoalPeriod } from "@/features/goals/goalPeriod";
 import type { GoalSeriesPoint } from "@/features/goals/goalSeries";
 import { goalNumberText } from "@/features/goals/goalTargetText";
-import { goalChartPoints } from "./goalChartPoints";
+import { goalChartPoints, needsActualDot } from "./goalChartPoints";
 import { money } from "./Panel";
 
 const ACTUAL = "actual";
@@ -83,7 +83,7 @@ export function GoalChart({
           dataKey={ACTUAL}
           stroke={`var(--color-${ACTUAL})`}
           strokeWidth={2}
-          dot={false}
+          dot={needsActualDot(points)}
           connectNulls={false}
         />
       </LineChart>

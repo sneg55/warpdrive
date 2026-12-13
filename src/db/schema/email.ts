@@ -80,6 +80,10 @@ export const emailMessages = pgTable(
   (t) => [
     unique("uq_msg_acct_gmail").on(t.accountId, t.gmailMessageId),
     index("email_messages_thread_idx").on(t.threadId),
+    index("email_messages_participants_idx").using(
+      "gin",
+      sql`email_participant_addresses((${t.fromEmail})::text, ${t.toEmails}, ${t.ccEmails})`,
+    ),
     foreignKey({
       columns: [t.threadId, t.accountId],
       foreignColumns: [emailThreads.id, emailThreads.accountId],

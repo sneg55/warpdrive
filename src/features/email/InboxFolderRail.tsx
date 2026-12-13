@@ -9,6 +9,7 @@ import { XAccountRailLinks } from "@/features/x-dms/ui/XAccountRailLinks";
 import { trpc } from "@/lib/trpc-client";
 import { cn } from "@/lib/utils";
 import { FOLDER_KEYS, FOLDER_LABELS, type FolderKey, parseFolder } from "./inboxFolders";
+import { MailboxRailTree } from "./MailboxRailTree";
 
 const COMPOSE_PATH = "/inbox/compose";
 const X_INBOX_PREFIX = "/inbox/x/";
@@ -103,32 +104,20 @@ export function InboxFolderRail({
           </Link>
         );
       })}
-      {(teams.length > 0 || xAccounts.length > 0) && (
-        <div className="mt-4 space-y-1">
-          <p className="px-2.5 text-xs font-medium text-muted-foreground">Team</p>
-          {teams.map((team) => (
-            <Link
-              key={team.id}
-              href={`/inbox?mailbox=${team.id}`}
-              aria-current={mailbox === team.id ? "page" : undefined}
-              className={cn(
-                "flex items-center rounded-md px-2.5 py-1.5 text-sm",
-                mailbox === team.id && "bg-accent font-medium",
-              )}
-            >
-              <span>{team.displayName}</span>
-              {team.unread > 0 && (
-                <span className="ml-auto rounded-full bg-primary px-1.5 text-xs text-primary-foreground">
-                  {team.unread}
-                </span>
-              )}
-            </Link>
-          ))}
+      {teams.length > 0 && (
+        <MailboxRailTree
+          teams={teams}
+          mailbox={mailbox}
+          personalSelected={mailbox === null && activeXAccount(pathname) === null}
+        />
+      )}
+      {xAccounts.length > 0 && (
+        <fieldset className="m-0 mt-4 min-w-0 space-y-1 border-0 p-0">
+          <legend className="px-2.5 text-xs font-medium text-muted-foreground">
+            {STRINGS.inbox.xAccounts}
+          </legend>
           <XAccountRailLinks accounts={xAccounts} activeId={activeXAccount(pathname)} />
-          <Link href="/inbox" className="block px-2.5 py-1.5 text-sm">
-            Personal inbox
-          </Link>
-        </div>
+        </fieldset>
       )}
     </nav>
   );

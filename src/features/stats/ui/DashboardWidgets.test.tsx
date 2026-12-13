@@ -53,6 +53,7 @@ vi.mock("@/lib/trpc-client", () => ({
   },
 }));
 
+import { resolveRangePreset } from "@/components/ui/rangePresets";
 import { STRINGS } from "@/constants/strings";
 import { Dashboard } from "./Dashboard";
 
@@ -74,11 +75,11 @@ describe("Performance page widgets", () => {
     render(<Dashboard today="2026-03-01" canViewOthers currency="USD" />);
     const link = screen.getByRole("link", { name: new RegExp(STRINGS.dashboard.scoreActivities) });
     const url = new URL(link.getAttribute("href") ?? "", "http://x");
-    const year = new Date().getFullYear();
+    const month = resolveRangePreset("this_month", new Date());
     expect(url.pathname).toBe("/activities/list");
     expect(url.searchParams.get("owner")).toBe("me");
-    expect(url.searchParams.get("from")).toBe(`${year}-01-01`);
-    expect(url.searchParams.get("to")).toBe(`${year}-12-31`);
+    expect(url.searchParams.get("from")).toBe(month.from);
+    expect(url.searchParams.get("to")).toBe(month.to);
     expect(url.searchParams.get("pipeline")).toBeNull();
   });
 });

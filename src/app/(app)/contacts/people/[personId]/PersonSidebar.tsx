@@ -35,6 +35,11 @@ export function PersonSidebar({
   const [personBulkEditing, setPersonBulkEditing] = useState(false);
   const deals = trpc.contacts.dealsForPerson.useQuery({ personId: person.id }).data ?? [];
   const refreshSupport = useRefreshSupportConversations();
+  const utils = trpc.useUtils();
+  const onSaved = (): void => {
+    refreshSupport();
+    void utils.email.listMessagesForContact.invalidate({ personId: person.id });
+  };
 
   return (
     <aside className="space-y-2 min-w-0 lg:order-first">
@@ -53,7 +58,7 @@ export function PersonSidebar({
         hidden={hiddenBuiltins}
         customFieldDefs={defs}
         currency={baseCurrency}
-        onSaved={refreshSupport}
+        onSaved={onSaved}
       />
 
       {orgName !== null && person.orgId !== null && (

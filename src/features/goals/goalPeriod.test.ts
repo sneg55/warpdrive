@@ -16,38 +16,45 @@ describe("currentPeriod", () => {
     });
   });
 
-  test("a monthly goal is anchored on its start day, not the calendar month", () => {
+  test("a monthly goal created mid-month tracks the whole calendar month", () => {
+    expect(currentPeriod("monthly", "2026-12-08", null, "2026-12-08")).toEqual({
+      start: "2026-12-01",
+      end: "2026-12-31",
+    });
+  });
+
+  test("a monthly goal rolls over on the 1st, not on its start day", () => {
     expect(currentPeriod("monthly", "2026-02-15", null, "2026-03-01")).toEqual({
-      start: "2026-02-15",
-      end: "2026-03-14",
+      start: "2026-03-01",
+      end: "2026-03-31",
     });
   });
 
-  test("a quarterly goal starting in February runs February to April", () => {
-    expect(currentPeriod("quarterly", "2026-02-01", null, "2026-03-10")).toEqual({
-      start: "2026-02-01",
-      end: "2026-04-30",
-    });
-  });
-
-  test("a yearly goal spans a full year from its start", () => {
-    expect(currentPeriod("yearly", "2026-02-01", null, "2026-09-09")).toEqual({
-      start: "2026-02-01",
-      end: "2027-01-31",
-    });
-  });
-
-  test("a monthly goal starting on the 31st ends the day before the clamped next start", () => {
+  test("a monthly goal in February ends on the last day of February", () => {
     expect(currentPeriod("monthly", "2026-01-31", null, "2026-02-10")).toEqual({
-      start: "2026-01-31",
-      end: "2026-02-27",
+      start: "2026-02-01",
+      end: "2026-02-28",
     });
   });
 
-  test("the period after a clamped boundary starts on the clamped day", () => {
-    expect(currentPeriod("monthly", "2026-01-31", null, "2026-03-01")).toEqual({
-      start: "2026-02-28",
-      end: "2026-03-30",
+  test("a quarterly goal tracks the calendar quarter", () => {
+    expect(currentPeriod("quarterly", "2026-02-01", null, "2026-03-10")).toEqual({
+      start: "2026-01-01",
+      end: "2026-03-31",
+    });
+  });
+
+  test("a quarterly goal rolls over at the quarter boundary", () => {
+    expect(currentPeriod("quarterly", "2026-02-01", null, "2026-04-01")).toEqual({
+      start: "2026-04-01",
+      end: "2026-06-30",
+    });
+  });
+
+  test("a yearly goal tracks the calendar year", () => {
+    expect(currentPeriod("yearly", "2026-02-01", null, "2026-09-09")).toEqual({
+      start: "2026-01-01",
+      end: "2026-12-31",
     });
   });
 

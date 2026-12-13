@@ -19,15 +19,7 @@ function addDays(d: Date, days: number): Date {
   return new Date(d.getTime() + days * MS_PER_DAY);
 }
 
-function addMonths(d: Date, months: number): Date {
-  const year = d.getUTCFullYear();
-  const month = d.getUTCMonth() + months;
-  const day = d.getUTCDate();
-  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(year, month, Math.min(day, lastDay)));
-}
-
-function monthsPerPeriod(interval: GoalInterval): number {
+function monthsPerPeriod(interval: Exclude<GoalInterval, "weekly">): number {
   switch (interval) {
     case "monthly":
       return 1;
@@ -35,25 +27,26 @@ function monthsPerPeriod(interval: GoalInterval): number {
       return 3;
     case "yearly":
       return 12;
-    case "weekly":
-      return 0;
   }
 }
 
-function periodIndex(interval: GoalInterval, start: Date, on: Date): number {
-  if (interval === "weekly") {
-    return Math.floor((on.getTime() - start.getTime()) / (7 * MS_PER_DAY));
-  }
-  const step = monthsPerPeriod(interval);
-  let i = 0;
-  while (addMonths(start, (i + 1) * step).getTime() <= on.getTime()) i += 1;
-  return i;
+function weeklyWindow(start: Date, on: Date): { from: Date; to: Date } {
+  const index = Math.floor((on.getTime() - start.getTime()) / (7 * MS_PER_DAY));
+  const from = addDays(start, index * 7);
+  return { from, to: addDays(from, 6) };
 }
 
-function periodStart(interval: GoalInterval, start: Date, index: number): Date {
-  return interval === "weekly"
-    ? addDays(start, index * 7)
-    : addMonths(start, index * monthsPerPeriod(interval));
+function calendarWindow(
+  interval: Exclude<GoalInterval, "weekly">,
+  on: Date,
+): { from: Date; to: Date } {
+  const months = monthsPerPeriod(interval);
+  const year = on.getUTCFullYear();
+  const firstMonth = on.getUTCMonth() - (on.getUTCMonth() % months);
+  return {
+    from: new Date(Date.UTC(year, firstMonth, 1)),
+    to: new Date(Date.UTC(year, firstMonth + months, 0)),
+  };
 }
 
 export function currentPeriod(
@@ -69,13 +62,10 @@ export function currentPeriod(
   const end = endsOn === null ? null : parse(endsOn);
   if (end !== null && day.getTime() > end.getTime()) return null;
 
-  const index = periodIndex(interval, start, day);
-  const from = periodStart(interval, start, index);
-  const nextFrom = periodStart(interval, start, index + 1);
-  let to = addDays(nextFrom, -1);
-  if (end !== null && to.getTime() > end.getTime()) to = end;
+  const window = interval === "weekly" ? weeklyWindow(start, day) : calendarWindow(interval, day);
+  const to = end !== null && window.to.getTime() > end.getTime() ? end : window.to;
 
-  return { start: format(from), end: format(to) };
+  return { start: format(window.from), end: format(to) };
 }
 
 export function elapsedFraction(period: GoalPeriod, on: string): number {

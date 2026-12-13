@@ -14,11 +14,13 @@ const unreadCount = vi.fn<() => number | undefined>(() => 0);
 const xAccounts = vi.fn<
   () => { id: string; displayName: string; username: string; unread: number }[]
 >(() => []);
+type MailboxChoice = { id: string; kind: "personal" | "team"; displayName: string; unread: number };
+const mailboxChoices = vi.fn<() => MailboxChoice[]>(() => []);
 vi.mock("@/lib/trpc-client", () => ({
   trpc: {
     xDms: { accounts: { useQuery: () => ({ data: xAccounts() }) } },
     email: {
-      mailboxes: { useQuery: () => ({ data: [] }) },
+      mailboxes: { useQuery: () => ({ data: mailboxChoices() }) },
       inbox: { unreadCount: { useQuery: () => ({ data: unreadCount() }) } },
     },
   },
@@ -30,6 +32,7 @@ afterEach(() => {
   cleanup();
   unreadCount.mockReturnValue(0);
   xAccounts.mockReturnValue([]);
+  mailboxChoices.mockReturnValue([]);
   pathname = "/inbox";
   searchParamsStr = "";
 });
@@ -116,7 +119,8 @@ it("rail lists X accounts with unread", () => {
   ]);
   pathname = "/inbox/x/x1";
   render(<InboxFolderRail newEmailEnabled={false} />);
-  expect(screen.getByText("Team")).toBeInTheDocument();
+  expect(screen.getByText("X accounts")).toBeInTheDocument();
+  expect(screen.queryByText("Team mailboxes")).toBeNull();
   const brand = screen.getByRole("link", { name: /Brand X/ });
   expect(brand).toHaveAttribute("href", "/inbox/x/x1");
   expect(brand).toHaveAttribute("aria-current", "page");
@@ -127,7 +131,67 @@ it("rail lists X accounts with unread", () => {
   expect(screen.getByRole("link", { name: /Inbox/ })).not.toHaveAttribute("aria-current");
 });
 
-it("hides the Team section when there are no team mailboxes and no X accounts", () => {
+it("hides the mailbox tree and X group when there are no team mailboxes and no X accounts", () => {
   render(<InboxFolderRail newEmailEnabled={false} />);
-  expect(screen.queryByText("Team")).toBeNull();
+  expect(screen.queryByText("Team mailboxes")).toBeNull();
+  expect(screen.queryByText("X accounts")).toBeNull();
+  expect(screen.queryByRole("link", { name: /Personal mailbox/ })).toBeNull();
+});
+
+const TEAM_CHOICES: MailboxChoice[] = [
+  { id: "me", kind: "personal", displayName: "Me", unread: 0 },
+  { id: "t1", kind: "team", displayName: "Sales", unread: 5 },
+  { id: "t2", kind: "team", displayName: "Support", unread: 0 },
+];
+
+it("shows Personal mailbox then Team mailboxes with one child link per team mailbox", () => {
+  mailboxChoices.mockReturnValue(TEAM_CHOICES);
+  render(<InboxFolderRail newEmailEnabled={false} />);
+  expect(screen.getByRole("link", { name: "Personal mailbox" })).toHaveAttribute("href", "/inbox");
+  expect(screen.getByText("Team mailboxes")).toBeInTheDocument();
+  const sales = screen.getByRole("link", { name: /Sales/ });
+  expect(sales).toHaveAttribute("href", "/inbox?mailbox=t1");
+  expect(sales).toHaveTextContent("5");
+  expect(screen.getByRole("link", { name: /Support/ })).toHaveAttribute(
+    "href",
+    "/inbox?mailbox=t2",
+  );
+});
+
+it("selects only Personal mailbox when no mailbox param is set", () => {
+  mailboxChoices.mockReturnValue(TEAM_CHOICES);
+  render(<InboxFolderRail newEmailEnabled={false} />);
+  expect(screen.getByRole("link", { name: "Personal mailbox" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  expect(screen.getByRole("link", { name: /Sales/ })).not.toHaveAttribute("aria-current");
+  expect(screen.getByRole("link", { name: /Support/ })).not.toHaveAttribute("aria-current");
+});
+
+it("selects only the matching team mailbox with a highlight stronger than hover", () => {
+  mailboxChoices.mockReturnValue(TEAM_CHOICES);
+  searchParamsStr = "mailbox=t1";
+  render(<InboxFolderRail newEmailEnabled={false} />);
+  const sales = screen.getByRole("link", { name: /Sales/ });
+  expect(sales).toHaveAttribute("aria-current", "page");
+  expect(sales.className).toContain("bg-primary/10");
+  expect(sales.className).not.toContain("hover:bg-primary/10");
+  expect(screen.getByRole("link", { name: "Personal mailbox" })).not.toHaveAttribute(
+    "aria-current",
+  );
+  expect(screen.getByRole("link", { name: /Support/ })).not.toHaveAttribute("aria-current");
+});
+
+it("selects no mailbox entry on an X route and keeps X accounts outside Team mailboxes", () => {
+  mailboxChoices.mockReturnValue(TEAM_CHOICES);
+  xAccounts.mockReturnValue([{ id: "x1", displayName: "Brand X", username: "brand", unread: 0 }]);
+  pathname = "/inbox/x/x1";
+  render(<InboxFolderRail newEmailEnabled={false} />);
+  expect(screen.getByRole("link", { name: "Personal mailbox" })).not.toHaveAttribute(
+    "aria-current",
+  );
+  const teamGroup = screen.getByRole("group", { name: "Team mailboxes" });
+  expect(teamGroup).not.toHaveTextContent("Brand X");
+  expect(screen.getByRole("link", { name: /Brand X/ })).toHaveAttribute("aria-current", "page");
 });

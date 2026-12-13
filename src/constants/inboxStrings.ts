@@ -1,6 +1,9 @@
 export const INBOX_STRINGS = {
   title: "Inbox",
   composeTitle: "New email",
+  personalMailbox: "Personal mailbox",
+  teamMailboxes: "Team mailboxes",
+  xAccounts: "X accounts",
   loadingDraft: "Loading draft...",
   filterAll: "All",
   filterUnmatched: "Unmatched",

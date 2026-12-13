@@ -35,6 +35,9 @@ const { createActivityAction } = vi.hoisted(() => ({
   createActivityAction: vi.fn(() => Promise.resolve({ ok: true as const })),
 }));
 vi.mock("@/features/activities/actions", () => ({ createActivityAction }));
+const { invalidateContactEmails } = vi.hoisted(() => ({
+  invalidateContactEmails: vi.fn(() => Promise.resolve()),
+}));
 vi.mock("@/features/email/composer/RichTextBody", () => ({
   RichTextBody: ({ onChange }: { onChange: (h: string) => void }) => (
     <textarea aria-label="Note" onChange={(e) => onChange(e.target.value)} />
@@ -61,7 +64,9 @@ vi.mock("@/lib/trpc-client", () => ({
         listRows: { invalidate: () => Promise.resolve() },
       },
       collaboration: { listNotes: { invalidate: () => {} } },
-      email: { listMessagesForContact: { invalidate: () => {} } },
+      email: { listMessagesForContact: { invalidate: invalidateContactEmails } },
+      intercom: { list: { invalidate: () => Promise.resolve() } },
+      brevo: { list: { invalidate: () => Promise.resolve() } },
       contacts: {
         contactTimeline: { invalidate: () => {} },
         activityStats: { invalidate: () => {} },
@@ -274,5 +279,24 @@ describe("PersonDetailClient composer + inline person section", () => {
 
     await vi.waitFor(() => expect(updatePersonAction).toHaveBeenCalled());
     expect(updatePersonAction).toHaveBeenCalledWith({ id: "pe1", firstName: "Janet" }, "tok");
+  });
+
+  it("refetches the person's emails after a sidebar save, since a new address links older threads", async () => {
+    render(
+      <PersonDetailClient
+        person={person as never}
+        orgName="Acme Inc"
+        defs={[]}
+        canMerge={true}
+        baseCurrency="USD"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Edit First name" }));
+    fireEvent.change(screen.getByLabelText("editor-firstName"), { target: { value: "Janet" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await vi.waitFor(() =>
+      expect(invalidateContactEmails).toHaveBeenCalledWith({ personId: "pe1" }),
+    );
   });
 });

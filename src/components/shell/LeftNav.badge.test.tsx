@@ -21,7 +21,7 @@ afterEach(() => {
 });
 
 function inboxLink(): HTMLElement {
-  return screen.getByRole("link", { name: /Inbox/ });
+  return screen.getByRole("link", { name: /Email/ });
 }
 
 describe("LeftNav inbox badge placement", () => {

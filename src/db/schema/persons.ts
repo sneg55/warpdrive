@@ -63,6 +63,7 @@ export const persons = pgTable(
       sql`visibility_level <> 'group' OR visibility_group_id IS NOT NULL`,
     ),
     index("person_email_idx").on(t.primaryEmail),
+    index("person_email_addresses_idx").using("gin", sql`person_email_addresses(${t.emails})`),
     index("person_org_idx").on(t.orgId),
     index("person_owner_idx").on(t.ownerId),
     index("person_cf_idx").using("gin", t.customFields),

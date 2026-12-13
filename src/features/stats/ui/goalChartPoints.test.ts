@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { goalChartPoints } from "./goalChartPoints";
+import { goalChartPoints, needsActualDot } from "./goalChartPoints";
 
 const PERIOD = { start: "2026-03-01", end: "2026-03-04" };
 
@@ -34,5 +34,24 @@ describe("goalChartPoints", () => {
   it("puts the target line where pace measures it, so a line above it is behind", () => {
     const points = goalChartPoints(PERIOD, [{ day: "2026-03-01", actual: "2" }], "8");
     expect(points[0]?.target).toBe(2);
+  });
+});
+
+describe("needsActualDot", () => {
+  it("marks the booked value on the first day, when the line has a single point to draw", () => {
+    const points = goalChartPoints(PERIOD, [{ day: "2026-03-01", actual: "40" }], "200");
+    expect(needsActualDot(points)).toBe(true);
+  });
+
+  it("draws a plain line once two days are booked", () => {
+    const points = goalChartPoints(
+      PERIOD,
+      [
+        { day: "2026-03-01", actual: "1" },
+        { day: "2026-03-02", actual: "3" },
+      ],
+      "8",
+    );
+    expect(needsActualDot(points)).toBe(false);
   });
 });

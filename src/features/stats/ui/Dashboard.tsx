@@ -3,7 +3,7 @@
 import type React from "react";
 import { useState } from "react";
 import { DatePicker } from "@/components/ui/DatePicker";
-import type { YmdRange } from "@/components/ui/rangePresets";
+import { resolveRangePreset, type YmdRange } from "@/components/ui/rangePresets";
 import { Select } from "@/components/ui/Select";
 import { STRINGS } from "@/constants/strings";
 import { browserTimeZone } from "@/lib/browserTimeZone";
@@ -15,11 +15,6 @@ import { OwnerScopeSelect } from "./OwnerScopeSelect";
 import { Scoreboard } from "./Scoreboard";
 import { WonTrendWidget } from "./TrendWidget";
 import { ActivitiesWidget, DealPerformanceWidget, FunnelWidget, StageSumsWidget } from "./widgets";
-
-function currentYearRange(): { from: string; to: string } {
-  const year = new Date().getFullYear();
-  return { from: `${year}-01-01`, to: `${year}-12-31` };
-}
 
 const ALL_PIPELINES = "all";
 
@@ -40,7 +35,7 @@ export function Dashboard({
   today,
 }: DashboardProps) {
   const [ownerScope, setOwnerScope] = useState<OwnerScope>(ME_SCOPE);
-  const initial = currentYearRange();
+  const [initial] = useState(() => resolveRangePreset("this_month", new Date()));
   const [from, setFrom] = useState(initial.from);
   const [to, setTo] = useState(initial.to);
   const setRange = (range: YmdRange): void => {

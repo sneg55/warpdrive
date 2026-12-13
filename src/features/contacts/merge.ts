@@ -5,6 +5,7 @@ import type { Db } from "@/db/client";
 import type { Organization, Person } from "@/db/schema";
 import { organizations, persons } from "@/db/schema";
 import { recordChange } from "@/features/collaboration/changeLog";
+import { addedAddresses, linkOlderThreadsToPerson } from "@/features/email/linkOlderThreads";
 import { lockImportMutation } from "@/features/import/importLock";
 import { repointMappings } from "@/features/import/repointMappings";
 import { enqueueDealSearchRefreshForPersons } from "@/features/intercom/dealSearch/enqueue";
@@ -17,6 +18,7 @@ import {
   repointOrgFks,
   repointPersonFks,
 } from "./mergeHelpers";
+import { toVisibleRecord } from "./personsRepo";
 import { derivePrimaryEmail } from "./primaryEmail";
 
 export type { MergeArgs } from "./mergeHelpers";
@@ -72,6 +74,15 @@ export async function mergePersons(
     }
 
     await tx.update(persons).set({ deletedAt: new Date() }).where(eq(persons.id, args.mergedId));
+    await linkOlderThreadsToPerson(
+      tx,
+      {
+        personId: updated.id,
+        person: toVisibleRecord(updated),
+        addresses: addedAddresses(survivor.emails, updated.emails),
+      },
+      signal,
+    );
     await recordChange(
       tx,
       {

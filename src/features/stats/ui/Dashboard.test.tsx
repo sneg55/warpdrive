@@ -71,11 +71,10 @@ describe("Dashboard timezone", () => {
 });
 
 describe("Dashboard date range", () => {
-  it("passes a from/to range into the stats query and updates it when a date is picked", async () => {
+  it("defaults to the current month and updates the range when a date is picked", async () => {
     render(<Dashboard today="2026-03-01" canViewOthers currency="USD" />);
-    const year = new Date().getFullYear();
     expect(useQuery).toHaveBeenLastCalledWith(
-      expect.objectContaining({ from: `${year}-01-01`, to: `${year}-12-31` }),
+      expect.objectContaining(resolveRangePreset("this_month", new Date())),
     );
     fireEvent.click(screen.getByLabelText("Range start"));
     fireEvent.click((await screen.findAllByText("15"))[0]!);

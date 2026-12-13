@@ -16,7 +16,7 @@ export const STRINGS = {
     orgs: "Organizations",
     contactsTimeline: "Timeline",
     activities: "Activities",
-    inbox: "Inbox",
+    inbox: "Email",
     dashboard: "Performance",
     settings: "Settings",
     docs: "Docs",

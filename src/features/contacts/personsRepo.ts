@@ -3,6 +3,7 @@ import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import type { Person } from "@/db/schema";
 import { persons, users } from "@/db/schema";
+import { addedAddresses, linkOlderThreadsToPerson } from "@/features/email/linkOlderThreads";
 import { enqueueDealSearchRefreshForPersons } from "@/features/intercom/dealSearch/enqueue";
 import {
   syncCreatedEntityLabelNames,
@@ -14,7 +15,6 @@ import type { PermSetUser } from "@/features/permissions/effective";
 import { assertReferenceVisible } from "@/features/permissions/referenceCheck";
 import type { VisiblePersonOrOrg } from "@/features/permissions/types";
 import { isUuidParam } from "@/lib/isUuidParam";
-import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { err, ok, type Result } from "@/types/result";
 import type { DealVisibilitySession } from "@/types/session";
 import { validateContactCustomFields } from "./customFieldsValidation";
@@ -105,18 +105,31 @@ export async function createPerson(
       return err(new AppError(ERROR_IDS.DB_INSERT_FAILED, "insert returned no rows", {}));
     }
     await syncCreatedEntityLabelNames(tx, "person", row.id, row.labels, signal);
+    const addresses = row.emails.map((e) => e.value);
+    await linkOlderThreadsToPerson(
+      tx,
+      { personId: row.id, person: toVisibleRecord(row), addresses },
+      signal,
+    );
     return ok(row);
   });
 }
 
-async function queueDealSearchForEmailEdit(
-  tx: DbOrTx,
+async function afterEmailEdit(
+  tx: Db,
   input: PersonUpdateInput,
-  personId: string,
+  before: Person,
+  after: Person,
   signal: AbortSignal,
 ): Promise<void> {
   if (input.emails === undefined) return;
-  await enqueueDealSearchRefreshForPersons(tx, [personId], signal);
+  await enqueueDealSearchRefreshForPersons(tx, [after.id], signal);
+  const addresses = addedAddresses(before.emails, after.emails);
+  await linkOlderThreadsToPerson(
+    tx,
+    { personId: after.id, person: toVisibleRecord(after), addresses },
+    signal,
+  );
 }
 
 export type PersonEditAuthority = "requires-contact-edit" | "actor-just-created-this-person";
@@ -203,7 +216,7 @@ export async function updatePerson(
     if (input.labels !== undefined) {
       await syncEntityLabelNames(tx, "person", row.id, row.labels, signal);
     }
-    await queueDealSearchForEmailEdit(tx, input, row.id, signal);
+    await afterEmailEdit(tx, input, current, row, signal);
     return ok(row);
   });
 }
