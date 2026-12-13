@@ -25,7 +25,7 @@ it("links unlinked threads by the addresses a survivor gains in a merge", async 
     `);
     const thread = await seedThread(db, {
       accountId: acct,
-      gmailThreadId: "g-merge",
+      providerThreadId: "g-merge",
       from: "jane@acme.test",
     });
 

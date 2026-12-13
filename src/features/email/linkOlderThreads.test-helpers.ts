@@ -55,7 +55,7 @@ export async function seedTeamMailbox(
 
 export interface SeedThreadArgs {
   accountId: string;
-  gmailThreadId: string;
+  providerThreadId: string;
   from: string;
   to?: string[];
   cc?: string[];
@@ -65,14 +65,14 @@ export interface SeedThreadArgs {
 export async function seedThread(db: TestDb, args: SeedThreadArgs): Promise<string> {
   const thread = (
     await db.execute(sql`
-      INSERT INTO email_threads (gmail_thread_id, account_id, person_id, visibility)
-      VALUES (${args.gmailThreadId}, ${args.accountId}, ${args.personId ?? null}, 'shared')
+      INSERT INTO email_threads (provider_thread_id, account_id, person_id, visibility)
+      VALUES (${args.providerThreadId}, ${args.accountId}, ${args.personId ?? null}, 'shared')
       RETURNING id
     `)
   ).rows[0] as { id: string };
   await db.execute(sql`
-    INSERT INTO email_messages (thread_id, account_id, gmail_message_id, direction, from_email, to_emails, cc_emails)
-    VALUES (${thread.id}, ${args.accountId}, ${`${args.gmailThreadId}-m1`}, 'inbound', ${args.from},
+    INSERT INTO email_messages (thread_id, account_id, provider_message_id, direction, from_email, to_emails, cc_emails)
+    VALUES (${thread.id}, ${args.accountId}, ${`${args.providerThreadId}-m1`}, 'inbound', ${args.from},
       ${JSON.stringify(args.to ?? [])}::jsonb, ${JSON.stringify(args.cc ?? [])}::jsonb)
   `);
   return thread.id;

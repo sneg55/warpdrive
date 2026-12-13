@@ -30,8 +30,8 @@ it("tells each mailbox user that a thread changed so an open inbox drops its Unl
     const mine = await seedMailbox(db, me.id, "me@example.com");
     const team = await seedTeamMailbox(db, "team@outside.test", teammate.id);
     await seedMailbox(db, bystander.id, "by@example.com");
-    await seedThread(db, { accountId: mine, gmailThreadId: "g-1", from: "jane@acme.test" });
-    await seedThread(db, { accountId: team, gmailThreadId: "g-2", from: "jane@acme.test" });
+    await seedThread(db, { accountId: mine, providerThreadId: "g-1", from: "jane@acme.test" });
+    await seedThread(db, { accountId: team, providerThreadId: "g-2", from: "jane@acme.test" });
 
     const created = await createPerson(
       db,
