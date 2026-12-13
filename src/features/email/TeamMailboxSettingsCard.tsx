@@ -217,8 +217,12 @@ export function TeamMailboxSettingsCard({
             accountId: mailbox.id,
             address: mailbox.email_address,
             host: mailbox.provider_base_url ?? "",
+            port: mailbox.imap_port,
+            secure: mailbox.imap_secure,
+            allowSelfSigned: mailbox.imap_allow_self_signed,
             smtpHost: mailbox.smtp_host,
             smtpPort: mailbox.smtp_port,
+            smtpSecure: mailbox.smtp_secure,
           }}
         />
       )}

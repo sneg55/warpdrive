@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { TeamMailboxSettings } from "./TeamMailboxSettings";
@@ -32,6 +32,10 @@ const mailbox = {
   provider_base_url: null as string | null,
   smtp_host: null as string | null,
   smtp_port: null as number | null,
+  imap_port: null as number | null,
+  imap_secure: null as boolean | null,
+  imap_allow_self_signed: null as boolean | null,
+  smtp_secure: null as boolean | null,
   folder_roles: { inbox: null, sent: null, trash: null } as {
     inbox: string | null;
     sent: string | null;
@@ -45,6 +49,10 @@ const imapMailbox = {
   provider_base_url: "imap.example.com",
   smtp_host: "smtp.example.com",
   smtp_port: 465,
+  imap_port: 143,
+  imap_secure: false,
+  imap_allow_self_signed: true,
+  smtp_secure: false,
 };
 
 it("offers a reconnect for a disconnected team mailbox, signed in as that mailbox", async () => {
@@ -101,4 +109,20 @@ it("does not show the Google reconnect copy for a disconnected IMAP mailbox", ()
 it("shows no reconnect for a connected team mailbox", () => {
   render(<TeamMailboxSettings users={[]} mailboxes={[{ ...mailbox, status: "connected" }]} />);
   expect(screen.queryByRole("button", { name: "Reconnect" })).not.toBeInTheDocument();
+});
+
+it("prefills the reconnect dialog from the stored IMAP endpoint", async () => {
+  render(<TeamMailboxSettings users={[]} mailboxes={[imapMailbox]} imapEnabled />);
+  await userEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+  const imap = screen.getByRole("group", { name: "IMAP" });
+  const smtp = screen.getByRole("group", { name: "SMTP" });
+  expect(within(imap).getByLabelText("Port")).toHaveValue("143");
+  expect(
+    within(imap).getByRole("combobox", { name: "IMAP connection security" }),
+  ).toHaveTextContent("STARTTLS");
+  expect(within(smtp).getByLabelText("Port")).toHaveValue("465");
+  expect(
+    within(smtp).getByRole("combobox", { name: "SMTP connection security" }),
+  ).toHaveTextContent("STARTTLS");
+  expect(screen.getByLabelText("Allow self-signed certificates")).toBeChecked();
 });

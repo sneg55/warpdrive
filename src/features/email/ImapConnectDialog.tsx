@@ -75,20 +75,20 @@ function Field({
 
 function SecurityField({
   label,
+  ariaLabel,
   value,
   onChange,
 }: {
   label: string;
+  ariaLabel: string;
   value: ConnectionSecurity;
   onChange: (value: ConnectionSecurity) => void;
 }): React.ReactNode {
-  const id = useId();
   return (
     <div className="space-y-1 text-sm">
-      <span id={id}>{label}</span>
+      <span>{label}</span>
       <Select
-        ariaLabel={label}
-        ariaLabelledBy={id}
+        ariaLabel={ariaLabel}
         value={value}
         onChange={(next) => onChange(next === "starttls" ? "starttls" : "tls")}
         options={[...SECURITY_OPTIONS]}
@@ -151,7 +151,7 @@ export function ImapConnectDialog({
       smtpSecure: smtpSecurity === "tls",
       ...(smtpHost.trim() !== "" ? { smtpHost: smtpHost.trim() } : {}),
       ...(smtpPort.trim() !== "" ? { smtpPort: Number(smtpPort) } : {}),
-      username: username.trim() !== "" ? username.trim() : reconnectTarget?.address,
+      ...(username.trim() !== "" ? { username: username.trim() } : {}),
       password,
       allowSelfSigned,
     };
@@ -215,6 +215,7 @@ export function ImapConnectDialog({
               <Field label="Port" value={port} onChange={setPort} />
               <SecurityField
                 label="Connection security"
+                ariaLabel="IMAP connection security"
                 value={imapSecurity}
                 onChange={setImapSecurity}
               />
@@ -227,6 +228,7 @@ export function ImapConnectDialog({
               <Field label="Port" value={smtpPort} onChange={setSmtpPort} />
               <SecurityField
                 label="Connection security"
+                ariaLabel="SMTP connection security"
                 value={smtpSecurity}
                 onChange={setSmtpSecurity}
               />

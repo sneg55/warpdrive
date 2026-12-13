@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ImapConnectDialog, type ImapReconnectTarget } from "./ImapConnectDialog";
@@ -38,10 +38,12 @@ it("prefills the stored endpoint and forwards it on a password-only reconnect", 
   reconnect.mockResolvedValue({ ok: true, value: { accountId: "a" } });
   render(<ImapConnectDialog open onOpenChange={vi.fn()} kind="team" reconnectTarget={target} />);
 
-  expect(screen.getByLabelText("IMAP host")).toHaveValue("mail.acme.com");
-  expect(screen.getByLabelText("Port")).toHaveValue("2993");
-  expect(screen.getByLabelText("SMTP host")).toHaveValue("relay.acme.com");
-  expect(screen.getByLabelText("SMTP port")).toHaveValue("2587");
+  const imap = screen.getByRole("group", { name: "IMAP" });
+  const smtp = screen.getByRole("group", { name: "SMTP" });
+  expect(within(imap).getByLabelText("Hostname")).toHaveValue("mail.acme.com");
+  expect(within(imap).getByLabelText("Port")).toHaveValue("2993");
+  expect(within(smtp).getByLabelText("Hostname")).toHaveValue("relay.acme.com");
+  expect(within(smtp).getByLabelText("Port")).toHaveValue("2587");
   expect(screen.getByLabelText("Allow self-signed certificates")).toBeChecked();
   expect(screen.getByRole("combobox", { name: "IMAP connection security" })).toHaveTextContent(
     "STARTTLS",
@@ -61,7 +63,6 @@ it("prefills the stored endpoint and forwards it on a password-only reconnect", 
     smtpSecure: false,
     smtpHost: "relay.acme.com",
     smtpPort: 2587,
-    username: "sales@example.com",
     password: "fresh",
     allowSelfSigned: true,
     accountId: "a",

@@ -34,6 +34,10 @@ const mailbox = {
   provider_base_url: null,
   smtp_host: null,
   smtp_port: null,
+  imap_port: null,
+  imap_secure: null,
+  imap_allow_self_signed: null,
+  smtp_secure: null,
   folder_roles: { inbox: null, sent: null, trash: null },
 };
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const connectGmailStart = vi.fn();
@@ -144,4 +144,37 @@ describe("EmailSyncClient", () => {
     render(<EmailSyncClient mailbox={{ ...connected, status: "disconnected" }} imapEnabled />);
     expect(screen.getByRole("button", { name: "Reconnect" })).toBeInTheDocument();
   });
+});
+
+it("prefills the personal IMAP reconnect dialog from the stored endpoint", async () => {
+  render(
+    <EmailSyncClient
+      mailbox={{
+        ...connected,
+        provider: "imap",
+        status: "disconnected",
+        imapPort: 143,
+        imapSecure: false,
+        imapAllowSelfSigned: true,
+        smtpHost: "relay.example.com",
+        smtpPort: 2587,
+        smtpSecure: false,
+      }}
+      imapEnabled
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+  const dialog = await screen.findByRole("dialog");
+  const imap = within(dialog).getByRole("group", { name: "IMAP" });
+  const smtp = within(dialog).getByRole("group", { name: "SMTP" });
+  expect(within(imap).getByLabelText("Port")).toHaveValue("143");
+  expect(
+    within(imap).getByRole("combobox", { name: "IMAP connection security" }),
+  ).toHaveTextContent("STARTTLS");
+  expect(within(smtp).getByLabelText("Hostname")).toHaveValue("relay.example.com");
+  expect(within(smtp).getByLabelText("Port")).toHaveValue("2587");
+  expect(
+    within(smtp).getByRole("combobox", { name: "SMTP connection security" }),
+  ).toHaveTextContent("STARTTLS");
+  expect(within(dialog).getByLabelText("Allow self-signed certificates")).toBeChecked();
 });

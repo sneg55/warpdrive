@@ -34,7 +34,7 @@ it("personal connect prefills the address and submits resolved defaults", async 
     />,
   );
   expect(screen.getByLabelText("Mailbox address")).toHaveValue("me@fastmail.com");
-  await userEvent.type(screen.getByLabelText("IMAP host"), "IMAP.Fastmail.com");
+  await userEvent.type(imapField("Hostname"), "IMAP.Fastmail.com");
   await userEvent.type(screen.getByLabelText("Password"), "pw");
   await userEvent.click(screen.getByRole("button", { name: "Connect" }));
   expect(connect).toHaveBeenCalledWith("csrf", {
@@ -52,8 +52,8 @@ it("personal connect prefills the address and submits resolved defaults", async 
 it("sends port, username and self-signed opt-in when the user sets them", async () => {
   connect.mockResolvedValue({ ok: true, value: { accountId: "a" } });
   render(<ImapConnectDialog open onOpenChange={vi.fn()} kind="personal" reconnectTarget={null} />);
-  await userEvent.type(screen.getByLabelText("IMAP host"), "imap.example.com");
-  await userEvent.type(screen.getByLabelText("Port"), "2993");
+  await userEvent.type(imapField("Hostname"), "imap.example.com");
+  await userEvent.type(imapField("Port"), "2993");
   await userEvent.type(screen.getByLabelText("Mailbox address"), "me@example.com");
   await userEvent.type(screen.getByLabelText("Username"), "other@example.com");
   await userEvent.type(screen.getByLabelText("Password"), "pw");
@@ -77,10 +77,14 @@ function chooseSecurity(label: string, option: string): void {
   fireEvent.click(screen.getByRole("option", { name: option }));
 }
 
+function imapField(label: string): HTMLElement {
+  return within(screen.getByRole("group", { name: "IMAP" })).getByLabelText(label);
+}
+
 it("can switch IMAP and SMTP security independently", async () => {
   connect.mockResolvedValue({ ok: true, value: { accountId: "a" } });
   render(<ImapConnectDialog open onOpenChange={vi.fn()} kind="personal" reconnectTarget={null} />);
-  await userEvent.type(screen.getByLabelText("IMAP host"), "imap.example.com");
+  await userEvent.type(imapField("Hostname"), "imap.example.com");
   await userEvent.type(screen.getByLabelText("Mailbox address"), "me@example.com");
   await userEvent.type(screen.getByLabelText("Password"), "pw");
   chooseSecurity("IMAP connection security", "SSL/TLS");
@@ -100,7 +104,7 @@ it("can switch IMAP and SMTP security independently", async () => {
 it("can use STARTTLS for IMAP while keeping SMTP on SSL/TLS", async () => {
   connect.mockResolvedValue({ ok: true, value: { accountId: "a" } });
   render(<ImapConnectDialog open onOpenChange={vi.fn()} kind="personal" reconnectTarget={null} />);
-  await userEvent.type(screen.getByLabelText("IMAP host"), "imap.example.com");
+  await userEvent.type(imapField("Hostname"), "imap.example.com");
   await userEvent.type(screen.getByLabelText("Mailbox address"), "me@example.com");
   await userEvent.type(screen.getByLabelText("Password"), "pw");
   chooseSecurity("IMAP connection security", "STARTTLS");
@@ -122,7 +126,7 @@ it("team connect submits the display name and backfill window", async () => {
   render(<ImapConnectDialog open onOpenChange={vi.fn()} kind="team" reconnectTarget={null} />);
   expect(screen.getByLabelText("Display name")).toBeInTheDocument();
   expect(screen.getByRole("combobox", { name: "Import history" })).toBeInTheDocument();
-  await userEvent.type(screen.getByLabelText("IMAP host"), "imap.example.com");
+  await userEvent.type(imapField("Hostname"), "imap.example.com");
   await userEvent.type(screen.getByLabelText("Mailbox address"), "sales@example.com");
   await userEvent.type(screen.getByLabelText("Display name"), "Sales");
   await userEvent.type(screen.getByLabelText("Password"), "pw");
@@ -151,7 +155,7 @@ it("reconnect mode fixes the account, prefills the host and asks only for creden
     />,
   );
   expect(screen.queryByLabelText("Mailbox address")).not.toBeInTheDocument();
-  expect(screen.getByLabelText("IMAP host")).toHaveValue("imap.example.com");
+  expect(imapField("Hostname")).toHaveValue("imap.example.com");
   await userEvent.type(screen.getByLabelText("Password"), "fresh");
   await userEvent.click(screen.getByRole("button", { name: "Reconnect" }));
   expect(reconnect).toHaveBeenCalledWith("csrf", {
@@ -160,7 +164,6 @@ it("reconnect mode fixes the account, prefills the host and asks only for creden
     host: "imap.example.com",
     secure: true,
     smtpSecure: true,
-    username: "sales@example.com",
     password: "fresh",
     allowSelfSigned: false,
   });
@@ -169,7 +172,7 @@ it("reconnect mode fixes the account, prefills the host and asks only for creden
 it("shows the server error text", async () => {
   connect.mockResolvedValue({ ok: false, error: { id: "E_IMAP_001" } });
   render(<ImapConnectDialog open onOpenChange={vi.fn()} kind="personal" reconnectTarget={null} />);
-  await userEvent.type(screen.getByLabelText("IMAP host"), "imap.example.com");
+  await userEvent.type(imapField("Hostname"), "imap.example.com");
   await userEvent.type(screen.getByLabelText("Mailbox address"), "me@example.com");
   await userEvent.type(screen.getByLabelText("Password"), "pw");
   await userEvent.click(screen.getByRole("button", { name: "Connect" }));
@@ -189,7 +192,7 @@ it("tells the admin to enable the self-signed option when the certificate is rej
       defaultAddress="me@fastmail.com"
     />,
   );
-  await userEvent.type(screen.getByLabelText("IMAP host"), "imap.example.com");
+  await userEvent.type(imapField("Hostname"), "imap.example.com");
   await userEvent.type(screen.getByLabelText("Password"), "pw");
   await userEvent.click(screen.getByRole("button", { name: "Connect" }));
   expect(
@@ -207,7 +210,9 @@ it("shows a visible label for the TLS, self-signed and history controls", () => 
       defaultAddress="sales@example.com"
     />,
   );
-  expect(screen.getByText("IMAP connection security")).toBeVisible();
+  expect(
+    within(screen.getByRole("group", { name: "IMAP" })).getByText("Connection security"),
+  ).toBeVisible();
   expect(screen.getByRole("combobox", { name: "IMAP connection security" })).toBeVisible();
   expect(screen.getByRole("combobox", { name: "SMTP connection security" })).toBeVisible();
   expect(screen.getByText("Allow self-signed certificates")).toBeVisible();
@@ -246,9 +251,9 @@ it("groups IMAP and SMTP settings into separate labelled groups", () => {
     />,
   );
   const imap = screen.getByRole("group", { name: "IMAP" });
-  expect(within(imap).getByLabelText("IMAP host")).toBeVisible();
+  expect(within(imap).getByLabelText("Hostname")).toBeVisible();
   expect(within(imap).getByRole("combobox", { name: "IMAP connection security" })).toBeVisible();
   const smtp = screen.getByRole("group", { name: "SMTP" });
-  expect(within(smtp).getByLabelText("SMTP host")).toBeVisible();
+  expect(within(smtp).getByLabelText("Hostname")).toBeVisible();
   expect(within(smtp).getByRole("combobox", { name: "SMTP connection security" })).toBeVisible();
 });

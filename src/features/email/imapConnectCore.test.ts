@@ -428,6 +428,38 @@ it("reconnect keeps the stored cursor when UIDVALIDITY is unchanged so missed ma
   expect(enqueue.sync).toHaveBeenCalledWith(accountId);
 });
 
+it("reconnect keeps a stored login that differs from the mailbox address", async () => {
+  const admin = await seedUser(ctx.db, { isAdmin: true });
+  const created = await connect({ actorId: admin.id, username: "imap-login@example.com" });
+  expect(created.ok).toBe(true);
+  if (!created.ok) return;
+  const reconnected = await reconnectImapMailbox(
+    ctx.db,
+    {
+      enabled: true,
+      actorId: admin.id,
+      kind: "team",
+      accountId: created.value.accountId,
+      host: "imap.example.com",
+      port: 993,
+      secure: true,
+      smtpHost: "smtp.example.com",
+      smtpPort: 587,
+      smtpSecure: false,
+      username: null,
+      password: "fresh",
+      allowSelfSigned: false,
+    },
+    enqueue,
+    AbortSignal.timeout(8000),
+    { probe },
+  );
+  expect(reconnected.ok).toBe(true);
+  const row = await accountRow("sales@example.com");
+  const stored = decryptImapCredentials(row?.provider_credentials_enc as Buffer);
+  expect(stored.ok ? stored.value.username : null).toBe("imap-login@example.com");
+});
+
 it("reconnect refuses a gmail mailbox with E_EMAIL_003", async () => {
   const admin = await seedUser(ctx.db, { isAdmin: true });
   const row = (

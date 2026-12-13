@@ -28,6 +28,12 @@ export interface MailboxView {
   lastErrorId: string | null;
   provider: ProviderKind;
   providerBaseUrl?: string | null;
+  smtpHost?: string | null;
+  smtpPort?: number | null;
+  imapPort?: number | null;
+  imapSecure?: boolean | null;
+  imapAllowSelfSigned?: boolean | null;
+  smtpSecure?: boolean | null;
 }
 
 function formatSync(iso: string | null): string {
@@ -211,6 +217,12 @@ export function EmailSyncClient({
                   accountId: mailbox.id,
                   address: mailbox.emailAddress,
                   host: mailbox.providerBaseUrl ?? "",
+                  port: mailbox.imapPort ?? null,
+                  secure: mailbox.imapSecure ?? null,
+                  allowSelfSigned: mailbox.imapAllowSelfSigned ?? null,
+                  smtpHost: mailbox.smtpHost ?? null,
+                  smtpPort: mailbox.smtpPort ?? null,
+                  smtpSecure: mailbox.smtpSecure ?? null,
                 }
               : null
           }
