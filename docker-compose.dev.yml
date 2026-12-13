@@ -196,9 +196,16 @@ services:
     image: docker.io/axllent/mailpit:v1.34
     environment:
       MP_ENABLE_CHAOS: "true"
+      MP_SMTP_TLS_CERT: /etc/mailpit/tls/tls.crt
+      MP_SMTP_TLS_KEY: /etc/mailpit/tls/tls.key
+    volumes:
+      - ./contrib/dovecot/generated:/etc/mailpit/tls:ro
     ports:
       - "1025:1025"
       - "8025:8025"
+    depends_on:
+      dovecot-init:
+        condition: service_completed_successfully
     restart: unless-stopped
 
 volumes:

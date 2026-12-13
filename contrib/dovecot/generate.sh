@@ -11,7 +11,7 @@ all_present() {
   done
 }
 
-if all_present; then
+if all_present && openssl x509 -in "$GENERATED_DIR/tls.crt" -noout -ext subjectAltName 2>/dev/null | grep -q "DNS:mailpit"; then
   chmod 0644 "$GENERATED_DIR/tls.key" 2>/dev/null || {
     echo "generate.sh: cannot update $GENERATED_DIR/tls.key; delete the directory and restart" >&2
     exit 1
@@ -28,7 +28,7 @@ openssl req -x509 -new -nodes -key "$work/ca.key" -sha256 -days 3650 \
   -subj "/CN=Warpdrive Dev CA" -out "$work/ca.crt"
 openssl genrsa -out "$work/leaf.key" 2048 > /dev/null
 openssl req -new -key "$work/leaf.key" -subj "/CN=$ISSUER_HOST" -out "$work/leaf.csr"
-printf 'subjectAltName=DNS:%s,DNS:dovecot' "$ISSUER_HOST" > "$work/san.cnf"
+printf 'subjectAltName=DNS:%s,DNS:dovecot,DNS:mailpit,DNS:localhost,IP:127.0.0.1' "$ISSUER_HOST" > "$work/san.cnf"
 openssl x509 -req -in "$work/leaf.csr" -CA "$work/ca.crt" -CAkey "$work/ca.key" \
   -CAcreateserial -days 1825 -sha256 -extfile "$work/san.cnf" -out "$work/leaf.crt" > /dev/null
 cat "$work/leaf.crt" "$work/ca.crt" > "$work/tls.crt"

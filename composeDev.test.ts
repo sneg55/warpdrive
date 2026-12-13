@@ -220,6 +220,10 @@ describe("mail development stack", () => {
     );
   });
 
+  it("includes Mailpit in the generated certificate names", () => {
+    expect(dovecotGenerate).toContain("DNS:mailpit");
+  });
+
   it("leaves the tls key readable by a dovecot that is not the file owner", () => {
     const chmods = dovecotGenerate.match(/chmod 0644 "\$GENERATED_DIR\/tls\.key"/g);
     expect(chmods).toHaveLength(2);
@@ -229,10 +233,14 @@ describe("mail development stack", () => {
     );
   });
 
-  it("runs mailpit with chaos enabled for the SMTP failure tests", () => {
+  it("runs mailpit with chaos enabled and STARTTLS for the SMTP failure tests", () => {
     const mailpit = service("mailpit");
     expect(mailpit).toMatch(/^ {4}image: docker.io\/axllent\/mailpit:v1\.34$/m);
     expect(mailpit).toContain('MP_ENABLE_CHAOS: "true"');
+    expect(mailpit).toContain("MP_SMTP_TLS_CERT: /etc/mailpit/tls/tls.crt");
+    expect(mailpit).toContain("MP_SMTP_TLS_KEY: /etc/mailpit/tls/tls.key");
+    expect(mailpit).toContain("./contrib/dovecot/generated:/etc/mailpit/tls:ro");
+    expect(mailpit).toMatch(/dovecot-init:\n\s+condition: service_completed_successfully/);
     expect(mailpit).toMatch(/ports:\s*\n\s+- "1025:1025"\n\s+- "8025:8025"/);
   });
 });

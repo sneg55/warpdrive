@@ -22,8 +22,8 @@ tenant:
   dev CA and certificate into `contrib/dovecot/generated/`, which git ignores and restarts keep;
   delete the directory to start over. The one-shot `dovecot-seed` appends one message each to
   INBOX, Sent and Trash as user `imap1`, keyed by stable Message-IDs so re-running is a no-op.
-- Mailpit: SMTP sink on port 1025, UI at http://localhost:8025, chaos enabled so failures can be
-  forced.
+- Mailpit: SMTP sink on port 1025 with STARTTLS using the generated dev certificate, UI at
+  http://localhost:8025, chaos enabled so failures can be forced.
 - The one-shot `ca-bundle-init` runs after both certificate generators and concatenates whichever
   dev CAs exist into `contrib/dev-ca-bundle.pem`. The app and worker set
   `NODE_EXTRA_CA_CERTS` to that file, so TLS to Dovecot verifies without the self-signed opt-in.
@@ -49,10 +49,10 @@ Sign in, open settings/email-sync, press **Connect IMAP**, and fill in:
 | Username | `imap1` |
 | Password | `imap-password` |
 | IMAP host | `dovecot` |
-| Port | `31993` |
+| Port | `31143` |
 | SMTP host | `mailpit` |
 | SMTP port | `1025` |
-| Implicit TLS | leave checked |
+| Implicit TLS | leave unchecked |
 
 Leave **Allow self-signed certificates** unchecked: the dev CA is trusted through the bundle, and
 the connect error for a rejected certificate names this checkbox anyway.
@@ -174,14 +174,13 @@ covers the environment.
 ## Running the app on the host
 
 With only the mail services in containers, the host ports apply: IMAP host `127.0.0.1` port
-`31993`, SMTP host `127.0.0.1` port `1025`. Generate the CA bundle first and point Node at it in
-the shell that starts the app, because Node reads `NODE_EXTRA_CA_CERTS` at launch:
+`31143` with Implicit TLS unchecked, SMTP host `127.0.0.1` port `1025`. Generate the CA bundle
+first and point Node at it in the shell that starts the app, because Node reads
+`NODE_EXTRA_CA_CERTS` at launch:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d dovecot mailpit ca-bundle-init
 NODE_EXTRA_CA_CERTS="$PWD/contrib/dev-ca-bundle.pem" pnpm dev
 ```
 
-The certificate covers `dovecot.localhost`, not `127.0.0.1`. Either use `dovecot.localhost` as the
-IMAP host, which resolves to this machine, or accept the hostname mismatch by checking the
-self-signed box.
+The certificate covers `dovecot.localhost`, `dovecot`, `mailpit`, `localhost` and `127.0.0.1`.
