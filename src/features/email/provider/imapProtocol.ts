@@ -32,6 +32,11 @@ export interface ImapFetchedMessage {
   source: Buffer;
 }
 
+export interface ImapUidRange {
+  from: number;
+  to: number;
+}
+
 export interface ImapSession {
   supportsMove: boolean;
   supportsUidPlus: boolean;
@@ -49,6 +54,7 @@ export interface ImapSession {
   ): Promise<Result<ImapFetchedMessage | null, AppError>>;
   fetchEnvelopes(
     folder: string,
+    range: ImapUidRange | null,
     signal: AbortSignal,
   ): Promise<Result<{ uid: number; messageId: string | null }[], AppError>>;
   searchSince(

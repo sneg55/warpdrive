@@ -15,12 +15,13 @@ export function trashedProviderMessageIds(
 
 export async function survivingMessageIds(
   session: ImapSession,
-  folders: readonly string[],
+  folders: readonly { folder: string; lastUid: number }[],
   signal: AbortSignal,
 ): Promise<Result<string[], AppError>> {
   const ids = new Set<string>();
-  for (const folder of folders) {
-    const envelopes = await session.fetchEnvelopes(folder, signal);
+  for (const { folder, lastUid } of folders) {
+    if (lastUid < 1) continue;
+    const envelopes = await session.fetchEnvelopes(folder, { from: 1, to: lastUid }, signal);
     signal.throwIfAborted();
     if (!envelopes.ok) return envelopes;
     for (const envelope of envelopes.value) {
@@ -36,7 +37,7 @@ async function trashedMessageIds(
   trashFolder: string,
   signal: AbortSignal,
 ): Promise<Result<string[], AppError>> {
-  const envelopes = await session.fetchEnvelopes(trashFolder, signal);
+  const envelopes = await session.fetchEnvelopes(trashFolder, null, signal);
   signal.throwIfAborted();
   if (!envelopes.ok) return envelopes;
   return ok(trashedProviderMessageIds(envelopes.value));
@@ -48,15 +49,19 @@ export async function reconcileImapTrash(
     accountId: string;
     session: ImapSession;
     trashFolder: string;
-    survivingFolders: readonly string[];
+    survivingFolders: readonly { folder: string; lastUid: number }[];
     signal: AbortSignal;
   },
 ): Promise<Result<{ trashed: number; restored: number }, AppError>> {
   const ids = await trashedMessageIds(args.session, args.trashFolder, args.signal);
   if (!ids.ok) return ids;
-  const survivingFolders = [...new Set(args.survivingFolders)].filter(
-    (folder) => folder !== args.trashFolder,
-  );
+  const survivingFolders = [
+    ...new Map(
+      args.survivingFolders
+        .filter((folder) => folder.folder !== args.trashFolder)
+        .map((folder) => [folder.folder, folder.lastUid] as const),
+    ).entries(),
+  ].map(([folder, lastUid]) => ({ folder, lastUid }));
   const surviving = await survivingMessageIds(args.session, survivingFolders, args.signal);
   if (!surviving.ok) return surviving;
   const stamped = await db.execute(sql`

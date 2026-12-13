@@ -198,11 +198,15 @@ export async function syncImapMailbox(
     }
     const trash = await trashFolder(db, args.accountId, args.signal);
     if (trash !== null) {
+      const refreshedStates = await inboxFolderStates(db, args.accountId, args.signal);
       const reconciled = await reconcileImapTrash(db, {
         accountId: args.accountId,
         session,
         trashFolder: trash,
-        survivingFolders: folders,
+        survivingFolders: refreshedStates.map((state) => ({
+          folder: state.folder,
+          lastUid: Number(state.last_uid),
+        })),
         signal: args.signal,
       });
       if (!reconciled.ok) return reconciled;

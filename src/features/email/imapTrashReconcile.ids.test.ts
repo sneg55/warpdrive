@@ -36,11 +36,22 @@ it("collects normalized ids from every surviving folder", async () => {
   );
   const session = { fetchEnvelopes } as unknown as ImapSession;
 
-  const result = await survivingMessageIds(session, ["INBOX", "Sent"], AbortSignal.timeout(1000));
+  const result = await survivingMessageIds(
+    session,
+    [
+      { folder: "INBOX", lastUid: 12 },
+      { folder: "Sent", lastUid: 7 },
+    ],
+    AbortSignal.timeout(1000),
+  );
 
   expect(result).toEqual(ok(["root@x.test", "reply@x.test"]));
-  expect(fetchEnvelopes).toHaveBeenCalledWith("INBOX", expect.any(AbortSignal));
-  expect(fetchEnvelopes).toHaveBeenCalledWith("Sent", expect.any(AbortSignal));
+  expect(fetchEnvelopes).toHaveBeenCalledWith(
+    "INBOX",
+    { from: 1, to: 12 },
+    expect.any(AbortSignal),
+  );
+  expect(fetchEnvelopes).toHaveBeenCalledWith("Sent", { from: 1, to: 7 }, expect.any(AbortSignal));
 });
 
 it("propagates a surviving-folder fetch failure", async () => {
@@ -50,7 +61,11 @@ it("propagates a surviving-folder fetch failure", async () => {
     ),
   } as unknown as ImapSession;
 
-  const result = await survivingMessageIds(session, ["INBOX"], AbortSignal.timeout(1000));
+  const result = await survivingMessageIds(
+    session,
+    [{ folder: "INBOX", lastUid: 1 }],
+    AbortSignal.timeout(1000),
+  );
 
   expect(result.ok ? null : result.error.id).toBe("E_IMAP_002");
 });

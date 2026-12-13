@@ -78,12 +78,15 @@ export function imapSessionFor(client: ImapFlow, settled: () => void): ImapSessi
         return err(guard(oneSignal, e));
       }
     },
-    async fetchEnvelopes(folder, envelopeSignal) {
+    async fetchEnvelopes(folder, range, envelopeSignal) {
       try {
+        envelopeSignal.throwIfAborted();
+        if (range !== null && range.to < range.from) return ok([]);
         await client.mailboxOpen(folder, { readOnly: true });
         envelopeSignal.throwIfAborted();
         const messages: { uid: number; messageId: string | null }[] = [];
-        for await (const msg of client.fetch("1:*", { uid: true, envelope: true }, { uid: true })) {
+        const query = range === null ? "1:*" : `${range.from}:${range.to}`;
+        for await (const msg of client.fetch(query, { uid: true, envelope: true }, { uid: true })) {
           envelopeSignal.throwIfAborted();
           messages.push({ uid: msg.uid, messageId: msg.envelope?.messageId ?? null });
         }
