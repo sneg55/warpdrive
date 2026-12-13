@@ -228,11 +228,17 @@ export function makeImapProbe(clientFor: ImapProbeClientFactory): ImapProbeFn {
         if (anchor === null) continue;
         const status = await client.status(anchor, { uidValidity: true, uidNext: true });
         signal.throwIfAborted();
-        if (status === false) continue;
+        if (status === false || status.uidValidity === undefined || status.uidNext === undefined) {
+          return err(
+            new AppError(ERROR_IDS.IMAP_CONNECTION_FAILED, "imap status unavailable", {
+              folder: anchor,
+            }),
+          );
+        }
         const probe = probes.find((f) => f.path === anchor);
         if (probe !== undefined) {
-          probe.uidValidity = status.uidValidity === undefined ? null : Number(status.uidValidity);
-          probe.uidNext = status.uidNext ?? null;
+          probe.uidValidity = Number(status.uidValidity);
+          probe.uidNext = status.uidNext;
         }
       }
       return ok({ folders: probes });
