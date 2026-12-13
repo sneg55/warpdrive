@@ -160,8 +160,10 @@ test:integration:
     IMAP_TEST_STARTTLS_PORT: "31143"
     IMAP_TEST_USER: imap1
     IMAP_TEST_PASSWORD: imap-password
-    SMTP_TEST_HOST: mailpit
-    SMTP_TEST_PORT: "1025"
+    SMTP_TEST_STARTTLS_HOST: mailpit-starttls
+    SMTP_TEST_STARTTLS_PORT: "1026"
+    SMTP_TEST_TLS_HOST: mailpit-tls
+    SMTP_TEST_TLS_PORT: "1027"
     MAILPIT_API_URL: http://mailpit:8025
   services:
     - name: docker.io/postgres:16-alpine
@@ -194,6 +196,26 @@ test:integration:
       alias: mailpit
       variables:
         MP_ENABLE_CHAOS: "true"
+    # SMTP endpoints for the TLS combination suite. Mailpit generates a self-signed
+    # certificate from the sans:<hostname> value, so CI needs no mounted certificate.
+    - name: docker.io/axllent/mailpit:v1.34
+      alias: mailpit-starttls
+      variables:
+        MP_SMTP_BIND_ADDR: "0.0.0.0:1026"
+        MP_UI_BIND_ADDR: "0.0.0.0:8026"
+        MP_POP3_BIND_ADDR: "0.0.0.0:1111"
+        MP_SMTP_TLS_CERT: "sans:mailpit-starttls"
+        MP_SMTP_TLS_KEY: "sans:mailpit-starttls"
+        MP_SMTP_REQUIRE_STARTTLS: "true"
+    - name: docker.io/axllent/mailpit:v1.34
+      alias: mailpit-tls
+      variables:
+        MP_SMTP_BIND_ADDR: "0.0.0.0:1027"
+        MP_UI_BIND_ADDR: "0.0.0.0:8027"
+        MP_POP3_BIND_ADDR: "0.0.0.0:1112"
+        MP_SMTP_TLS_CERT: "sans:mailpit-tls"
+        MP_SMTP_TLS_KEY: "sans:mailpit-tls"
+        MP_SMTP_REQUIRE_TLS: "true"
   before_script:
     - ln -s /app/node_modules node_modules
     # wait for the postgres service (no pg_isready in the image, plain node net check)
@@ -212,6 +234,16 @@ test:integration:
       for i in $(seq 1 30); do
         node -e "require('net').createConnection({host:'mailpit',port:8025}).on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))" && break
         echo "waiting for mailpit..."; sleep 2
+      done
+    - |
+      for i in $(seq 1 30); do
+        node -e "require('net').createConnection({host:'mailpit-starttls',port:1026}).on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))" && break
+        echo "waiting for mailpit-starttls..."; sleep 2
+      done
+    - |
+      for i in $(seq 1 30); do
+        node -e "require('net').createConnection({host:'mailpit-tls',port:1027}).on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))" && break
+        echo "waiting for mailpit-tls..."; sleep 2
       done
     # seed inbox, sent and trash so the live imap suites assert against real folders
     - node_modules/.bin/tsx scripts/seedDovecot.ts

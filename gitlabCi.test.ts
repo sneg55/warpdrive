@@ -128,13 +128,25 @@ describe("gitlab ci pipeline", () => {
     expect(block).not.toContain("DATABASE_URL:");
   });
 
-  it("runs dovecot and mailpit as services for the imap and smtp tests", () => {
+  it("runs dovecot and the three mailpit modes as services for the mail tests", () => {
     const block = job("test:integration");
     expect(block).toContain("name: docker.io/dovecot/dovecot:2.4.5");
     expect(block).toContain("alias: dovecot");
     expect(block).toContain("name: docker.io/axllent/mailpit:v1.34");
     expect(block).toContain("alias: mailpit");
+    expect(block).toContain("alias: mailpit-starttls");
+    expect(block).toContain("alias: mailpit-tls");
     expect(block).toContain('MP_ENABLE_CHAOS: "true"');
+    expect(block).toContain('MP_SMTP_BIND_ADDR: "0.0.0.0:1026"');
+    expect(block).toContain('MP_UI_BIND_ADDR: "0.0.0.0:8026"');
+    expect(block).toContain('MP_POP3_BIND_ADDR: "0.0.0.0:1111"');
+    expect(block).toContain('MP_SMTP_TLS_CERT: "sans:mailpit-starttls"');
+    expect(block).toContain('MP_SMTP_REQUIRE_STARTTLS: "true"');
+    expect(block).toContain('MP_SMTP_BIND_ADDR: "0.0.0.0:1027"');
+    expect(block).toContain('MP_UI_BIND_ADDR: "0.0.0.0:8027"');
+    expect(block).toContain('MP_POP3_BIND_ADDR: "0.0.0.0:1112"');
+    expect(block).toContain('MP_SMTP_TLS_CERT: "sans:mailpit-tls"');
+    expect(block).toContain('MP_SMTP_REQUIRE_TLS: "true"');
   });
 
   it("escapes the dovecot credential so gitlab expansion hands the server the shared hash", () => {
@@ -147,6 +159,8 @@ describe("gitlab ci pipeline", () => {
     const block = job("test:integration");
     expect(block).toContain("host:'dovecot',port:31993");
     expect(block).toContain("host:'mailpit',port:8025");
+    expect(block).toContain("host:'mailpit-starttls',port:1026");
+    expect(block).toContain("host:'mailpit-tls',port:1027");
   });
 
   it("seeds the dovecot folders before the integration suite runs", () => {
@@ -165,8 +179,10 @@ describe("gitlab ci pipeline", () => {
     expect(block).toContain('IMAP_TEST_STARTTLS_PORT: "31143"');
     expect(block).toContain("IMAP_TEST_USER: imap1");
     expect(block).toContain("IMAP_TEST_PASSWORD: imap-password");
-    expect(block).toContain("SMTP_TEST_HOST: mailpit");
-    expect(block).toContain('SMTP_TEST_PORT: "1025"');
+    expect(block).toContain("SMTP_TEST_STARTTLS_HOST: mailpit-starttls");
+    expect(block).toContain('SMTP_TEST_STARTTLS_PORT: "1026"');
+    expect(block).toContain("SMTP_TEST_TLS_HOST: mailpit-tls");
+    expect(block).toContain('SMTP_TEST_TLS_PORT: "1027"');
     expect(block).toContain("MAILPIT_API_URL: http://mailpit:8025");
   });
 

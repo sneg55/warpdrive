@@ -32,10 +32,18 @@ export interface ImapTestConnection {
   caFile?: string;
 }
 
+export interface SmtpTestConnection {
+  starttlsHost: string;
+  starttlsPort: number;
+  tlsHost: string;
+  tlsPort: number;
+}
+
 declare module "vitest" {
   interface ProvidedContext {
     testPg: TestPgConnection;
     imapTest?: ImapTestConnection;
+    smtpTest?: SmtpTestConnection;
   }
 }
 
@@ -57,6 +65,21 @@ export function externalTarget(): ExternalTarget | undefined {
     user: decodeURIComponent(parsed.username),
     password: decodeURIComponent(parsed.password),
     adminDatabase: parsed.pathname.replace(/^\//, ""),
+  };
+}
+
+export function smtpTarget(): SmtpTestConnection | undefined {
+  const starttlsHost = process.env.SMTP_TEST_STARTTLS_HOST;
+  const starttlsPort = process.env.SMTP_TEST_STARTTLS_PORT;
+  const tlsHost = process.env.SMTP_TEST_TLS_HOST;
+  const tlsPort = process.env.SMTP_TEST_TLS_PORT;
+  if (starttlsHost === undefined || starttlsPort === undefined) return undefined;
+  if (tlsHost === undefined || tlsPort === undefined) return undefined;
+  return {
+    starttlsHost,
+    starttlsPort: Number(starttlsPort),
+    tlsHost,
+    tlsPort: Number(tlsPort),
   };
 }
 
@@ -129,6 +152,8 @@ export default async function setup(project: TestProject): Promise<() => Promise
   project.provide("testPg", { ...endpoint, adminDatabase, template: TEMPLATE_DB });
   const imap = imapTarget();
   if (imap !== undefined) project.provide("imapTest", imap);
+  const smtp = smtpTarget();
+  if (smtp !== undefined) project.provide("smtpTest", smtp);
 
   return async () => {
     await container?.stop();

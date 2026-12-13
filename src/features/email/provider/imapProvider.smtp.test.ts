@@ -66,6 +66,23 @@ async function sentEndpoint(
   return sendSmtp.mock.calls[0]?.[0] ?? {};
 }
 
+const COMMON_COMBINATIONS = [
+  ["IMAPS 993 + submission 587 STARTTLS", true, false, 587, false],
+  ["implicit TLS for IMAP and SMTP", true, true, 465, true],
+  ["IMAPS 993 + SMTP 465", true, true, 465, true],
+  ["IMAPS 993 + SMTP 587 STARTTLS", true, false, 587, false],
+  ["STARTTLS for IMAP and SMTP", false, false, 587, false],
+] as const;
+
+it.each(
+  COMMON_COMBINATIONS,
+)("%s passes the SMTP security setting to the transport", async (_name, imapSecure, smtpSecure, smtpPort, expectedSecure) => {
+  expect(await sentEndpoint(imapSecure, smtpSecure, smtpPort)).toMatchObject({
+    secure: expectedSecure,
+    port: smtpPort,
+  });
+});
+
 it("uses SMTP STARTTLS when the SMTP security setting asks for it, even on port 465", async () => {
   expect(await sentEndpoint(true, false, 465)).toMatchObject({ secure: false });
 });

@@ -1,14 +1,28 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { externalTarget } from "./vitest.globalSetup";
+import { externalTarget, smtpTarget } from "./vitest.globalSetup";
 
 const saved = process.env.WD_TEST_PG_URL;
 const savedAppUrl = process.env.DATABASE_URL;
+const savedSmtp = {
+  starttlsHost: process.env.SMTP_TEST_STARTTLS_HOST,
+  starttlsPort: process.env.SMTP_TEST_STARTTLS_PORT,
+  tlsHost: process.env.SMTP_TEST_TLS_HOST,
+  tlsPort: process.env.SMTP_TEST_TLS_PORT,
+};
 
 afterEach(() => {
   if (saved === undefined) delete process.env.WD_TEST_PG_URL;
   else process.env.WD_TEST_PG_URL = saved;
   if (savedAppUrl === undefined) delete process.env.DATABASE_URL;
   else process.env.DATABASE_URL = savedAppUrl;
+  if (savedSmtp.starttlsHost === undefined) delete process.env.SMTP_TEST_STARTTLS_HOST;
+  else process.env.SMTP_TEST_STARTTLS_HOST = savedSmtp.starttlsHost;
+  if (savedSmtp.starttlsPort === undefined) delete process.env.SMTP_TEST_STARTTLS_PORT;
+  else process.env.SMTP_TEST_STARTTLS_PORT = savedSmtp.starttlsPort;
+  if (savedSmtp.tlsHost === undefined) delete process.env.SMTP_TEST_TLS_HOST;
+  else process.env.SMTP_TEST_TLS_HOST = savedSmtp.tlsHost;
+  if (savedSmtp.tlsPort === undefined) delete process.env.SMTP_TEST_TLS_PORT;
+  else process.env.SMTP_TEST_TLS_PORT = savedSmtp.tlsPort;
 });
 
 describe("externalTarget", () => {
@@ -55,6 +69,30 @@ describe("externalTarget", () => {
       user: "u",
       password: "p@ss",
       adminDatabase: "db2",
+    });
+  });
+});
+
+describe("smtpTarget", () => {
+  it("is absent unless both STARTTLS and TLS endpoints are configured", () => {
+    delete process.env.SMTP_TEST_STARTTLS_HOST;
+    expect(smtpTarget()).toBeUndefined();
+    process.env.SMTP_TEST_STARTTLS_HOST = "mailpit-starttls";
+    process.env.SMTP_TEST_STARTTLS_PORT = "1025";
+    delete process.env.SMTP_TEST_TLS_HOST;
+    expect(smtpTarget()).toBeUndefined();
+  });
+
+  it("parses both SMTP endpoints", () => {
+    process.env.SMTP_TEST_STARTTLS_HOST = "mailpit-starttls";
+    process.env.SMTP_TEST_STARTTLS_PORT = "1025";
+    process.env.SMTP_TEST_TLS_HOST = "mailpit-tls";
+    process.env.SMTP_TEST_TLS_PORT = "1025";
+    expect(smtpTarget()).toEqual({
+      starttlsHost: "mailpit-starttls",
+      starttlsPort: 1025,
+      tlsHost: "mailpit-tls",
+      tlsPort: 1025,
     });
   });
 });
