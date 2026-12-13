@@ -171,6 +171,7 @@ export async function applySendOutcome(
       return ok({
         status: "sent",
         providerMessageId: outcome.providerMessageId,
+        providerThreadId: outcome.providerThreadId,
         ...(rejectedRecipients.length > 0 ? { rejectedRecipients } : {}),
       });
     }

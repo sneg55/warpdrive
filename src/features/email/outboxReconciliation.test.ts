@@ -70,6 +70,7 @@ it("keeps a partially rejected send as sent and records the rejected recipients"
     expect(r.ok && r.value).toEqual({
       status: "sent",
       providerMessageId: "m-1",
+      providerThreadId: "t-1",
       rejectedRecipients: ["bob@example.com"],
     });
   });

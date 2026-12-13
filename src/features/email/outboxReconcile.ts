@@ -24,6 +24,7 @@ export interface AttemptRow {
 export type SendOutcome = {
   status: "sent" | "sending" | "failed" | "needs_review" | "waiting_for_limit";
   providerMessageId?: string;
+  providerThreadId?: string;
   rejectedRecipients?: string[];
 };
 

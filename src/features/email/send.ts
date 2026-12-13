@@ -177,6 +177,7 @@ async function runSend(
       accountId: input.accountId,
       fromEmail: emailAddress,
       providerMessageId: outcome.value.providerMessageId,
+      providerThreadId: outcome.value.providerThreadId,
       input: { ...input, subject: mergedSubject },
       resolvedTrackingEnabled: resolvedTrackOpens || resolvedTrackLinks,
       bodyHtml: bodyForCopy,

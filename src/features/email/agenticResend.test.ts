@@ -45,7 +45,10 @@ it("a retry after a crash re-posts the same client_ref and the fake counts one d
 
   const r = await runAttempt(ctx.db, f, key);
 
-  expect(r).toEqual({ ok: true, value: { status: "sent", providerMessageId: "sent-1" } });
+  expect(r).toEqual({
+    ok: true,
+    value: { status: "sent", providerMessageId: "sent-1", providerThreadId: "thread-sent-1" },
+  });
   expect(sentClientRefs(f.fake)).toEqual([attemptId, attemptId]);
   expect(f.fake.deliveries(attemptId)).toBe(1);
   expect(f.fake.totalDeliveries()).toBe(1);
@@ -182,7 +185,10 @@ it("an outcome for an attempt already marked sent reports the stored send", asyn
         idempotentSend: true,
         run,
       });
-      expect(r).toEqual({ ok: true, value: { status: "sent", providerMessageId: "sent-9" } });
+      expect(r).toEqual({
+        ok: true,
+        value: { status: "sent", providerMessageId: "sent-9" },
+      });
     }
   }
   expect((await attemptState(ctx.db, attemptId)).status).toBe("sent");

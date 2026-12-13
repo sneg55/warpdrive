@@ -113,7 +113,10 @@ it("a waiting attempt is not claimable before next_attempt_at and sends after it
   await makeDue();
   const r = await runAttempt(ctx.db, f, key);
 
-  expect(r).toEqual({ ok: true, value: { status: "sent", providerMessageId: "sent-1" } });
+  expect(r).toEqual({
+    ok: true,
+    value: { status: "sent", providerMessageId: "sent-1", providerThreadId: "thread-sent-1" },
+  });
   expect(f.fake.deliveries(attemptId)).toBe(1);
   const row = await attemptState(ctx.db, attemptId);
   expect(row.status).toBe("sent");

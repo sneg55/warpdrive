@@ -18,10 +18,11 @@ it("synthesizes the copy when the provider does not save sent mail", async () =>
   const result = await outboundCopyDetails(
     { capabilities: capabilities(false), sentCopy },
     "m1@example.com",
+    "root@example.com",
     signal,
   );
 
-  expect(result).toEqual({ ok: true, value: { threadId: "m1@example.com", snippet: null } });
+  expect(result).toEqual({ ok: true, value: { threadId: "root@example.com", snippet: null } });
   expect(sentCopy).not.toHaveBeenCalled();
 });
 
@@ -31,9 +32,24 @@ it("reads the provider copy when the provider saves sent mail", async () => {
   const result = await outboundCopyDetails(
     { capabilities: capabilities(true), sentCopy },
     "m1@example.com",
+    "root@example.com",
     signal,
   );
 
   expect(result).toEqual({ ok: true, value: { threadId: "t1", snippet: "hello" } });
   expect(sentCopy).toHaveBeenCalledWith({ providerMessageId: "m1@example.com", signal });
+});
+
+it("uses the message id when the provider has no computed thread id", async () => {
+  const sentCopy = vi.fn(() => Promise.resolve(ok({ threadId: "t1", snippet: null })));
+
+  const result = await outboundCopyDetails(
+    { capabilities: capabilities(false), sentCopy },
+    "m1@example.com",
+    null,
+    signal,
+  );
+
+  expect(result).toEqual({ ok: true, value: { threadId: "m1@example.com", snippet: null } });
+  expect(sentCopy).not.toHaveBeenCalled();
 });

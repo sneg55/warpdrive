@@ -6,6 +6,7 @@ import { ok } from "@/types/result";
 import { FakeStorageClient } from "../files/storageFake";
 import { FakeGmailClient } from "./gmailFake";
 import { gmailProvider } from "./provider/gmailProvider";
+import { STUB_CAPABILITIES, stubMailProvider } from "./provider/stubProvider.test-helpers";
 import { sendEmail } from "./send";
 import { seedAccount } from "./send.test-helpers";
 
@@ -57,6 +58,52 @@ it("rejects an unknown mailbox identically (no existence leak)", async () => {
     });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error.id).toBe("E_PERM_001");
+  });
+});
+
+it("stores a reply on the provider thread when the mailbox has no Sent folder", async () => {
+  await withTestDb(async (db) => {
+    const owner = await seedUser(db, { email: "owner-nosent@gunsnation.com" });
+    const acctId = await seedAccount(
+      db,
+      owner.id,
+      AbortSignal.timeout(8000),
+      "owner-nosent@gunsnation.com",
+    );
+    const provider = stubMailProvider("imap", {
+      capabilities: { ...STUB_CAPABILITIES, savesSentCopy: false },
+      send: () =>
+        Promise.resolve(
+          ok({
+            kind: "sent",
+            providerMessageId: "outbound@example.com",
+            providerThreadId: "root@example.com",
+          }),
+        ),
+    });
+
+    const result = await sendEmail(db, {
+      signal: AbortSignal.timeout(8000),
+      actorId: owner.id,
+      actorType: "regular",
+      actorGroupIds: new Set<string>(),
+      provider,
+      storage: new FakeStorageClient(),
+      input: {
+        accountId: acctId,
+        idempotencyKey: "44444444-4444-4444-4444-444444444444",
+        to: ["you@y.com"],
+        subject: "Re: Hi",
+        bodyHtml: "<p>reply</p>",
+        trackingEnabled: false,
+      },
+    });
+
+    expect(result.ok).toBe(true);
+    const thread = (
+      await db.execute(sql`SELECT provider_thread_id FROM email_threads WHERE account_id=${acctId}`)
+    ).rows[0] as { provider_thread_id: string };
+    expect(thread.provider_thread_id).toBe("root@example.com");
   });
 });
 

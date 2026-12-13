@@ -109,6 +109,7 @@ describe("storeOutboundCopy without a Sent folder", () => {
         accountId: acctId,
         fromEmail: "me@acme.com",
         providerMessageId: "no-sent@acme.com",
+        providerThreadId: "root@acme.com",
         input: inputTo("buyer@corp.com"),
         resolvedTrackingEnabled: false,
         bodyHtml: "<p>hi</p>",
@@ -123,6 +124,12 @@ describe("storeOutboundCopy without a Sent folder", () => {
         `)
       ).rows;
       expect(rows).toEqual([{ provider_message_id: "no-sent@acme.com", direction: "outbound" }]);
+      const threads = (
+        await db.execute(sql`
+          SELECT provider_thread_id FROM email_threads WHERE account_id=${acctId}
+        `)
+      ).rows;
+      expect(threads).toEqual([{ provider_thread_id: "root@acme.com" }]);
     });
   });
 });

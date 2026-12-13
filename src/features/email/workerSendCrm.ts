@@ -13,6 +13,7 @@ export interface WorkerSendCrmArgs {
   accountId: string;
   idempotencyKey: string;
   providerMessageId: string;
+  providerThreadId?: string;
   provider: MailProvider;
   signal: AbortSignal;
 }
@@ -85,6 +86,7 @@ export async function performWorkerSendCrm(
     accountId: args.accountId,
     fromEmail: row.from_email,
     providerMessageId: args.providerMessageId,
+    providerThreadId: args.providerThreadId,
     input,
     resolvedTrackingEnabled,
     bodyHtml: payload.html,

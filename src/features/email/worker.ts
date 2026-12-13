@@ -69,6 +69,7 @@ export async function runSendJob(
       accountId: args.accountId,
       idempotencyKey: args.idempotencyKey,
       providerMessageId: outcome.value.providerMessageId,
+      providerThreadId: outcome.value.providerThreadId,
       provider: provider.value,
       signal: args.signal,
     });
