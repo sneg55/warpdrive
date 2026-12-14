@@ -1,4 +1,5 @@
 import type { AppError } from "@/constants/errorIds";
+import { pgErrorCode } from "@/lib/pgErrorCode";
 import { ok, type Result } from "@/types/result";
 import {
   type ApplyArgs,
@@ -12,6 +13,13 @@ import type { MailProvider } from "./provider/types";
 
 export type { ApplyArgs } from "./applyCore";
 
+const PER_MESSAGE_DATA_ERROR_CLASSES = ["22", "23", "54"];
+
+function isPerMessageDataError(error: unknown): boolean {
+  const code = pgErrorCode(error);
+  return code !== undefined && PER_MESSAGE_DATA_ERROR_CLASSES.includes(code.slice(0, 2));
+}
+
 async function applyOrSkip(
   args: ApplyArgs,
   ctx: ApplyContext,
@@ -20,10 +28,10 @@ async function applyOrSkip(
   try {
     return await applyOne(args, ctx, parsed);
   } catch (error) {
-    if (args.signal.aborted) throw error;
+    if (args.signal.aborted || !isPerMessageDataError(error)) throw error;
     console.warn("[email] skipping message that failed to apply", {
       providerMessageId: parsed.providerMessageId,
-      name: error instanceof Error ? error.name : "unknown",
+      code: pgErrorCode(error),
     });
     return false;
   }
