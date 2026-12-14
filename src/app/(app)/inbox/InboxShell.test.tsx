@@ -47,6 +47,42 @@ it("wraps its children with the folder rail on the compose route", () => {
   expect(screen.getByTestId("compose-content")).toBeInTheDocument();
 });
 
+it("hides the folder rail on the Email landing page when no mailbox is configured", () => {
+  pathname = "/inbox";
+  render(
+    <InboxShell newEmailEnabled={false} mailboxConfigured={false}>
+      <div data-testid="notice">No mailboxes are connected</div>
+    </InboxShell>,
+  );
+  expect(screen.queryByRole("navigation", { name: "Mail folders" })).not.toBeInTheDocument();
+  expect(screen.getByTestId("notice")).toBeVisible();
+});
+
+it("keeps the folder rail on the Email landing page for a user with X accounts but no mailbox", () => {
+  pathname = "/inbox";
+  render(
+    <InboxShell newEmailEnabled={false} mailboxConfigured={false} xAccountsConfigured>
+      <div data-testid="notice">No mailboxes are connected</div>
+    </InboxShell>,
+  );
+  expect(screen.getByRole("navigation", { name: "Mail folders" })).toBeInTheDocument();
+  expect(screen.getByTestId("notice")).toBeVisible();
+});
+
+it.each([
+  "/inbox/x/account-1",
+  "/inbox/thread-1",
+])("keeps the folder rail on %s when no mailbox is configured", (route) => {
+  pathname = route;
+  render(
+    <InboxShell newEmailEnabled={false} mailboxConfigured={false}>
+      <div data-testid="route-content">content</div>
+    </InboxShell>,
+  );
+  expect(screen.getByRole("navigation", { name: "Mail folders" })).toBeInTheDocument();
+  expect(screen.getByTestId("route-content")).toBeVisible();
+});
+
 it("renders content in a constrained pane to the right of the rail, not full width", () => {
   pathname = "/inbox/thread-1";
   render(

@@ -252,6 +252,19 @@ it("ties each visible label to its control so clicking the text works", async ()
   expect(selfSigned).toBeChecked();
 });
 
+it("contains the credentials in a form", () => {
+  render(
+    <ImapConnectDialog
+      open
+      onOpenChange={vi.fn()}
+      kind="personal"
+      reconnectTarget={null}
+      defaultAddress="me@example.com"
+    />,
+  );
+  expect(screen.getByLabelText("Password").closest("form")).not.toBeNull();
+});
+
 it("groups IMAP and SMTP settings into separate labelled groups", () => {
   render(
     <ImapConnectDialog
