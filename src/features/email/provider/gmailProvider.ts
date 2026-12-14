@@ -1,6 +1,7 @@
 import { EMAIL_PROVIDER_KIND, GMAIL_DRAFT_LABEL } from "@/constants/email";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { err, ok } from "@/types/result";
+import { attachmentHandle } from "../attachmentParse";
 import { backfillGmailPage, type ListBackfillThreads } from "../gmailBackfill";
 import type { GmailClient } from "../gmailClient";
 import { messageGoneFromMailbox } from "../messageGone";
@@ -128,8 +129,15 @@ export function gmailProvider(
       return ok({ threadId: fetched.value.threadId, snippet: fetched.value.snippet ?? null });
     },
 
-    getAttachment({ messageId, attachmentId, signal }) {
-      return client.getAttachment({ messageId, attachmentId, signal });
+    async getAttachment({ messageId, attachmentId, signal }) {
+      const fetched = await client.getMessage({ id: messageId, signal });
+      signal.throwIfAborted();
+      const handle = fetched.ok ? attachmentHandle(fetched.value.payload, attachmentId) : null;
+      return client.getAttachment({
+        messageId,
+        attachmentId: handle ?? attachmentId,
+        signal,
+      });
     },
   };
   return provider;

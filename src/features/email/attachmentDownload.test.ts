@@ -78,7 +78,7 @@ describe("resolveAttachmentDownload", () => {
         expect(r.value.mimeType).toBe("application/pdf");
         expect(r.value.bytes.equals(bytes)).toBe(true);
       }
-      expect(fake.calls[0]).toMatchObject({
+      expect(fake.calls.find((call) => call.method === "getAttachment")).toMatchObject({
         method: "getAttachment",
         args: { messageId: "g1", attachmentId: "a1" },
       });

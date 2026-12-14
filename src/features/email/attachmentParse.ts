@@ -18,11 +18,28 @@ export function extractAttachments(payload: GmailPart | undefined): ParsedAttach
         filename,
         mimeType: part.mimeType ?? "application/octet-stream",
         sizeBytes: part.body?.size ?? 0,
-        providerAttachmentId: attachmentId,
+        providerAttachmentId:
+          part.partId === undefined || part.partId === "" ? attachmentId : part.partId,
       });
     }
     for (const child of part.parts ?? []) walk(child);
   };
   walk(payload);
   return out;
+}
+
+export function attachmentHandle(payload: GmailPart | undefined, partId: string): string | null {
+  if (payload === undefined) return null;
+  let found: string | null = null;
+  const walk = (part: GmailPart): void => {
+    if (found !== null) return;
+    const attachmentId = part.body?.attachmentId;
+    if (part.partId === partId && attachmentId !== undefined && attachmentId !== "") {
+      found = attachmentId;
+      return;
+    }
+    for (const child of part.parts ?? []) walk(child);
+  };
+  walk(payload);
+  return found;
 }

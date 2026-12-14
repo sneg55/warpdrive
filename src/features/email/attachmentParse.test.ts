@@ -23,6 +23,28 @@ describe("extractAttachments", () => {
       },
     ]);
   });
+
+  it("uses Gmail's stable partId as the attachment key when present", () => {
+    const payload = {
+      parts: [
+        {
+          partId: "2",
+          mimeType: "application/pdf",
+          filename: "invoice.pdf",
+          body: { attachmentId: "ephemeral-a1", size: 10 },
+        },
+      ],
+    };
+    expect(extractAttachments(payload)).toEqual([
+      {
+        filename: "invoice.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 10,
+        providerAttachmentId: "2",
+      },
+    ]);
+  });
+
   it("recurses nested parts and ignores inline parts without a filename", () => {
     const payload = { parts: [{ parts: [{ filename: "", body: { attachmentId: "z" } }] }] };
     expect(extractAttachments(payload)).toEqual([]);

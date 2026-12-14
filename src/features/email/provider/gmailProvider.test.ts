@@ -83,6 +83,40 @@ describe("gmailProvider", () => {
     expect(args.threadId).toBe("thread-7");
   });
 
+  it("getAttachment resolves a stable part key to the current Gmail handle", async () => {
+    const fake = new FakeGmailClient();
+    fake.messages.set("m1", {
+      id: "m1",
+      threadId: "t1",
+      labelIds: [],
+      payload: {
+        mimeType: "multipart/mixed",
+        parts: [
+          {
+            partId: "2",
+            filename: "invoice.pdf",
+            mimeType: "application/pdf",
+            body: { attachmentId: "current-a1", size: 10 },
+          },
+        ],
+      },
+    });
+
+    const r = await gmailProvider(fake).getAttachment({
+      messageId: "m1",
+      attachmentId: "2",
+      providerFolder: null,
+      providerUid: null,
+      signal,
+    });
+
+    expect(r.ok).toBe(true);
+    expect(fake.calls.find((call) => call.method === "getAttachment")?.args).toMatchObject({
+      messageId: "m1",
+      attachmentId: "current-a1",
+    });
+  });
+
   it("sentCopy returns threadId and snippet", async () => {
     const fake = new FakeGmailClient();
     fake.messages.set("m1", { id: "m1", threadId: "t5", labelIds: ["SENT"], snippet: "hello" });
