@@ -28,6 +28,7 @@ export interface ActivityRowProps {
   donePending: boolean;
   onRowClick: (row: ActivityTableRow) => void;
   cursor: boolean;
+  zone: string | null;
 }
 
 function fmtDuration(minutes: number | null): string {
@@ -42,6 +43,7 @@ export function ActivityRow({
   donePending,
   onRowClick,
   cursor,
+  zone,
 }: ActivityRowProps): React.ReactNode {
   const ref = useRef<HTMLTableRowElement>(null);
 
@@ -56,7 +58,7 @@ export function ActivityRow({
       data-cursor={cursor ? "true" : undefined}
       className={cn(
         "cursor-pointer border-t hover:bg-accent/40",
-        isOverdue(row) && "text-destructive",
+        zone !== null && isOverdue(row) && "text-destructive",
         cursor && "bg-accent/60 ring-1 ring-inset ring-ring",
       )}
     >
@@ -147,7 +149,7 @@ export function ActivityRow({
         )}
       </td>
       <td className="px-3 py-2 text-muted-foreground tabular-nums">
-        {fmtDue(row.dueAtIso, row.allDay)}
+        {zone === null ? "" : fmtDue(row.dueAtIso, row.allDay, zone)}
       </td>
       <td className="px-3 py-2 text-muted-foreground tabular-nums">
         {fmtDuration(row.durationMinutes)}

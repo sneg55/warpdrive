@@ -1,7 +1,7 @@
 "use client";
 import { createContext, type ReactNode, useContext } from "react";
 import { browserTimeZone } from "./browserTimeZone";
-import { resolveTimeZone } from "./localDayRange";
+import { resolveDisplayZone } from "./displayZone";
 import { useIsClient } from "./useIsClient";
 
 const ViewerTimeZoneContext = createContext<string | null>(null);
@@ -19,6 +19,6 @@ export function ViewerTimeZoneProvider({
 export function useViewerZone(): string | null {
   const stored = useContext(ViewerTimeZoneContext);
   const isClient = useIsClient();
-  if (stored !== null && stored !== "") return resolveTimeZone(stored);
-  return isClient ? resolveTimeZone(browserTimeZone()) : null;
+  if (stored !== null && stored !== "") return resolveDisplayZone(stored);
+  return isClient ? resolveDisplayZone(browserTimeZone()) : null;
 }

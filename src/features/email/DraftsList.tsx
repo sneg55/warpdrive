@@ -2,9 +2,12 @@
 
 import { useState } from "react";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
+import { NUMERIC_DATE_TIME_FORMAT } from "@/constants/dateFormats";
 import { ERROR_IDS } from "@/constants/errorIds";
 import { ROW_ACTION_BUTTON } from "@/constants/formStyles";
+import { formatDateTime } from "@/lib/formatDateTime";
 import { trpc } from "@/lib/trpc-client";
+import { useViewerZone } from "@/lib/useViewerZone";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import type { DraftSummary } from "./draftRepo";
 import { deleteDraftAction } from "./folderActions";
@@ -19,6 +22,7 @@ export function DraftsList({
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
   const [deletedIds, setDeletedIds] = useState<ReadonlySet<string>>(new Set());
   const reportError = useActionError();
+  const zone = useViewerZone();
   const drafts = allDrafts.filter((d) => !deletedIds.has(d.id));
 
   function withId(set: ReadonlySet<string>, id: string, present: boolean): ReadonlySet<string> {
@@ -57,7 +61,7 @@ export function DraftsList({
             </p>
             <p className="truncate text-xs text-muted-foreground">{d.toEmails.join(", ")}</p>
             <p className="text-xs text-muted-foreground tabular-nums">
-              {new Date(d.updatedAt).toLocaleString()}
+              {zone === null ? "" : formatDateTime(d.updatedAt, zone, NUMERIC_DATE_TIME_FORMAT)}
             </p>
           </button>
           <button

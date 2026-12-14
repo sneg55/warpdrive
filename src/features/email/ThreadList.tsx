@@ -6,6 +6,8 @@ import { useRowSelection } from "@/components/data-table/useRowSelection";
 import { ThreadRowsSkeleton } from "@/components/shell/skeletons";
 import { STRINGS } from "@/constants/strings";
 import { trpc } from "@/lib/trpc-client";
+import { useMountedViewerZone } from "@/lib/useMountedViewerZone";
+import { zonedYear } from "@/lib/zonedDay";
 import type { ActionResult } from "@/types/actionResult";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import type { InboxFilter, InboxThread } from "./emailReads";
@@ -65,6 +67,8 @@ export function ThreadList({
   const threads =
     folder === "inbox" ? filterByAttributes(sourceThreads, attrFilter) : sourceThreads;
   const selection = useRowSelection();
+  const zone = useMountedViewerZone();
+  const currentYear = zone === null ? undefined : zonedYear(new Date(), zone);
   const pending = providedThreads !== undefined ? threadsPending : feed.pending;
   const showSkeleton = pending && threads.length === 0;
   const emptyState = inboxEmptyState({
@@ -192,6 +196,8 @@ export function ThreadList({
             onOpen={(id) => (onSelect !== undefined ? onSelect(id) : router.push(selectHref(id)))}
             onArchiveDone={afterArchive}
             onVisibilityChanged={afterVisibilityChange}
+            zone={zone}
+            currentYear={currentYear}
           />
         ))}
         {feed.hasMore && (

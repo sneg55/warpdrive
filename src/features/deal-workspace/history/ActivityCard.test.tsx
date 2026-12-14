@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CalendarActivity } from "@/features/activities/calendar";
+import { ViewerTimeZoneProvider } from "@/lib/useViewerZone";
 import { ActivityCard } from "./ActivityCard";
 
 const completeActivityAction = vi.fn((...args: unknown[]) => {
@@ -128,6 +129,21 @@ describe("ActivityCard", () => {
     const completed = screen.getByTestId("activity-completed");
     expect(completed).toHaveTextContent(/Completed/i);
     expect(completed.textContent ?? "").toMatch(/\d{1,2}:\d{2}/);
+  });
+
+  it("shows the completion time in the stored profile zone and the due date in the browser zone", () => {
+    vi.stubEnv("TZ", "Asia/Tokyo");
+    render(
+      <ViewerTimeZoneProvider value="America/New_York">
+        <ActivityCard
+          activity={makeActivity({ done: true, doneAt: new Date("2026-07-06T20:42:00Z") })}
+          at={new Date("2026-07-06T20:42:00Z")}
+        />
+      </ViewerTimeZoneProvider>,
+    );
+    expect(screen.getByTestId("activity-completed")).toHaveTextContent("Jul 6, 2026, 4:42 PM");
+    expect(screen.getByTestId("activity-date")).toHaveTextContent("Jul 7, 2026");
+    vi.unstubAllEnvs();
   });
 
   it("omits the completion line for an open activity", () => {

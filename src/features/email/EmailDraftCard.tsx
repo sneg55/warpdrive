@@ -4,6 +4,7 @@ import type React from "react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
+import { useMountedViewerZone } from "@/lib/useMountedViewerZone";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import type { DraftSummary } from "./draftRepo";
 import { deleteDraftAction } from "./folderActions";
@@ -23,6 +24,7 @@ export function EmailDraftCard({
   const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false);
   const reportError = useActionError();
+  const zone = useMountedViewerZone();
 
   async function discard(): Promise<void> {
     setPending(true);
@@ -49,7 +51,9 @@ export function EmailDraftCard({
             <h3 className="truncate text-sm font-semibold text-foreground">{subject}</h3>
           </div>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">
-            <span className="tabular-nums">{formatTimelineEmailDate(draft.updatedAt)}</span>
+            <span className="tabular-nums">
+              {zone === null ? "" : formatTimelineEmailDate(draft.updatedAt, zone)}
+            </span>
             {recipients !== "" && <span> · To: {recipients}</span>}
           </p>
         </div>

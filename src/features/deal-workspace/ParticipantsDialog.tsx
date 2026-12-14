@@ -4,9 +4,10 @@ import Link from "next/link";
 import type React from "react";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { SHORT_MONTH_DATE_FORMAT } from "@/constants/dateFormats";
 import { formatUserName } from "@/features/identity/formatUserName";
 import { formatDateTime } from "@/lib/formatDateTime";
-import { useViewerZone } from "@/lib/useViewerZone";
+import { useBrowserZone } from "@/lib/useBrowserZone";
 import { ParticipantLinkField } from "./ParticipantLinkField";
 import type { useParticipants } from "./useParticipants";
 
@@ -23,7 +24,7 @@ export function ParticipantsDialog({
   orgId: string | null;
   data: ReturnType<typeof useParticipants>;
 }): React.ReactNode {
-  const zone = useViewerZone();
+  const zone = useBrowserZone();
   const { participants, add, remove, createAndAdd } = data;
   const [removeError, setRemoveError] = useState<string | null>(null);
 
@@ -80,11 +81,7 @@ export function ParticipantsDialog({
                   <td className="py-2 pr-3 tabular-nums">{p.openDeals}</td>
                   <td className="py-2 pr-3">
                     {p.nextActivityAt !== null && zone !== null
-                      ? formatDateTime(p.nextActivityAt, zone, {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })
+                      ? formatDateTime(p.nextActivityAt, zone, SHORT_MONTH_DATE_FORMAT)
                       : "-"}
                   </td>
                   <td className="py-2 pr-3">

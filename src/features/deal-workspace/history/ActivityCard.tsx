@@ -3,6 +3,7 @@ import Link from "next/link";
 import type React from "react";
 import { useCallback, useMemo, useState } from "react";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { SHORT_MONTH_DATE_FORMAT } from "@/constants/dateFormats";
 import { completeActivityAction, deleteActivityAction } from "@/features/activities/actions";
 import type { CalendarActivity } from "@/features/activities/calendar";
 import { followUpLinksOf, useFollowUpAfterDone } from "@/features/activities/followUpAfterDone";
@@ -11,26 +12,21 @@ import { useInvalidateActivityLists } from "@/features/activities/useInvalidateA
 import { linkifyHtml } from "@/features/collaboration/linkify";
 import { formatUserName } from "@/features/identity/formatUserName";
 import { useInterfacePrefs } from "@/features/identity/InterfacePrefsProvider";
+import { formatDateTime } from "@/lib/formatDateTime";
 import { trpc } from "@/lib/trpc-client";
+import { useBrowserZone } from "@/lib/useBrowserZone";
+import { useViewerZone } from "@/lib/useViewerZone";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { useDealActionError } from "../DealActionErrorProvider";
 import { ActivityCardMenu } from "./ActivityCardMenu";
 
 type EntityKey = { entityType: "deal" | "person" | "organization"; entityId: string };
 
-function formatDate(at: Date): string {
-  return at.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-}
-
-function formatDateTime(at: Date): string {
-  return at.toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
+const DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
+  ...SHORT_MONTH_DATE_FORMAT,
+  hour: "numeric",
+  minute: "2-digit",
+};
 
 export function ActivityCard({
   activity,
@@ -43,6 +39,8 @@ export function ActivityCard({
   onChanged?: () => void;
   onEdit?: () => void;
 }): React.ReactNode {
+  const zone = useBrowserZone();
+  const viewerZone = useViewerZone();
   const [done, setDone] = useState(activity.done);
   const [busy, setBusy] = useState(false);
   const utils = trpc.useUtils();
@@ -144,7 +142,7 @@ export function ActivityCard({
               data-testid="activity-date"
               className={activity.overdue ? "text-destructive" : ""}
             >
-              {formatDate(at)}
+              {zone === null ? "" : formatDateTime(at, zone, SHORT_MONTH_DATE_FORMAT)}
             </span>
             {activity.durationMinutes !== null ? (
               <span>· {activity.durationMinutes} min</span>
@@ -173,7 +171,10 @@ export function ActivityCard({
           </p>
           {done && activity.doneAt != null ? (
             <p data-testid="activity-completed" className="mt-0.5 text-xs text-success">
-              Completed {formatDateTime(activity.doneAt)}
+              Completed{" "}
+              {viewerZone === null
+                ? ""
+                : formatDateTime(activity.doneAt, viewerZone, DATE_TIME_OPTIONS)}
             </p>
           ) : null}
           {activity.videoCallUrl != null && activity.videoCallUrl !== "" ? (

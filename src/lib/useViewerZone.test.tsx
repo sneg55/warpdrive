@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it } from "vitest";
 import { browserTimeZone } from "./browserTimeZone";
-import { resolveTimeZone } from "./localDayRange";
+import { resolveDisplayZone } from "./displayZone";
 import { useViewerZone, ViewerTimeZoneProvider } from "./useViewerZone";
 
 afterEach(cleanup);
@@ -29,7 +29,7 @@ it("uses a stored zone during server rendering, so both sides agree", () => {
 
 it("resolves the browser zone once mounted when nothing is stored", () => {
   render(<Probe />);
-  expect(screen.getByTestId("zone")).toHaveTextContent(resolveTimeZone(browserTimeZone()));
+  expect(screen.getByTestId("zone")).toHaveTextContent(resolveDisplayZone(browserTimeZone()));
 });
 
 it("prefers the stored zone over the browser zone", () => {
@@ -56,5 +56,5 @@ it("treats an empty stored value as absent", () => {
       <Probe />
     </ViewerTimeZoneProvider>,
   );
-  expect(screen.getByTestId("zone")).toHaveTextContent(resolveTimeZone(browserTimeZone()));
+  expect(screen.getByTestId("zone")).toHaveTextContent(resolveDisplayZone(browserTimeZone()));
 });

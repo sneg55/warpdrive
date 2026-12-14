@@ -10,6 +10,7 @@ import { formatReaderDate, formatTimelineEmailDate } from "@/features/email/inbo
 import { MessageBodyFrame } from "@/features/email/MessageBodyFrame";
 import { MASK_CLASS } from "@/features/observability/replayMasking";
 import { trpc } from "@/lib/trpc-client";
+import { useMountedViewerZone } from "@/lib/useMountedViewerZone";
 import { cn } from "@/lib/utils";
 import { buildConversationHtml } from "./conversationHtml";
 import type { SupportConversationSummary, SupportScope } from "./supportTypes";
@@ -27,6 +28,7 @@ export function SupportConversationCard({
   conversation,
   scope,
 }: SupportConversationCardProps): React.ReactNode {
+  const zone = useMountedViewerZone();
   const [expanded, setExpanded] = useState(false);
   const [allowRemote, setAllowRemote] = useState(false);
   const parts = trpc.intercom.parts.useQuery(
@@ -34,8 +36,11 @@ export function SupportConversationCard({
     { enabled: expanded },
   );
   const html = useMemo(
-    () => (parts.data === undefined ? "" : buildConversationHtml(parts.data, formatReaderDate)),
-    [parts.data],
+    () =>
+      parts.data === undefined || zone === null
+        ? ""
+        : buildConversationHtml(parts.data, (iso) => formatReaderDate(iso, zone)),
+    [parts.data, zone],
   );
   const heading = conversation.title ?? conversation.snippet ?? SUPPORT_STRINGS.untitled;
 
@@ -52,7 +57,9 @@ export function SupportConversationCard({
             </Badge>
           </div>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">
-            <span className="tabular-nums">{formatTimelineEmailDate(conversation.lastPartAt)}</span>
+            <span className="tabular-nums">
+              {zone === null ? "" : formatTimelineEmailDate(conversation.lastPartAt, zone)}
+            </span>
             {" · "}
             <span>{SUPPORT_STRINGS.source}</span>
             {" · "}

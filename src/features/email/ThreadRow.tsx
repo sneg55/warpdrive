@@ -84,6 +84,8 @@ interface ThreadRowProps {
   onOpen: (threadId: string) => void;
   onArchiveDone: () => Promise<unknown>;
   onVisibilityChanged?: () => void;
+  zone: string | null;
+  currentYear?: number;
 }
 
 export function ThreadRow({
@@ -95,6 +97,8 @@ export function ThreadRow({
   onOpen,
   onArchiveDone,
   onVisibilityChanged,
+  zone,
+  currentYear,
 }: ThreadRowProps): React.ReactNode {
   const subject = thread.subject ?? "(no subject)";
   const weight = thread.unread ? "font-semibold" : "font-normal";
@@ -193,7 +197,9 @@ export function ThreadRow({
       </div>
 
       <span className="w-16 shrink-0 text-right text-sm text-muted-foreground tabular-nums">
-        {formatInboxListDate(thread.lastMessageAt)}
+        {zone === null
+          ? ""
+          : formatInboxListDate(thread.lastMessageAt, zone, new Date(), currentYear)}
       </span>
     </li>
   );

@@ -1,8 +1,11 @@
 "use client";
 import type React from "react";
+import { NUMERIC_DATE_FORMAT } from "@/constants/dateFormats";
 import { CollapsibleSection } from "@/features/deal-workspace/CollapsibleSection";
 import { FieldRow } from "@/features/deal-workspace/sidebar/FieldRow";
+import { formatDateTime } from "@/lib/formatDateTime";
 import { trpc } from "@/lib/trpc-client";
+import { useBrowserZone } from "@/lib/useBrowserZone";
 
 function capitalize(key: string): string {
   return key.length === 0 ? key : key[0]?.toUpperCase() + key.slice(1);
@@ -15,6 +18,7 @@ export function ContactOverviewSection({
   entityType: "person" | "organization";
   entityId: string;
 }): React.ReactNode {
+  const zone = useBrowserZone();
   const stats = trpc.contacts.activityStats.useQuery({ entityType, entityId }).data;
   const total = stats?.total ?? 0;
   const byType = stats?.byType ?? {};
@@ -39,7 +43,9 @@ export function ContactOverviewSection({
       </FieldRow>
       <FieldRow label="Last activity" empty={lastActivityAt === null}>
         {lastActivityAt !== null ? (
-          <span className="tabular-nums">{lastActivityAt.toLocaleDateString()}</span>
+          <span className="tabular-nums">
+            {zone === null ? "" : formatDateTime(lastActivityAt, zone, NUMERIC_DATE_FORMAT)}
+          </span>
         ) : (
           "-"
         )}

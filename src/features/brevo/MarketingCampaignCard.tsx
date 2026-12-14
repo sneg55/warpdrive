@@ -9,6 +9,7 @@ import { MARKETING_STRINGS } from "@/constants/marketingStrings";
 import { formatReaderDate, formatTimelineEmailDate } from "@/features/email/inboxDate";
 import type { SupportScope } from "@/features/intercom/supportTypes";
 import { MASK_CLASS } from "@/features/observability/replayMasking";
+import { useMountedViewerZone } from "@/lib/useMountedViewerZone";
 import { cn } from "@/lib/utils";
 import { renderMergeTags } from "./mergeTags";
 import type { MarketingCampaignItem } from "./types";
@@ -88,6 +89,7 @@ export function MarketingCampaignCard({
   campaign,
   scope,
 }: MarketingCampaignCardProps): React.ReactNode {
+  const zone = useMountedViewerZone();
   const badges = statusBadges(campaign).filter((b) => b.at !== null);
   const showRecipient = scope.kind !== "person";
   return (
@@ -102,7 +104,7 @@ export function MarketingCampaignCard({
       )}
       <p className="mt-0.5 truncate text-xs text-muted-foreground">
         <span className="tabular-nums">
-          {formatTimelineEmailDate(campaign.sentAt ?? campaign.at)}
+          {zone === null ? "" : formatTimelineEmailDate(campaign.sentAt ?? campaign.at, zone)}
         </span>
         {" · "}
         <span>{MARKETING_STRINGS.source}</span>
@@ -116,7 +118,7 @@ export function MarketingCampaignCard({
       {badges.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1">
           {badges.map((b) => (
-            <Tip key={b.label} label={formatReaderDate(b.at)}>
+            <Tip key={b.label} label={zone === null ? "" : formatReaderDate(b.at, zone)}>
               <Badge variant={b.variant} tabIndex={0} data-testid="campaign-status">
                 {b.label}
               </Badge>

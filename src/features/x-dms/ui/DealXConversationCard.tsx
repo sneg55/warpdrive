@@ -9,6 +9,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { formatTimelineEmailDate } from "@/features/email/inboxDate";
 import { MASK_CLASS } from "@/features/observability/replayMasking";
 import { trpc } from "@/lib/trpc-client";
+import { useMountedViewerZone } from "@/lib/useMountedViewerZone";
 import { cn } from "@/lib/utils";
 import type { DealXConversation } from "../dealTypes";
 import { DEAL_X_STRINGS, X_DM_STRINGS } from "../strings";
@@ -55,9 +56,12 @@ function Messages({ dealId, conversationId }: { dealId: string; conversationId: 
 }
 
 function MetaLine({ conversation }: { conversation: DealXConversation }): React.ReactNode {
+  const zone = useMountedViewerZone();
   return (
     <p className="mt-0.5 truncate text-xs text-muted-foreground">
-      <span className="tabular-nums">{formatTimelineEmailDate(conversation.lastMessageAt)}</span>
+      <span className="tabular-nums">
+        {zone === null ? "" : formatTimelineEmailDate(conversation.lastMessageAt, zone)}
+      </span>
       {" · "}
       <span>{DEAL_X_STRINGS.viaAccount(conversation.accountUsername)}</span>
       {" · "}

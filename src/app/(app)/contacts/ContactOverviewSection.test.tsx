@@ -2,9 +2,13 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { composeDueAt } from "@/features/activities/activityTime";
 import type { ContactActivityStats } from "@/features/contacts/activityStats";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
 
 let stats: ContactActivityStats = {
   total: 0,
@@ -22,6 +26,7 @@ vi.mock("@/lib/trpc-client", () => ({
   },
 }));
 
+import { ViewerTimeZoneProvider } from "@/lib/useViewerZone";
 import { ContactOverviewSection } from "./ContactOverviewSection";
 
 describe("ContactOverviewSection", () => {
@@ -64,5 +69,25 @@ describe("ContactOverviewSection", () => {
     const section = within(screen.getByRole("region", { name: "Overview" }));
     expect(section.getByText("Last activity")).toBeInTheDocument();
     expect(section.getAllByText("-").length).toBeGreaterThan(0);
+  });
+
+  it("shows the last activity on the day it was entered, whatever zone the profile stores", () => {
+    vi.stubEnv("TZ", "Asia/Tokyo");
+    stats = {
+      total: 1,
+      done: 0,
+      open: 1,
+      byType: {},
+      mostActiveUsers: [],
+      lastActivityAt: new Date(composeDueAt("2026-08-31", "").iso as string),
+      inactiveDays: 0,
+    };
+    render(
+      <ViewerTimeZoneProvider value="UTC">
+        <ContactOverviewSection entityType="person" entityId="pe1" />
+      </ViewerTimeZoneProvider>,
+    );
+    const section = within(screen.getByRole("region", { name: "Overview" }));
+    expect(section.getByText("8/31/2026")).toBeInTheDocument();
   });
 });
