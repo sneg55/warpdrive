@@ -5,11 +5,11 @@ export async function register(): Promise<void> {
   const runtime = process.env.NEXT_RUNTIME;
   if (runtime !== "nodejs") return;
 
-  const { PgBoss } = await import("pg-boss");
+  const { createBoss } = await import("@/jobs/createBoss");
   const { env } = await import("@/config/env");
   try {
     const boss = await startAppBoss({
-      createBoss: () => new PgBoss(env.DATABASE_URL),
+      createBoss: () => createBoss(env.DATABASE_URL),
       setBoss,
     });
     if (env.NODE_ENV === "development") {

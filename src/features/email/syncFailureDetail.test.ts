@@ -56,4 +56,29 @@ describe("syncFailureDetail", () => {
       cause: "decrypt failed",
     });
   });
+
+  test("carries Gmail's reason and the Retry-After seconds so a log line names the limit that was hit", () => {
+    const detail = syncFailureDetail(
+      new AppError("E_GMAIL_001", "gmail call failed", {
+        status: 429,
+        statusText: "Too Many Requests",
+        reason: "rateLimitExceeded",
+        retryAfterSeconds: 45,
+      }),
+    );
+    expect(detail.reason).toBe("rateLimitExceeded");
+    expect(detail.retryAfterSeconds).toBe(45);
+  });
+
+  test("omits reason and retryAfterSeconds when the failure recorded them as null", () => {
+    const detail = syncFailureDetail(
+      new AppError("E_GMAIL_001", "gmail call failed", {
+        status: 429,
+        reason: null,
+        retryAfterSeconds: null,
+      }),
+    );
+    expect("reason" in detail).toBe(false);
+    expect("retryAfterSeconds" in detail).toBe(false);
+  });
 });

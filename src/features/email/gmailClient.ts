@@ -1,5 +1,6 @@
 import { AppError } from "@/constants/errorIds";
 import { err, ok, type Result } from "@/types/result";
+import { gmailFailureContext } from "./gmailFailure";
 import {
   type GmailMessage,
   gmailMessageSchema,
@@ -71,10 +72,7 @@ async function gmailFetch<T>(
   signal.throwIfAborted();
   if (!res.ok) {
     return err(
-      new AppError("E_GMAIL_001", "gmail call failed", {
-        status: res.status,
-        statusText: res.statusText,
-      }),
+      new AppError("E_GMAIL_001", "gmail call failed", { ...(await gmailFailureContext(res)) }),
     );
   }
   const body: unknown = await res.json();

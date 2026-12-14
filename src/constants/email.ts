@@ -58,6 +58,7 @@ export const MAIL_FOLLOW_UP_STATUS = ["none", "waiting", "replied", "closed"] as
 export const MAIL_LABELS = ["important", "to_do", "later"] as const;
 
 export const SYNC_CADENCE_SECONDS = 90;
+export const RATE_LIMITED_SYNC_DELAY_SECONDS = 900;
 export const SYNC_STALL_SECONDS = 15 * 60;
 export const RESYNC_WINDOW_MARGIN_SECONDS = 600;
 export const SYNC_JITTER_MODULO_SECONDS = 90;
