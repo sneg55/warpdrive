@@ -181,6 +181,18 @@ it("shows the server error text", async () => {
   );
 });
 
+it("explains a missing STARTTLS without suggesting the self-signed option", async () => {
+  connect.mockResolvedValue({ ok: false, error: { id: "E_IMAP_017" } });
+  render(<ImapConnectDialog open onOpenChange={vi.fn()} kind="personal" reconnectTarget={null} />);
+  await userEvent.type(imapField("Hostname"), "imap.example.com");
+  await userEvent.type(screen.getByLabelText("Mailbox address"), "me@example.com");
+  await userEvent.type(screen.getByLabelText("Password"), "pw");
+  await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("does not offer STARTTLS");
+  expect(alert).not.toHaveTextContent(/self-signed/i);
+});
+
 it("tells the admin to enable the self-signed option when the certificate is rejected", async () => {
   connect.mockResolvedValue({ ok: false, error: { id: "E_IMAP_013" } });
   render(

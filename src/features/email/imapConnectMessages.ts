@@ -5,6 +5,8 @@ const MESSAGES: Record<string, string> = {
   E_IMAP_009: "Stored IMAP credentials are unreadable. Reconnect the mailbox.",
   E_IMAP_013:
     "The server certificate is not trusted. If this server uses a private certificate, enable the self-signed option.",
+  E_IMAP_017:
+    "The mail server does not offer STARTTLS. Use implicit TLS or enable STARTTLS on the server.",
   E_GMAIL_027: "That address is already connected as another mailbox.",
   E_EMAIL_004: "You already have a personal mailbox.",
   E_GMAIL_028: "Check the fields: the host must be a name or IP and the address a valid email.",

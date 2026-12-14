@@ -55,9 +55,15 @@ for (const code of certificateCodes) {
   });
 }
 
-it("maps a tlsFailed flag to the certificate error", () => {
-  const e = new Error("tls");
+it("maps a refused STARTTLS separately from a certificate failure", () => {
+  const e = new Error("Server does not support STARTTLS");
   (e as { tlsFailed?: boolean }).tlsFailed = true;
+  expect(classifyImapError(e).id).toBe("E_IMAP_017");
+});
+
+it("still maps a tlsFailed certificate error to E_IMAP_013", () => {
+  const e = new Error("certificate rejected");
+  Object.assign(e, { tlsFailed: true, code: "DEPTH_ZERO_SELF_SIGNED_CERT" });
   expect(classifyImapError(e).id).toBe("E_IMAP_013");
 });
 

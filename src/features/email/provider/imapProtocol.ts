@@ -129,8 +129,16 @@ const CERTIFICATE_CODES = new Set([
   "ERR_SSL_WRONG_VERSION_NUMBER",
 ]);
 
+function hasTlsFailedFlag(e: unknown): boolean {
+  return typeof e === "object" && e !== null && (e as { tlsFailed?: unknown }).tlsFailed === true;
+}
+
+function isStartTlsUnavailable(e: unknown): boolean {
+  return hasTlsFailedFlag(e) && errorCode(e) === undefined;
+}
+
 function isCertificateFailure(e: unknown): boolean {
-  if (typeof e === "object" && e !== null && (e as { tlsFailed?: unknown }).tlsFailed === true) {
+  if (hasTlsFailedFlag(e)) {
     return true;
   }
   const code = errorCode(e);
@@ -138,6 +146,13 @@ function isCertificateFailure(e: unknown): boolean {
 }
 
 export function classifyImapError(e: unknown): AppError {
+  if (isStartTlsUnavailable(e)) {
+    return new AppError(
+      ERROR_IDS.IMAP_STARTTLS_UNAVAILABLE,
+      "the server does not offer STARTTLS",
+      {},
+    );
+  }
   if (isCertificateFailure(e)) {
     return new AppError(
       ERROR_IDS.IMAP_CERTIFICATE_REJECTED,
