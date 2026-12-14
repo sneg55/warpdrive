@@ -28,7 +28,6 @@ import { CommandPalette } from "@/features/search/ui/CommandPalette";
 import { BaseCurrencyProvider } from "@/features/settings/BaseCurrencyProvider";
 import { readBaseCurrency } from "@/features/settings/readBaseCurrency";
 import { GlobalShortcuts } from "@/features/shortcuts/GlobalShortcuts";
-import { AppearanceScript } from "@/features/theme/AppearanceScript";
 import { appearanceSeedScript, parseAppearance } from "@/features/theme/appearance";
 import { isXDmsEnabled } from "@/features/x-dms/settings";
 import { XDmsEnabledProvider } from "@/features/x-dms/XDmsEnabledProvider";
@@ -57,7 +56,12 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
           role: ctx.actor.type,
         }}
       />
-      <AppearanceScript html={appearanceSeedScript(parseAppearance(prefs.ui.appearance))} />
+      <script
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: three known literals; must be inline to beat first paint
+        dangerouslySetInnerHTML={{
+          __html: appearanceSeedScript(parseAppearance(prefs.ui.appearance)),
+        }}
+      />
       <RealtimeUrlProvider url={env.NEXT_PUBLIC_WS_URL}>
         <InterfacePrefsProvider value={interfacePrefsFromUi(prefs.ui)}>
           <IntercomEnabledProvider enabled={isIntercomEnabled()}>

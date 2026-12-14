@@ -7,7 +7,6 @@ import { env } from "@/config/env";
 import { STRINGS } from "@/constants/strings";
 import { TelemetryProvider } from "@/features/observability/TelemetryProvider";
 import { WebVitalsReporter } from "@/features/observability/WebVitalsReporter";
-import { AppearanceScript } from "@/features/theme/AppearanceScript";
 import { AppearanceSync } from "@/features/theme/AppearanceSync";
 import { appearanceScript } from "@/features/theme/appearance";
 
@@ -27,7 +26,10 @@ export default function RootLayout({ children }: { children: ReactNode }): React
   return (
     <html lang="en" className={`${inter.variable} antialiased`} suppressHydrationWarning>
       <body>
-        <AppearanceScript html={appearanceScript()} />
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: fixed, non-user string; must be inline to beat first paint
+          dangerouslySetInnerHTML={{ __html: appearanceScript() }}
+        />
         <AppearanceSync />
         <TelemetryProvider
           config={{
