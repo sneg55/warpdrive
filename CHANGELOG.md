@@ -2,6 +2,12 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.30.0 - 2026-12-14
+
+### Added
+
+- **email**: generic IMAP/SMTP two-way email sync behind a provider-neutral layer
+
 ## 2.29.0 - 2026-12-13
 
 ### Added
