@@ -2,13 +2,13 @@ import { sql } from "drizzle-orm";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { EMAIL_ACCOUNT_KIND } from "@/constants/teamMailbox";
 import type { Db } from "@/db/client";
+import { reasonDenied } from "@/features/permissions/denial";
 import { err, ok, type Result } from "@/types/result";
 import {
   assertAddressAvailable,
   assertInbox,
   assertPersonalAddress,
   capabilitiesForRoles,
-  denied,
   type ImapEnqueue,
   probeRoles,
   startWork,
@@ -76,7 +76,8 @@ export async function connectImapMailbox(
   signal: AbortSignal,
   deps: ImapConnectDeps = defaultDeps,
 ): Promise<Result<{ accountId: string }, AppError>> {
-  if (!args.enabled) return denied("imap mailboxes are not enabled");
+  if (!args.enabled)
+    return err(new AppError(ERROR_IDS.IMAP_DISABLED, "imap mailboxes are not enabled", {}));
   const address = args.address.trim().toLowerCase();
   let detailedProbe = true;
   if (args.kind === "team") {
@@ -168,7 +169,8 @@ export async function reconnectImapMailbox(
   signal: AbortSignal,
   deps: ImapConnectDeps = defaultDeps,
 ): Promise<Result<{ accountId: string }, AppError>> {
-  if (!args.enabled) return denied("imap mailboxes are not enabled");
+  if (!args.enabled)
+    return err(new AppError(ERROR_IDS.IMAP_DISABLED, "imap mailboxes are not enabled", {}));
   const rows = await db.execute(
     sql`SELECT a.kind, a.user_id, a.email_address, a.provider_credentials_enc,
       EXISTS (
@@ -193,7 +195,7 @@ export async function reconnectImapMailbox(
     const allowed = await assertTeamMailboxAdmin(db, args.actorId, signal);
     if (!allowed.ok) return allowed;
   } else if (row.user_id !== args.actorId) {
-    return denied("not allowed to use this mailbox");
+    return err(reasonDenied("mailbox_access"));
   }
   let storedUsername: string | null = null;
   if (row.provider_credentials_enc !== null) {

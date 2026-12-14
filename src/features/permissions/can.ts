@@ -19,8 +19,8 @@ function canOwnershipAction(
   perms: ReadonlySet<string>,
 ): boolean {
   if (perms.has(anyVariant(action))) return true;
-  if (perms.has(ownVariant(action))) {
-    return record !== undefined && record.ownerId === user.id;
+  if (perms.has(ownVariant(action)) && record !== undefined && record.ownerId === user.id) {
+    return true;
   }
   if (isTeamScoped(action) && perms.has(teamVariant(action))) {
     return record !== undefined && managesOwner(user, record.ownerId);

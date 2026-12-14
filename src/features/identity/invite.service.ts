@@ -6,6 +6,7 @@ import type { Db } from "@/db/client";
 import { users, visibilityGroupMembers } from "@/db/schema";
 import { readSeedHandles } from "@/features/auth/seed";
 import { gravatarUrl } from "@/features/identity/avatar/gravatar";
+import { flagDenied, reasonDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { err, ok, type Result } from "@/types/result";
 import { recordAudit } from "./audit";
@@ -37,13 +38,11 @@ export async function inviteUser(
   signal: AbortSignal,
 ): Promise<Result<{ userId: string }, AppError>> {
   if (actor.type !== "admin" && !actor.flags.has(PERMISSION_FLAGS.MANAGE)) {
-    return err(
-      new AppError(ERROR_IDS.PERM_DENIED, "permissions.manage required to invite users", {}),
-    );
+    return err(flagDenied(PERMISSION_FLAGS.MANAGE));
   }
 
   if (input.isAdmin && actor.type !== "admin") {
-    return err(new AppError(ERROR_IDS.PERM_DENIED, "only admins may invite admin users", {}));
+    return err(reasonDenied("admin_only"));
   }
 
   signal.throwIfAborted();

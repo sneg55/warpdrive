@@ -57,12 +57,12 @@ export function LeadHeader({ lead }: { lead: LeadDetail }): React.ReactNode {
       router.push(`/deals/${r.value.dealId}`);
       return { ok: true };
     }
-    return convertFailure(r.error.id);
+    return convertFailure(r.error);
   }
 
   async function convertWithoutDialog(): Promise<void> {
     const outcome = await convert();
-    if (!outcome.ok) reportError(outcome.id);
+    if (!outcome.ok) reportError(outcome.error ?? outcome.id);
   }
 
   async function updateTitle(title: string): Promise<InlineSaveResult> {
@@ -74,8 +74,8 @@ export function LeadHeader({ lead }: { lead: LeadDetail }): React.ReactNode {
       router.refresh();
       return { ok: true, value: undefined };
     }
-    reportError(r.error.id);
-    return { ok: false, error: r.error.id };
+    reportError(r.error);
+    return { ok: false, error: r.error };
   }
 
   async function leaveForList(): Promise<void> {
@@ -89,7 +89,7 @@ export function LeadHeader({ lead }: { lead: LeadDetail }): React.ReactNode {
     try {
       const r = await archiveLeadAction({ leadId: lead.id, archived: !archived }, readCsrfToken());
       if (!r.ok) {
-        reportError(r.error.id);
+        reportError(r.error);
         return;
       }
       if (!archived) {
@@ -112,7 +112,7 @@ export function LeadHeader({ lead }: { lead: LeadDetail }): React.ReactNode {
     );
     setPending(false);
     if (!r.ok) {
-      reportError(r.error.id);
+      reportError(r.error);
       return;
     }
     await leaveForList();
@@ -185,7 +185,7 @@ export function LeadHeader({ lead }: { lead: LeadDetail }): React.ReactNode {
           onClose={() => setConvertDialogOpen(false)}
           onConvert={convert}
           onLateFailure={(outcome) => {
-            if (!outcome.ok) reportError(outcome.id);
+            if (!outcome.ok) reportError(outcome.error ?? outcome.id);
           }}
         />
       )}

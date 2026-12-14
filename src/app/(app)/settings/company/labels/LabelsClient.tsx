@@ -73,7 +73,7 @@ export function LabelsClient({ rows: initial }: { rows: Row[] }): React.ReactNod
     const reordered = next.map((id) => byId.get(id)).filter((r): r is Row => r !== undefined);
     setRows([...others, ...reordered]);
     const r = await reorderLabelsAction({ orderedIds: next }, csrf());
-    if (!r.ok) reportError(r.error.id);
+    if (!r.ok) reportError(r.error);
     router.refresh();
   }
 

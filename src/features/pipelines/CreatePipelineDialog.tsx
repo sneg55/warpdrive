@@ -12,16 +12,23 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/Input";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { STRINGS } from "@/constants/strings";
+import { deniedContent } from "@/features/permissions/deniedMessage";
+import type { ClientError } from "@/types/actionResult";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { createPipelineAction } from "./pipelineEditActions";
 
 export type CreatePipelineDestination = "board" | "edit";
 
 const ERROR_MESSAGE: Record<string, string> = {
-  E_PERM_001: "You do not have permission to create pipelines.",
-  E_AUTH_CSRF: "Your session expired. Reload the page and try again.",
+  [ERROR_IDS.AUTH_CSRF]: "Your session expired. Reload the page and try again.",
 };
+
+function createErrorMessage(error: ClientError): string {
+  if (error.id === ERROR_IDS.PERM_DENIED) return deniedContent(error.denial).body;
+  return ERROR_MESSAGE[error.id] ?? error.id;
+}
 
 interface CreatePipelineDialogProps {
   open: boolean;
@@ -47,7 +54,7 @@ export function CreatePipelineDialog(props: CreatePipelineDialogProps): React.Re
     try {
       const r = await createPipelineAction({ name: trimmed }, readCsrfToken());
       if (!r.ok) {
-        setError(ERROR_MESSAGE[r.error.id] ?? r.error.id);
+        setError(createErrorMessage(r.error));
         return;
       }
       onOpenChange(false);

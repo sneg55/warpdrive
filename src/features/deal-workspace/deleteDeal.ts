@@ -8,6 +8,7 @@ import { recordChange } from "@/features/collaboration/changeLog";
 import { loadEditableDeal, toVisibleDeal } from "@/features/deals/dealAuth";
 import { deleteDealInput } from "@/features/deals/schemas";
 import { can } from "@/features/permissions/can";
+import { permDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { publishBoardEvent } from "@/server/realtime/events";
 import { err, ok, type Result } from "@/types/result";
@@ -27,7 +28,7 @@ export async function deleteDeal(
   const visible = toVisibleDeal(editable.value.deal, editable.value.pipelineVisibilityGroupId);
   if (!can(actor, "deal.delete", visible)) {
     return err(
-      new AppError(ERROR_IDS.PERM_DENIED, "Not permitted to delete this deal", {
+      permDenied(actor, "deal.delete", visible, {
         userId: actor.id,
         dealId: input.dealId,
       }),

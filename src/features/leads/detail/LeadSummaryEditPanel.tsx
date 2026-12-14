@@ -8,6 +8,7 @@ import { InlineDateField } from "@/features/inline-edit/InlineDateField";
 import { InlineSelectField } from "@/features/inline-edit/InlineSelectField";
 import { InlineTextField } from "@/features/inline-edit/InlineTextField";
 import { updateLeadAction } from "@/features/leads/leadServerActions";
+import type { ReportedError } from "@/types/reportedError";
 import { err, ok, type Result } from "@/types/result";
 import { readCsrfToken } from "@/utils/csrfCookie";
 
@@ -53,14 +54,14 @@ export function LeadSummaryEditPanel({
       ];
   const value = lead.value === null ? null : Number(lead.value);
 
-  async function save(change: LeadFieldChange): Promise<Result<unknown, string>> {
+  async function save(change: LeadFieldChange): Promise<Result<unknown, ReportedError>> {
     const r = await updateLeadAction(
       { leadId: lead.id, expectedUpdatedAt, ...change },
       readCsrfToken(),
     );
     if (onSaved !== undefined) onSaved();
     else router.refresh();
-    return r.ok ? ok(r.value) : err(r.error.id);
+    return r.ok ? ok(r.value) : err(r.error);
   }
 
   function ownerBadgeFor(ownerId: string): React.ReactNode {

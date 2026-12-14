@@ -10,6 +10,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { IMPORT_ROW_STATUS } from "@/constants/importStatus";
+import type { Denial } from "@/types/denial";
 import type { MappedRow } from "@/types/import";
 import { importBatches } from "./importBatches";
 
@@ -27,7 +28,7 @@ export const importRows = pgTable(
     mapped: jsonb("mapped").$type<MappedRow | null>(),
     status: importRowStatusEnum("status").notNull().default("pending"),
     errors: jsonb("errors")
-      .$type<{ field: string; message: string }[]>()
+      .$type<{ field: string; message: string; denial?: Denial }[]>()
       .notNull()
       .default(sql`'[]'::jsonb`),
     warnings: jsonb("warnings")

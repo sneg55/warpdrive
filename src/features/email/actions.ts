@@ -48,10 +48,11 @@ export async function sendEmail(
   rawInput: unknown,
 ): Promise<ActionResult<{ status: string; messageId?: string; rejectedRecipients?: string[] }>> {
   const csrf = await guardCsrf(csrfToken);
-  if (!csrf.ok) return clientErr(new AppError("E_PERM_001", "csrf check failed", {}));
+  if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
 
   const ctx = await createContext();
-  if (ctx.actor === null) return clientErr(new AppError("E_PERM_001", "unauthenticated", {}));
+  if (ctx.actor === null)
+    return clientErr(new AppError(ERROR_IDS.AUTH_SESSION_DEAD, "unauthenticated", {}));
 
   const parsed = sendEmailInput.safeParse(rawInput);
   if (!parsed.success) {
@@ -98,11 +99,11 @@ export async function trashThreadAction(
   rawInput: unknown,
 ): Promise<ActionResult<{ threadId: string }>> {
   const csrf = await guardCsrf(csrfToken);
-  if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.PERM_DENIED, "csrf check failed", {}));
+  if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
 
   const ctx = await createContext();
   if (ctx.actor === null)
-    return clientErr(new AppError(ERROR_IDS.PERM_DENIED, "unauthenticated", {}));
+    return clientErr(new AppError(ERROR_IDS.AUTH_SESSION_DEAD, "unauthenticated", {}));
 
   const parsed = z.object({ threadId: z.string().uuid() }).safeParse(rawInput);
   if (!parsed.success) {
@@ -172,10 +173,11 @@ export async function disconnectMailboxAction(
   rawInput: unknown,
 ): Promise<ActionResult<{ disconnected: true }>> {
   const csrf = await guardCsrf(csrfToken);
-  if (!csrf.ok) return clientErr(new AppError("E_PERM_001", "csrf check failed", {}));
+  if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
 
   const ctx = await createContext();
-  if (ctx.actor === null) return clientErr(new AppError("E_PERM_001", "unauthenticated", {}));
+  if (ctx.actor === null)
+    return clientErr(new AppError(ERROR_IDS.AUTH_SESSION_DEAD, "unauthenticated", {}));
 
   const parsed = disconnectMailboxInput.safeParse(rawInput);
   if (!parsed.success) {

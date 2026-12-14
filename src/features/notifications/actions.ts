@@ -1,5 +1,6 @@
 "use server";
 
+import { ERROR_IDS } from "@/constants/errorIds";
 import { guardCsrf } from "@/features/identity/actions/shared";
 import { SIG } from "@/features/identity/actions/sig";
 import { createContext } from "@/server/trpc/context";
@@ -16,7 +17,7 @@ export async function markReadAction(
   csrfToken: string | null = null,
 ): Promise<ActionResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor, db } = await createContext();
   if (actor === null) return { ok: false, error: { id: "E_AUTH_003" } };
@@ -32,7 +33,7 @@ export async function markReadAction(
 
 export async function markAllReadAction(csrfToken: string | null = null): Promise<ActionResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor, db } = await createContext();
   if (actor === null) return { ok: false, error: { id: "E_AUTH_003" } };
@@ -46,7 +47,7 @@ export async function setPreferenceAction(
   csrfToken: string | null = null,
 ): Promise<ActionResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor, db } = await createContext();
   if (actor === null) return { ok: false, error: { id: "E_AUTH_003" } };

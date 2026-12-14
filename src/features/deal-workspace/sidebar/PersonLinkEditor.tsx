@@ -13,6 +13,7 @@ import {
 } from "@/features/custom-fields/CustomFieldCreateFields";
 import { updateDealAction } from "@/features/deals/updateAction";
 import type { CustomFieldDef } from "@/types/customFields";
+import type { ReportedError } from "@/types/reportedError";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { findPersonMatches, type PersonMatchReason } from "./personMatch";
 
@@ -50,7 +51,7 @@ export function PersonLinkEditor({
   hidden: ReadonlySet<string>;
   customFieldDefs: CustomFieldDef[];
   onDone: () => void;
-  onError: (errorId: string) => void;
+  onError: (error: ReportedError) => void;
 }): React.ReactNode {
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [values, setValues] = useState<CustomFieldValues>({});
@@ -75,7 +76,7 @@ export function PersonLinkEditor({
   async function linkDeal(personId: string): Promise<boolean> {
     const r = await updateDealAction({ dealId, expectedUpdatedAt, personId }, readCsrfToken());
     if (r.ok) return true;
-    onError(r.error.id);
+    onError(r.error);
     return false;
   }
 
@@ -122,7 +123,7 @@ export function PersonLinkEditor({
     );
     if (!created.ok) {
       setPending(false);
-      onError(created.error.id);
+      onError(created.error);
       return;
     }
     createdId.current = created.value.id;

@@ -3,6 +3,7 @@ import type React from "react";
 import { useState } from "react";
 import { InlineEditFooter } from "@/features/inline-edit/InlineEditFooter";
 import { saveErrorMessage } from "@/features/inline-edit/saveError";
+import type { ReportedError } from "@/types/reportedError";
 import { BulkEditRow } from "./BulkEditRow";
 
 export interface OrgBulkChange {
@@ -25,7 +26,7 @@ interface OrgBulkEditorProps {
     employeeCount: number | null;
     address: Record<string, unknown> | null;
   };
-  save: (change: OrgBulkChange) => Promise<{ ok: boolean; errorId?: string }>;
+  save: (change: OrgBulkChange) => Promise<{ ok: boolean; error?: ReportedError }>;
   onExit: () => void;
   hidden?: ReadonlySet<string>;
 }
@@ -108,7 +109,7 @@ export function OrgBulkEditor({
       .then((r) => {
         setPending(false);
         if (r.ok) onExit();
-        else setError(saveErrorMessage(r.errorId));
+        else setError(saveErrorMessage(r.error));
       })
       .catch(() => {
         setPending(false);

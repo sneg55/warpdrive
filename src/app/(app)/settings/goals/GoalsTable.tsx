@@ -9,6 +9,7 @@ import { deleteGoalAction } from "@/features/goals/actions";
 import { goalLabel } from "@/features/goals/goalLabel";
 import { goalNumberText } from "@/features/goals/goalTargetText";
 import { readCsrfToken } from "@/utils/csrfCookie";
+import { goalErrorText } from "./goalErrorText";
 
 const S = SETTINGS_STRINGS;
 
@@ -32,7 +33,7 @@ export function GoalsTable({ goals, assigneeNames, onChanged, onEdit }: Props): 
     startTransition(async () => {
       const r = await deleteGoalAction(id, readCsrfToken());
       if (!r.ok) {
-        setError(S.goalSaveFailed);
+        setError(goalErrorText(r.error));
         return;
       }
       onChanged();

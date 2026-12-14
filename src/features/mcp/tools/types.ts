@@ -3,6 +3,8 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
+import { PermissionDeniedError } from "@/features/permissions/denial";
+import { deniedContent } from "@/features/permissions/deniedMessage";
 import type { HydratedActor } from "@/server/hydrateActor";
 import type { AppContext } from "@/server/trpc/context";
 import { err, ok, type Result } from "@/types/result";
@@ -30,12 +32,18 @@ export function toolResult(value: unknown): CallToolResult {
   return { content: [{ type: "text", text: JSON.stringify(value) }] };
 }
 
+function appErrorText(error: AppError): string {
+  if (error instanceof PermissionDeniedError) {
+    return `${error.id}: ${deniedContent(error.denial ?? undefined).body}`;
+  }
+  return `${error.id}: ${error.message}`;
+}
+
 export function toolError(error: unknown): CallToolResult {
   let text = "Tool execution failed";
-  if (error instanceof AppError) text = `${error.id}: ${error.message}`;
+  if (error instanceof AppError) text = appErrorText(error);
   else if (error instanceof TRPCError) {
-    text =
-      error.cause instanceof AppError ? `${error.cause.id}: ${error.cause.message}` : error.message;
+    text = error.cause instanceof AppError ? appErrorText(error.cause) : error.message;
   } else if (error instanceof z.ZodError) text = `Invalid tool input: ${error.message}`;
   return { isError: true, content: [{ type: "text", text }] };
 }

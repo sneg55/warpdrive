@@ -5,6 +5,7 @@ import type { Organization } from "@/db/schema";
 import type { ContactActor } from "@/features/contacts/personsRepo";
 import { can } from "@/features/permissions/can";
 import { canSee } from "@/features/permissions/canSee";
+import { permDenied } from "@/features/permissions/denial";
 import { err, ok, type Result } from "@/types/result";
 import { loadOrg } from "./current";
 import { normaliseDomain } from "./domain";
@@ -59,7 +60,7 @@ function authorise(actor: ContactActor, org: Organization | null): Result<Organi
     return err(new AppError(ERROR_IDS.CONTACT_NOT_FOUND, "not found", {}));
   }
   if (!can(actor, "contact.create")) {
-    return err(new AppError(ERROR_IDS.PERM_DENIED, "contact.create required", {}));
+    return err(permDenied(actor, "contact.create"));
   }
   return ok(org);
 }

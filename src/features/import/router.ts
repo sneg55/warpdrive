@@ -1,8 +1,8 @@
-import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { ERROR_IDS } from "@/constants/errorIds";
 import { CREATE_FIELD_OPTION_LIMIT } from "@/constants/importCreateField";
 import { can } from "@/features/permissions/can";
+import { permDenied } from "@/features/permissions/denial";
+import { trpcDenied } from "@/server/trpc/errorShape";
 import { protectedProcedure, router } from "@/server/trpc/trpc";
 import { unwrap } from "@/server/unwrap";
 import { getBatch, listRows } from "./batch";
@@ -12,7 +12,7 @@ import { getBatchResult, listBatches } from "./results";
 
 const importProcedure = protectedProcedure.use(({ ctx, next }) => {
   if (!can(ctx.actor, "data.import")) {
-    throw new TRPCError({ code: "FORBIDDEN", message: ERROR_IDS.PERM_DENIED });
+    throw trpcDenied("FORBIDDEN", permDenied(ctx.actor, "data.import"));
   }
   return next();
 });
@@ -26,7 +26,7 @@ function withRequestSignal(request: AbortSignal | undefined, timeoutMs: number):
 
 const createFieldProcedure = importProcedure.use(({ ctx, next }) => {
   if (!can(ctx.actor, "metadata.manage")) {
-    throw new TRPCError({ code: "FORBIDDEN", message: ERROR_IDS.PERM_DENIED });
+    throw trpcDenied("FORBIDDEN", permDenied(ctx.actor, "metadata.manage"));
   }
   return next();
 });

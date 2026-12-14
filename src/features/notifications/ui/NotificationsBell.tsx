@@ -50,7 +50,7 @@ export function NotificationsBell({ userId }: { userId: string }): React.ReactNo
       void utils.notifications.feed.invalidate();
       void utils.notifications.unreadCount.invalidate();
     } else {
-      reportError(result.error.id);
+      reportError(result.error);
     }
   }
 

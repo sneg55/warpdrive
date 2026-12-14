@@ -3,17 +3,24 @@ import { useRouter } from "next/navigation";
 import { ERROR_IDS } from "@/constants/errorIds";
 import { createPersonAction } from "@/features/contacts/actions";
 import type { DealParticipant } from "@/features/deal-workspace/participantsList";
+import { deniedContent } from "@/features/permissions/deniedMessage";
 import { trpc } from "@/lib/trpc-client";
+import type { ClientError } from "@/types/actionResult";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { addParticipantAction, removeParticipantAction } from "./actions";
 
 export type ParticipantMutation = (personId: string) => Promise<string | null>;
 
-function createFailureMessage(errorId: string): string {
-  if (errorId === ERROR_IDS.CF_VALUE_INVALID) {
+function failureText(error: ClientError, fallback: (id: string) => string): string {
+  if (error.id === ERROR_IDS.PERM_DENIED) return deniedContent(error.denial).body;
+  return fallback(error.id);
+}
+
+function createFailureMessage(error: ClientError): string {
+  if (error.id === ERROR_IDS.CF_VALUE_INVALID) {
     return "This workspace requires more person fields; add the person under Contacts first.";
   }
-  return `Could not create person (${errorId})`;
+  return failureText(error, (id) => `Could not create person (${id})`);
 }
 
 export function useParticipants(
@@ -39,21 +46,23 @@ export function useParticipants(
     router.refresh();
   }
 
-  async function link(personId: string): Promise<string | null> {
+  async function link(personId: string): Promise<ClientError | null> {
     const r = await addParticipantAction({ dealId, personId, role: null }, readCsrfToken());
-    if (!r.ok) return r.error.id;
+    if (!r.ok) return r.error;
     await refresh();
     return null;
   }
 
   async function add(personId: string): Promise<string | null> {
     const failure = await link(personId);
-    return failure === null ? null : `Could not link participant (${failure})`;
+    return failure === null
+      ? null
+      : failureText(failure, (id) => `Could not link participant (${id})`);
   }
 
   async function remove(personId: string): Promise<string | null> {
     const r = await removeParticipantAction({ dealId, personId }, readCsrfToken());
-    if (!r.ok) return `Could not remove participant (${r.error.id})`;
+    if (!r.ok) return failureText(r.error, (id) => `Could not remove participant (${id})`);
     await refresh();
     return null;
   }
@@ -63,13 +72,19 @@ export function useParticipants(
       { name, orgId, emails: [], phones: [], customFields: {} },
       readCsrfToken(),
     );
-    if (!r.ok) return createFailureMessage(r.error.id);
+    if (!r.ok) return createFailureMessage(r.error);
     await Promise.all([
       utils.contacts.personOptions.invalidate(),
       orgId !== null ? utils.contacts.listPeopleForOrg.invalidate({ orgId }) : undefined,
     ]);
     const linkError = await link(r.value.id);
-    if (linkError !== null) return `${name} was created but could not be linked (${linkError})`;
+    if (linkError !== null) {
+      const createdNotice = `${name} was created but could not be linked`;
+      if (linkError.id === ERROR_IDS.PERM_DENIED) {
+        return `${createdNotice}. ${deniedContent(linkError.denial).body}`;
+      }
+      return `${createdNotice} (${linkError.id})`;
+    }
     return null;
   }
 

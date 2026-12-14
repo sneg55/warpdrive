@@ -39,7 +39,7 @@ export function ContactLabelsControl({
       return;
     }
     setCurrent(labels);
-    reportError(r.error.id);
+    reportError(r.error);
   }
 
   return (

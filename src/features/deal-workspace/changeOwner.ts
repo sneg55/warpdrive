@@ -9,6 +9,7 @@ import { recordChange } from "@/features/collaboration/changeLog";
 import { loadEditableDeal, toVisibleDeal } from "@/features/deals/dealAuth";
 import { changeOwnerInput } from "@/features/deals/schemas";
 import { can } from "@/features/permissions/can";
+import { permDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { err, ok, type Result } from "@/types/result";
 
@@ -27,7 +28,7 @@ export async function changeOwner(
 
   if (!can(actor, "deal.changeOwner", toVisibleDeal(deal, pipelineVisibilityGroupId))) {
     return err(
-      new AppError(ERROR_IDS.PERM_DENIED, "Not permitted to change this deal's owner", {
+      permDenied(actor, "deal.changeOwner", toVisibleDeal(deal, pipelineVisibilityGroupId), {
         userId: actor.id,
         dealId: input.dealId,
       }),

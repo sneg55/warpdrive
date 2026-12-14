@@ -24,7 +24,7 @@ export function RequireLostReasonToggle({ enabled }: { enabled: boolean }): Reac
     setPending(false);
     if (!r.ok) {
       setChecked(!next);
-      reportError(r.error.id);
+      reportError(r.error);
       return;
     }
     router.refresh();

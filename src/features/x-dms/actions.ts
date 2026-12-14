@@ -22,10 +22,11 @@ const settingsSchema = accountSchema.extend({
   overdueAfterHours: z.number().int().min(1).max(8760),
 });
 
-const csrfDenied = () => clientErr(new AppError(ERROR_IDS.PERM_DENIED, "csrf check failed", {}));
+const csrfDenied = () => clientErr(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
 const inputInvalid = () =>
   clientErr(new AppError(ERROR_IDS.X_INPUT_INVALID, "invalid x account input", {}));
-const unauthenticated = () => clientErr(new AppError(ERROR_IDS.PERM_DENIED, "unauthenticated", {}));
+const unauthenticated = () =>
+  clientErr(new AppError(ERROR_IDS.AUTH_SESSION_DEAD, "unauthenticated", {}));
 
 export async function connectXAccountStart(
   csrfToken: string | null,

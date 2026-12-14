@@ -49,7 +49,7 @@ export function LeadLabelRow({
       router.refresh();
       return;
     }
-    reportError(r.error.id);
+    reportError(r.error);
   }
 
   const chips = resolveLabelChips(catalog, current);

@@ -77,11 +77,22 @@ describe("InviteUserForm error mapping (IDENTITY-02)", () => {
   });
 
   it("renders the permission message for PERM_DENIED", async () => {
-    inviteUserAction.mockResolvedValueOnce({ ok: false, error: { id: ERROR_IDS.PERM_DENIED } });
+    inviteUserAction.mockResolvedValueOnce({
+      ok: false,
+      error: { id: ERROR_IDS.PERM_DENIED, denial: { kind: "flag", flag: "permissions.manage" } },
+    });
     render(<InviteUserForm onInvited={() => {}} />);
     fillAndSubmit();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/do not have permission/i);
+    expect(await screen.findByRole("alert")).toHaveTextContent("permissions.manage");
+  });
+
+  it("renders the session message for a CSRF failure", async () => {
+    inviteUserAction.mockResolvedValueOnce({ ok: false, error: { id: ERROR_IDS.AUTH_CSRF } });
+    render(<InviteUserForm onInvited={() => {}} />);
+    fillAndSubmit();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/session expired/i);
   });
 
   it("calls onInvited and shows no error on success", async () => {

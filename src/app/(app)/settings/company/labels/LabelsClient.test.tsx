@@ -97,7 +97,7 @@ describe("LabelsClient", () => {
     fireEvent.click(within(firstRow).getByRole("button", { name: STRINGS.settings.moveDown }));
 
     await vi.waitFor(() => expect(reorderLabelsAction).toHaveBeenCalled());
-    await vi.waitFor(() => expect(report).toHaveBeenCalledWith("E_PERM_001"));
+    await vi.waitFor(() => expect(report).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   });
 
   it("does not report on a successful reorder", async () => {

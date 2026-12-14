@@ -75,10 +75,10 @@ const folderRows = async (accountId: string) =>
     )
   ).rows as { folder: string; role: string | null; uidvalidity: string; last_uid: string }[];
 
-it("flag off returns E_PERM_001 and stores nothing", async () => {
+it("flag off returns IMAP_DISABLED and stores nothing", async () => {
   const admin = await seedUser(ctx.db, { isAdmin: true });
   const result = await connect({ enabled: false, actorId: admin.id });
-  expect(result.ok ? null : result.error.id).toBe("E_PERM_001");
+  expect(result.ok ? null : result.error.id).toBe("E_IMAP_018");
   expect(await accountRow("sales@example.com")).toBeUndefined();
 });
 

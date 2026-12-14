@@ -43,7 +43,7 @@ export function OutboxList(): React.ReactNode {
     const res = await cancelOutboxAction(readCsrfToken(), { attemptId: id });
     setBusyId(null);
     if (res.ok) void utils.email.folders.outbox.invalidate();
-    else reportError(res.error.id);
+    else reportError(res.error);
   }
 
   if (items.length === 0) {

@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { AppError } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { db } from "@/db/client";
 import { guardCsrf } from "@/features/identity/actions/shared";
 import { SIG } from "@/features/identity/actions/sig";
@@ -20,7 +20,7 @@ export async function linkThread(
   rawInput: unknown,
 ): Promise<ActionResult<{ threadId: string }>> {
   const csrf = await guardCsrf(csrfToken);
-  if (!csrf.ok) return clientErr(new AppError("E_PERM_001", "csrf check failed", {}));
+  if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
   const ctx = await createContext();
   if (ctx.actor === null) return clientErr(new AppError("E_AUTH_001", "unauthenticated", {}));
 

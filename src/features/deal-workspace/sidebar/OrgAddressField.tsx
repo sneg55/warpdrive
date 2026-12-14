@@ -65,7 +65,7 @@ export function OrgAddressField({
       { id: orgId, address: draftToAddress(draft, address) },
       readCsrfToken(),
     );
-    if (!r.ok) return err(r.error.id);
+    if (!r.ok) return err(r.error);
     refreshQuietly(router);
     return ok(r.value);
   }

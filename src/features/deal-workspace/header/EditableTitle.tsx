@@ -22,7 +22,7 @@ export function EditableTitle({
   async function commit(next: string): Promise<InlineSaveResult> {
     const r = await updateDealAction({ dealId, expectedUpdatedAt, title: next }, readCsrfToken());
     router.refresh();
-    return r.ok ? { ok: true, value: undefined } : { ok: false, error: r.error.id };
+    return r.ok ? { ok: true, value: undefined } : { ok: false, error: r.error };
   }
 
   return <EditableHeading title={title} label="deal title" onCommit={commit} />;

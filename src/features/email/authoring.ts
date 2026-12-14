@@ -2,6 +2,7 @@ import { and, eq, inArray, ne } from "drizzle-orm";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { emailTemplates, signatures } from "@/db/schema";
+import { flagDenied } from "@/features/permissions/denial";
 import { err, ok, type Result } from "@/types/result";
 import { sanitizeAuthorHtml } from "./sanitizeHtml";
 
@@ -19,9 +20,7 @@ export async function createTemplate(
 ): Promise<Result<{ id: string }, AppError>> {
   signal.throwIfAborted();
   if (args.isShared && !args.canShare) {
-    return err(
-      new AppError("E_PERM_001", "template sharing requires the filter.share capability", {}),
-    );
+    return err(flagDenied("filter.share"));
   }
 
   const cleanHtml = sanitizeAuthorHtml(args.bodyHtml);
@@ -120,9 +119,7 @@ export async function updateTemplate(
     return err(new AppError(ERROR_IDS.PERM_TEMPLATE_DENIED, "template not found or not owned", {}));
   }
   if (args.patch.isShared === true && current.isShared !== true && !args.canShare) {
-    return err(
-      new AppError("E_PERM_001", "template sharing requires the filter.share capability", {}),
-    );
+    return err(flagDenied("filter.share"));
   }
   const set: Record<string, unknown> = {};
   if (args.patch.name !== undefined) set.name = args.patch.name;

@@ -108,7 +108,7 @@ function SourceBulkEditor({
           router.refresh();
           onExit();
         } else {
-          setError(saveErrorMessage(r.error.id));
+          setError(saveErrorMessage(r.error));
         }
       })
       .catch(() => {

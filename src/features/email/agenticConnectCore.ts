@@ -30,10 +30,6 @@ export interface ReconnectAgenticArgs {
   clientSecret: string;
 }
 
-function denied(message: string): Result<never, AppError> {
-  return err(new AppError(ERROR_IDS.PERM_DENIED, message, {}));
-}
-
 async function validateAgentic(
   cfg: { baseUrl: string; mailbox: string; clientId: string; clientSecret: string },
   signal: AbortSignal,
@@ -66,7 +62,8 @@ export async function connectAgenticMailbox(
   enqueue: AgenticEnqueue,
   signal: AbortSignal,
 ): Promise<Result<{ accountId: string }, AppError>> {
-  if (!args.enabled) return denied("agentic inbox is not enabled");
+  if (!args.enabled)
+    return err(new AppError(ERROR_IDS.AINBOX_DISABLED, "agentic inbox is not enabled", {}));
   const allowed = await assertTeamMailboxAdmin(db, args.actorId, signal);
   if (!allowed.ok) return allowed;
   const address = args.address.trim().toLowerCase();
@@ -107,7 +104,8 @@ export async function reconnectAgenticMailbox(
   enqueue: AgenticEnqueue,
   signal: AbortSignal,
 ): Promise<Result<{ accountId: string }, AppError>> {
-  if (!args.enabled) return denied("agentic inbox is not enabled");
+  if (!args.enabled)
+    return err(new AppError(ERROR_IDS.AINBOX_DISABLED, "agentic inbox is not enabled", {}));
   const allowed = await assertTeamMailboxAdmin(db, args.actorId, signal);
   if (!allowed.ok) return allowed;
   const rows = await db.execute(sql`SELECT email_address, provider_base_url FROM email_accounts

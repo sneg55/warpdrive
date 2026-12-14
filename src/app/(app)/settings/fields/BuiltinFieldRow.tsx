@@ -27,7 +27,7 @@ export function BuiltinFieldRow({
       readCsrfToken(),
     );
     if (r.ok) router.refresh();
-    else reportError(r.error.id);
+    else reportError(r.error);
   }
 
   return (

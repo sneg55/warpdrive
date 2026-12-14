@@ -212,7 +212,7 @@ describe("EnrichmentClient rejected actions", () => {
 
     probe.resolve({ ok: false, error: { id: "E_ENRICH_002" } });
 
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_ENRICH_002"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_ENRICH_002" }));
     await waitFor(() => expect(probeButton()).toBeEnabled());
   });
 });

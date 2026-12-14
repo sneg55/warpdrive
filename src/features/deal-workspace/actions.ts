@@ -8,6 +8,7 @@ import type { ChangeOwnerInput, ChangeStageInput, DeleteDealInput } from "@/feat
 import { guardCsrf } from "@/features/identity/actions/shared";
 import { SIG } from "@/features/identity/actions/sig";
 import { createContext } from "@/server/trpc/context";
+import { type ClientError, clientErr } from "@/types/actionResult";
 import { changeOwner } from "./changeOwner";
 import { changeStage } from "./changeStage";
 import { markLostInput } from "./dealCloseSchemas";
@@ -16,26 +17,26 @@ import { followDeal, unfollowDeal } from "./followers";
 import { addParticipant, removeParticipant } from "./participants";
 import { markLost, markWon, reopenDeal } from "./wonLost";
 
-type IdResult = { ok: true; value: { id: string } } | { ok: false; error: { id: string } };
+type IdResult = { ok: true; value: { id: string } } | { ok: false; error: ClientError };
 
-type VoidResult = { ok: true } | { ok: false; error: { id: string } };
+type VoidResult = { ok: true } | { ok: false; error: ClientError };
 
 type DealResult =
   | { ok: true; deal: { id: string; updatedAt: string } }
-  | { ok: false; error: { id: string } };
+  | { ok: false; error: ClientError };
 
 export async function markWonAction(
   input: { dealId: string },
   csrfToken: string | null = null,
 ): Promise<IdResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
   const result = await markWon(db, actor, input.dealId, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
 
   const won = result.value;
   after(async () => {
@@ -59,13 +60,13 @@ export async function reopenDealAction(
   csrfToken: string | null = null,
 ): Promise<IdResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
   const result = await reopenDeal(db, actor, input.dealId, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
 
   const reopened = result.value;
   after(async () => {
@@ -89,7 +90,7 @@ export async function markLostAction(
   csrfToken: string | null = null,
 ): Promise<IdResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const parsed = markLostInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: { id: ERROR_IDS.DEAL_LOST_INPUT_INVALID } };
@@ -104,7 +105,7 @@ export async function markLostAction(
     { lostReasonId: parsed.data.lostReasonId, lostReason: parsed.data.lostReason },
     SIG(),
   );
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
 
   await notifyOnDealUpdate(db, {
     deal: result.value,
@@ -121,13 +122,13 @@ export async function changeStageAction(
   csrfToken: string | null = null,
 ): Promise<DealResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
   const result = await changeStage(db, actor, input, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return {
     ok: true,
     deal: { id: result.value.id, updatedAt: result.value.updatedAt.toISOString() },
@@ -139,13 +140,13 @@ export async function changeOwnerAction(
   csrfToken: string | null = null,
 ): Promise<DealResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
   const result = await changeOwner(db, actor, input, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return {
     ok: true,
     deal: { id: result.value.id, updatedAt: result.value.updatedAt.toISOString() },
@@ -157,13 +158,13 @@ export async function deleteDealAction(
   csrfToken: string | null = null,
 ): Promise<DealResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
   const result = await deleteDeal(db, actor, input, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return {
     ok: true,
     deal: { id: result.value.id, updatedAt: result.value.updatedAt.toISOString() },
@@ -175,13 +176,13 @@ export async function followDealAction(
   csrfToken: string | null = null,
 ): Promise<VoidResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
   const result = await followDeal(db, actor, input.dealId, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true };
 }
 
@@ -190,13 +191,13 @@ export async function unfollowDealAction(
   csrfToken: string | null = null,
 ): Promise<VoidResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
   const result = await unfollowDeal(db, actor, input.dealId, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true };
 }
 
@@ -205,13 +206,13 @@ export async function addParticipantAction(
   csrfToken: string | null = null,
 ): Promise<VoidResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
   const result = await addParticipant(db, actor, input.dealId, input.personId, input.role, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true };
 }
 
@@ -220,12 +221,12 @@ export async function removeParticipantAction(
   csrfToken: string | null = null,
 ): Promise<VoidResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
   const result = await removeParticipant(db, actor, input.dealId, input.personId, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true };
 }

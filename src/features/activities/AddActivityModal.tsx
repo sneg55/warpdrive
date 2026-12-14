@@ -95,7 +95,7 @@ export function AddActivityModal({
     );
     if (!r.ok) {
       setPending(false);
-      setError(actionFailureMessage(ACTIVITY_CREATE_COPY, r.error.id));
+      setError(actionFailureMessage(ACTIVITY_CREATE_COPY, r.error));
       return;
     }
     try {

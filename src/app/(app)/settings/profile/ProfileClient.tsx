@@ -71,7 +71,7 @@ export function ProfileClient(props: ProfileClientProps): React.ReactNode {
     if (r.ok) {
       setSaved(true);
       router.refresh();
-    } else reportError(r.error.id);
+    } else reportError(r.error);
   }
 
   async function saveName(): Promise<void> {

@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import type { EMAIL_ACCOUNT_STATUS } from "@/constants/email";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
+import { reasonDenied } from "@/features/permissions/denial";
 import { err, ok, type Result } from "@/types/result";
 import { canUseMailbox } from "./mailboxAccess";
 import { decryptImapCredentials } from "./provider/imapCredentials";
@@ -122,11 +123,13 @@ export async function assertMailboxOwner(
   signal.throwIfAborted();
   if (row === undefined || !(await canUseMailbox(db, accountId, actorId, signal))) {
     return err(
-      new AppError(
-        row?.kind === "team" ? ERROR_IDS.PERM_TEAM_MAILBOX_MEMBER_REQUIRED : ERROR_IDS.PERM_DENIED,
-        "not allowed to use this mailbox",
-        {},
-      ),
+      row?.kind === "team"
+        ? new AppError(
+            ERROR_IDS.PERM_TEAM_MAILBOX_MEMBER_REQUIRED,
+            "not allowed to use this mailbox",
+            {},
+          )
+        : reasonDenied("mailbox_access"),
     );
   }
   return ok({ emailAddress: row.email_address, provider: row.provider });

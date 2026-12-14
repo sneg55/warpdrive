@@ -1,23 +1,25 @@
 "use server";
 
 import { z } from "zod";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { db } from "@/db/client";
 import { guardCsrf } from "@/features/identity/actions/shared";
 import { SIG } from "@/features/identity/actions/sig";
 import { requireManage } from "@/features/settings/adminGate";
 import { createContext } from "@/server/trpc/context";
+import { type ClientError, clientErr } from "@/types/actionResult";
 import { createType, deleteType, renameType, reorderTypes, setTypeActive } from "./typesRepo";
 
-export type TypeActionResult = { ok: true } | { ok: false; error: { id: string } };
+export type TypeActionResult = { ok: true } | { ok: false; error: ClientError };
 
 async function gate(
   csrfToken: string | null,
-): Promise<{ ok: true; actorId: string } | { ok: false; error: { id: string } }> {
+): Promise<{ ok: true; actorId: string } | { ok: false; error: ClientError }> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
   const { actor } = await createContext();
   const allowed = requireManage(actor);
-  if (!allowed.ok) return allowed;
+  if (!allowed.ok) return clientErr(allowed.error);
   return { ok: true, actorId: allowed.value.id };
 }
 
@@ -39,7 +41,7 @@ export async function createActivityTypeAction(
   if (!g.ok) return g;
   const parsed = createSchema.parse(input);
   const r = await createType(db, parsed, SIG());
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   return { ok: true };
 }
 
@@ -51,7 +53,7 @@ export async function renameActivityTypeAction(
   if (!g.ok) return g;
   const parsed = renameSchema.parse(input);
   const r = await renameType(db, parsed, SIG());
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   return { ok: true };
 }
 
@@ -63,7 +65,7 @@ export async function reorderActivityTypesAction(
   if (!g.ok) return g;
   const parsed = reorderSchema.parse(input);
   const r = await reorderTypes(db, parsed.orderedIds, SIG());
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   return { ok: true };
 }
 
@@ -75,7 +77,7 @@ export async function setActivityTypeActiveAction(
   if (!g.ok) return g;
   const parsed = setActiveSchema.parse(input);
   const r = await setTypeActive(db, parsed, SIG());
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   return { ok: true };
 }
 
@@ -87,6 +89,6 @@ export async function deleteActivityTypeAction(
   if (!g.ok) return g;
   const parsed = idSchema.parse(input);
   const r = await deleteType(db, parsed, SIG());
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   return { ok: true };
 }

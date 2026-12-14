@@ -48,7 +48,7 @@ export function SaveViewDialog({
     );
     setSaving(false);
     if (!res.ok) {
-      setError(actionErrorContent(res.error.id));
+      setError(actionErrorContent(res.error));
       return;
     }
     onSaved({

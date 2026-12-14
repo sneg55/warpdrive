@@ -9,6 +9,7 @@ import {
 } from "@/features/labels/labelsRepo.entities";
 import { can } from "@/features/permissions/can";
 import { canSee } from "@/features/permissions/canSee";
+import { permDenied } from "@/features/permissions/denial";
 import type { VisiblePersonOrOrg } from "@/features/permissions/types";
 import { isUuidParam } from "@/lib/isUuidParam";
 import { err, ok, type Result } from "@/types/result";
@@ -130,7 +131,7 @@ export async function updateOrg(
       return err(new AppError(ERROR_IDS.CONTACT_NOT_FOUND, "not found", { id: input.id }));
     }
     if (!can(actor, "contact.edit", toVisibleRecord(current))) {
-      return err(new AppError(ERROR_IDS.PERM_DENIED, "contact.edit required", { id: input.id }));
+      return err(permDenied(actor, "contact.edit", toVisibleRecord(current), { id: input.id }));
     }
 
     const addressError = rejectInvalidAddress(input.address);

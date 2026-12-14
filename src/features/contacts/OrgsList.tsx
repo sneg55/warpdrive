@@ -21,6 +21,7 @@ import type { CustomFieldDef } from "@/types/customFields";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { deleteOrgAction } from "./actions";
 import { BulkMergeDialog } from "./BulkMergeDialog";
+import { bulkDeleteNotice, failedIds } from "./bulkDeleteNotice";
 import type { ContactFilterDefinition } from "./contactFilterConfig";
 import { OrgsListToolbar } from "./OrgsListToolbar";
 import { type OrgsListRow, OrgsTable } from "./OrgsTable";
@@ -31,7 +32,7 @@ const PAGE_SIZE = 50;
 const LOAD_MORE = "Load more";
 const LOAD_MORE_ERROR = "Couldn't load more organizations. Please try again.";
 const RELOAD_ERROR = "Couldn't load organizations. Please try again.";
-const BULK_DELETE_ERROR = "Couldn't delete some organizations. Please try again.";
+const BULK_DELETE_ERROR = "Couldn't delete some organizations.";
 const DEFAULT_SORT: ColumnSort<OrgSortField> = { field: "name", dir: "asc" };
 
 export interface OrgsListProps {
@@ -147,11 +148,11 @@ export function OrgsList({
     const outcomes = await Promise.all(
       ids.map(async (id) => ({ id, result: await deleteOrgAction({ id }, readCsrfToken()) })),
     );
-    const failedIds = outcomes.filter((o) => o.result.ok === false).map((o) => o.id);
+    const failed = failedIds(outcomes);
     selection.clear();
-    for (const id of failedIds) selection.toggle(id);
+    for (const id of failed) selection.toggle(id);
     await reload();
-    if (failedIds.length > 0) setError(BULK_DELETE_ERROR);
+    if (failed.length > 0) setError(bulkDeleteNotice(BULK_DELETE_ERROR, outcomes));
   }
 
   if (filter === null && rows.length === 0) {

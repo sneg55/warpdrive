@@ -17,6 +17,7 @@ import {
   type CustomFieldTarget,
   type CustomFieldType,
 } from "@/constants/customFieldTypes";
+import { ERROR_IDS } from "@/constants/errorIds";
 import {
   CREATE_FIELD_OPTION_LIMIT,
   CREATE_FIELD_OPTION_TYPES,
@@ -26,8 +27,10 @@ import { STRINGS } from "@/constants/strings";
 import { createDefAction } from "@/features/custom-fields/actions";
 import { prefillOptionLabels } from "@/features/import/fieldOptionsPrefill";
 import { ENTITY_LABELS } from "@/features/import/importFields";
+import { deniedContent } from "@/features/permissions/deniedMessage";
 import { trpc } from "@/lib/trpc-client";
 import type { CustomFieldDef } from "@/types/customFields";
+import type { Denial } from "@/types/denial";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { createFieldErrorMessage, optionLabelsFromText } from "./createFieldForm";
 
@@ -39,8 +42,14 @@ function optionsHint(values: {
   isError: boolean;
   isLoading: boolean;
   data?: { truncated: boolean } | undefined;
+  error?: { message: string; data?: { denial?: Denial } | null } | null;
 }): string {
-  if (values.isError) return IMP.createFieldOptionsLoadFailed;
+  if (values.isError) {
+    if (values.error?.message === ERROR_IDS.PERM_DENIED) {
+      return deniedContent(values.error.data?.denial).body;
+    }
+    return IMP.createFieldOptionsLoadFailed;
+  }
   if (values.isLoading) return IMP.createFieldOptionsLoading;
   if (values.data?.truncated === true) {
     return IMP.createFieldOptionsTruncated(CREATE_FIELD_OPTION_LIMIT);
@@ -101,7 +110,7 @@ export function CreateFieldDialog({
     setSaving(false);
     if (r === null) setError(IMP.createFieldFailed);
     else if (r.ok) onCreated(r.value);
-    else setError(createFieldErrorMessage(r.error.id));
+    else setError(createFieldErrorMessage(r.error));
   }
 
   return (

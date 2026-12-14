@@ -42,7 +42,7 @@ it("a failed unarchive reports the error and leaves the cached rows alone", asyn
 
   const applied = await result.current.unarchive("d1");
 
-  expect(reportError).toHaveBeenCalledWith("E_PERM_001");
+  expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" });
   expect(invalidateQueries).not.toHaveBeenCalled();
   expect(applied).toBe(false);
 });
@@ -53,6 +53,6 @@ it("an unarchive that rejects reports an unconfirmed action instead of throwing"
 
   const applied = await result.current.unarchive("d1");
 
-  expect(reportError).toHaveBeenCalledWith(ERROR_IDS.UI_ACTION_UNCONFIRMED);
+  expect(reportError).toHaveBeenCalledWith({ id: ERROR_IDS.UI_ACTION_UNCONFIRMED });
   expect(applied).toBe(false);
 });

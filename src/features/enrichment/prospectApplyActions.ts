@@ -44,7 +44,7 @@ export async function applyProspectsAction(
   csrfToken: string | null = null,
 ): Promise<ActionResult<ProspectApplyOutcome[]>> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };

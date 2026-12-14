@@ -5,7 +5,9 @@ import { ERROR_IDS } from "@/constants/errorIds";
 import { db } from "@/db/client";
 import { guardCsrf } from "@/features/identity/actions/shared";
 import { SIG } from "@/features/identity/actions/sig";
+import { reasonDenied } from "@/features/permissions/denial";
 import { createContext } from "@/server/trpc/context";
+import { type ClientError, clientErr } from "@/types/actionResult";
 import { clearMapping, setCacheTtlDays, upsertMapping } from "./mappingsRepo";
 import type { QuotaRemaining } from "./providers/types";
 import { ENRICHMENT_PROVIDER_IDS } from "./providers/types";
@@ -14,11 +16,11 @@ import { testProvider } from "./testProvider";
 
 const MAX_TTL_DAYS = 365;
 
-type ActionResult = { ok: true } | { ok: false; error: { id: string } };
+type ActionResult = { ok: true } | { ok: false; error: ClientError };
 
 export type TestProviderActionResult =
   | { ok: true; kind: string; quotaRemaining?: QuotaRemaining; notEntitled?: string[] }
-  | { ok: false; error: { id: string } };
+  | { ok: false; error: ClientError };
 
 const providerId = z.enum(ENRICHMENT_PROVIDER_IDS);
 const entity = z.enum(["person", "organization"]);
@@ -26,13 +28,13 @@ const entity = z.enum(["person", "organization"]);
 async function guardAdmin() {
   const { actor } = await createContext();
   if (actor === null) return { ok: false as const, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
-  if (actor.type !== "admin") return { ok: false as const, error: { id: ERROR_IDS.PERM_DENIED } };
+  if (actor.type !== "admin") return clientErr(reasonDenied("admin_only"));
   return { ok: true as const };
 }
 
 async function guard(csrfToken: string | null) {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false as const, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false as const, error: { id: ERROR_IDS.AUTH_CSRF } };
   return guardAdmin();
 }
 
@@ -77,7 +79,7 @@ export async function setProviderEnabledAction(
   if (!parsed.success) return { ok: false, error: { id: ERROR_IDS.ENRICH_INPUT_INVALID } };
 
   const result = await setProviderEnabled(db, parsed.data.provider, parsed.data.enabled, SIG());
-  return result.ok ? { ok: true } : { ok: false, error: { id: result.error.id } };
+  return result.ok ? { ok: true } : clientErr(result.error);
 }
 
 export async function setMappingAction(
@@ -106,7 +108,7 @@ export async function setMappingAction(
     parsed.data.target,
     SIG(),
   );
-  return result.ok ? { ok: true } : { ok: false, error: { id: result.error.id } };
+  return result.ok ? { ok: true } : clientErr(result.error);
 }
 
 export async function clearMappingAction(
@@ -148,7 +150,7 @@ export async function testProviderAction(
   if (!parsed.success) return { ok: false, error: { id: ERROR_IDS.ENRICH_INPUT_INVALID } };
 
   const result = await testProvider(db, parsed.data.provider, new Date(), SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   const { kind, quotaRemaining, notEntitled } = result.value;
   return {
     ok: true,

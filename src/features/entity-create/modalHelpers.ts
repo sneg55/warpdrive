@@ -61,7 +61,7 @@ export async function resolveNewOrgId(
   const earlier = reuse(created.current.org, key);
   if (earlier !== null) return earlier;
   const r = await settleCreate(() => createOrgAction(input, csrf));
-  if (!r.ok) return { error: createFailureMessage("organization", r.error.id) };
+  if (!r.ok) return { error: createFailureMessage("organization", r.error) };
   created.current = { ...created.current, org: { key, id: r.value.id } };
   return r.value.id;
 }
@@ -85,7 +85,7 @@ export async function resolveNewPersonId(
   const earlier = reuse(created.current.person, key);
   if (earlier !== null) return earlier;
   const r = await settleCreate(() => createPersonAction(input, csrf));
-  if (!r.ok) return { error: createFailureMessage("person", r.error.id) };
+  if (!r.ok) return { error: createFailureMessage("person", r.error) };
   created.current = { ...created.current, person: { key, id: r.value.id } };
   return r.value.id;
 }

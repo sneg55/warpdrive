@@ -5,13 +5,14 @@ import { ERROR_IDS } from "@/constants/errorIds";
 import { createActivityAction } from "@/features/activities/actions";
 import { capture, currentRoute } from "@/features/observability/capture";
 import { EVENTS } from "@/features/observability/events";
+import { asClientError, type ReportedError } from "@/types/reportedError";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { sendEmail } from "../actions";
 import { deleteDraftAction } from "../folderActions";
 import type { EmailVisibility } from "../threadVisibility";
 import { COMPOSER_STRINGS } from "./composer.constants";
 import type { ComposerContext } from "./composer.types";
-import { sendFailureMessage } from "./sendFailure";
+import { denialEventProps, sendFailureMessage } from "./sendFailure";
 
 export interface ComposerSendDeps {
   accountId: string;
@@ -136,14 +137,16 @@ export function buildSendHandlers(deps: ComposerSendDeps) {
     return subject.trim() !== "" ? subject : COMPOSER_STRINGS.defaultActivitySubject;
   }
 
-  function failed(errorId: string, scheduled: boolean): { ok: false; msg: string } {
+  function failed(error: ReportedError, scheduled: boolean): { ok: false; msg: string } {
+    const client = asClientError(error);
     capture(EVENTS.actionFailed, {
-      errorId,
+      errorId: client?.id ?? "",
       surface: "email-send",
       route: currentRoute(),
       scheduled,
+      ...denialEventProps(client?.denial),
     });
-    return { ok: false, msg: sendFailureMessage(errorId) };
+    return { ok: false, msg: sendFailureMessage(error) };
   }
 
   async function attemptSend(
@@ -152,7 +155,7 @@ export function buildSendHandlers(deps: ComposerSendDeps) {
     const scheduled = scheduledAt !== undefined;
     try {
       const result = await sendEmail(readCsrfToken(), buildInput(scheduledAt));
-      return result.ok ? { ok: true } : failed(result.error.id, scheduled);
+      return result.ok ? { ok: true } : failed(result.error, scheduled);
     } catch (e) {
       if (unstable_isUnrecognizedActionError(e)) return failed(ERROR_IDS.UI_STALE_BUILD, scheduled);
       console.warn("send action rejected without returning a Result", e);

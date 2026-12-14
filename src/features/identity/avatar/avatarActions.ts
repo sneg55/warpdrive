@@ -12,9 +12,9 @@ import { confirmAvatarUpload, removeAvatar, requestAvatarUpload } from "./avatar
 
 async function authorize(csrfToken: string | null): Promise<Result<{ id: string }, AppError>> {
   const csrf = await guardCsrf(csrfToken);
-  if (!csrf.ok) return err(new AppError(ERROR_IDS.PERM_DENIED, "csrf failed", {}));
+  if (!csrf.ok) return err(new AppError(ERROR_IDS.AUTH_CSRF, "csrf failed", {}));
   const { actor } = await createContext();
-  if (actor === null) return err(new AppError(ERROR_IDS.PERM_DENIED, "unauthenticated", {}));
+  if (actor === null) return err(new AppError(ERROR_IDS.AUTH_SESSION_DEAD, "unauthenticated", {}));
   return { ok: true, value: { id: actor.id } };
 }
 

@@ -6,6 +6,7 @@ import { users } from "@/db/schema/identity";
 import { leads } from "@/db/schema/leads";
 import { validateCustomFieldsPartial } from "@/features/custom-fields/validateForTarget";
 import { syncEntityLabelNames } from "@/features/labels/labelsRepo.entities";
+import { flagDenied } from "@/features/permissions/denial";
 import { mayTransferOwner, toTransferActor } from "@/features/permissions/mayTransferOwner";
 import { err, ok, type Result } from "@/types/result";
 import type { LeadSession } from "./leadActions";
@@ -52,9 +53,12 @@ async function checkOwnerChange(
   }
   if (!mayTransferOwner(toTransferActor(session), current.ownerId)) {
     return err(
-      new AppError(ERROR_IDS.PERM_DENIED, "lead owner change requires deal.changeOwner", {
-        userId: session.userId,
-      }),
+      flagDenied(
+        current.ownerId === session.userId ? "deal.changeOwner_own" : "deal.changeOwner_any",
+        {
+          userId: session.userId,
+        },
+      ),
     );
   }
   const [target] = await db

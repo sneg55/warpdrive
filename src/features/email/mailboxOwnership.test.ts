@@ -37,6 +37,7 @@ describe("assertMailboxOwner", () => {
       expect(r.ok).toBe(false);
       if (r.ok === true) return;
       expect(r.error.id).toBe("E_PERM_001");
+      expect(r.error).toMatchObject({ denial: { kind: "reason", reason: "mailbox_access" } });
     });
   });
 
@@ -47,6 +48,7 @@ describe("assertMailboxOwner", () => {
       expect(r.ok).toBe(false);
       if (r.ok === true) return;
       expect(r.error.id).toBe("E_PERM_001");
+      expect(r.error).toMatchObject({ denial: { kind: "reason", reason: "mailbox_access" } });
     });
   });
 });

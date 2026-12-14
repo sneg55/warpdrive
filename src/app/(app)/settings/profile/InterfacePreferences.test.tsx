@@ -53,7 +53,7 @@ describe("InterfacePreferences", () => {
     const toggle = screen.getByRole("switch", { name: t.winSound });
     fireEvent.click(toggle);
     await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "false"));
-    expect(report).toHaveBeenCalledWith("E_X");
+    expect(report).toHaveBeenCalledWith({ id: "E_X" });
   });
 
   it("persists the moved schedule-follow-up toggle via its dedicated action", () => {

@@ -13,6 +13,7 @@ import {
   seedPublicDeal,
   signal,
 } from "./actions.test-helpers";
+import { modifyParentDenial } from "./fileWriteAuthz";
 import { FakeStorageClient } from "./storageFake";
 
 describe("file write authorization", () => {
@@ -204,6 +205,68 @@ describe("file write authorization", () => {
       if (r.ok) return;
       expect(r.error.id).toBe(ERROR_IDS.FILE_PRESIGN_INVALID);
       expect(storage.calls.some((c) => c.method === "presignGet")).toBe(false);
+    });
+  });
+});
+
+describe("modifyParentDenial", () => {
+  it("names the flag the actor lacks on a visible deal", async () => {
+    await withTestDb(async (db) => {
+      const owner = await seedUser(db);
+      const viewer = await seedUser(db);
+      const dealId = await seedPublicDeal(db, owner.id);
+      expect(await modifyParentDenial(db, readerFor(viewer.id), "deal", dealId, signal)).toEqual({
+        kind: "flag",
+        flag: "deal.edit_any",
+      });
+    });
+  });
+
+  it("returns null when the actor may modify the parent", async () => {
+    await withTestDb(async (db) => {
+      const owner = await seedUser(db);
+      const dealId = await seedOwnerDeal(db, owner.id);
+      expect(await modifyParentDenial(db, actorFor(owner.id), "deal", dealId, signal)).toBeNull();
+    });
+  });
+
+  it("says the linked record is unavailable for a parent that does not exist", async () => {
+    await withTestDb(async (db) => {
+      const owner = await seedUser(db);
+      const missing = "11111111-1111-4111-8111-111111111111";
+      expect(await modifyParentDenial(db, actorFor(owner.id), "deal", missing, signal)).toEqual({
+        kind: "reason",
+        reason: "linked_record",
+      });
+    });
+  });
+
+  it("surfaces the denial through requestUpload", async () => {
+    await withTestDb(async (db) => {
+      const owner = await seedUser(db);
+      const viewer = await seedUser(db);
+      const dealId = await seedPublicDeal(db, owner.id);
+      const r = await requestUpload(
+        db,
+        {
+          actor: readerFor(viewer.id),
+          storage: new FakeStorageClient(),
+          input: {
+            entityType: "deal",
+            entityId: dealId,
+            filename: "a.pdf",
+            contentType: "application/pdf",
+            size: 100,
+          },
+        },
+        signal,
+      );
+      expect(r.ok).toBe(false);
+      if (r.ok) return;
+      expect("denial" in r.error && r.error.denial).toEqual({
+        kind: "flag",
+        flag: "deal.edit_any",
+      });
     });
   });
 });

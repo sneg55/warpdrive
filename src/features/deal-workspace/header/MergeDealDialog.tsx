@@ -100,7 +100,7 @@ export function MergeDealDialog({
       onOpenChange(false);
       router.replace(`/deals/${r.deal.id}`);
     } else {
-      reportError(r.error.id);
+      reportError(r.error);
     }
   }
 

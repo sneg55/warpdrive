@@ -45,7 +45,7 @@ describe("SignaturesSettingsClient surfaces failed mutations", () => {
     });
     render(<SignaturesSettingsClient signatures={SIGS} />);
     fireEvent.click(screen.getByRole("button", { name: /delete.*Work/i }));
-    await waitFor(() => expect(report).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(report).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   });
 
   it("reports the error id when set-default is denied", async () => {
@@ -59,7 +59,7 @@ describe("SignaturesSettingsClient surfaces failed mutations", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /set as default.*Personal/i }));
-    await waitFor(() => expect(report).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(report).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   });
 
   it("reports the error id when saving a new signature is denied", async () => {
@@ -71,6 +71,6 @@ describe("SignaturesSettingsClient surfaces failed mutations", () => {
     fireEvent.click(screen.getByRole("button", { name: /new signature/i }));
     fireEvent.change(screen.getByLabelText(/name/i), { target: { value: "Draft" } });
     fireEvent.click(screen.getByRole("button", { name: /^save$/i }));
-    await waitFor(() => expect(report).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(report).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   });
 });

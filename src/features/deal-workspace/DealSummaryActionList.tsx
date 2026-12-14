@@ -11,6 +11,7 @@ import { InlineFieldShell } from "@/features/inline-edit/InlineFieldShell";
 import { saveErrorMessage } from "@/features/inline-edit/saveError";
 import { formatCurrency } from "@/lib/formatCurrency";
 import { formatMediumDate } from "@/lib/formatDate";
+import type { ReportedError } from "@/types/reportedError";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { LabelRow } from "./LabelRow";
 import { ParticipantsControl } from "./ParticipantsControl";
@@ -63,7 +64,7 @@ export function DealSummaryActionList({
   const [draft, setDraft] = useState("");
   const [editingDate, setEditingDate] = useState(false);
   const [dateDraft, setDateDraft] = useState<string | null>(deal.expectedCloseDate);
-  const [errorId, setErrorId] = useState<string | null>(null);
+  const [errorId, setErrorId] = useState<ReportedError | null>(null);
 
   async function save(change: {
     value?: number | null;
@@ -73,7 +74,7 @@ export function DealSummaryActionList({
       { dealId: deal.id, expectedUpdatedAt, ...change },
       readCsrfToken(),
     );
-    setErrorId(r.ok ? null : r.error.id);
+    setErrorId(r.ok ? null : r.error);
     router.refresh();
   }
 
@@ -121,7 +122,7 @@ export function DealSummaryActionList({
           </div>
         </InlineFieldShell>
         {errorId !== null && (
-          <span className="ml-2 text-xs text-destructive">{saveErrorMessage(errorId)}</span>
+          <span className="block text-xs text-destructive">{saveErrorMessage(errorId)}</span>
         )}
       </ActionRow>
 

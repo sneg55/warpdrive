@@ -32,7 +32,7 @@ export async function connectTeamMailboxStart(
   const signal = new AbortController().signal;
   const csrf = await guardCsrf(csrfToken);
   signal.throwIfAborted();
-  if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.PERM_DENIED, "csrf check failed", {}));
+  if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
   const input = connectSchema.safeParse(raw);
   if (!input.success)
     return clientErr(
@@ -41,7 +41,7 @@ export async function connectTeamMailboxStart(
   const ctx = await createContext();
   signal.throwIfAborted();
   if (ctx.session === null)
-    return clientErr(new AppError(ERROR_IDS.PERM_DENIED, "unauthenticated", {}));
+    return clientErr(new AppError(ERROR_IDS.AUTH_SESSION_DEAD, "unauthenticated", {}));
   if (!env.googleConfigured)
     return clientErr(
       new AppError(ERROR_IDS.GMAIL_NOT_CONFIGURED, "Google OAuth is not configured", {}),
@@ -82,7 +82,7 @@ export async function updateTeamMailboxAction(
   const signal = new AbortController().signal;
   const csrf = await guardCsrf(csrfToken);
   signal.throwIfAborted();
-  if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.PERM_DENIED, "csrf check failed", {}));
+  if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
   const input = settingsSchema.safeParse(raw);
   if (!input.success)
     return clientErr(
@@ -91,7 +91,7 @@ export async function updateTeamMailboxAction(
   const ctx = await createContext();
   signal.throwIfAborted();
   if (ctx.actor === null)
-    return clientErr(new AppError(ERROR_IDS.PERM_DENIED, "unauthenticated", {}));
+    return clientErr(new AppError(ERROR_IDS.AUTH_SESSION_DEAD, "unauthenticated", {}));
   return toClientResult(
     await updateTeamMailbox(ctx.db, { ...input.data, actorId: ctx.actor.id }, signal),
   );
@@ -104,7 +104,7 @@ export async function setTeamMailboxMembersAction(
   const signal = new AbortController().signal;
   const csrf = await guardCsrf(csrfToken);
   signal.throwIfAborted();
-  if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.PERM_DENIED, "csrf check failed", {}));
+  if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
   const input = membersSchema.safeParse(raw);
   if (!input.success)
     return clientErr(
@@ -113,7 +113,7 @@ export async function setTeamMailboxMembersAction(
   const ctx = await createContext();
   signal.throwIfAborted();
   if (ctx.actor === null)
-    return clientErr(new AppError(ERROR_IDS.PERM_DENIED, "unauthenticated", {}));
+    return clientErr(new AppError(ERROR_IDS.AUTH_SESSION_DEAD, "unauthenticated", {}));
   return toClientResult(
     await setTeamMailboxMembers(ctx.db, { ...input.data, actorId: ctx.actor.id }, signal),
   );

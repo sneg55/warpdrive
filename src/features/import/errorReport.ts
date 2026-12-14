@@ -1,14 +1,11 @@
 import { escapeCsv } from "./csvSafe";
+import { type RowErrorLike, rowErrorsText } from "./rowErrorText";
 
 export interface ErrorReportRow {
   rowNumber: number;
   raw: Record<string, string>;
-  errors: { field: string; message: string }[];
-  warnings: { field: string; message: string }[];
-}
-
-function flatten(items: { field: string; message: string }[]): string {
-  return items.map((e) => `${e.field}: ${e.message}`).join("; ");
+  errors: RowErrorLike[];
+  warnings: RowErrorLike[];
 }
 
 export function buildErrorCsv(rows: ErrorReportRow[]): string {
@@ -26,8 +23,8 @@ export function buildErrorCsv(rows: ErrorReportRow[]): string {
   const lines = rows.map((r) => {
     const cells = [
       String(r.rowNumber),
-      flatten(r.errors),
-      flatten(r.warnings),
+      rowErrorsText(r.errors),
+      rowErrorsText(r.warnings),
       ...headers.map((h) => r.raw[h] ?? ""),
     ];
     return cells.map(escapeCsv).join(",");

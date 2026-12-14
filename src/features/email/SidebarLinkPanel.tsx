@@ -46,7 +46,7 @@ export function SidebarLinkPanel(props: SidebarLinkPanelProps): React.ReactNode 
   async function link(patch: { personId: string } | { dealId: string }): Promise<void> {
     const r = await linkThread(readCsrfToken(), { threadId, ...patch });
     if (r.ok) onLinked();
-    else reportError(r.error.id);
+    else reportError(r.error);
   }
 
   return (

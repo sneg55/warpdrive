@@ -208,7 +208,10 @@ describe("PeopleList", () => {
       Promise.resolve(
         input.id === "p1"
           ? { ok: true, value: { id: "p1" } }
-          : { ok: false, error: { id: "E_PERM_001" } },
+          : {
+              ok: false,
+              error: { id: "E_PERM_001", denial: { kind: "reason", reason: "admin_only" } },
+            },
       ),
     );
     listPeopleQuery.mockResolvedValue({
@@ -223,6 +226,7 @@ describe("PeopleList", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(/couldn't delete|could not delete|failed/i);
+    expect(alert).toHaveTextContent("Only admins");
     await vi.waitFor(() => expect(screen.getByText("1 selected")).toBeInTheDocument());
     expect(screen.getByRole("checkbox", { name: "Select John Doe" })).toBeChecked();
   });

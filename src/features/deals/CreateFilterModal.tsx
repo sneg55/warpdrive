@@ -98,7 +98,7 @@ export function CreateFilterModal({
         readCsrfToken(),
       );
       if (!res.ok) {
-        setSaveError(actionErrorContent(res.error.id));
+        setSaveError(actionErrorContent(res.error));
         return;
       }
       onSave({ id: savedFilter.id, name: filterName, isShared, definition });
@@ -109,7 +109,7 @@ export function CreateFilterModal({
       readCsrfToken(),
     );
     if (!res.ok) {
-      setSaveError(actionErrorContent(res.error.id));
+      setSaveError(actionErrorContent(res.error));
       return;
     }
     onSave({ id: res.value.id, name: filterName, isShared, definition });

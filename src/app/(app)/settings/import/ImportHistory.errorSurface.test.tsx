@@ -45,7 +45,7 @@ describe("ImportHistory surfaces failed undo", () => {
     undoImportAction.mockResolvedValueOnce({ ok: false, error: { id: "E_PERM_001" } });
     render(<ImportHistory />);
     fireEvent.click(screen.getByRole("button", { name: STRINGS.settings.importer.undo }));
-    await waitFor(() => expect(report).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(report).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   });
 });
 

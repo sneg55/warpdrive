@@ -1,5 +1,7 @@
 // @vitest-environment node
+
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { CSRF_COOKIE } from "@/features/auth/csrf";
 
 const headerStore = new Map<string, string>();
@@ -60,7 +62,7 @@ beforeEach(() => {
 describe("enrichRecordAction", () => {
   test("rejects a missing CSRF token before touching the service", async () => {
     const r = await enrichRecordAction({ entityType: "person", entityId: UUID }, null);
-    expect(r.ok === false && r.error.id).toBe("E_AUTH_CSRF");
+    expect(r.ok === false && r.error.id).toBe(ERROR_IDS.AUTH_CSRF);
     expect(service.runEnrichment).not.toHaveBeenCalled();
   });
 
@@ -102,9 +104,41 @@ describe("enrichRecordAction", () => {
     const r = await enrichRecordAction({ entityType: "person", entityId: UUID }, VALID_TOKEN);
     expect(r.ok === false && r.error.context?.earliestRetryIso).toBe("2026-08-24T14:20:00.000Z");
   });
+
+  test("does not leak server-side context fields to the client", async () => {
+    setSameOrigin();
+    service.runEnrichment.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        id: "E_ENRICH_001",
+        context: { entityId: UUID, reasons: { apollo: "rate_limited" }, internal: "x" },
+      },
+    } as never);
+    const r = await enrichRecordAction({ entityType: "person", entityId: UUID }, VALID_TOKEN);
+    expect(r.ok === false && r.error.context).toEqual({ reasons: { apollo: "rate_limited" } });
+  });
 });
 
 describe("applyEnrichmentAction", () => {
+  test("returns no server-side context on a failed apply", async () => {
+    setSameOrigin();
+    apply.applyEnrichment.mockResolvedValueOnce({
+      ok: false,
+      error: { id: "E_ENRICH_004", context: { entityId: UUID } },
+    } as never);
+    const r = await applyEnrichmentAction(
+      {
+        runId: UUID,
+        expectedUpdatedAtIso: "2026-08-24T12:00:00.000Z",
+        mappingsFingerprint: "f",
+        selections: [],
+      },
+      VALID_TOKEN,
+    );
+    expect(r.ok).toBe(false);
+    expect(r.ok === false && "context" in r.error).toBe(false);
+  });
+
   test("rejects a selection value that is neither a string nor a number", async () => {
     setSameOrigin();
     const r = await applyEnrichmentAction(

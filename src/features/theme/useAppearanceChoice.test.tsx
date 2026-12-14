@@ -107,7 +107,7 @@ describe("useAppearanceChoice concurrent saves", () => {
     render(<Harness value="day" />);
     pick("Night");
 
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_DB_003"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_DB_003" }));
     expect(screen.getByRole("radio", { name: "Day" })).toBeChecked();
     expect(document.documentElement.classList.contains(DARK_CLASS)).toBe(false);
   });
@@ -133,7 +133,7 @@ describe("useAppearanceChoice concurrent saves", () => {
     render(<Harness value="day" />);
     pick("Night");
 
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_DB_001"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_DB_001" }));
     expect(screen.getByRole("radio", { name: "Day" })).toBeChecked();
   });
 });

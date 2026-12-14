@@ -15,6 +15,7 @@ import { midpoint } from "@/features/deals/boardPosition";
 import { validateDealCustomFieldsForCreate } from "@/features/deals/dealCustomFieldsValidation";
 import { enqueueDealSearchRefresh } from "@/features/intercom/dealSearch/enqueue";
 import { syncEntityLabelNames } from "@/features/labels/labelsRepo.entities";
+import { flagDenied } from "@/features/permissions/denial";
 import { resolveVisibilityGroup } from "@/features/permissions/entityCreate";
 import { publishBoardEvent } from "@/server/realtime/events";
 import type { EntityType } from "@/types/entityRef";
@@ -104,7 +105,7 @@ export async function convertLead(
 
   if (session.isAdmin !== true && session.flags["deal.create"] !== true) {
     return err(
-      new AppError(ERROR_IDS.PERM_DENIED, "deal.create capability required", {
+      flagDenied("deal.create", {
         userId: session.userId,
       }),
     );

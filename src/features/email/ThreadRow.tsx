@@ -52,7 +52,7 @@ function RowArchiveButton({
       const action = isArchive ? unarchiveThreadAction : archiveThreadAction;
       const res = await action(readCsrfToken(), { threadId });
       if (res.ok) await onDone();
-      else reportError(res.error.id);
+      else reportError(res.error);
     } finally {
       setBusy(false);
     }

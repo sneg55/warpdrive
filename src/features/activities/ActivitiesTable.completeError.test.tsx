@@ -84,14 +84,14 @@ const ROW = {
 
 describe("ActivitiesTable done checkbox failure", () => {
   it("reports the error id when marking done fails", async () => {
-    complete.mockResolvedValue({ ok: false, error: { id: "E_AUTH_CSRF" } });
+    complete.mockResolvedValue({ ok: false, error: { id: "E_AUTH_007" } });
     useQuery.mockReturnValue({ data: [ROW], refetch });
     render(<ActivitiesTable currentUserId="me" />);
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Complete Call Jane" }));
 
     await waitFor(() => {
-      expect(reportError).toHaveBeenCalledWith("E_AUTH_CSRF");
+      expect(reportError).toHaveBeenCalledWith({ id: "E_AUTH_007" });
     });
   });
 

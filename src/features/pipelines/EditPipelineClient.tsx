@@ -19,13 +19,14 @@ import { useId, useRef, useState } from "react";
 import { Input } from "@/components/ui/Input";
 import { ERROR_IDS } from "@/constants/errorIds";
 import { BOARD_QUERY_KEY } from "@/features/deals/useDealMove";
+import type { ReportedError } from "@/types/reportedError";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { applyStageOps } from "./applyStageOps";
 import { renamePipelineAction, reorderStagesAction } from "./pipelineEditActions";
 import { SortableStageCard } from "./SortableStageCard";
 import { StageDeleteDialog } from "./StageDeleteDialog";
 import { diffStages, type StageRow } from "./stageDiff";
-import { STAGE_EDIT_ERROR_MESSAGE } from "./stageEditMessages";
+import { stageEditMessage } from "./stageEditMessages";
 import {
   assignCreatedIds,
   buildOrderedStageIds,
@@ -108,18 +109,18 @@ export function EditPipelineClient({
     const csrf = readCsrfToken();
     const ops = diffStages({ originalById, rows, pendingDeletes: deletion.pendingDeletes });
 
-    const fail = (id: string): void => setError(STAGE_EDIT_ERROR_MESSAGE[id] ?? id);
+    const fail = (error: ReportedError): void => setError(stageEditMessage(error));
     try {
       if (name.trim() !== originalName && name.trim() !== "") {
         const r = await renamePipelineAction({ pipelineId, name: name.trim() }, csrf);
-        if (!r.ok) return fail(r.error.id);
+        if (!r.ok) return fail(r.error);
       }
       const applied = await applyStageOps(pipelineId, ops, csrf);
       setRows((prev) => assignCreatedIds(prev, applied.createdIds));
       const failedDelete =
         applied.ok || applied.failedDeleteId === undefined
           ? undefined
-          : { stageId: applied.failedDeleteId, errorId: applied.errorId };
+          : { stageId: applied.failedDeleteId, error: applied.error };
       const restored = failedDelete !== undefined && deletion.restoredFailed(failedDelete.stageId);
       deletion.reconcile({ settled: applied.settledDeletes, failed: failedDelete });
       const structuralSettled = applied.createdIds.length > 0 || applied.settledDeletes.length > 0;
@@ -128,7 +129,7 @@ export function EditPipelineClient({
         queryClient.removeQueries({ queryKey: BOARD_QUERY_KEY(pipelineId) });
       }
       if (!applied.ok) {
-        if (!restored) fail(applied.errorId);
+        if (!restored) fail(applied.error);
         return;
       }
       if (structuralSettled || pendingReorder || stageOrderChanged(originalIds, rows)) {
@@ -138,14 +139,14 @@ export function EditPipelineClient({
         );
         if (!r.ok) {
           setPendingReorder(true);
-          return fail(r.error.id);
+          return fail(r.error);
         }
         setPendingReorder(false);
       }
       queryClient.removeQueries({ queryKey: BOARD_QUERY_KEY(pipelineId) });
       router.push(`/pipeline/${pipelineId}`);
     } catch {
-      fail(ERROR_IDS.UI_ACTION_UNCONFIRMED);
+      fail({ id: ERROR_IDS.UI_ACTION_UNCONFIRMED });
     } finally {
       setSaving(false);
     }

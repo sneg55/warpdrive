@@ -140,7 +140,7 @@ describe("ActivityCard delete", () => {
     render(<ActivityCard activity={makeActivity()} at={AT} onChanged={vi.fn()} />);
     const dialog = await openDeleteConfirm(user);
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
     expect(invalidateDayLoad).not.toHaveBeenCalled();
   });
 
@@ -166,7 +166,7 @@ describe("ActivityCard delete", () => {
     render(<ActivityCard activity={makeActivity()} at={AT} onChanged={onChanged} />);
     const dialog = await openDeleteConfirm(user);
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
     expect(onChanged).not.toHaveBeenCalled();
     expect(setData).not.toHaveBeenCalled();
     expect(screen.getByText("Discovery call")).toBeInTheDocument();

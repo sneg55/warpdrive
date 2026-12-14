@@ -31,7 +31,7 @@ async function actorId(
   csrfToken: string | null,
 ): Promise<{ ok: true; id: string } | { ok: false; error: { id: string } }> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
   return { ok: true, id: actor.id };

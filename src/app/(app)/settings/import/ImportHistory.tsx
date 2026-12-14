@@ -58,7 +58,7 @@ export function ImportHistory(): React.ReactNode {
   async function onUndo(batchId: string): Promise<void> {
     const r = await undoImportAction(batchId, readCsrfToken());
     if (r.ok) await utils.import.listBatches.invalidate();
-    else reportError(r.error.id);
+    else reportError(r.error);
   }
 
   return (

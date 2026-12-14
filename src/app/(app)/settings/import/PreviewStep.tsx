@@ -1,6 +1,7 @@
 "use client";
 import { Button } from "@/components/ui/Button";
 import { STRINGS } from "@/constants/strings";
+import { rowErrorsText } from "@/features/import/rowErrorText";
 import { trpc } from "@/lib/trpc-client";
 
 const IMP = STRINGS.settings.importer;
@@ -43,9 +44,7 @@ export function PreviewStep({
             {invalid.map((r) => (
               <li key={r.id} className="px-3 py-2">
                 <span className="font-medium tabular-nums">#{r.rowNumber}</span>{" "}
-                <span className="text-red-600">
-                  {r.errors.map((e) => `${e.field}: ${e.message}`).join("; ")}
-                </span>
+                <span className="text-red-600">{rowErrorsText(r.errors)}</span>
               </li>
             ))}
           </ul>

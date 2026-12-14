@@ -149,7 +149,7 @@ describe("EnrichmentClient in-flight mapping writes", () => {
 
     release({ ok: false, error: { id: "E_ENRICH_010" } });
 
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_ENRICH_010"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_ENRICH_010" }));
     expect(picker("Website / domain")).toBeEnabled();
   });
 });

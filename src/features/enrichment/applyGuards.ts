@@ -9,6 +9,7 @@ import {
 } from "@/features/contacts/personsRepo";
 import { can } from "@/features/permissions/can";
 import { canSee } from "@/features/permissions/canSee";
+import { permDenied } from "@/features/permissions/denial";
 import { err, ok, type Result } from "@/types/result";
 import type { Selection } from "./types";
 
@@ -46,7 +47,7 @@ export async function lockAndAuthorize(
     return err(new AppError(ERROR_IDS.CONTACT_NOT_FOUND, "not found", {}));
   }
   if (!can(actor, "contact.edit", locked.visible)) {
-    return err(new AppError(ERROR_IDS.PERM_DENIED, "contact.edit required", { entityId: id }));
+    return err(permDenied(actor, "contact.edit", locked.visible, { entityId: id }));
   }
   return ok(locked.updatedAt);
 }

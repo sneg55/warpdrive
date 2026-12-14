@@ -43,14 +43,14 @@ export function SavedViewControl({
   async function toggleFav(id: string): Promise<void> {
     const toggle = isBuiltinFilterId(id) ? toggleBuiltinFavoriteAction : toggleFavoriteAction;
     const r = await toggle(id, readCsrfToken());
-    if (!r.ok) reportError(r.error.id);
+    if (!r.ok) reportError(r.error);
     await utils.savedFilters.listByTarget.invalidate({ targetEntity });
   }
 
   async function removeView(id: string): Promise<void> {
     const r = await removeSavedFilterAction(id, readCsrfToken());
     if (!r.ok) {
-      reportError(r.error.id);
+      reportError(r.error);
       return;
     }
     if (selectedViewId === id) onSelectView(null);

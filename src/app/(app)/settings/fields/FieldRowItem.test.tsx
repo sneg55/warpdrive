@@ -141,7 +141,7 @@ describe("FieldRowItem surfaces failed mutations", () => {
     actions.archiveDefAction.mockResolvedValueOnce({ ok: false, error: { id: "E_PERM_001" } });
     renderRow(ROW);
     confirmArchive();
-    await waitFor(() => expect(report).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(report).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   });
 
   it("reports the error id when a rename is denied", async () => {
@@ -150,13 +150,13 @@ describe("FieldRowItem surfaces failed mutations", () => {
     fireEvent.click(screen.getByRole("button", { name: S.rename }));
     fireEvent.change(screen.getByLabelText(S.rename), { target: { value: "Renamed" } });
     fireEvent.click(screen.getByRole("button", { name: S.save }));
-    await waitFor(() => expect(report).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(report).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   });
 
   it("reports the error id when a flag toggle is denied", async () => {
     actions.setDefFlagsAction.mockResolvedValueOnce({ ok: false, error: { id: "E_PERM_001" } });
     renderRow(ROW);
     fireEvent.click(screen.getByRole("switch", { name: S.important }));
-    await waitFor(() => expect(report).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(report).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   });
 });

@@ -76,7 +76,7 @@ export function InterfacePreferences({
     const r = await setUiFlagAction({ key, value: next }, readCsrfToken());
     if (!r.ok) {
       setFlags((f) => ({ ...f, [key]: !next }));
-      reportError(r.error.id);
+      reportError(r.error);
       return;
     }
     router.refresh();
@@ -87,7 +87,7 @@ export function InterfacePreferences({
     const r = await setScheduleFollowUpAfterWonAction({ enabled: next }, readCsrfToken());
     if (!r.ok) {
       setScheduleFollowUp(!next);
-      reportError(r.error.id);
+      reportError(r.error);
       return;
     }
     router.refresh();

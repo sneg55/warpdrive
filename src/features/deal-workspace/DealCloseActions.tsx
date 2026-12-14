@@ -44,7 +44,7 @@ export function DealCloseActions({
     const r = await reopenDealAction({ dealId }, readCsrfToken());
     setPending(false);
     if (r.ok) router.refresh();
-    else reportError(r.error.id);
+    else reportError(r.error);
   }
 
   if (status !== "open") {
@@ -79,7 +79,7 @@ export function DealCloseActions({
     const r = await markWonAction({ dealId }, readCsrfToken());
     setPending(false);
     if (!r.ok) {
-      reportError(r.error.id);
+      reportError(r.error);
       return;
     }
     if (winSound) playWinChime();

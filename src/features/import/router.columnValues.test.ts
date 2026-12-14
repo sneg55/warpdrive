@@ -60,7 +60,21 @@ describe("import.columnValues", () => {
       const caller = callerAs(db, user.id, ["data.import"]);
       await expect(
         caller.import.columnValues({ batchId, header: "Tier", splitMultiOption: false }),
-      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      ).rejects.toMatchObject({
+        code: "FORBIDDEN",
+        cause: { denial: { kind: "flag", flag: "metadata.manage" } },
+      });
+    });
+  });
+
+  it("names data.import when the user may not import at all", async () => {
+    await withTestDb(async (db) => {
+      const user = await seedUser(db);
+      const caller = callerAs(db, user.id, []);
+      await expect(caller.import.listBatches()).rejects.toMatchObject({
+        code: "FORBIDDEN",
+        cause: { denial: { kind: "flag", flag: "data.import" } },
+      });
     });
   });
 

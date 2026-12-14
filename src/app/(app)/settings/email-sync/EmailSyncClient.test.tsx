@@ -80,6 +80,20 @@ describe("EmailSyncClient", () => {
     expect(screen.getByRole("button", { name: "Disconnect" })).toBeInTheDocument();
   });
 
+  it("explains a mailbox denial when Disconnect is refused", async () => {
+    disconnectMailboxAction.mockResolvedValue({
+      ok: false,
+      error: { id: "E_PERM_001", denial: { kind: "reason", reason: "mailbox_manager" } },
+    });
+    render(withZone(<EmailSyncClient mailbox={connected} />, "UTC"));
+    fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    await waitFor(() =>
+      expect(
+        screen.getByText("Only the mailbox owner can change its settings."),
+      ).toBeInTheDocument(),
+    );
+  });
+
   it("renders the last sync in the viewer's zone, so server and client agree on the text", () => {
     render(withZone(<EmailSyncClient mailbox={connected} />, "Europe/Rome"));
     expect(screen.getByText("Last synced 7/1/2026, 12:00:00 PM")).toBeInTheDocument();

@@ -128,13 +128,13 @@ export function TemplatesSettingsClient({
     if (r.ok) {
       changeDraft(null);
       router.refresh();
-    } else reportError(r.error.id);
+    } else reportError(r.error);
   }
 
   async function remove(id: string): Promise<void> {
     const r = await deleteTemplateAction(csrf(), { id });
     if (r.ok) router.refresh();
-    else reportError(r.error.id);
+    else reportError(r.error);
   }
 
   async function bulkDelete(): Promise<void> {
@@ -144,7 +144,7 @@ export function TemplatesSettingsClient({
     if (r.ok) {
       setSelected(new Set());
       router.refresh();
-    } else reportError(r.error.id);
+    } else reportError(r.error);
   }
 
   async function onDragEnd(event: DragEndEvent): Promise<void> {
@@ -156,7 +156,7 @@ export function TemplatesSettingsClient({
     const r = await reorderTemplatesAction(csrf(), { orderedIds: next });
     if (!r.ok) {
       setOrder(prev);
-      reportError(r.error.id);
+      reportError(r.error);
     }
   }
 

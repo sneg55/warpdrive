@@ -77,7 +77,7 @@ export function useAppearanceChoice(stored: Appearance): AppearanceChoice {
     const landed = lastSaved.current;
     setValue(landed);
     applyAppearance(landed);
-    reportError(r.error.id);
+    reportError(r.error);
   }
 
   return { value, choose: (next) => void run(next) };

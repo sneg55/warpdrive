@@ -50,13 +50,13 @@ export function FieldRowItem({
     if (r.ok) {
       setEditing(false);
       router.refresh();
-    } else reportError(r.error.id);
+    } else reportError(r.error);
   }
 
   async function setFlags(next: { isImportant: boolean; showInAddForm: boolean }): Promise<void> {
     const r = await setDefFlagsAction({ id: row.id, ...next }, readCsrfToken());
     if (r.ok) router.refresh();
-    else reportError(r.error.id);
+    else reportError(r.error);
   }
 
   return (

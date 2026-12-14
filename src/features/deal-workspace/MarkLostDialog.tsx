@@ -69,7 +69,7 @@ export function MarkLostDialog({
       onOpenChange(false);
       onSuccess();
     } else {
-      reportError(r.error.id);
+      reportError(r.error);
     }
   }
 

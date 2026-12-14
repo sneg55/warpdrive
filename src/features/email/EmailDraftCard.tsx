@@ -31,7 +31,7 @@ export function EmailDraftCard({
     const res = await deleteDraftAction(readCsrfToken(), { draftId: draft.id });
     setPending(false);
     if (!res.ok) {
-      reportError(res.error.id);
+      reportError(res.error);
       return;
     }
     onChanged();

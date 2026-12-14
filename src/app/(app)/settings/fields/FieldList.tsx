@@ -25,7 +25,7 @@ export function FieldList({
     if (next[index] === ids[index]) return;
     const r = await reorderDefsAction({ orderedIds: next }, readCsrfToken());
     if (r.ok) router.refresh();
-    else reportError(r.error.id);
+    else reportError(r.error);
   }
 
   return (

@@ -140,7 +140,7 @@ describe("TemplatesSettingsClient", () => {
     render(<TemplatesSettingsClient templates={[own]} canShare={true} />);
     await user.click(screen.getByRole("checkbox", { name: /select Mine/i }));
     await user.click(screen.getByRole("button", { name: "Delete selected" }));
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_GMAIL_010"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_GMAIL_010" }));
   });
 
   it("surfaces the error id when create fails", async () => {
@@ -153,7 +153,7 @@ describe("TemplatesSettingsClient", () => {
     await user.click(screen.getByRole("button", { name: "New template" }));
     await user.type(screen.getByLabelText("Name"), "New one");
     await user.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_GMAIL_010"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_GMAIL_010" }));
   });
 
   it("surfaces the error id when a single delete fails", async () => {
@@ -164,7 +164,7 @@ describe("TemplatesSettingsClient", () => {
     const user = userEvent.setup();
     render(<TemplatesSettingsClient templates={[own]} canShare={true} />);
     await user.click(screen.getByRole("button", { name: /delete Mine/i }));
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   });
 
   it("tells the user a name is required instead of failing silently", async () => {

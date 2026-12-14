@@ -53,7 +53,7 @@ describe("NotificationsBell", () => {
     render(<NotificationsBell userId="u1" />);
     await user.click(screen.getByRole("button", { name: /notifications/i }));
     await user.click(await screen.findByRole("button", { name: /mark all/i }));
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   });
 
   it("hovers the trigger and draws the panel's empty line from theme tokens", async () => {

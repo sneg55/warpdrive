@@ -1,5 +1,7 @@
 // @vitest-environment node
+
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { CSRF_COOKIE } from "@/features/auth/csrf";
 
 const headerStore = new Map<string, string>();
@@ -107,7 +109,7 @@ describe("admin gate", () => {
 describe("CSRF", () => {
   test("a missing token stops an admin too", async () => {
     const r = await setProviderKeyAction({ provider: "apollo", apiKey: KEY }, null);
-    expect(r.ok === false && r.error.id).toBe("E_AUTH_CSRF");
+    expect(r.ok === false && r.error.id).toBe(ERROR_IDS.AUTH_CSRF);
     expect(repo.setProviderKey).not.toHaveBeenCalled();
   });
 });

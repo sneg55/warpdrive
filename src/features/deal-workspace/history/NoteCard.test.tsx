@@ -128,7 +128,7 @@ it("surfaces the error and keeps editing open when saving an edit is denied", as
   await user.click(screen.getByRole("button", { name: /more actions/i }));
   await user.click(screen.getByRole("menuitem", { name: /edit/i }));
   await user.click(screen.getByRole("button", { name: /save/i }));
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   expect(onChanged).not.toHaveBeenCalled();
   expect(screen.getByRole("textbox", { name: /note/i })).toBeInTheDocument();
 });
@@ -141,7 +141,7 @@ it("surfaces the error when deleting is denied (no silent swallow)", async () =>
   await user.click(screen.getByRole("button", { name: /more actions/i }));
   await user.click(screen.getByRole("menuitem", { name: /delete/i }));
   await user.click(screen.getByRole("button", { name: /^delete$/i }));
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   expect(onChanged).not.toHaveBeenCalled();
 });
 
@@ -151,7 +151,7 @@ it("rolls back the pin and surfaces the error when pinning is denied", async () 
   render(<NoteCard {...base} onChanged={() => {}} />);
   const pinBtn = screen.getByRole("button", { name: /pin note/i });
   await user.click(pinBtn);
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   expect(screen.getByRole("button", { name: /pin note/i })).toHaveAttribute(
     "aria-pressed",
     "false",

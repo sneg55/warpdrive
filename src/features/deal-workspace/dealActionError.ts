@@ -1,4 +1,6 @@
 import { ERROR_IDS } from "@/constants/errorIds";
+import { deniedContent } from "@/features/permissions/deniedMessage";
+import { asClientError, type ReportedError } from "@/types/reportedError";
 
 export interface DealActionErrorContent {
   title: string;
@@ -11,10 +13,6 @@ const GENERIC: DealActionErrorContent = {
 };
 
 const CONTENT: Record<string, DealActionErrorContent> = {
-  [ERROR_IDS.PERM_DENIED]: {
-    title: "You don't have permission",
-    body: "Only the deal owner (or an admin) can make this change. Ask the owner to update it or to hand over the deal.",
-  },
   [ERROR_IDS.DEAL_PRECONDITION]: {
     title: "This deal changed elsewhere",
     body: "This deal changed while you were editing. We've reloaded it, please try your change again.",
@@ -35,13 +33,15 @@ const CONTENT: Record<string, DealActionErrorContent> = {
     title: "Your session expired",
     body: "Please sign in again to continue.",
   },
-  E_AUTH_CSRF: {
+  [ERROR_IDS.AUTH_CSRF]: {
     title: "Your session expired",
     body: "Please refresh the page and try again.",
   },
 };
 
-export function dealActionErrorContent(errorId?: string): DealActionErrorContent {
-  if (errorId === undefined) return GENERIC;
-  return CONTENT[errorId] ?? GENERIC;
+export function dealActionErrorContent(error?: ReportedError): DealActionErrorContent {
+  const client = asClientError(error);
+  if (client === undefined) return GENERIC;
+  if (client.id === ERROR_IDS.PERM_DENIED) return deniedContent(client.denial);
+  return CONTENT[client.id] ?? GENERIC;
 }

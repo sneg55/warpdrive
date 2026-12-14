@@ -4,6 +4,7 @@ import { changeLogs } from "@/db/schema";
 import type { ProspectRevealRow } from "@/db/schema/prospects";
 import { type ContactActor, createPerson } from "@/features/contacts/personsRepo";
 import { can } from "@/features/permissions/can";
+import { permDenied } from "@/features/permissions/denial";
 import { lockAndAuthorize, validateSelections } from "./applyGuards";
 import type { Outcome } from "./applyWrites";
 import type { ProspectMatch } from "./prospectDedup";
@@ -53,7 +54,7 @@ async function createFromProfile(
   signal: AbortSignal,
 ): Promise<string> {
   if (!can(actor, "contact.create")) {
-    throw new AppError(ERROR_IDS.PERM_DENIED, "contact.create required", { orgId });
+    throw permDenied(actor, "contact.create", undefined, { orgId });
   }
   const created = await createPerson(
     tx,

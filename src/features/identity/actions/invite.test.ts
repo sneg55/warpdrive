@@ -39,7 +39,7 @@ describe("inviteUserAction serialization (IDENTITY-02)", () => {
 
     guardCsrf.mockResolvedValueOnce(err("csrf") as never);
     const denied = await inviteUserAction(null, VALID_INPUT);
-    expect(denied.ok === false && denied.error.id).toBe(ERROR_IDS.PERM_DENIED);
+    expect(denied.ok === false && denied.error.id).toBe(ERROR_IDS.AUTH_CSRF);
   });
 
   it("passes the created userId through on success", async () => {

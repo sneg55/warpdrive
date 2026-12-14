@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { settleAction } from "@/lib/actionFailure";
+import type { ReportedError } from "@/types/reportedError";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { type ConvertOutcome, type ConvertSurface, convertFailure } from "../convertOutcome";
 import type { LeadRow } from "../leadRepo";
@@ -49,8 +50,8 @@ export function useLeadConvert({
   const bulkConverting = useRef(false);
   const converting = useRef(false);
 
-  function fail(id: string, surface: ConvertSurface): ConvertOutcome {
-    const outcome = convertFailure(id);
+  function fail(error: ReportedError, surface: ConvertSurface): ConvertOutcome {
+    const outcome = convertFailure(error);
     if (!outcome.ok && surface === "banner") setConvertError(outcome.message);
     return outcome;
   }
@@ -70,7 +71,7 @@ export function useLeadConvert({
       );
       if (!r.ok) {
         await refetch();
-        return fail(r.error.id, surface);
+        return fail(r.error, surface);
       }
       clearSelection();
       await refetch();
@@ -105,7 +106,7 @@ export function useLeadConvert({
         goToDeal(r.value.dealId);
         return { ok: true };
       }
-      const outcome = fail(r.error.id, surface);
+      const outcome = fail(r.error, surface);
       await refetch();
       return outcome;
     } finally {

@@ -7,7 +7,9 @@ import { makeStorageClient, type PresignedPost } from "@/features/files/storage"
 import { guardCsrf } from "@/features/identity/actions/shared";
 import { SIG } from "@/features/identity/actions/sig";
 import { can } from "@/features/permissions/can";
+import { permDenied } from "@/features/permissions/denial";
 import { createContext } from "@/server/trpc/context";
+import { type ClientError, clientErr } from "@/types/actionResult";
 import { setMapping } from "./batch";
 import { loadOwnedBatch } from "./batchHelpers";
 import { enqueueCommitJob } from "./commitJob";
@@ -17,7 +19,7 @@ import { enqueueUndoJob } from "./undoJob";
 import { confirmImportUpload, type RequestImportUploadInput, requestImportUpload } from "./upload";
 import { enqueueValidateJob } from "./validateJob";
 
-type ActionResult<T> = { ok: true; value: T } | { ok: false; error: { id: string } };
+type ActionResult<T> = { ok: true; value: T } | { ok: false; error: ClientError };
 
 const setMappingInput = z.object({
   batchId: z.string().uuid(),
@@ -30,20 +32,20 @@ export async function setMappingAction(
   csrfToken: string | null = null,
 ): Promise<ActionResult<{ batchId: string }>> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
-  if (!can(actor, "data.import")) return { ok: false, error: { id: ERROR_IDS.PERM_DENIED } };
+  if (!can(actor, "data.import")) return clientErr(permDenied(actor, "data.import"));
 
   const { batchId, mapping } = setMappingInput.parse(input);
   const owned = await loadOwnedBatch(db, toImportActor(actor), batchId, SIG());
-  if (!owned.ok) return { ok: false, error: { id: owned.error.id } };
+  if (!owned.ok) return clientErr(owned.error);
   if (owned.value.status !== "mapping_ready" && owned.value.status !== "ready") {
     return { ok: false, error: { id: ERROR_IDS.IMPORT_BAD_STATE } };
   }
   const result = await setMapping(db, toImportActor(actor), batchId, mapping, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   await enqueueValidateJob(batchId, SIG());
   return { ok: true, value: result.value };
 }
@@ -53,15 +55,15 @@ export async function commitBatchAction(
   csrfToken: string | null = null,
 ): Promise<ActionResult<{ imported: number; skipped: number; invalid: number }>> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
-  if (!can(actor, "data.import")) return { ok: false, error: { id: ERROR_IDS.PERM_DENIED } };
+  if (!can(actor, "data.import")) return clientErr(permDenied(actor, "data.import"));
 
   const { batchId } = batchIdInput.parse(input);
   const owned = await loadOwnedBatch(db, toImportActor(actor), batchId, SIG());
-  if (!owned.ok) return { ok: false, error: { id: owned.error.id } };
+  if (!owned.ok) return clientErr(owned.error);
   if (owned.value.status !== "ready") {
     return { ok: false, error: { id: ERROR_IDS.IMPORT_BAD_STATE } };
   }
@@ -74,18 +76,18 @@ export async function requestImportUploadAction(
   csrfToken: string | null = null,
 ): Promise<ActionResult<{ batchId: string; post: PresignedPost }>> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
-  if (!can(actor, "data.import")) return { ok: false, error: { id: ERROR_IDS.PERM_DENIED } };
+  if (!can(actor, "data.import")) return clientErr(permDenied(actor, "data.import"));
 
   const result = await requestImportUpload(
     db,
     { actorId: actor.id, storage: makeStorageClient(), input },
     AbortSignal.timeout(8000),
   );
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true, value: result.value };
 }
 
@@ -94,11 +96,11 @@ export async function confirmImportUploadAction(
   csrfToken: string | null = null,
 ): Promise<ActionResult<{ batchId: string }>> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
-  if (!can(actor, "data.import")) return { ok: false, error: { id: ERROR_IDS.PERM_DENIED } };
+  if (!can(actor, "data.import")) return clientErr(permDenied(actor, "data.import"));
 
   if (!z.string().uuid().safeParse(batchId).success) {
     return { ok: false, error: { id: ERROR_IDS.IMPORT_BATCH_NOT_FOUND } };
@@ -108,7 +110,7 @@ export async function confirmImportUploadAction(
     { actorId: actor.id, storage: makeStorageClient(), batchId },
     AbortSignal.timeout(8000),
   );
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true, value: result.value };
 }
 
@@ -117,17 +119,17 @@ export async function undoImportAction(
   csrfToken: string | null = null,
 ): Promise<ActionResult<{ batchId: string }>> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
-  if (!can(actor, "data.import")) return { ok: false, error: { id: ERROR_IDS.PERM_DENIED } };
+  if (!can(actor, "data.import")) return clientErr(permDenied(actor, "data.import"));
 
   if (!z.string().uuid().safeParse(batchId).success) {
     return { ok: false, error: { id: ERROR_IDS.IMPORT_BATCH_NOT_FOUND } };
   }
   const owned = await loadOwnedBatch(db, toImportActor(actor), batchId, SIG());
-  if (!owned.ok) return { ok: false, error: { id: owned.error.id } };
+  if (!owned.ok) return clientErr(owned.error);
   if (owned.value.status !== "completed" && owned.value.status !== "partial") {
     return { ok: false, error: { id: ERROR_IDS.IMPORT_NOT_UNDOABLE } };
   }

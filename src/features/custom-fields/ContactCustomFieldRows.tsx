@@ -32,7 +32,7 @@ export function ContactCustomFieldRows({
       { entity: contact.kind, id: contact.id, key, value },
       readCsrfToken(),
     );
-    if (!result.ok) return err(result.error.id);
+    if (!result.ok) return err(result.error);
     onSaved?.();
     router.refresh();
     return ok(result.value);

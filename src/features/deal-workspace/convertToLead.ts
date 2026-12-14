@@ -14,6 +14,7 @@ import { listDefs } from "@/features/custom-fields/defsRepo";
 import { loadEditableDeal } from "@/features/deals/dealAuth";
 import { syncEntityLabelNames } from "@/features/labels/labelsRepo.entities";
 import { carryCustomFields } from "@/features/leads/convertCustomFields";
+import { flagDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { publishBoardEvent } from "@/server/realtime/events";
 import { err, ok, type Result } from "@/types/result";
@@ -47,9 +48,7 @@ export async function convertDealToLead(
   }
 
   if (actor.type !== "admin" && !actor.flags.has("deal.create")) {
-    return err(
-      new AppError(ERROR_IDS.PERM_DENIED, "deal.create capability required", { userId: actor.id }),
-    );
+    return err(flagDenied("deal.create", { userId: actor.id }));
   }
   signal.throwIfAborted();
 

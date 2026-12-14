@@ -4,6 +4,9 @@ import type React from "react";
 import { useId, useState } from "react";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ENRICHMENT_STRINGS } from "@/constants/enrichmentStrings";
+import { ERROR_IDS } from "@/constants/errorIds";
+import { deniedContent } from "@/features/permissions/deniedMessage";
+import type { Denial } from "@/types/denial";
 import { EnrichFieldRow } from "../EnrichFieldRow";
 import type { ProposedField } from "../types";
 import type { ProspectMatch } from "./types";
@@ -24,14 +27,14 @@ export interface ProspectReviewRowProps {
   fields: ProposedField[];
   checked: boolean;
   picks: Readonly<Record<string, FieldPick>>;
-  outcome: "pending" | "created" | "updated" | { errorId: string };
+  outcome: "pending" | "created" | "updated" | { errorId: string; denial?: Denial };
   onCheckedChange: (checked: boolean) => void;
   onPickChange: (canonicalKey: string, pick: FieldPick) => void;
 }
 
-function errorMessage(errorId: string): string {
-  if (errorId === "E_ENRICH_006") return S.itemStale;
-  if (errorId === "E_PERM_001") return S.itemDenied;
+function errorMessage(errorId: string, denial: Denial | undefined): string {
+  if (errorId === ERROR_IDS.ENRICH_STALE) return S.itemStale;
+  if (errorId === ERROR_IDS.PERM_DENIED) return deniedContent(denial).body;
   return S.itemFailed;
 }
 
@@ -43,7 +46,11 @@ function Status({ outcome }: { outcome: ProspectReviewRowProps["outcome"] }): Re
   if (outcome === "updated") {
     return <span className="text-muted-foreground text-xs">{S.updated}</span>;
   }
-  return <span className="text-destructive text-xs">{errorMessage(outcome.errorId)}</span>;
+  return (
+    <span className="text-destructive text-xs">
+      {errorMessage(outcome.errorId, outcome.denial)}
+    </span>
+  );
 }
 
 export function ProspectReviewRow({

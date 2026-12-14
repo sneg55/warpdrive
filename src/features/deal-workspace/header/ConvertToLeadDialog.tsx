@@ -38,7 +38,7 @@ export function ConvertToLeadDialog({
       onOpenChange(false);
       router.push(`/leads/${r.lead.id}`);
     } else {
-      reportError(r.error.id);
+      reportError(r.error);
     }
   }
 

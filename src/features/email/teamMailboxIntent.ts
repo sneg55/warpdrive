@@ -21,7 +21,7 @@ export async function createTeamMailboxIntent(
   signal.throwIfAborted();
   return result.rows.length > 0
     ? ok(state)
-    : err(new AppError(ERROR_IDS.PERM_DENIED, "session not found", {}));
+    : err(new AppError(ERROR_IDS.AUTH_SESSION_DEAD, "session not found", {}));
 }
 
 export async function consumeTeamMailboxIntent(

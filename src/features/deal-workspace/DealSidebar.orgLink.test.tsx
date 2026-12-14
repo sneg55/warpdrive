@@ -117,6 +117,6 @@ it("surfaces the error and does not refresh when unlinking the organization is d
   );
   await user.click(screen.getByRole("button", { name: "Organization options" }));
   await user.click(screen.getByRole("menuitem", { name: "Unlink this organization" }));
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   expect(refresh).not.toHaveBeenCalled();
 });

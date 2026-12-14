@@ -26,6 +26,7 @@ export function toContactActor(
     isActive: actor.isActive,
     groupIds: actor.groupIds,
     flags: actor.flags,
+    managedUserIds: actor.managedUserIds,
     primaryVisibilityGroupId,
   };
 }

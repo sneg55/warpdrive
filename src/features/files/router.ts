@@ -1,7 +1,7 @@
-import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { ERROR_IDS } from "@/constants/errorIds";
 import { FILE_ENTITY_TYPE } from "@/constants/fileEntityTypes";
+import { reasonDenied } from "@/features/permissions/denial";
+import { trpcDenied } from "@/server/trpc/errorShape";
 import { protectedProcedure, router } from "@/server/trpc/trpc";
 import { canActorAccessParent } from "./fileAuthz";
 import { listFilesForEntity } from "./listFilesForEntity";
@@ -22,7 +22,7 @@ export const filesRouter = router({
       signal,
     );
     if (!allowed) {
-      throw new TRPCError({ code: "NOT_FOUND", message: ERROR_IDS.PERM_DENIED });
+      throw trpcDenied("NOT_FOUND", reasonDenied("linked_record"));
     }
     return listFilesForEntity(ctx.db, input.entityType, input.entityId, signal);
   }),

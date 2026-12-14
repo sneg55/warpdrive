@@ -19,7 +19,7 @@ import { assertMailboxOwner } from "./mailboxOwnership";
 import { cancelOutbox } from "./outboxCancel";
 import { archiveThread, unarchiveThread } from "./threadArchive";
 
-const CSRF_FAIL = () => err(new AppError(ERROR_IDS.PERM_DENIED, "csrf check failed", {}));
+const CSRF_FAIL = () => err(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
 const UNAUTH = () => err(new AppError(ERROR_IDS.AUTH_LOGIN_REJECTED, "unauthenticated", {}));
 
 const toActor = (id: string): AuthUser => ({

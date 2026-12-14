@@ -16,6 +16,8 @@ import {
 import { SETTINGS_STRINGS } from "@/constants/settingsStrings";
 import type { Goal } from "@/db/schema/goals";
 import { goalTargetInput } from "@/features/goals/goalTargetText";
+import type { ClientError } from "@/types/actionResult";
+import { goalErrorText } from "./goalErrorText";
 
 const S = SETTINGS_STRINGS;
 const ANY = "goal:any";
@@ -46,7 +48,7 @@ interface Props {
   activityTypes: Option[];
   initial?: Goal;
   submitLabel: string;
-  onSubmit: (draft: GoalDraft) => Promise<{ ok: boolean; errorId?: string }>;
+  onSubmit: (draft: GoalDraft) => Promise<{ ok: boolean; error?: ClientError }>;
   onDone: () => void;
 }
 
@@ -122,7 +124,7 @@ export function GoalForm({
         endsOn,
       });
       if (!r.ok) {
-        setError(r.errorId === "E_GOAL_001" ? S.goalInvalid : S.goalSaveFailed);
+        setError(goalErrorText(r.error));
         return;
       }
       onDone();

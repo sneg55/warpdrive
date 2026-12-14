@@ -5,6 +5,7 @@ import { db } from "@/db/client";
 import { guardCsrf } from "@/features/identity/actions/shared";
 import { SIG } from "@/features/identity/actions/sig";
 import { createContext } from "@/server/trpc/context";
+import { type ClientError, clientErr } from "@/types/actionResult";
 import { addOrgRelation, removeOrgRelation } from "./orgRelations";
 import {
   type AddOrgRelationInput,
@@ -13,14 +14,14 @@ import {
   removeOrgRelationInput,
 } from "./schemas";
 
-type ActionResult = { ok: true } | { ok: false; error: { id: string } };
+type ActionResult = { ok: true } | { ok: false; error: ClientError };
 
 export async function addOrgRelationAction(
   input: AddOrgRelationInput,
   csrfToken: string | null = null,
 ): Promise<ActionResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
@@ -31,7 +32,7 @@ export async function addOrgRelationAction(
   }
 
   const result = await addOrgRelation(db, actor, parsed.data, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true };
 }
 
@@ -40,7 +41,7 @@ export async function removeOrgRelationAction(
   csrfToken: string | null = null,
 ): Promise<ActionResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
@@ -51,6 +52,6 @@ export async function removeOrgRelationAction(
   }
 
   const result = await removeOrgRelation(db, actor, parsed.data, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true };
 }

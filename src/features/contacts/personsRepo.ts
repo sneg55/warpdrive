@@ -11,6 +11,7 @@ import {
 } from "@/features/labels/labelsRepo.entities";
 import { can } from "@/features/permissions/can";
 import { canSee } from "@/features/permissions/canSee";
+import { permDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { assertReferenceVisible } from "@/features/permissions/referenceCheck";
 import type { VisiblePersonOrOrg } from "@/features/permissions/types";
@@ -158,7 +159,7 @@ export async function updatePerson(
       authority === "requires-contact-edit" &&
       !can(actor, "contact.edit", toVisibleRecord(current))
     ) {
-      return err(new AppError(ERROR_IDS.PERM_DENIED, "contact.edit required", { id: input.id }));
+      return err(permDenied(actor, "contact.edit", toVisibleRecord(current), { id: input.id }));
     }
 
     const resolvedEmails = (input.emails ?? current.emails).map((e) => ({

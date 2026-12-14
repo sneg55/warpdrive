@@ -75,7 +75,7 @@ it("reports the error id when archiving is denied (no silent no-op)", async () =
 
   screen.getByRole("button", { name: "Archive" }).click();
 
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   expect(onArchiveDone).not.toHaveBeenCalled();
 });
 

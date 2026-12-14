@@ -4,6 +4,7 @@ import { toVisibleRecord } from "@/features/contacts/orgsRepo";
 import type { ContactActor } from "@/features/contacts/personsRepo";
 import { can } from "@/features/permissions/can";
 import { canSee } from "@/features/permissions/canSee";
+import { permDenied } from "@/features/permissions/denial";
 import { err, ok, type Result } from "@/types/result";
 
 export function authoriseReveal(
@@ -17,7 +18,7 @@ export function authoriseReveal(
     return err(new AppError(ERROR_IDS.CONTACT_NOT_FOUND, "organization not found", {}));
   }
   if (!can(actor, "contact.create")) {
-    return err(new AppError(ERROR_IDS.PERM_DENIED, "contact.create required", {}));
+    return err(permDenied(actor, "contact.create"));
   }
   return ok(org);
 }

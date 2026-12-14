@@ -1,3 +1,4 @@
+import { ERROR_IDS } from "@/constants/errorIds";
 // @vitest-environment node
 
 import { sql } from "drizzle-orm";
@@ -138,7 +139,7 @@ describe("notifications mutation actions: CSRF rejection before any write", () =
     setSameOrigin();
     const r = await markReadAction({ id: "00000000-0000-0000-0000-000000000001" }, null);
     expect(r.ok).toBe(false);
-    expect(r.ok === false && r.error.id).toBe("E_AUTH_CSRF");
+    expect(r.ok === false && r.error.id).toBe(ERROR_IDS.AUTH_CSRF);
   });
 
   test("markReadAction rejects a mismatched CSRF token before any DB work", async () => {
@@ -146,7 +147,7 @@ describe("notifications mutation actions: CSRF rejection before any write", () =
     setSameOrigin();
     const r = await markReadAction({ id: "00000000-0000-0000-0000-000000000001" }, "wrong-token");
     expect(r.ok).toBe(false);
-    expect(r.ok === false && r.error.id).toBe("E_AUTH_CSRF");
+    expect(r.ok === false && r.error.id).toBe(ERROR_IDS.AUTH_CSRF);
   });
 
   test("markAllReadAction rejects a null CSRF token before any DB work", async () => {
@@ -154,7 +155,7 @@ describe("notifications mutation actions: CSRF rejection before any write", () =
     setSameOrigin();
     const r = await markAllReadAction(null);
     expect(r.ok).toBe(false);
-    expect(r.ok === false && r.error.id).toBe("E_AUTH_CSRF");
+    expect(r.ok === false && r.error.id).toBe(ERROR_IDS.AUTH_CSRF);
   });
 
   test("setPreferenceAction rejects a null CSRF token before any DB work", async () => {
@@ -162,7 +163,7 @@ describe("notifications mutation actions: CSRF rejection before any write", () =
     setSameOrigin();
     const r = await setPreferenceAction({ type: "deal_won", inApp: true, email: false }, null);
     expect(r.ok).toBe(false);
-    expect(r.ok === false && r.error.id).toBe("E_AUTH_CSRF");
+    expect(r.ok === false && r.error.id).toBe(ERROR_IDS.AUTH_CSRF);
   });
 
   test("markReadAction with valid token falls through to actor-not-found (no write)", async () => {

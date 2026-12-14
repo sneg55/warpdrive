@@ -59,6 +59,6 @@ it("surfaces the error and does not navigate when the conversion is denied", asy
   const user = userEvent.setup();
   render(<ConvertToLeadDialog {...props} />);
   await user.click(screen.getByRole("button", { name: "Convert" }));
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   expect(push).not.toHaveBeenCalled();
 });

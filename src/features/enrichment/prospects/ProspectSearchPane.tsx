@@ -2,6 +2,7 @@
 
 import type React from "react";
 import { useState } from "react";
+import type { Denial } from "@/types/denial";
 import type { ProviderId } from "../providers/types";
 import { ProspectResumeBanner } from "./ProspectResumeBanner";
 import { ProspectSearchStep } from "./ProspectSearchStep";
@@ -19,6 +20,7 @@ export function ProspectSearchPane({
   loading,
   loadingMore,
   errorId,
+  errorDenial,
   resumable,
   onRerun,
 }: {
@@ -28,6 +30,7 @@ export function ProspectSearchPane({
   loading: boolean;
   loadingMore: boolean;
   errorId: string | null;
+  errorDenial?: Denial;
   resumable: ResumableBatch | null;
   onRerun: () => void;
 }): React.ReactNode {
@@ -58,6 +61,7 @@ export function ProspectSearchPane({
         searched={flow.searched}
         outcome={flow.outcome}
         errorId={errorId}
+        errorDenial={errorDenial}
         selection={flow.selection}
         onFiltersChange={flow.setFilters}
         onSearch={() => {

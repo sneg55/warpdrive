@@ -5,6 +5,7 @@ import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type * as schema from "@/db/schema";
 import { pipelines } from "@/db/schema/pipelines";
 import { stages } from "@/db/schema/stages";
+import { flagDenied } from "@/features/permissions/denial";
 import { err, ok, type Result } from "@/types/result";
 import {
   type PipelineCreateInput,
@@ -36,7 +37,7 @@ export async function createPipeline(
   signal: AbortSignal,
 ): Promise<Result<typeof pipelines.$inferSelect, AppError>> {
   if (!canManage(session)) {
-    return err(new AppError(ERROR_IDS.PERM_DENIED, "Not permitted", { userId: session.userId }));
+    return err(flagDenied("pipeline.manage", { userId: session.userId }));
   }
   const input = pipelineCreateInput.parse(raw);
   signal.throwIfAborted();
@@ -58,7 +59,7 @@ export async function createPipelineWithStages(
   signal: AbortSignal,
 ): Promise<Result<typeof pipelines.$inferSelect, AppError>> {
   if (!canManage(session)) {
-    return err(new AppError(ERROR_IDS.PERM_DENIED, "Not permitted", { userId: session.userId }));
+    return err(flagDenied("pipeline.manage", { userId: session.userId }));
   }
   const input = pipelineCreateInput.parse(raw);
   signal.throwIfAborted();
@@ -87,7 +88,7 @@ export async function renamePipeline(
   signal: AbortSignal,
 ): Promise<Result<typeof pipelines.$inferSelect, AppError>> {
   if (!canManage(session)) {
-    return err(new AppError(ERROR_IDS.PERM_DENIED, "Not permitted", { userId: session.userId }));
+    return err(flagDenied("pipeline.manage", { userId: session.userId }));
   }
   const input = pipelineRenameInput.parse(raw);
   signal.throwIfAborted();
@@ -114,7 +115,7 @@ export async function createStage(
   signal: AbortSignal,
 ): Promise<Result<typeof stages.$inferSelect, AppError>> {
   if (!canManage(session)) {
-    return err(new AppError(ERROR_IDS.PERM_DENIED, "Not permitted", { userId: session.userId }));
+    return err(flagDenied("pipeline.manage", { userId: session.userId }));
   }
   const input = stageCreateInput.parse(raw);
   signal.throwIfAborted();
@@ -146,7 +147,7 @@ export async function reorderStages(
   signal: AbortSignal,
 ): Promise<Result<true, AppError>> {
   if (!canManage(session)) {
-    return err(new AppError(ERROR_IDS.PERM_DENIED, "Not permitted", { userId: session.userId }));
+    return err(flagDenied("pipeline.manage", { userId: session.userId }));
   }
   const input = stageReorderInput.parse(raw);
   signal.throwIfAborted();

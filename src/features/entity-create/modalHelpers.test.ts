@@ -41,15 +41,39 @@ describe("resolveNewOrgId", () => {
   });
 
   it("surfaces an inline error when org creation fails", async () => {
-    createOrgAction.mockResolvedValue({ ok: false, error: { id: "E_PERM_001" } });
+    createOrgAction.mockResolvedValue({ ok: false, error: { id: "E_DB_003" } });
     const state = { ...initialEntityCreateState(), orgMode: "new" as const, newOrgName: "Acme" };
     expect(await resolveNewOrgId(state, "csrf", fresh())).toEqual({
-      error: "Could not create organization (E_PERM_001)",
+      error: "Could not create organization (E_DB_003)",
     });
+  });
+
+  it("names the missing permission when org creation is denied", async () => {
+    createOrgAction.mockResolvedValue({
+      ok: false,
+      error: { id: "E_PERM_001", denial: { kind: "flag", flag: "contact.create" } },
+    });
+    const state = { ...initialEntityCreateState(), orgMode: "new" as const, newOrgName: "Acme" };
+    const result = await resolveNewOrgId(state, "csrf", fresh());
+    expect(result).toEqual({ error: expect.stringContaining("creating people and organizations") });
   });
 });
 
 describe("resolveNewPersonId", () => {
+  it("names the missing permission when person creation is denied", async () => {
+    createPersonAction.mockResolvedValue({
+      ok: false,
+      error: { id: "E_PERM_001", denial: { kind: "flag", flag: "contact.create" } },
+    });
+    const state = {
+      ...initialEntityCreateState(),
+      personMode: "new" as const,
+      newPersonName: "Jane",
+    };
+    const result = await resolveNewPersonId(state, null, "csrf", fresh());
+    expect(result).toEqual({ error: expect.stringContaining("creating people and organizations") });
+  });
+
   it("links a newly created person to the resolved org id (not the raw state)", async () => {
     createPersonAction.mockResolvedValue({ ok: true, value: { id: "new-person" } });
     const state = {
@@ -100,7 +124,7 @@ describe("inline creates survive a failed save", () => {
   });
 
   it("does not remember a failed create", async () => {
-    createOrgAction.mockResolvedValueOnce({ ok: false, error: { id: "E_PERM_001" } });
+    createOrgAction.mockResolvedValueOnce({ ok: false, error: { id: "E_DB_003" } });
     createOrgAction.mockResolvedValueOnce({ ok: true, value: { id: "org-1" } });
     const memo = fresh();
     const state = { ...initialEntityCreateState(), orgMode: "new" as const, newOrgName: "Acme" };

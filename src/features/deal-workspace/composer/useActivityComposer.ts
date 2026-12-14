@@ -160,10 +160,7 @@ export function useActivityComposer(props: ActivityComposerProps) {
     if (!r.ok) {
       setPending(false);
       setError(
-        actionFailureMessage(
-          editing !== null ? ACTIVITY_SAVE_COPY : ACTIVITY_CREATE_COPY,
-          r.error.id,
-        ),
+        actionFailureMessage(editing !== null ? ACTIVITY_SAVE_COPY : ACTIVITY_CREATE_COPY, r.error),
       );
       return;
     }

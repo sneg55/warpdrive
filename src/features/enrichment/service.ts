@@ -4,6 +4,7 @@ import type { Organization, Person } from "@/db/schema";
 import type { ContactActor } from "@/features/contacts/personsRepo";
 import { can } from "@/features/permissions/can";
 import { canSee } from "@/features/permissions/canSee";
+import { permDenied } from "@/features/permissions/denial";
 import type { VisiblePersonOrOrg } from "@/features/permissions/types";
 import { err, ok, type Result } from "@/types/result";
 import type { EnrichEntity } from "./canonical";
@@ -76,7 +77,7 @@ function authorise(
     return err(new AppError(ERROR_IDS.CONTACT_NOT_FOUND, "not found", {}));
   }
   if (!can(actor, "contact.edit", record)) {
-    return err(new AppError(ERROR_IDS.PERM_DENIED, "contact.edit required", {}));
+    return err(permDenied(actor, "contact.edit", record));
   }
   return ok(subject);
 }

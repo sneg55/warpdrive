@@ -51,7 +51,7 @@ export function DealActionsMenu({
     const r = await duplicateDealAction({ dealId }, readCsrfToken());
     setPending(false);
     if (r.ok) router.push(`/deals/${r.deal.id}`);
-    else reportError(r.error.id);
+    else reportError(r.error);
   }
 
   async function toggleArchive(): Promise<void> {
@@ -61,7 +61,7 @@ export function DealActionsMenu({
     );
     setPending(false);
     if (r.ok) startRefresh(() => router.refresh());
-    else reportError(r.error.id);
+    else reportError(r.error);
   }
 
   async function remove(): Promise<void> {
@@ -69,7 +69,7 @@ export function DealActionsMenu({
     const r = await deleteDealAction({ dealId, expectedUpdatedAt }, readCsrfToken());
     setPending(false);
     if (!r.ok) {
-      reportError(r.error.id);
+      reportError(r.error);
       return;
     }
     if (closeDrawer !== null) closeDrawer();

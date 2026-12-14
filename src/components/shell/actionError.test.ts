@@ -7,6 +7,18 @@ describe("actionErrorContent", () => {
     expect(actionErrorContent("E_NOT_A_REAL_ID").title).toBe("Couldn't complete that action");
   });
 
+  it("names team mailbox membership when a thread link is refused", () => {
+    const content = actionErrorContent(ERROR_IDS.PERM_TEAM_MAILBOX_MEMBER_REQUIRED);
+    expect(content.title).toBe("You don't have permission");
+    expect(content.body).toMatch(/members of this team mailbox/i);
+  });
+
+  it("names the admin requirement for managing team mailboxes", () => {
+    const content = actionErrorContent(ERROR_IDS.PERM_TEAM_MAILBOX_ADMIN_REQUIRED);
+    expect(content.title).toBe("You don't have permission");
+    expect(content.body).toMatch(/Only admins can manage team mailboxes/);
+  });
+
   it("tells the user to create a pipeline when convert has no target", () => {
     const content = actionErrorContent(ERROR_IDS.LEAD_CONVERT_NO_PIPELINE);
     expect(content.title).not.toBe("Couldn't complete that action");
@@ -35,5 +47,19 @@ describe("actionErrorContent", () => {
     const content = actionErrorContent(ERROR_IDS.UI_ACTION_UNCONFIRMED);
     expect(content.title).not.toBe("Couldn't complete that action");
     expect(content.title).toMatch(/confirm/i);
+  });
+
+  it("names the missing flag for a permission denial", () => {
+    const content = actionErrorContent({
+      id: ERROR_IDS.PERM_DENIED,
+      denial: { kind: "flag", flag: "pipeline.manage" },
+    });
+    expect(content.title).toBe("You don't have permission");
+    expect(content.body).toContain("(pipeline.manage)");
+    expect(content.body).toContain("Check with your organization admin");
+  });
+
+  it("explains a failed CSRF check as an expired session", () => {
+    expect(actionErrorContent(ERROR_IDS.AUTH_CSRF).title).toBe("Your session expired");
   });
 });

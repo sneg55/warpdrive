@@ -134,7 +134,7 @@ describe("DealListClient bulk stage wiring", () => {
     const applied = await listProps?.onBulkStage(["d1", "d2"], "s2");
 
     expect(applied).toBe(false);
-    expect(reportError).toHaveBeenCalledWith("E_PERM_001");
+    expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" });
     expect(invalidateQueries).not.toHaveBeenCalled();
     expect(refresh).not.toHaveBeenCalled();
   });

@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { ERROR_IDS } from "@/constants/errorIds";
+import { deniedContent } from "@/features/permissions/deniedMessage";
 import { trpc } from "@/lib/trpc-client";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { ALLOWED_CONTENT_TYPES } from "./contentTypes";
@@ -59,7 +61,11 @@ export function FileAttachments({
     setError(null);
     const result = await requestDownloadAction(readCsrfToken(), fileId);
     if (!result.ok) {
-      setError(FILE_ATTACHMENTS_STRINGS.downloadFailed);
+      setError(
+        result.error.id === ERROR_IDS.PERM_DENIED
+          ? deniedContent(result.error.denial).body
+          : FILE_ATTACHMENTS_STRINGS.downloadFailed,
+      );
       return;
     }
     const anchor = document.createElement("a");

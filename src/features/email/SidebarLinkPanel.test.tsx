@@ -154,7 +154,7 @@ describe("SidebarLinkPanel", () => {
     const onLinked = vi.fn();
     render(<SidebarLinkPanel {...baseProps} onLinked={onLinked} />);
     fireEvent.click(screen.getByTestId("pick-person"));
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
     expect(onLinked).not.toHaveBeenCalled();
   });
 });

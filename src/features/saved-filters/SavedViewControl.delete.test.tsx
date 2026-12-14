@@ -146,7 +146,7 @@ describe("SavedViewControl delete", () => {
     const dialog = await openDeleteConfirm(user);
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
 
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
     expect(onSelectView).not.toHaveBeenCalled();
   });
 

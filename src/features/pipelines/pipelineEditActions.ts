@@ -1,9 +1,11 @@
 "use server";
 
+import { ERROR_IDS } from "@/constants/errorIds";
 import { db } from "@/db/client";
 import { guardCsrf } from "@/features/identity/actions/shared";
 import { SIG } from "@/features/identity/actions/sig";
 import { createContext } from "@/server/trpc/context";
+import { type ClientError, clientErr } from "@/types/actionResult";
 import {
   createPipelineWithStages,
   createStage,
@@ -20,9 +22,7 @@ import type {
 } from "./schemas";
 import { deleteStage, updateStage } from "./stageActions";
 
-export type EditResult<T = undefined> =
-  | { ok: true; value: T }
-  | { ok: false; error: { id: string } };
+export type EditResult<T = undefined> = { ok: true; value: T } | { ok: false; error: ClientError };
 
 interface ManageSession {
   userId: string;
@@ -32,9 +32,9 @@ interface ManageSession {
 
 async function authorize(
   csrfToken: string | null,
-): Promise<{ ok: true; session: ManageSession } | { ok: false; error: { id: string } }> {
+): Promise<{ ok: true; session: ManageSession } | { ok: false; error: ClientError }> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: "E_AUTH_003" } };
   const flags: Record<string, boolean> = {};
@@ -52,7 +52,7 @@ export async function createPipelineAction(
   const auth = await authorize(csrfToken);
   if (!auth.ok) return auth;
   const r = await createPipelineWithStages(db, auth.session, input, SIG());
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   return { ok: true, value: { id: r.value.id, name: r.value.name } };
 }
 
@@ -63,7 +63,7 @@ export async function renamePipelineAction(
   const auth = await authorize(csrfToken);
   if (!auth.ok) return auth;
   const r = await renamePipeline(db, auth.session, input, SIG());
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   return { ok: true, value: { id: r.value.id, name: r.value.name } };
 }
 
@@ -74,7 +74,7 @@ export async function createStageAction(
   const auth = await authorize(csrfToken);
   if (!auth.ok) return auth;
   const r = await createStage(db, auth.session, input, SIG());
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   return { ok: true, value: { id: r.value.id } };
 }
 
@@ -85,7 +85,7 @@ export async function updateStageAction(
   const auth = await authorize(csrfToken);
   if (!auth.ok) return auth;
   const r = await updateStage(db, auth.session, input, SIG());
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   return { ok: true, value: { id: r.value.id } };
 }
 
@@ -96,7 +96,7 @@ export async function deleteStageAction(
   const auth = await authorize(csrfToken);
   if (!auth.ok) return auth;
   const r = await deleteStage(db, auth.session, input, SIG());
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   return { ok: true, value: undefined };
 }
 
@@ -107,6 +107,6 @@ export async function reorderStagesAction(
   const auth = await authorize(csrfToken);
   if (!auth.ok) return auth;
   const r = await reorderStages(db, auth.session, input, SIG());
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   return { ok: true, value: undefined };
 }

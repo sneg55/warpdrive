@@ -1,6 +1,7 @@
 import { and, eq, not, or } from "drizzle-orm";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { savedFilters } from "@/db/schema/savedFilters";
+import { flagDenied } from "@/features/permissions/denial";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { err, ok, type Result } from "@/types/result";
 import {
@@ -38,7 +39,7 @@ export async function saveFilter(
     session.flags["filter.share"] !== true
   ) {
     return err(
-      new AppError(ERROR_IDS.PERM_DENIED, "Not permitted to share filters", {
+      flagDenied("filter.share", {
         userId: session.userId,
       }),
     );
@@ -141,7 +142,7 @@ export async function updateSavedFilter(
     session.flags["filter.share"] !== true
   ) {
     return err(
-      new AppError(ERROR_IDS.PERM_DENIED, "Not permitted to share filters", {
+      flagDenied("filter.share", {
         userId: session.userId,
       }),
     );

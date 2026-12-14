@@ -11,9 +11,11 @@ import {
 } from "@/components/ui/dialog";
 import { ERROR_IDS } from "@/constants/errorIds";
 import { withActionTelemetry } from "@/features/observability/resultSeam";
+import type { ClientError } from "@/types/actionResult";
+import { asClientError, type ReportedError } from "@/types/reportedError";
 import { dealActionErrorContent } from "./dealActionError";
 
-export type ReportDealActionError = (errorId?: string) => void;
+export type ReportDealActionError = (error?: ReportedError) => void;
 
 const DealActionErrorContext = createContext<ReportDealActionError>(() => {});
 
@@ -27,20 +29,21 @@ export function DealActionErrorProvider({
   children: React.ReactNode;
 }): React.ReactNode {
   const router = useRouter();
-  const [errorId, setErrorId] = useState<string | null>(null);
-  const report: ReportDealActionError = withActionTelemetry((id) => {
-    setErrorId(id ?? "");
-    if (id === ERROR_IDS.DEAL_PRECONDITION) router.refresh();
+  const [error, setError] = useState<ClientError | null>(null);
+  const report: ReportDealActionError = withActionTelemetry((e) => {
+    const client = asClientError(e) ?? { id: "" };
+    setError(client);
+    if (client.id === ERROR_IDS.DEAL_PRECONDITION) router.refresh();
   }, "deal");
-  const content = dealActionErrorContent(errorId ?? undefined);
+  const content = dealActionErrorContent(error ?? undefined);
 
   return (
     <DealActionErrorContext.Provider value={report}>
       {children}
       <Dialog
-        open={errorId !== null}
+        open={error !== null}
         onOpenChange={(open) => {
-          if (!open) setErrorId(null);
+          if (!open) setError(null);
         }}
       >
         <DialogContent>

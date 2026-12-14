@@ -44,10 +44,10 @@ const connect = (over: Partial<Parameters<typeof connectAgenticMailbox>[1]>) =>
 const rowsFor = async (address: string) =>
   (await ctx.db.execute(sql`SELECT * FROM email_accounts WHERE email_address=${address}`)).rows;
 
-it("flag off returns PERM_DENIED", async () => {
+it("flag off returns AINBOX_DISABLED", async () => {
   const user = await admin();
   const r = await connect({ enabled: false, actorId: user.id });
-  expect(r.ok ? null : r.error.id).toBe("E_PERM_001");
+  expect(r.ok ? null : r.error.id).toBe("E_AINBOX_013");
   expect(await rowsFor(fake.mailbox)).toHaveLength(0);
 });
 

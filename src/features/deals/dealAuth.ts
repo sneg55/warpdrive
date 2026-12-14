@@ -4,6 +4,7 @@ import { deals } from "@/db/schema/deals";
 import { pipelines } from "@/db/schema/pipelines";
 import { can } from "@/features/permissions/can";
 import { canSee } from "@/features/permissions/canSee";
+import { permDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import type { VisibleDeal } from "@/features/permissions/types";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
@@ -68,7 +69,7 @@ export async function loadEditableDeal(
       );
     }
     return err(
-      new AppError(ERROR_IDS.PERM_DENIED, "Not permitted to edit this deal", {
+      permDenied(session, "deal.edit", visibleRecord, {
         userId: session.id,
         dealId,
       }),

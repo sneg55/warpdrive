@@ -59,7 +59,7 @@ it("reports the error id when deleting a draft is denied (no silent no-op)", asy
   deleteMock.mockResolvedValueOnce({ ok: false, error: { id: "E_PERM_001" } } as never);
   render(<DraftsList onResume={vi.fn()} />);
   screen.getByRole("button", { name: "Delete" }).click();
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
 });
 
 it("removes a deleted draft's row before the list refetch lands, so Delete cannot fire twice", async () => {

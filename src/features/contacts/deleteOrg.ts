@@ -4,6 +4,7 @@ import type { Db } from "@/db/client";
 import { organizations } from "@/db/schema";
 import { can } from "@/features/permissions/can";
 import { canSee } from "@/features/permissions/canSee";
+import { permDenied } from "@/features/permissions/denial";
 import { err, ok, type Result } from "@/types/result";
 import { toVisibleRecord } from "./orgsRepo";
 import type { ContactActor } from "./personsRepo";
@@ -28,7 +29,7 @@ export async function deleteOrg(
       return err(new AppError(ERROR_IDS.CONTACT_NOT_FOUND, "not found", { id }));
     }
     if (!can(actor, "contact.delete", toVisibleRecord(current))) {
-      return err(new AppError(ERROR_IDS.PERM_DENIED, "contact.delete required", { id }));
+      return err(permDenied(actor, "contact.delete", toVisibleRecord(current), { id }));
     }
 
     const [row] = await tx

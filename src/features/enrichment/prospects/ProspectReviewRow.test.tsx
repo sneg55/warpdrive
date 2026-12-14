@@ -78,8 +78,17 @@ describe("ProspectReviewRow", () => {
   });
 
   it("shows a permission failure as its own message", () => {
-    render(<ProspectReviewRow {...props({ outcome: { errorId: "E_PERM_001" } })} />);
-    expect(screen.getByText("You do not have permission to edit this person.")).toBeInTheDocument();
+    render(
+      <ProspectReviewRow
+        {...props({
+          outcome: {
+            errorId: "E_PERM_001",
+            denial: { kind: "flag", flag: "contact.create" },
+          },
+        })}
+      />,
+    );
+    expect(screen.getByText(/contact\.create/)).toBeInTheDocument();
   });
 
   it("falls back to a generic failure for an unmapped error", () => {

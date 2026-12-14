@@ -68,7 +68,7 @@ export function useProspectFlow(orgId: string, providers: readonly ProviderId[])
         readCsrfToken(),
       );
       if (!result.ok) {
-        throw new AppError(ERROR_IDS.ENRICH_ALL_FAILED, revealErrorMessage(result.error.id), {});
+        throw new AppError(ERROR_IDS.ENRICH_ALL_FAILED, revealErrorMessage(result.error), {});
       }
       return [result.value];
     },
@@ -147,7 +147,7 @@ export function useProspectFlow(orgId: string, providers: readonly ProviderId[])
           ? byRevealed.get(outcome.providerRef)?.match.kind === "existing"
             ? "updated"
             : "created"
-          : { errorId: outcome.result.errorId };
+          : { errorId: outcome.result.errorId, denial: outcome.result.denial };
       }
       if (!superseded) setOutcomes((current) => ({ ...current, ...next }));
       if (result.value.every((outcome) => outcome.result.ok)) return "applied";

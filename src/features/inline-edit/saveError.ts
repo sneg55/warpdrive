@@ -1,14 +1,18 @@
+import { ERROR_IDS } from "@/constants/errorIds";
+import { deniedContent } from "@/features/permissions/deniedMessage";
+import { asClientError, type ReportedError } from "@/types/reportedError";
 import { SAVE_ERROR_MESSAGE } from "./constants";
 
 const MESSAGES: Record<string, string> = {
-  E_PERM_001: "You don't have permission to edit this.",
   E_CONTACT_001: "This record is no longer available.",
   E_CONTACT_008: "That value isn't valid.",
-  E_AUTH_003: "Your session expired. Please sign in again.",
-  E_AUTH_CSRF: "Your session expired. Please refresh and try again.",
+  [ERROR_IDS.AUTH_SESSION_DEAD]: "Your session expired. Please sign in again.",
+  [ERROR_IDS.AUTH_CSRF]: "Your session expired. Please refresh and try again.",
 };
 
-export function saveErrorMessage(errorId?: string): string {
-  if (errorId === undefined) return SAVE_ERROR_MESSAGE;
-  return MESSAGES[errorId] ?? SAVE_ERROR_MESSAGE;
+export function saveErrorMessage(error?: ReportedError): string {
+  const client = asClientError(error);
+  if (client === undefined) return SAVE_ERROR_MESSAGE;
+  if (client.id === ERROR_IDS.PERM_DENIED) return deniedContent(client.denial).body;
+  return MESSAGES[client.id] ?? SAVE_ERROR_MESSAGE;
 }

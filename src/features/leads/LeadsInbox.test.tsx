@@ -200,7 +200,7 @@ describe("LeadsInbox", () => {
     await waitFor(() => {
       expect(bulkUpdateLeadsAction).toHaveBeenCalledTimes(1);
     });
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
     expect(refetch).not.toHaveBeenCalled();
   });
 
@@ -217,7 +217,7 @@ describe("LeadsInbox", () => {
     await waitFor(() => {
       expect(archiveLeadAction).toHaveBeenCalledTimes(1);
     });
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
     expect(refetch).not.toHaveBeenCalled();
   });
 

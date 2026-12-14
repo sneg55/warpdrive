@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
+import { reasonDenied } from "@/features/permissions/denial";
 import { err, ok, type Result } from "@/types/result";
 import { decryptImapCredentials } from "./provider/imapCredentials";
 import type { ProviderKind } from "./provider/types";
@@ -100,7 +101,5 @@ export async function assertMailboxManager(
   signal.throwIfAborted();
   const row = rows.rows[0] as { kind: string; user_id: string | null } | undefined;
   if (row?.kind === "team") return assertTeamMailboxAdmin(db, actorId, signal);
-  return row?.user_id === actorId
-    ? ok(undefined)
-    : err(new AppError(ERROR_IDS.PERM_DENIED, "mailbox management denied", {}));
+  return row?.user_id === actorId ? ok(undefined) : err(reasonDenied("mailbox_manager"));
 }

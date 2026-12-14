@@ -242,7 +242,7 @@ describe("BoardFilterControl delete", () => {
 
     await confirmDelete(user);
 
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
     expect(onSelectFilter).not.toHaveBeenCalled();
   });
 });

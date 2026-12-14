@@ -187,7 +187,7 @@ export function AddDealModal(props: AddDealModalProps): React.ReactNode {
           : { ...resolved, visibilityGroupId: state.visibilityGroupId };
       const result = await settleCreate(() => createDealAction(input, csrf));
       if (!result.ok) {
-        setError(createFailureMessage("deal", result.error.id));
+        setError(createFailureMessage("deal", result.error));
         return;
       }
       finishCreate(result.deal, parsed.input.title);

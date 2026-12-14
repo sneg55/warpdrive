@@ -6,7 +6,9 @@ import { db } from "@/db/client";
 import { guardCsrf } from "@/features/identity/actions/shared";
 import { SIG } from "@/features/identity/actions/sig";
 import { can } from "@/features/permissions/can";
+import { permDenied } from "@/features/permissions/denial";
 import { createContext } from "@/server/trpc/context";
+import { type ClientError, clientErr } from "@/types/actionResult";
 import type { CustomFieldDef } from "@/types/customFields";
 import { setBuiltinHiddenSchema } from "./builtinSchema";
 import { archiveDefInputSchema, createDefInputSchema, setDefFlagsInputSchema } from "./defSchema";
@@ -21,8 +23,8 @@ import {
 import { addOption, archiveOption, renameOption } from "./defsRepo.options";
 import { setBuiltinFieldHidden } from "./hiddenBuiltinsRepo";
 
-type DefResult = { ok: true; value: CustomFieldDef } | { ok: false; error: { id: string } };
-type VoidResult = { ok: true } | { ok: false; error: { id: string } };
+type DefResult = { ok: true; value: CustomFieldDef } | { ok: false; error: ClientError };
+type VoidResult = { ok: true } | { ok: false; error: ClientError };
 
 const renameSchema = z.object({ id: z.string().uuid(), name: z.string().trim().min(1).max(255) });
 const reorderSchema = z.object({ orderedIds: z.array(z.string().uuid()).max(200) });
@@ -39,12 +41,12 @@ const archiveOptionSchema = z.object({ id: z.string().uuid(), optionId: z.string
 
 async function gateMetadata(
   csrfToken: string | null,
-): Promise<{ ok: true } | { ok: false; error: { id: string } }> {
+): Promise<{ ok: true } | { ok: false; error: ClientError }> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
-  if (!can(actor, "metadata.manage")) return { ok: false, error: { id: ERROR_IDS.PERM_DENIED } };
+  if (!can(actor, "metadata.manage")) return clientErr(permDenied(actor, "metadata.manage"));
   return { ok: true };
 }
 
@@ -57,7 +59,7 @@ export async function createDefAction(
   const parsed = createDefInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: { id: ERROR_IDS.CF_INPUT_INVALID } };
   const result = await createDef(db, parsed.data, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true, value: result.value };
 }
 
@@ -70,7 +72,7 @@ export async function archiveDefAction(
   const parsed = archiveDefInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: { id: ERROR_IDS.CF_INPUT_INVALID } };
   const result = await archiveDef(db, parsed.data.id, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true, value: result.value };
 }
 
@@ -83,7 +85,7 @@ export async function renameDefAction(
   const parsed = renameSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: { id: ERROR_IDS.CF_INPUT_INVALID } };
   const result = await updateDefName(db, parsed.data, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true, value: result.value };
 }
 
@@ -96,7 +98,7 @@ export async function setDefFlagsAction(
   const parsed = setDefFlagsInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: { id: ERROR_IDS.CF_INPUT_INVALID } };
   const result = await setDefFlags(db, parsed.data, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true };
 }
 
@@ -109,7 +111,7 @@ export async function reorderDefsAction(
   const parsed = reorderSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: { id: ERROR_IDS.CF_INPUT_INVALID } };
   const result = await reorderDefs(db, parsed.data.orderedIds, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true };
 }
 
@@ -122,7 +124,7 @@ export async function addOptionAction(
   const parsed = addOptionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: { id: ERROR_IDS.CF_INPUT_INVALID } };
   const result = await addOption(db, parsed.data, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true, value: result.value };
 }
 
@@ -135,7 +137,7 @@ export async function renameOptionAction(
   const parsed = renameOptionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: { id: ERROR_IDS.CF_INPUT_INVALID } };
   const result = await renameOption(db, parsed.data, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true, value: result.value };
 }
 
@@ -148,7 +150,7 @@ export async function archiveOptionAction(
   const parsed = archiveOptionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: { id: ERROR_IDS.CF_INPUT_INVALID } };
   const result = await archiveOption(db, parsed.data, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true, value: result.value };
 }
 
@@ -161,6 +163,6 @@ export async function setBuiltinFieldHiddenAction(
   const parsed = setBuiltinHiddenSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: { id: ERROR_IDS.CF_INPUT_INVALID } };
   const result = await setBuiltinFieldHidden(db, parsed.data, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true };
 }

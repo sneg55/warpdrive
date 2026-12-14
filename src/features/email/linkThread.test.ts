@@ -71,6 +71,8 @@ describe("applyThreadLink", () => {
       const r = await applyThreadLink(db, { actor: actorOf(owner.id), threadId, dealId }, SIG());
       expect(r.ok).toBe(false);
       if (!r.ok) expect(r.error.id).toBe("E_PERM_001");
+      if (!r.ok)
+        expect(r.error).toMatchObject({ denial: { kind: "reason", reason: "linked_record" } });
       const row = (await db.execute(sql`SELECT deal_id FROM email_threads WHERE id=${threadId}`))
         .rows[0] as { deal_id: string | null };
       expect(row.deal_id).toBeNull();
@@ -127,6 +129,8 @@ describe("applyThreadLink", () => {
       );
       expect(r.ok).toBe(false);
       if (!r.ok) expect(r.error.id).toBe("E_PERM_001");
+      if (!r.ok)
+        expect(r.error).toMatchObject({ denial: { kind: "reason", reason: "mailbox_access" } });
       const row = (await db.execute(sql`SELECT person_id FROM email_threads WHERE id=${threadId}`))
         .rows[0] as { person_id: string | null };
       expect(row.person_id).toBe(p1.id);

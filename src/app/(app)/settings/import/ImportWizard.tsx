@@ -1,5 +1,6 @@
 "use client";
 import { useReducer, useState } from "react";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { STRINGS } from "@/constants/strings";
 import { commitBatchAction, setMappingAction } from "@/features/import/actions";
 import { eligibleFields } from "@/features/import/eligibleFields";
@@ -12,8 +13,10 @@ import {
   initialWizardState,
   wizardReducer,
 } from "@/features/import/wizardState";
+import { deniedContent } from "@/features/permissions/deniedMessage";
 import { trpc } from "@/lib/trpc-client";
 import type { CustomFieldDef } from "@/types/customFields";
+import { asClientError, type ReportedError } from "@/types/reportedError";
 import { assertNever } from "@/types/result";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { CommitStep } from "./CommitStep";
@@ -24,6 +27,13 @@ import { UploadStep } from "./UploadStep";
 import { WizardStepper } from "./WizardStepper";
 
 const IMP = STRINGS.settings.importer;
+
+function importErrorText(error: ReportedError): string {
+  const client = asClientError(error);
+  return client?.id === ERROR_IDS.PERM_DENIED
+    ? deniedContent(client.denial).body
+    : IMP.errorGeneric;
+}
 
 export interface ImportWizardProps {
   personDefs: CustomFieldDef[];
@@ -56,7 +66,7 @@ function defsForTarget(props: ImportWizardProps, target: ImportTarget): CustomFi
 
 export function ImportWizard(props: ImportWizardProps): React.ReactNode {
   const [state, dispatch] = useReducer(wizardReducer, undefined, initialWizardState);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ReportedError | null>(null);
   const [busy, setBusy] = useState(false);
   const [createdDefs, setCreatedDefs] = useState<CustomFieldDef[]>([]);
   const utils = trpc.useUtils();
@@ -84,7 +94,7 @@ export function ImportWizard(props: ImportWizardProps): React.ReactNode {
     );
     setBusy(false);
     if (m.ok === false) {
-      setError(m.error.id);
+      setError(m.error);
       return;
     }
     dispatch({ type: "goto", step: "validating" });
@@ -97,7 +107,7 @@ export function ImportWizard(props: ImportWizardProps): React.ReactNode {
     const r = await commitBatchAction({ batchId: state.batchId }, readCsrfToken());
     setBusy(false);
     if (r.ok === false) {
-      setError(r.error.id);
+      setError(r.error);
       return;
     }
     dispatch({ type: "goto", step: "commit" });
@@ -117,7 +127,7 @@ export function ImportWizard(props: ImportWizardProps): React.ReactNode {
           role="alert"
           className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
         >
-          {IMP.errorGeneric}
+          {importErrorText(error)}
         </p>
       )}
 

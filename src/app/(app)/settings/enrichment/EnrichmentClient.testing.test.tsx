@@ -174,7 +174,7 @@ describe("EnrichmentClient overlapping connection tests", () => {
 
     release(releases, "apollo", { ok: false, error: { id: "E_ENRICH_011" } });
 
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_ENRICH_011"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_ENRICH_011" }));
     await waitFor(() => expect(probeButton(0)).toBeEnabled());
     expect(toggleFor("Apollo")).toBeEnabled();
     expect(saveButton(0)).toBeEnabled();

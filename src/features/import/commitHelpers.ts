@@ -13,13 +13,15 @@ import {
   personUpdateInput,
 } from "@/features/contacts/schemas";
 import { can } from "@/features/permissions/can";
+import { PermissionDeniedError, permDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import type { EntityCreateSession } from "@/features/permissions/entityCreate";
 import { err, ok, type Result } from "@/types/result";
+import type { RowErrorLike } from "./rowErrorText";
 
 export type ImportActor = ContactActor & PermSetUser;
 
-export type RowError = { field: string; message: string };
+export type RowError = RowErrorLike;
 export type Commit = {
   status: ImportRowStatus;
   entityId: string | null;
@@ -45,7 +47,10 @@ export function issuesOf(error: ZodError): RowError[] {
 }
 
 export function authorityError(error: AppError): RowError[] {
-  return [{ field: "_", message: error.id }];
+  const denial = error instanceof PermissionDeniedError ? error.denial : null;
+  return [
+    denial === null ? { field: "_", message: error.id } : { field: "_", message: error.id, denial },
+  ];
 }
 
 export function toEntityCreateSession(actor: ImportActor): EntityCreateSession {
@@ -71,7 +76,7 @@ export async function applyCreate(
   signal: AbortSignal,
 ): Promise<Result<string, RowError[]>> {
   if (can(actor, "contact.create") === false) {
-    return err(authorityError(new AppError(ERROR_IDS.PERM_DENIED, "contact.create required", {})));
+    return err(authorityError(permDenied(actor, "contact.create")));
   }
   if (target === "person") {
     const parsed = personCreateInput.safeParse(mapped);

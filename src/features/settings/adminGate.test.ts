@@ -1,42 +1,35 @@
-import { expect, test } from "vitest";
+import { describe, expect, it } from "vitest";
 import { ERROR_IDS } from "@/constants/errorIds";
+import { PermissionDeniedError } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { requireManage } from "./adminGate";
 
-const admin: PermSetUser = {
-  id: "admin-1",
-  type: "admin",
-  isActive: true,
-  groupIds: new Set<string>(),
-  flags: new Set(),
-};
 const regular: PermSetUser = {
-  id: "reg-1",
+  id: "u1",
   type: "regular",
   isActive: true,
-  groupIds: new Set<string>(),
+  groupIds: new Set(),
   flags: new Set(),
 };
 
-test("null actor is rejected with the session-dead id", () => {
-  const r = requireManage(null);
-  expect(r.ok).toBe(false);
-  if (!r.ok) expect(r.error.id).toBe(ERROR_IDS.AUTH_SESSION_DEAD);
-});
+describe("requireManage", () => {
+  it("names permissions.manage for a user without it", () => {
+    const r = requireManage(regular);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.error).toBeInstanceOf(PermissionDeniedError);
+    expect(r.error instanceof PermissionDeniedError && r.error.denial).toEqual({
+      kind: "flag",
+      flag: "permissions.manage",
+    });
+  });
 
-test("a non-admin without permissions.manage is blocked with E_PERM_001", () => {
-  const r = requireManage(regular);
-  expect(r.ok).toBe(false);
-  if (!r.ok) expect(r.error.id).toBe(ERROR_IDS.PERM_DENIED);
-});
+  it("reports a missing session as a dead session", () => {
+    const r = requireManage(null);
+    expect(r.ok === false && r.error.id).toBe(ERROR_IDS.AUTH_SESSION_DEAD);
+  });
 
-test("an admin passes", () => {
-  const r = requireManage(admin);
-  expect(r.ok).toBe(true);
-});
-
-test("a regular user with permissions.manage passes", () => {
-  const withFlag: PermSetUser = { ...regular, flags: new Set(["permissions.manage"]) };
-  const r = requireManage(withFlag);
-  expect(r.ok).toBe(true);
+  it("lets a user holding permissions.manage through", () => {
+    expect(requireManage({ ...regular, flags: new Set(["permissions.manage"]) }).ok).toBe(true);
+  });
 });

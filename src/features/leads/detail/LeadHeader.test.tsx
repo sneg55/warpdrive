@@ -142,7 +142,7 @@ describe("LeadHeader error surfacing", () => {
     await user.type(input, "Conflicting update");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_LEAD_007"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_LEAD_007" }));
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -154,7 +154,7 @@ describe("LeadHeader error surfacing", () => {
     await userEvent.click(screen.getByRole("button", { name: "Convert to deal" }));
 
     await waitFor(() => expect(convertLeadAction).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
     expect(push).not.toHaveBeenCalled();
   });
 
@@ -166,7 +166,7 @@ describe("LeadHeader error surfacing", () => {
     await userEvent.click(screen.getByRole("button", { name: "Archive" }));
 
     await waitFor(() => expect(archiveLeadAction).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -180,7 +180,7 @@ describe("LeadHeader error surfacing", () => {
     await user.click(screen.getByRole("menuitem", { name: "Delete lead" }));
 
     await waitFor(() => expect(bulkUpdateLeadsAction).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
     expect(push).not.toHaveBeenCalled();
   });
 });
@@ -234,7 +234,7 @@ describe("LeadHeader delete dismissal", () => {
     await user.click(screen.getByRole("button", { name: "More lead actions" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete lead" }));
 
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
     expect(invalidateLeadList).not.toHaveBeenCalled();
   });
 });

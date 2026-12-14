@@ -38,14 +38,14 @@ describe("OptionEditor surfaces failed mutations", () => {
     render(<OptionEditor defId="d1" options={OPTIONS} />);
     fireEvent.change(screen.getByLabelText(S.newOption), { target: { value: "Blue" } });
     fireEvent.click(screen.getByRole("button", { name: S.addOption }));
-    await waitFor(() => expect(report).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(report).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   });
 
   it("reports the error id when removing an option is denied", async () => {
     actions.archiveOptionAction.mockResolvedValueOnce({ ok: false, error: { id: "E_PERM_001" } });
     render(<OptionEditor defId="d1" options={OPTIONS} />);
     fireEvent.click(screen.getByRole("button", { name: S.removeOption }));
-    await waitFor(() => expect(report).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(report).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   });
 
   it("reports the error id when renaming an option is denied", async () => {
@@ -54,6 +54,6 @@ describe("OptionEditor surfaces failed mutations", () => {
     fireEvent.blur(screen.getByLabelText(`${S.optionLabel}: Red`), {
       target: { value: "Crimson" },
     });
-    await waitFor(() => expect(report).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(report).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   });
 });

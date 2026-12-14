@@ -5,6 +5,7 @@ import { db } from "@/db/client";
 import { guardCsrf } from "@/features/identity/actions/shared";
 import { SIG } from "@/features/identity/actions/sig";
 import { createContext } from "@/server/trpc/context";
+import { type ClientError, clientErr } from "@/types/actionResult";
 import { deleteComment, updateComment } from "./commentsRepo";
 import {
   type CommentCreateInput,
@@ -16,14 +17,14 @@ import {
 } from "./commentsSchemas";
 import { createCommentWithMentions } from "./commentWithMentions";
 
-type ActionResult = { ok: true; value: { id: string } } | { ok: false; error: { id: string } };
+type ActionResult = { ok: true; value: { id: string } } | { ok: false; error: ClientError };
 
 export async function createCommentAction(
   input: CommentCreateInput,
   csrfToken: string | null = null,
 ): Promise<ActionResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const parsed = commentCreateInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: { id: ERROR_IDS.COMMENT_INPUT_INVALID } };
@@ -32,7 +33,7 @@ export async function createCommentAction(
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
   const result = await createCommentWithMentions(db, actor, parsed.data, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true, value: { id: result.value.id } };
 }
 
@@ -41,7 +42,7 @@ export async function updateCommentAction(
   csrfToken: string | null = null,
 ): Promise<ActionResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const parsed = commentUpdateInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: { id: ERROR_IDS.COMMENT_INPUT_INVALID } };
@@ -50,7 +51,7 @@ export async function updateCommentAction(
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
   const result = await updateComment(db, actor, parsed.data.commentId, parsed.data.body, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true, value: { id: result.value.id } };
 }
 
@@ -59,7 +60,7 @@ export async function deleteCommentAction(
   csrfToken: string | null = null,
 ): Promise<ActionResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const parsed = commentDeleteInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: { id: ERROR_IDS.COMMENT_INPUT_INVALID } };
@@ -68,6 +69,6 @@ export async function deleteCommentAction(
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
   const result = await deleteComment(db, actor, parsed.data.commentId, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true, value: { id: result.value.id } };
 }

@@ -1,12 +1,18 @@
 import { ERROR_IDS } from "@/constants/errorIds";
 import { STRINGS } from "@/constants/strings";
+import { deniedContent } from "@/features/permissions/deniedMessage";
+import type { Denial } from "@/types/denial";
+import { asClientError, type ReportedError } from "@/types/reportedError";
 import { COMPOSER_STRINGS } from "./composer.constants";
+
+const SESSION_INVALID = "Your session is no longer valid. Reload the page and sign in again.";
 
 const MESSAGES: Record<string, string> = {
   [ERROR_IDS.UI_STALE_BUILD]:
     "Warpdrive was updated while this page was open. Reload the page, then send again.",
   [ERROR_IDS.UI_ACTION_UNCONFIRMED]: COMPOSER_STRINGS.sendUnconfirmed,
-  [ERROR_IDS.PERM_DENIED]: "Your session is no longer valid. Reload the page and sign in again.",
+  [ERROR_IDS.AUTH_CSRF]: SESSION_INVALID,
+  [ERROR_IDS.AUTH_SESSION_DEAD]: SESSION_INVALID,
   [ERROR_IDS.GMAIL_GRANT_REVOKED]:
     "Google has disconnected this mailbox. Reconnect it in Settings, then send again.",
   [ERROR_IDS.GMAIL_TOKEN_DECRYPT_FAILED]:
@@ -27,6 +33,13 @@ const MESSAGES: Record<string, string> = {
     "This mailbox's access token was rejected. An admin needs to reconnect it in Settings.",
 };
 
-export function sendFailureMessage(errorId: string): string {
-  return MESSAGES[errorId] ?? STRINGS.inbox.errorSend;
+export function sendFailureMessage(error: ReportedError): string {
+  const { id, denial } = asClientError(error) ?? { id: "" };
+  if (id === ERROR_IDS.PERM_DENIED) return deniedContent(denial).body;
+  return MESSAGES[id] ?? STRINGS.inbox.errorSend;
+}
+
+export function denialEventProps(denial: Denial | undefined): Record<string, string> {
+  if (denial === undefined) return {};
+  return denial.kind === "flag" ? { denialFlag: denial.flag } : { denialReason: denial.reason };
 }

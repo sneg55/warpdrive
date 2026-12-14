@@ -7,6 +7,7 @@ import { toDef } from "@/features/custom-fields/defsRepo";
 import { valueSchemaFor } from "@/features/custom-fields/validate";
 import { can } from "@/features/permissions/can";
 import { canSee } from "@/features/permissions/canSee";
+import { permDenied } from "@/features/permissions/denial";
 import { err, ok, type Result } from "@/types/result";
 import { toVisibleRecord as toVisibleOrg } from "./orgsRepo";
 import {
@@ -77,7 +78,7 @@ export async function patchContactCustomField(
         authority === "requires-contact-edit" &&
         !can(actor, "contact.edit", toVisiblePerson(current))
       ) {
-        return err(new AppError(ERROR_IDS.PERM_DENIED, "contact.edit required", { id: input.id }));
+        return err(permDenied(actor, "contact.edit", toVisiblePerson(current), { id: input.id }));
       }
       const [updated] = await tx
         .update(persons)
@@ -97,7 +98,7 @@ export async function patchContactCustomField(
       return err(new AppError(ERROR_IDS.CONTACT_NOT_FOUND, "not found", { id: input.id }));
     }
     if (!can(actor, "contact.edit", toVisibleOrg(current))) {
-      return err(new AppError(ERROR_IDS.PERM_DENIED, "contact.edit required", { id: input.id }));
+      return err(permDenied(actor, "contact.edit", toVisibleOrg(current), { id: input.id }));
     }
     const [updated] = await tx
       .update(organizations)

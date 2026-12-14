@@ -132,7 +132,7 @@ export function AddLeadModal({
       };
       const result = await settleCreate(() => createLeadAction(leadInput, csrf));
       if (!result.ok) {
-        setError(createFailureMessage("lead", result.error.id));
+        setError(createFailureMessage("lead", result.error));
         return;
       }
       onCreated();

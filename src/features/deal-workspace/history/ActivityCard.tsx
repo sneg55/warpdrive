@@ -81,7 +81,7 @@ export function ActivityCard({
     } else {
       setDone(!next);
       for (const key of entityKeys) void utils.activities.listForEntity.invalidate(key);
-      reportError(res.error.id);
+      reportError(res.error);
     }
     setBusy(false);
   }, [
@@ -109,7 +109,7 @@ export function ActivityCard({
       await invalidateActivityLists();
       onChanged?.();
     } else {
-      reportError(res.error.id);
+      reportError(res.error);
     }
     setBusy(false);
   }, [busy, activity.id, entityKeys, utils, invalidateActivityLists, onChanged, reportError]);

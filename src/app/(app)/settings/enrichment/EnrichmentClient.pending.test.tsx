@@ -142,7 +142,7 @@ describe("EnrichmentClient in-flight mutations", () => {
 
     release({ ok: false, error: { id: "E_ENRICH_010" } });
 
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_ENRICH_010"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_ENRICH_010" }));
     expect(toggleFor("Apollo")).toBeEnabled();
     expect(removeButton(0)).toBeEnabled();
     expect(screen.getAllByRole("button", { name: S.save })).toHaveLength(2);

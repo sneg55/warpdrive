@@ -3,12 +3,14 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, expect, it, type Mock, vi } from "vitest";
 import type { CustomFieldDef } from "@/types/customFields";
+import type { Denial } from "@/types/denial";
 import { CreateFieldDialog } from "./CreateFieldDialog";
 
 type ColumnValuesQuery = {
   data: { values: string[]; truncated: boolean } | undefined;
   isError: boolean;
   isLoading: boolean;
+  error?: { message: string; data?: { denial?: Denial } };
 };
 
 type ColumnValuesFor = (input: { splitMultiOption: boolean }) => ColumnValuesQuery;
@@ -147,6 +149,21 @@ it("tells the user when the column's values could not be loaded", () => {
   renderDialog();
   chooseType("single option");
   expect(screen.getByText(/Could not load this column's values/)).toBeInTheDocument();
+});
+
+it("names the missing permission when the column's values are denied", () => {
+  net.values = () => ({
+    data: undefined,
+    isError: true,
+    isLoading: false,
+    error: {
+      message: "E_PERM_001",
+      data: { denial: { kind: "flag", flag: "data.import" } },
+    },
+  });
+  renderDialog();
+  chooseType("single option");
+  expect(screen.getByText(/importing data/)).toBeInTheDocument();
 });
 
 it("says the column's values are loading while they load", () => {

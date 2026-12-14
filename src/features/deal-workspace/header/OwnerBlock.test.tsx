@@ -79,5 +79,5 @@ it("surfaces the shared error when the reassignment is denied (no silent swallow
   render(<OwnerBlock {...props} />);
   await user.click(screen.getByRole("button", { name: "Change owner" }));
   await user.click(screen.getByRole("menuitem", { name: "Alan Turing" }));
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
 });

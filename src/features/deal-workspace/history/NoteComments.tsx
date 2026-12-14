@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import type { CommentableEntityType } from "@/constants/comments";
 import { createCommentAction } from "@/features/collaboration/commentActions";
 import { trpc } from "@/lib/trpc-client";
+import type { ReportedError } from "@/types/reportedError";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { CommentCard } from "./CommentCard";
 
@@ -14,7 +15,7 @@ interface Props {
   noteId: string;
   entityType: CommentableEntityType;
   entityId: string;
-  onError?: (errorId: string) => void;
+  onError?: (error: ReportedError) => void;
 }
 
 export function NoteComments({ noteId, entityType, entityId, onError }: Props): React.ReactNode {
@@ -39,7 +40,7 @@ export function NoteComments({ noteId, entityType, entityId, onError }: Props): 
       setComposing(false);
       refetch();
     } else {
-      onError?.(res.error.id);
+      onError?.(res.error);
     }
   }, [draft, busy, noteId, refetch, onError]);
 

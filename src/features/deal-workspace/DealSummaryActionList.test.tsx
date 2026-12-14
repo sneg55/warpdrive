@@ -239,15 +239,13 @@ it("keeps the link field disabled until the people list has loaded (no create-a-
 it("says so when the person was created but the link failed, and refreshes the people list", async () => {
   addParticipantAction.mockResolvedValueOnce({
     ok: false,
-    error: { id: "E_PERM_001" },
+    error: { id: "E_PERM_001", denial: { kind: "flag", flag: "deal.edit_any" } },
   } as unknown as { ok: true });
   renderList();
   fireEvent.click(screen.getByRole("button", { name: "1 participant" }));
   fireEvent.change(screen.getByLabelText("Link participant"), { target: { value: "Zed New" } });
   fireEvent.mouseDown(screen.getByRole("button", { name: "+ Add 'Zed New' as new person" }));
-  expect(
-    await screen.findByText("Zed New was created but could not be linked (E_PERM_001)"),
-  ).toBeInTheDocument();
+  expect(await screen.findByText(/deal\.edit_any/)).toBeInTheDocument();
   expect(invalidatePersonOptions).toHaveBeenCalled();
 });
 
@@ -283,7 +281,7 @@ it("surfaces a failed participant create inline instead of swallowing it", async
   fireEvent.click(screen.getByRole("button", { name: "1 participant" }));
   fireEvent.change(screen.getByLabelText("Link participant"), { target: { value: "Zed New" } });
   fireEvent.mouseDown(screen.getByRole("button", { name: "+ Add 'Zed New' as new person" }));
-  expect(await screen.findByText("Could not create person (E_PERM_001)")).toBeInTheDocument();
+  expect(await screen.findByText(/You don't have permission to do this/)).toBeInTheDocument();
   expect(addParticipantAction).not.toHaveBeenCalled();
 });
 

@@ -8,6 +8,7 @@ import { EntityCombobox } from "@/features/entity-create/EntityCombobox";
 import { InlineEditFooter } from "@/features/inline-edit/InlineEditFooter";
 import { InlineFieldShell } from "@/features/inline-edit/InlineFieldShell";
 import { saveErrorMessage } from "@/features/inline-edit/saveError";
+import type { ReportedError } from "@/types/reportedError";
 import { readCsrfToken } from "@/utils/csrfCookie";
 
 interface OrgRef {
@@ -37,7 +38,7 @@ export function InlineOrgField({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Draft>({ kind: "unchanged" });
   const [pending, setPending] = useState(false);
-  const [errorId, setErrorId] = useState<string | null>(null);
+  const [errorId, setErrorId] = useState<ReportedError | null>(null);
 
   function start(): void {
     setDraft({ kind: "unchanged" });
@@ -50,7 +51,7 @@ export function InlineOrgField({
     (draft.kind === "new" && draft.name.trim() !== "") ||
     (draft.kind === "clear" && org !== null);
 
-  async function resolveOrgId(): Promise<string | null | { errorId: string }> {
+  async function resolveOrgId(): Promise<string | null | { error: ReportedError }> {
     if (draft.kind === "existing") return draft.id;
     if (draft.kind === "clear") return null;
     if (draft.kind === "new") {
@@ -58,7 +59,7 @@ export function InlineOrgField({
         { name: draft.name.trim(), address: null, customFields: {} },
         readCsrfToken(),
       );
-      return r.ok ? r.value.id : { errorId: r.error.id };
+      return r.ok ? r.value.id : { error: r.error };
     }
     return org?.id ?? null;
   }
@@ -69,7 +70,7 @@ export function InlineOrgField({
     setErrorId(null);
     const resolved = await resolveOrgId();
     if (resolved !== null && typeof resolved === "object") {
-      setErrorId(resolved.errorId);
+      setErrorId(resolved.error);
       setPending(false);
       return;
     }
@@ -82,7 +83,7 @@ export function InlineOrgField({
       setEditing(false);
       onSaved();
     } else {
-      setErrorId(r.error.id);
+      setErrorId(r.error);
     }
   }
 

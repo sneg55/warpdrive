@@ -20,6 +20,7 @@ import type { CustomFieldDef } from "@/types/customFields";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { deletePersonAction } from "./actions";
 import { BulkMergeDialog } from "./BulkMergeDialog";
+import { bulkDeleteNotice, failedIds } from "./bulkDeleteNotice";
 import { ContactFilterBuilder } from "./ContactFilterBuilder";
 import { type ContactFilterDefinition, PERSON_FILTER_CONFIG } from "./contactFilterConfig";
 import { PERSON_FILTER_LABELS } from "./contactFilterRows";
@@ -30,7 +31,7 @@ import type { PersonSortField } from "./schemas";
 import { usePeopleListPaging } from "./usePeopleListPaging";
 
 const LOAD_MORE = "Load more";
-const BULK_DELETE_ERROR = "Couldn't delete some people. Please try again.";
+const BULK_DELETE_ERROR = "Couldn't delete some people.";
 const DEFAULT_SORT: ColumnSort<PersonSortField> = { field: "name", dir: "asc" };
 const EMPTY_ORG_NAMES: Record<string, string> = {};
 const EMPTY_CUSTOM_FIELD_DEFS: CustomFieldDef[] = [];
@@ -92,11 +93,11 @@ export function PeopleList({
     const outcomes = await Promise.all(
       ids.map(async (id) => ({ id, result: await deletePersonAction({ id }, readCsrfToken()) })),
     );
-    const failedIds = outcomes.filter((o) => o.result.ok === false).map((o) => o.id);
+    const failed = failedIds(outcomes);
     selection.clear();
-    for (const id of failedIds) selection.toggle(id);
+    for (const id of failed) selection.toggle(id);
     await reload();
-    if (failedIds.length > 0) setError(BULK_DELETE_ERROR);
+    if (failed.length > 0) setError(bulkDeleteNotice(BULK_DELETE_ERROR, outcomes));
   }
 
   if (filter === null && rows.length === 0) {

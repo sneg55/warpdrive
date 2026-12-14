@@ -64,7 +64,7 @@ export function NoteCard({
     if (res.ok) onChanged?.();
     else {
       setPinned(!next);
-      reportError(res.error.id);
+      reportError(res.error);
     }
     setBusy(false);
   }, [busy, isPinned, id, onChanged, reportError]);
@@ -79,7 +79,7 @@ export function NoteCard({
       setEditing(false);
       onChanged?.();
     } else {
-      reportError(res.error.id);
+      reportError(res.error);
     }
   }, [draft, busy, id, onChanged, reportError]);
 
@@ -92,7 +92,7 @@ export function NoteCard({
       setConfirmOpen(false);
       onChanged?.();
     } else {
-      reportError(res.error.id);
+      reportError(res.error);
     }
   }, [busy, id, onChanged, reportError]);
 

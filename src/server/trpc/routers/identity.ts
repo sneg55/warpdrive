@@ -8,11 +8,13 @@ import {
   listGroupMembers,
   listVisibilityGroups,
 } from "@/features/identity/visibility-groups.service";
+import { flagDenied } from "@/features/permissions/denial";
+import { trpcDenied } from "../errorShape";
 import { protectedProcedure, router } from "../trpc";
 
 function requireManage(actor: { type: string; flags: ReadonlySet<string> }): void {
   if (actor.type !== "admin" && !actor.flags.has(PERMISSION_FLAGS.MANAGE)) {
-    throw new TRPCError({ code: "FORBIDDEN", message: "E_PERM_001" });
+    throw trpcDenied("FORBIDDEN", flagDenied(PERMISSION_FLAGS.MANAGE));
   }
 }
 

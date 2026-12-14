@@ -1,6 +1,9 @@
 import { ENRICHMENT_STRINGS } from "@/constants/enrichmentStrings";
 import { ERROR_IDS } from "@/constants/errorIds";
 import { PROSPECT_SELECTION_MAX } from "@/constants/prospectSearch";
+import { deniedContent } from "@/features/permissions/deniedMessage";
+import type { ClientError } from "@/types/actionResult";
+import type { Denial } from "@/types/denial";
 import type { ProviderOutcome } from "../providers/types";
 
 const S = ENRICHMENT_STRINGS.prospects;
@@ -11,7 +14,12 @@ export interface SearchMessage {
   body: string;
 }
 
-export function messageForErrorId(errorId: string, orgName: string): SearchMessage {
+export function messageForErrorId(
+  errorId: string,
+  orgName: string,
+  denial?: Denial,
+): SearchMessage {
+  if (errorId === ERROR_IDS.PERM_DENIED) return deniedContent(denial);
   if (errorId === ERROR_IDS.ENRICH_ORG_NO_DOMAIN) {
     return { title: S.noDomainTitle, body: S.noDomainBody };
   }
@@ -44,11 +52,12 @@ export function messageForOutcome(outcome: ProviderOutcome, orgName: string): Se
   };
 }
 
-export function revealErrorMessage(errorId: string): string {
+export function revealErrorMessage(error: ClientError): string {
+  const errorId = error.id;
   if (errorId === ERROR_IDS.ENRICH_SELECTION_TOO_LARGE) {
     return S.selectionFull(PROSPECT_SELECTION_MAX);
   }
-  if (errorId === ERROR_IDS.PERM_DENIED) return S.itemDenied;
+  if (errorId === ERROR_IDS.PERM_DENIED) return deniedContent(error.denial).body;
   if (errorId === ERROR_IDS.ENRICH_NO_PROVIDER) return S.noProviderBody;
   if (errorId === ERROR_IDS.ENRICH_THROTTLED) {
     return ENRICHMENT_STRINGS.dialog.throttledErrorUnknown;

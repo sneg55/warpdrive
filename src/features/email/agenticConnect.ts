@@ -30,10 +30,10 @@ async function authorize(
   csrfToken: string | null,
 ): Promise<{ ok: true; actorId: string; db: Db } | ActionResult<never>> {
   const csrf = await guardCsrf(csrfToken);
-  if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.PERM_DENIED, "csrf check failed", {}));
+  if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
   const ctx = await createContext();
   return ctx.actor === null
-    ? clientErr(new AppError(ERROR_IDS.PERM_DENIED, "unauthenticated", {}))
+    ? clientErr(new AppError(ERROR_IDS.AUTH_SESSION_DEAD, "unauthenticated", {}))
     : { ok: true, actorId: ctx.actor.id, db: ctx.db };
 }
 

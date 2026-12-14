@@ -119,7 +119,7 @@ it("surfaces the error and does not refresh when the merge is denied", async () 
   render(<MergeDealDialog {...props} />);
   await user.click(screen.getByRole("button", { name: "pick-source" }));
   await user.click(screen.getByRole("button", { name: "Merge" }));
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   expect(replace).not.toHaveBeenCalled();
 });
 

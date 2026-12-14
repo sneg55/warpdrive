@@ -31,7 +31,7 @@ export function ArchiveFieldButton({
     try {
       const r = await archiveDefAction({ id }, readCsrfToken());
       if (r.ok) router.refresh();
-      else reportError(r.error.id);
+      else reportError(r.error);
     } catch {
       reportError();
     } finally {

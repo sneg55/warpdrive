@@ -84,7 +84,7 @@ export function EnrichmentClient({
     try {
       const result = await action;
       if (!result.ok) {
-        reportError(result.error.id);
+        reportError(result.error);
         return;
       }
       await utils.enrichment.status.invalidate();
@@ -109,7 +109,7 @@ export function EnrichmentClient({
     try {
       const result = await testProviderAction({ provider }, readCsrfToken());
       if (!result.ok) {
-        reportError(result.error.id);
+        reportError(result.error);
         return;
       }
       setTestResults((current) => ({

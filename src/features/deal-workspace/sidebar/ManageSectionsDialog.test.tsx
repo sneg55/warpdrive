@@ -69,7 +69,7 @@ it("surfaces the error when saving sections is denied (no silent swallow)", asyn
     />,
   );
   await user.click(screen.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   expect(onSaved).not.toHaveBeenCalled();
   expect(onOpenChange).not.toHaveBeenCalled();
 });

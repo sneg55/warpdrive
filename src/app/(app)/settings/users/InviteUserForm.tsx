@@ -8,8 +8,10 @@ import { Switch } from "@/components/ui/Switch";
 import { CLIPBOARD_STRINGS } from "@/constants/clipboard";
 import { ERROR_IDS } from "@/constants/errorIds";
 import { inviteUserAction } from "@/features/identity/actions/invite";
+import { deniedContent } from "@/features/permissions/deniedMessage";
 import { useCopyToClipboard } from "@/lib/clipboard/useCopyToClipboard";
 import { isValidEmail } from "@/lib/isValidEmail";
+import type { ClientError } from "@/types/actionResult";
 import { readCsrfToken } from "@/utils/csrfCookie";
 
 const T = {
@@ -34,12 +36,13 @@ function noEmailNotice(name: string, email: string): string {
 
 const MESSAGES: Record<string, string> = {
   [ERROR_IDS.AUTH_EMAIL_TAKEN]: "That email is already registered.",
-  [ERROR_IDS.PERM_DENIED]: "You do not have permission to invite users.",
+  [ERROR_IDS.AUTH_CSRF]: "Your session expired. Please refresh the page and try again.",
   [ERROR_IDS.AUTH_INVITE_INPUT_INVALID]: "Enter a valid email and name.",
 };
 
-function inviteErrorMessage(id: string): string {
-  return MESSAGES[id] ?? "Something went wrong. Please try again.";
+function inviteErrorMessage(error: ClientError): string {
+  if (error.id === ERROR_IDS.PERM_DENIED) return deniedContent(error.denial).body;
+  return MESSAGES[error.id] ?? "Something went wrong. Please try again.";
 }
 
 interface FieldErrors {
@@ -82,7 +85,7 @@ export function InviteUserForm({ onInvited }: Props): React.ReactElement {
     startTransition(async () => {
       const result = await inviteUserAction(csrf, { email, name, isAdmin });
       if (!result.ok) {
-        setError(inviteErrorMessage(result.error.id));
+        setError(inviteErrorMessage(result.error));
         return;
       }
       if (emailRef.current !== null) emailRef.current.value = "";

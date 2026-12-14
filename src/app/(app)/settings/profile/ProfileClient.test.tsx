@@ -124,6 +124,6 @@ describe("ProfileClient", () => {
 
     fireEvent.click(screen.getByRole("button", { name: STRINGS.settings.save }));
 
-    await vi.waitFor(() => expect(report).toHaveBeenCalledWith("E_PERM_001"));
+    await vi.waitFor(() => expect(report).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   });
 });

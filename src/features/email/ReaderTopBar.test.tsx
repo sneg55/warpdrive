@@ -87,7 +87,7 @@ it("reports the error and stays put when archiving is denied (no silent no-op)",
   archiveMock.mockResolvedValueOnce({ ok: false, error: { id: "E_PERM_001" } } as never);
   render(<ReaderTopBar threadId="t1" archived={false} canManage />);
   screen.getByRole("button", { name: "Archive" }).click();
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   expect(push).not.toHaveBeenCalled();
 });
 
@@ -147,7 +147,7 @@ it("surfaces a failed delete and stays put (no silent no-op)", async () => {
   render(<ReaderTopBar threadId="t1" archived={false} canManage />);
   screen.getByRole("button", { name: "Delete" }).click();
   (await screen.findByRole("button", { name: /move to trash/i })).click();
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_GMAIL_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_GMAIL_001" }));
   expect(push).not.toHaveBeenCalled();
 });
 

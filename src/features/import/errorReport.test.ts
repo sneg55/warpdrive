@@ -38,3 +38,23 @@ it("flattens warnings into their own column", () => {
   expect(lines[0]).toBe("row,errors,warnings,Name");
   expect(lines[1]).toBe("3,,owner: owner not found; stage: stage created,Acme");
 });
+
+it("prints the denial wording for a commit-time permission failure", () => {
+  const csv = buildErrorCsv([
+    {
+      rowNumber: 4,
+      raw: { Name: "Ann" },
+      errors: [
+        {
+          field: "_",
+          message: "E_PERM_001",
+          denial: { kind: "flag", flag: "contact.create" },
+        },
+      ],
+      warnings: [],
+    },
+  ]);
+  const line = csv.split("\n")[1] ?? "";
+  expect(line).toContain("contact.create");
+  expect(line).not.toContain("E_PERM_001");
+});

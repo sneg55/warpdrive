@@ -100,7 +100,7 @@ it("surfaces the error when Unarchive is denied", async () => {
   render(<DealActionsMenu {...props} archived />);
   await openMenu(user);
   await user.click(screen.getByRole("menuitem", { name: "Unarchive" }));
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   expect(refresh).not.toHaveBeenCalled();
 });
 
@@ -110,6 +110,8 @@ it("an archive that rejects reports an unconfirmed action and re-enables the men
   render(<DealActionsMenu {...props} archived={false} />);
   await openMenu(user);
   await user.click(screen.getByRole("menuitem", { name: "Archive" }));
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith(ERROR_IDS.UI_ACTION_UNCONFIRMED));
+  await waitFor(() =>
+    expect(reportError).toHaveBeenCalledWith({ id: ERROR_IDS.UI_ACTION_UNCONFIRMED }),
+  );
   expect(screen.getByRole("button", { name: "Deal actions" })).toHaveProperty("disabled", false);
 });

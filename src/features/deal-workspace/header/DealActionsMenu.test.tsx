@@ -216,7 +216,7 @@ it("surfaces the error when Duplicate is denied (no silent swallow)", async () =
   render(<DealActionsMenu {...props} />);
   await user.click(screen.getByRole("button", { name: "Deal actions" }));
   await user.click(screen.getByRole("menuitem", { name: "Duplicate" }));
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   expect(push).not.toHaveBeenCalled();
 });
 
@@ -229,7 +229,7 @@ it("surfaces the error when Archive is denied (no silent swallow)", async () => 
   render(<DealActionsMenu {...props} />);
   await user.click(screen.getByRole("button", { name: "Deal actions" }));
   await user.click(screen.getByRole("menuitem", { name: "Archive" }));
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
 });
 
 it("surfaces the error when Delete is denied (no silent swallow)", async () => {
@@ -241,7 +241,7 @@ it("surfaces the error when Delete is denied (no silent swallow)", async () => {
   render(<DealActionsMenu {...props} />);
   const dialog = await openDeleteConfirm(user);
   await user.click(within(dialog).getByRole("button", { name: "Delete" }));
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   expect(push).not.toHaveBeenCalled();
 });
 

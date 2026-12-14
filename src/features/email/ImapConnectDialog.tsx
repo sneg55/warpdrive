@@ -17,6 +17,7 @@ import {
   TEAM_MAILBOX_BACKFILL_CHOICES,
   TEAM_MAILBOX_DEFAULT_BACKFILL,
 } from "@/constants/teamMailbox";
+import type { ClientError } from "@/types/actionResult";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { connectImapMailboxAction, reconnectImapMailboxAction } from "./imapConnect";
 import { imapConnectMessage } from "./imapConnectMessages";
@@ -169,7 +170,7 @@ export function ImapConnectDialog({
         : {}),
     };
   }
-  function submitRequest(): Promise<{ ok: boolean; error?: { id: string } }> {
+  function submitRequest(): Promise<{ ok: boolean; error?: ClientError }> {
     return reconnecting
       ? reconnectImapMailboxAction(readCsrfToken(), {
           ...endpointFields(),
@@ -184,7 +185,7 @@ export function ImapConnectDialog({
     try {
       const result = await submitRequest();
       if (!result.ok) {
-        setError(imapConnectMessage(result.error?.id ?? ""));
+        setError(imapConnectMessage(result.error ?? { id: "" }));
         return;
       }
       onOpenChange(false);

@@ -106,7 +106,7 @@ describe("applyProspects per item isolation", () => {
     expect(stale?.emails).toEqual([]);
   });
 
-  it("fails an item on a person the actor cannot edit with the permission id alone", async () => {
+  it("fails an item on a person the actor cannot edit and names the missing flag", async () => {
     const org = await seedOrg(h.db, admin.id);
     const person = await seedPerson(h.db, {
       ownerId: admin.id,
@@ -132,7 +132,11 @@ describe("applyProspects per item isolation", () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.value[0]?.result).toEqual({ ok: false, errorId: ERROR_IDS.PERM_DENIED });
+    expect(result.value[0]?.result).toEqual({
+      ok: false,
+      errorId: ERROR_IDS.PERM_DENIED,
+      denial: { kind: "flag", flag: "contact.edit_any" },
+    });
     const rows = await personsAt(org.id);
     expect(rows[0]?.emails).toEqual([]);
   });

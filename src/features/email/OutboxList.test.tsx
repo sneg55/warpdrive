@@ -84,7 +84,7 @@ it("reports the error id when cancel is denied (no silent no-op)", async () => {
   cancelMock.mockResolvedValueOnce({ ok: false, error: { id: "E_PERM_001" } } as never);
   render(<OutboxList />);
   screen.getByRole("button", { name: /Cancel/ }).click();
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
 });
 
 it('OutboxList shows "Waiting for sending limit, sends at"', () => {

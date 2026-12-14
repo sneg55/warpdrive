@@ -12,9 +12,9 @@ import type { RequestUploadInput } from "./schemas";
 import { makeStorageClient, type PresignedPost } from "./storage";
 
 const CSRF_FAIL = (): Result<never, AppError> =>
-  err(new AppError(ERROR_IDS.PERM_DENIED, "csrf check failed", {}));
+  err(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
 const UNAUTH = (): Result<never, AppError> =>
-  err(new AppError(ERROR_IDS.PERM_DENIED, "unauthenticated", {}));
+  err(new AppError(ERROR_IDS.AUTH_SESSION_DEAD, "unauthenticated", {}));
 
 async function guardedActor(csrfToken: string | null): Promise<Result<PermSetUser, AppError>> {
   const csrf = await guardCsrf(csrfToken);

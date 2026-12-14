@@ -51,7 +51,7 @@ export function LostReasonsClient({
     if (r.ok) {
       setAddName("");
       router.refresh();
-    } else reportError(r.error.id);
+    } else reportError(r.error);
   }
 
   async function rename(id: string): Promise<void> {
@@ -59,7 +59,7 @@ export function LostReasonsClient({
     if (name === "") return;
     const r = await renameLostReasonAction({ id, name }, readCsrfToken());
     if (!r.ok) {
-      reportError(r.error.id);
+      reportError(r.error);
       return;
     }
     setEditingId(null);
@@ -69,7 +69,7 @@ export function LostReasonsClient({
   async function archive(id: string): Promise<void> {
     const r = await archiveLostReasonAction({ id }, readCsrfToken());
     if (!r.ok) {
-      reportError(r.error.id);
+      reportError(r.error);
       return;
     }
     router.refresh();
@@ -84,7 +84,7 @@ export function LostReasonsClient({
       readCsrfToken(),
     );
     if (!r.ok) {
-      reportError(r.error.id);
+      reportError(r.error);
       return;
     }
     router.refresh();

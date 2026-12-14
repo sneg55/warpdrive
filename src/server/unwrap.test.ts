@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { describe, expect, it } from "vitest";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
+import { flagDenied } from "@/features/permissions/denial";
 import { err, ok } from "@/types/result";
 import { unwrap } from "./unwrap";
 
@@ -15,6 +16,12 @@ describe("unwrap", () => {
     await expect(p).rejects.toSatisfy(
       (e) => e instanceof TRPCError && e.code === "FORBIDDEN" && e.message === "E_PERM_001",
     );
+  });
+
+  it("keeps the AppError as the cause, so the denial reaches the error shape", async () => {
+    const denied = flagDenied("data.import");
+    const p = unwrap(Promise.resolve(err(denied)));
+    await expect(p).rejects.toSatisfy((e) => e instanceof TRPCError && e.cause === denied);
   });
 
   it("maps a NOT_FOUND id to TRPCError code NOT_FOUND", async () => {

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ENRICHMENT_STRINGS } from "@/constants/enrichmentStrings";
+import type { Denial } from "@/types/denial";
 import type { ProviderId, ProviderOutcome } from "../providers/types";
 import { ProspectFilters, type ProspectFiltersValue } from "./ProspectFilters";
 import { ProspectResultsTable } from "./ProspectResultsTable";
@@ -26,6 +27,7 @@ export interface ProspectSearchStepProps {
   searched: boolean;
   outcome: ProviderOutcome | null;
   errorId: string | null;
+  errorDenial?: Denial;
   selection: ProspectSelection;
   onFiltersChange: (next: ProspectFiltersValue) => void;
   onSearch: () => void;
@@ -71,6 +73,7 @@ export function ProspectSearchStep(props: ProspectSearchStepProps): React.ReactN
     searched,
     outcome,
     errorId,
+    errorDenial,
     selection,
     onFiltersChange,
     onSearch,
@@ -80,7 +83,7 @@ export function ProspectSearchStep(props: ProspectSearchStepProps): React.ReactN
 
   const message =
     errorId !== null
-      ? messageForErrorId(errorId, orgName)
+      ? messageForErrorId(errorId, orgName, errorDenial)
       : searched && profiles.length === 0 && outcome !== null
         ? messageForOutcome(outcome, orgName)
         : null;

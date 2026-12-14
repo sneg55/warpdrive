@@ -53,7 +53,7 @@ describe("deal mutation actions: CSRF rejection before any write", () => {
       null,
     );
     expect(r.ok).toBe(false);
-    expect(r.ok === false && r.error.id).toBe("E_AUTH_CSRF");
+    expect(r.ok === false && r.error.id).toBe("E_AUTH_007");
   });
 
   test("updateDealAction rejects a mismatched CSRF token before any DB work", async () => {
@@ -68,7 +68,7 @@ describe("deal mutation actions: CSRF rejection before any write", () => {
       "wrong-token",
     );
     expect(r.ok).toBe(false);
-    expect(r.ok === false && r.error.id).toBe("E_AUTH_CSRF");
+    expect(r.ok === false && r.error.id).toBe("E_AUTH_007");
   });
 
   test("createDealAction rejects a null CSRF token before any DB work", async () => {
@@ -90,7 +90,7 @@ describe("deal mutation actions: CSRF rejection before any write", () => {
       null,
     );
     expect(r.ok).toBe(false);
-    expect(r.ok === false && r.error.id).toBe("E_AUTH_CSRF");
+    expect(r.ok === false && r.error.id).toBe("E_AUTH_007");
   });
 
   test("bulkStageAction rejects a null CSRF token before any DB work", async () => {
@@ -104,7 +104,7 @@ describe("deal mutation actions: CSRF rejection before any write", () => {
       null,
     );
     expect(r.ok).toBe(false);
-    expect(r.ok === false && r.error.id).toBe("E_AUTH_CSRF");
+    expect(r.ok === false && r.error.id).toBe("E_AUTH_007");
   });
 
   test("moveDealAction with valid token falls through to actor-not-found (no write)", async () => {

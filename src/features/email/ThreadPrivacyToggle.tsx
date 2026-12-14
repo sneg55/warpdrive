@@ -37,7 +37,7 @@ export function ThreadPrivacyToggle({
     const res = await setThreadVisibilityAction(readCsrfToken(), { threadId, visibility: next });
     setBusy(false);
     if (res.ok) onChanged?.();
-    else reportError(res.error.id);
+    else reportError(res.error);
   }
 
   return (

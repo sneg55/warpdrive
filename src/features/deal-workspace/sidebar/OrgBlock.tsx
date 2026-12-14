@@ -5,6 +5,7 @@ import type { Organization } from "@/db/schema";
 import { updateOrgAction } from "@/features/contacts/actions";
 import { ContactCustomFieldRows } from "@/features/custom-fields/ContactCustomFieldRows";
 import type { CustomFieldDef } from "@/types/customFields";
+import type { ReportedError } from "@/types/reportedError";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { externalHref, LinkValue } from "./contactLinks";
 import { LabelChips, type ResolvedLabelChip } from "./LabelChips";
@@ -55,9 +56,9 @@ export function OrgBlock({
   const router = useRouter();
   const address = formatAddress(org.address);
 
-  async function save(change: OrgFieldChange): Promise<{ ok: boolean; errorId?: string }> {
+  async function save(change: OrgFieldChange): Promise<{ ok: boolean; error?: ReportedError }> {
     const r = await updateOrgAction({ id: org.id, ...change }, readCsrfToken());
-    if (!r.ok) return { ok: false, errorId: r.error.id };
+    if (!r.ok) return { ok: false, error: r.error };
     refreshQuietly(router);
     return { ok: true };
   }

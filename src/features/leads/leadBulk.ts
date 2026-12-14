@@ -5,6 +5,7 @@ import type * as schema from "@/db/schema";
 import { users } from "@/db/schema";
 import { leads } from "@/db/schema/leads";
 import { syncEntityLabelNames } from "@/features/labels/labelsRepo.entities";
+import { flagDenied } from "@/features/permissions/denial";
 import { mayTransferOwner, toTransferActor } from "@/features/permissions/mayTransferOwner";
 import { err, ok, type Result } from "@/types/result";
 import type { LeadSession } from "./leadActions";
@@ -38,9 +39,7 @@ export async function bulkUpdateLeads(
     input.change.ownerId !== undefined && !mayTransferOwner(transferActor, null);
   if (input.change.ownerId !== undefined) {
     if (!mayTransferOwner(transferActor, session.userId)) {
-      return err(
-        new AppError(ERROR_IDS.PERM_DENIED, "bulk owner change requires deal.changeOwner", {}),
-      );
+      return err(flagDenied("deal.changeOwner_own"));
     }
     const [target] = await db
       .select({ id: users.id })

@@ -6,8 +6,10 @@ import { guardCsrf } from "@/features/identity/actions/shared";
 import { SIG } from "@/features/identity/actions/sig";
 import { captureServerError } from "@/features/observability/server";
 import { can } from "@/features/permissions/can";
+import { permDenied } from "@/features/permissions/denial";
 import { guardWrite } from "@/server/guardWrite";
 import { createContext } from "@/server/trpc/context";
+import { type ClientError, clientErr } from "@/types/actionResult";
 import { deleteActivity } from "./activityDelete";
 import { updateActivity } from "./activityUpdate";
 import {
@@ -19,26 +21,26 @@ import { scheduleReminder } from "./reminders";
 import { completeActivity, createActivity } from "./repo";
 import { type ActivityCreateInput, type ActivityUpdateInput, activityUpdateInput } from "./schemas";
 
-type ActionResult = { ok: true; value: { id: string } } | { ok: false; error: { id: string } };
+type ActionResult = { ok: true; value: { id: string } } | { ok: false; error: ClientError };
 
 export async function createActivityAction(
   input: ActivityCreateInput,
   csrfToken: string | null = null,
 ): Promise<ActionResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
   if (!can(actor, "activity.create")) {
-    return { ok: false, error: { id: ERROR_IDS.PERM_DENIED } };
+    return clientErr(permDenied(actor, "activity.create"));
   }
 
   const result = await guardWrite("createActivityAction", actor.id, () =>
     createActivity(db, actor, input, SIG(), { scheduleReminder: false }),
   );
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
 
   try {
     await scheduleReminder(result.value.id, result.value.dueAt, SIG());
@@ -57,13 +59,13 @@ export async function completeActivityAction(
   csrfToken: string | null = null,
 ): Promise<ActionResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
   const result = await completeActivity(db, actor, input.id, input.done, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true, value: { id: result.value.id } };
 }
 
@@ -72,7 +74,7 @@ export async function editActivityAction(
   csrfToken: string | null = null,
 ): Promise<ActionResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
@@ -84,7 +86,7 @@ export async function editActivityAction(
   const result = await guardWrite("editActivityAction", actor.id, () =>
     updateActivity(db, actor, input, SIG()),
   );
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
 
   if (reassigning) {
     await notifyOnActivityReassigned(db, {
@@ -102,12 +104,12 @@ export async function deleteActivityAction(
   csrfToken: string | null = null,
 ): Promise<ActionResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
   const result = await deleteActivity(db, actor, input.id, SIG());
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
   return { ok: true, value: { id: result.value.id } };
 }

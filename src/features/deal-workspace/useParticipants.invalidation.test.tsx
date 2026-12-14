@@ -70,3 +70,31 @@ it("skips the organization refresh when the deal has no organization", async () 
   await waitFor(() => expect(invalidatePersonOptions).toHaveBeenCalled());
   expect(invalidatePeopleForOrg).not.toHaveBeenCalled();
 });
+
+it("keeps the created-but-not-linked notice when linking is denied", async () => {
+  const { addParticipantAction } = await import("./actions");
+  vi.mocked(addParticipantAction).mockResolvedValueOnce({
+    ok: false,
+    error: { id: "E_PERM_001", denial: { kind: "flag", flag: "contact.create" } },
+  });
+  let message: string | null = null;
+  function Capture() {
+    const { createAndAdd } = useParticipants("d1", null);
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          void createAndAdd("Dana Whitfield").then((m) => {
+            message = m;
+          });
+        }}
+      >
+        go
+      </button>
+    );
+  }
+  render(<Capture />);
+  await userEvent.click(screen.getByRole("button", { name: "go" }));
+  await waitFor(() => expect(message).not.toBeNull());
+  expect(message).toContain("Dana Whitfield was created but could not be linked");
+});

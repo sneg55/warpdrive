@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useActionError } from "@/components/shell/ActionErrorProvider";
 import { captureException, currentRoute } from "@/features/observability/capture";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { deleteDraftAction, saveDraftAction } from "../folderActions";
@@ -37,6 +38,11 @@ function hasContent(d: {
 export function useDraftAutosave(deps: DraftAutosaveDeps): void {
   const { accountId, threadId, subject, body, toList, ccList, initialDraftId, draftIdRef } = deps;
   const { visibility, inFlightRef, linkDealId, linkPersonId } = deps;
+  const reportError = useActionError();
+  const reportErrorRef = useRef(reportError);
+  useEffect(() => {
+    reportErrorRef.current = reportError;
+  }, [reportError]);
   const seeded = useRef(false);
   useEffect(() => {
     if (!seeded.current) {
@@ -63,6 +69,7 @@ export function useDraftAutosave(deps: DraftAutosaveDeps): void {
             linkPersonId: linkPersonId ?? null,
           });
           if (res.ok) draftIdRef.current = res.value.id;
+          else reportErrorRef.current(res.error);
           return;
         }
         const id = draftIdRef.current;

@@ -335,7 +335,7 @@ it("reports a failed label save instead of dropping it", async () => {
   await user.click(screen.getByRole("button", { name: "Phone 2 label" }));
   await user.click(await screen.findByRole("menuitemradio", { name: "Home" }));
 
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
 });
 
 it("offers only the labels that fit the kind in the badge menu", async () => {

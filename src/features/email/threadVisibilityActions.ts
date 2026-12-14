@@ -19,7 +19,7 @@ const visibilityInput = z.object({
 
 async function actor(csrfToken: string | null): Promise<Result<AuthUser, AppError>> {
   const csrf = await guardCsrf(csrfToken);
-  if (!csrf.ok) return err(new AppError(ERROR_IDS.PERM_DENIED, "csrf check failed", {}));
+  if (!csrf.ok) return err(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
   const ctx = await createContext();
   if (ctx.actor === null)
     return err(new AppError(ERROR_IDS.AUTH_LOGIN_REJECTED, "unauthenticated", {}));

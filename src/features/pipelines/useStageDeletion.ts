@@ -1,9 +1,10 @@
 "use client";
 import { type Dispatch, type SetStateAction, useState } from "react";
 import { STRINGS } from "@/constants/strings";
+import { asClientError, type ReportedError } from "@/types/reportedError";
 import type { StageDeleteRequest } from "./StageDeleteDialog";
 import type { StageDeleteOp, StageRow } from "./stageDiff";
-import { STAGE_DELETE_FAILURE_REASON, STAGE_EDIT_ERROR_MESSAGE } from "./stageEditMessages";
+import { STAGE_DELETE_FAILURE_REASON, stageEditMessage } from "./stageEditMessages";
 import {
   type DealCounts,
   incomingDealCounts,
@@ -39,7 +40,7 @@ export interface StageDeletion {
 
 export interface SaveOutcome {
   settled: string[];
-  failed?: { stageId: string; errorId: string };
+  failed?: { stageId: string; error: ReportedError };
 }
 
 export function useStageDeletion({ rows, setRows, setError }: UseStageDeletionArgs): StageDeletion {
@@ -123,9 +124,9 @@ export function useStageDeletion({ rows, setRows, setError }: UseStageDeletionAr
       return insertRowBeside(next, restored, failed.neighbours);
     });
     if (outcome.failed !== undefined && failed !== undefined) {
-      const { errorId } = outcome.failed;
-      const reason =
-        STAGE_DELETE_FAILURE_REASON[errorId] ?? STAGE_EDIT_ERROR_MESSAGE[errorId] ?? errorId;
+      const { error } = outcome.failed;
+      const errorId = asClientError(error)?.id ?? "";
+      const reason = STAGE_DELETE_FAILURE_REASON[errorId] ?? stageEditMessage(error);
       setError(STRINGS.settings.stageDeleteFailed(failed.row.name, reason));
     }
   }

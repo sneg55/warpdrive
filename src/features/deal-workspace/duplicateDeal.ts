@@ -14,6 +14,7 @@ import { toVisibleDeal } from "@/features/deals/dealAuth";
 import { validateDealCustomFieldsForCreate } from "@/features/deals/dealCustomFieldsValidation";
 import { enqueueDealSearchRefresh } from "@/features/intercom/dealSearch/enqueue";
 import { canSee } from "@/features/permissions/canSee";
+import { flagDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { resolveVisibilityGroup } from "@/features/permissions/entityCreate";
 import { publishBoardEvent } from "@/server/realtime/events";
@@ -59,9 +60,7 @@ export async function duplicateDeal(
   }
 
   if (actor.type !== "admin" && !actor.flags.has("deal.create")) {
-    return err(
-      new AppError(ERROR_IDS.PERM_DENIED, "deal.create capability required", { userId: actor.id }),
-    );
+    return err(flagDenied("deal.create", { userId: actor.id }));
   }
   signal.throwIfAborted();
 

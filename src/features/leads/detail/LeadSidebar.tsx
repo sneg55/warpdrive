@@ -73,7 +73,7 @@ export function LeadSidebar({
       },
       readCsrfToken(),
     );
-    return r.ok ? ok(r.value) : err(r.error.id);
+    return r.ok ? ok(r.value) : err(r.error);
   };
 
   return (

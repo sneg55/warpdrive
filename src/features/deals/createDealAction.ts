@@ -1,26 +1,28 @@
 "use server";
 
 import { eq } from "drizzle-orm";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { db } from "@/db/client";
 import { users } from "@/db/schema";
 import { guardCsrf } from "@/features/identity/actions/shared";
 import { SIG } from "@/features/identity/actions/sig";
 import { guardWrite } from "@/server/guardWrite";
 import { createContext } from "@/server/trpc/context";
+import { type ClientError, clientErr } from "@/types/actionResult";
 import { isDealVisibleToSession } from "./createdVisibility";
 import { createDeal } from "./dealActions";
 import type { DealCreateInput } from "./schemas";
 
 export type CreateDealResult =
   | { ok: true; deal: { id: string; updatedAt: string } | null }
-  | { ok: false; error: { id: string } };
+  | { ok: false; error: ClientError };
 
 export async function createDealAction(
   input: DealCreateInput,
   csrfToken: string | null = null,
 ): Promise<CreateDealResult> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: "E_AUTH_003" } };
@@ -47,7 +49,7 @@ export async function createDealAction(
   const result = await guardWrite("createDealAction", actor.id, () =>
     createDeal(db, session, input, SIG()),
   );
-  if (!result.ok) return { ok: false, error: { id: result.error.id } };
+  if (!result.ok) return clientErr(result.error);
 
   if (!(await isDealVisibleToSession(db, session, result.value.id, SIG()))) {
     return { ok: true, deal: null };

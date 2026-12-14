@@ -1,11 +1,11 @@
 import { sql } from "drizzle-orm";
 import type { z } from "zod";
-import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { IMPORT_REMINDER_MIN_LEAD_MS, REMINDER_LEAD_MINUTES } from "@/constants/jobNames";
 import { activityTypes } from "@/db/schema";
 import { type CreateActivityOptions, createActivity } from "@/features/activities/repo";
 import { activityCreateInput } from "@/features/activities/schemas";
 import { can } from "@/features/permissions/can";
+import { permDenied } from "@/features/permissions/denial";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { err, ok, type Result } from "@/types/result";
 import type { ImportActor } from "./commit";
@@ -119,11 +119,7 @@ export async function applyCreateActivity(
   if (parsed.success === false) return err(issuesOf(parsed.error));
   if (can(actor, "activity.create") === false) {
     return err(
-      authorityError(
-        new AppError(ERROR_IDS.PERM_DENIED, "activity.create capability required", {
-          userId: actor.id,
-        }),
-      ),
+      authorityError(permDenied(actor, "activity.create", undefined, { userId: actor.id })),
     );
   }
 

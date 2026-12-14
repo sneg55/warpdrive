@@ -1,15 +1,16 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { ReportedError } from "@/types/reportedError";
 import type { Result } from "@/types/result";
 
-export type InlineSaveResult = Result<unknown, string>;
+export type InlineSaveResult = Result<unknown, ReportedError>;
 export type InlineSaveFn<T> = (value: T) => Promise<InlineSaveResult>;
 
 export interface InlineEditField<T> {
   editing: boolean;
   draft: T;
   pending: boolean;
-  error: string | null;
+  error: ReportedError | null;
   setDraft: (v: T) => void;
   start: () => void;
   cancel: () => void;
@@ -20,7 +21,7 @@ export function useInlineEditField<T>(current: T): InlineEditField<T> {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<T>(current);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ReportedError | null>(null);
 
   const mountedRef = useRef(true);
   useEffect(() => {

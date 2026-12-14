@@ -3,11 +3,12 @@ import { eq } from "drizzle-orm";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { files } from "@/db/schema";
+import { PermissionDeniedError, reasonDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import type { AuthUser } from "@/features/permissions/types";
 import { err, ok, type Result } from "@/types/result";
 import { canActorAccessParent } from "./fileAuthz";
-import { canActorModifyParent } from "./fileWriteAuthz";
+import { modifyParentDenial } from "./fileWriteAuthz";
 import { buildObjectKey, confirmedObjectKey, validateDisplayFilename } from "./keys";
 import {
   confirmUploadInput,
@@ -36,17 +37,9 @@ export async function requestUpload(
   }
   const input = parsed.data;
 
-  const allowed = await canActorModifyParent(
-    db,
-    args.actor,
-    input.entityType,
-    input.entityId,
-    signal,
-  );
+  const denial = await modifyParentDenial(db, args.actor, input.entityType, input.entityId, signal);
   signal.throwIfAborted();
-  if (!allowed) {
-    return err(new AppError(ERROR_IDS.PERM_DENIED, "not permitted to attach to parent", {}));
-  }
+  if (denial !== null) return err(new PermissionDeniedError(denial));
 
   const display = validateDisplayFilename(input.filename);
   if (!display.ok) return display;
@@ -105,17 +98,15 @@ export async function confirmUpload(
     return err(new AppError(ERROR_IDS.FILE_PRESIGN_INVALID, "file not found", {}));
   }
   if (row.uploadedBy !== args.actor.id) {
-    return err(new AppError(ERROR_IDS.PERM_DENIED, "not the uploader", {}));
+    return err(reasonDenied("file_uploader"));
   }
   if (row.status !== "uploading") {
     return err(new AppError(ERROR_IDS.FILE_METADATA_MISMATCH, "not in uploading state", {}));
   }
 
-  const allowed = await canActorModifyParent(db, args.actor, row.entityType, row.entityId, signal);
+  const denial = await modifyParentDenial(db, args.actor, row.entityType, row.entityId, signal);
   signal.throwIfAborted();
-  if (!allowed) {
-    return err(new AppError(ERROR_IDS.PERM_DENIED, "not permitted to confirm", {}));
-  }
+  if (denial !== null) return err(new PermissionDeniedError(denial));
 
   const head = await args.storage.headObject(row.s3Key, signal);
   if (!head.ok) return head;
@@ -177,7 +168,7 @@ export async function requestDownload(
   const allowed = await canActorAccessParent(db, args.actor, row.entityType, row.entityId, signal);
   signal.throwIfAborted();
   if (!allowed) {
-    return err(new AppError(ERROR_IDS.PERM_DENIED, "not permitted to download", {}));
+    return err(reasonDenied("linked_record"));
   }
 
   if (row.status !== "ready") {

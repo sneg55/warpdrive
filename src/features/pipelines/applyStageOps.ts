@@ -1,4 +1,5 @@
 import { ERROR_IDS } from "@/constants/errorIds";
+import type { ClientError } from "@/types/actionResult";
 import { createStageAction, deleteStageAction, updateStageAction } from "./pipelineEditActions";
 import type { StageOps } from "./stageDiff";
 
@@ -9,7 +10,7 @@ interface StageOpsProgress {
 
 export type ApplyStageOpsResult =
   | ({ ok: true } & StageOpsProgress)
-  | ({ ok: false; errorId: string; failedDeleteId?: string } & StageOpsProgress);
+  | ({ ok: false; error: ClientError; failedDeleteId?: string } & StageOpsProgress);
 
 export async function applyStageOps(
   pipelineId: string,
@@ -18,9 +19,9 @@ export async function applyStageOps(
 ): Promise<ApplyStageOpsResult> {
   const createdIds: string[] = [];
   const settledDeletes: string[] = [];
-  const failed = (errorId: string, failedDeleteId?: string): ApplyStageOpsResult => ({
+  const failed = (error: ClientError, failedDeleteId?: string): ApplyStageOpsResult => ({
     ok: false,
-    errorId,
+    error,
     createdIds,
     settledDeletes,
     ...(failedDeleteId === undefined ? {} : { failedDeleteId }),
@@ -28,20 +29,20 @@ export async function applyStageOps(
   try {
     for (const op of ops.deletes) {
       const r = await deleteStageAction(op, csrf);
-      if (!r.ok) return failed(r.error.id, op.stageId);
+      if (!r.ok) return failed(r.error, op.stageId);
       settledDeletes.push(op.stageId);
     }
     for (const c of ops.creates) {
       const r = await createStageAction({ pipelineId, ...c }, csrf);
-      if (!r.ok) return failed(r.error.id);
+      if (!r.ok) return failed(r.error);
       createdIds.push(r.value.id);
     }
     for (const u of ops.updates) {
       const r = await updateStageAction(u, csrf);
-      if (!r.ok) return failed(r.error.id);
+      if (!r.ok) return failed(r.error);
     }
   } catch {
-    return failed(ERROR_IDS.UI_ACTION_UNCONFIRMED);
+    return failed({ id: ERROR_IDS.UI_ACTION_UNCONFIRMED });
   }
   return { ok: true, createdIds, settledDeletes };
 }

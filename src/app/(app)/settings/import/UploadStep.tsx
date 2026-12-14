@@ -8,6 +8,7 @@ import { confirmImportUploadAction, requestImportUploadAction } from "@/features
 import { MAX_IMPORT_CSV_BYTES, targetsFor } from "@/features/import/importFields";
 import type { ImportTarget, WizardAction, WizardState } from "@/features/import/wizardState";
 import { cn } from "@/lib/utils";
+import type { ReportedError } from "@/types/reportedError";
 import { readCsrfToken } from "@/utils/csrfCookie";
 
 const IMP = STRINGS.settings.importer;
@@ -28,7 +29,7 @@ export interface UploadStepProps {
   state: WizardState;
   dispatch: Dispatch<WizardAction>;
   busy: boolean;
-  onError: (id: string) => void;
+  onError: (error: ReportedError) => void;
 }
 
 export function UploadStep({ state, dispatch, busy, onError }: UploadStepProps): React.ReactNode {
@@ -59,7 +60,7 @@ export function UploadStep({ state, dispatch, busy, onError }: UploadStepProps):
         csrf,
       );
       if (!req.ok) {
-        onError(req.error.id);
+        onError(req.error);
         return;
       }
       const form = new FormData();
@@ -72,7 +73,7 @@ export function UploadStep({ state, dispatch, busy, onError }: UploadStepProps):
       }
       const done = await confirmImportUploadAction(req.value.batchId, csrf);
       if (!done.ok) {
-        onError(done.error.id);
+        onError(done.error);
         return;
       }
       dispatch({ type: "uploaded", batchId: req.value.batchId, source, target });

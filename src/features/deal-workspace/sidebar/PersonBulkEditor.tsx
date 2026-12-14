@@ -4,6 +4,7 @@ import { useState } from "react";
 import { InlineEditFooter } from "@/features/inline-edit/InlineEditFooter";
 import { saveErrorMessage } from "@/features/inline-edit/saveError";
 import type { ContactPoint } from "@/types/contactPoint";
+import type { ReportedError } from "@/types/reportedError";
 import { BulkEditRow as BulkRow } from "./BulkEditRow";
 import { type ContactPointKind, ContactPointsEditor } from "./ContactPointsField";
 import { committedPoints, parsePoints, serializePoints } from "./contactPoints";
@@ -20,7 +21,7 @@ interface PersonBulkEditorProps {
   lastName: string | null;
   phones: ContactPoint[];
   emails: ContactPoint[];
-  save: (change: PersonBulkChange) => Promise<{ ok: boolean; errorId?: string }>;
+  save: (change: PersonBulkChange) => Promise<{ ok: boolean; error?: ReportedError }>;
   onExit: () => void;
   hidden?: ReadonlySet<string>;
 }
@@ -64,7 +65,7 @@ export function PersonBulkEditor({
       .then((r) => {
         setPending(false);
         if (r.ok) onExit();
-        else setError(saveErrorMessage(r.errorId));
+        else setError(saveErrorMessage(r.error));
       })
       .catch(() => {
         setPending(false);

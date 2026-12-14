@@ -80,7 +80,7 @@ export function ReaderTopBar({
         router.push(listHref);
         return;
       }
-      reportError(res.error.id);
+      reportError(res.error);
     } catch {
       reportError(ERROR_IDS.UI_ACTION_UNCONFIRMED);
     }
@@ -95,7 +95,7 @@ export function ReaderTopBar({
       invalidateFeeds();
       void utils.email.thread.get.invalidate();
       router.replace(inboxHref);
-    } else reportError(res.error.id);
+    } else reportError(res.error);
   }
 
   function goTo(id: string | null): void {

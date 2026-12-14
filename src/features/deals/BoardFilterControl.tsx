@@ -68,14 +68,14 @@ export function BoardFilterControl(props: BoardFilterControlProps): React.ReactN
   async function toggleFav(id: string): Promise<void> {
     const toggle = isBuiltinFilterId(id) ? toggleBuiltinFavoriteAction : toggleFavoriteAction;
     const r = await toggle(id, readCsrfToken());
-    if (!r.ok) reportError(r.error.id);
+    if (!r.ok) reportError(r.error);
     await utils.deal.savedFilters.invalidate();
   }
 
   async function removeFilter(id: string): Promise<void> {
     const r = await removeSavedFilterAction(id, readCsrfToken());
     if (!r.ok) {
-      reportError(r.error.id);
+      reportError(r.error);
       return;
     }
     if (selectedFilterId === id) onSelectFilter(null);

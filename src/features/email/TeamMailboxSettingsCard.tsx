@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/Input";
 import { MultiCombobox } from "@/components/ui/MultiCombobox";
 import { EMAIL_PROVIDER_KIND } from "@/constants/email";
 import { TEAM_MAILBOX_DEFAULT_BACKFILL } from "@/constants/teamMailbox";
+import type { ClientError } from "@/types/actionResult";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { AgenticConnectDialog } from "./AgenticConnectDialog";
 import { AgenticMailboxNotice } from "./AgenticMailboxNotice";
@@ -17,6 +18,7 @@ import { ImapConnectDialog } from "./ImapConnectDialog";
 import { setTeamMailboxMembersAction, updateTeamMailboxAction } from "./teamMailboxActions";
 import type { TeamMailboxSettings } from "./teamMailboxAdmin";
 import { redirectToTeamMailboxConsent } from "./teamMailboxConsentRedirect";
+import { teamMailboxErrorText } from "./teamMailboxErrorText";
 
 export function TeamMailboxSettingsCard({
   mailbox,
@@ -39,7 +41,7 @@ export function TeamMailboxSettingsCard({
   const [confirm, setConfirm] = useState(false);
   const [agenticDialog, setAgenticDialog] = useState(false);
   const [imapDialog, setImapDialog] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ClientError | null>(null);
   async function save(): Promise<void> {
     setPending(true);
     setError(null);
@@ -49,14 +51,14 @@ export function TeamMailboxSettingsCard({
         readCsrfToken(),
       );
       if (!result.ok) {
-        setError(result.error.id);
+        setError(result.error);
         return;
       }
       const membership = await setTeamMailboxMembersAction(
         { accountId: mailbox.id, userIds: members },
         readCsrfToken(),
       );
-      if (!membership.ok) setError(membership.error.id);
+      if (!membership.ok) setError(membership.error);
       else router.refresh();
     } finally {
       setPending(false);
@@ -66,12 +68,11 @@ export function TeamMailboxSettingsCard({
     setPending(true);
     setError(null);
     try {
-      setError(
-        await redirectToTeamMailboxConsent({
-          backfillDays: TEAM_MAILBOX_DEFAULT_BACKFILL,
-          loginHint: mailbox.email_address,
-        }),
-      );
+      const failure = await redirectToTeamMailboxConsent({
+        backfillDays: TEAM_MAILBOX_DEFAULT_BACKFILL,
+        loginHint: mailbox.email_address,
+      });
+      setError(failure === null ? null : { id: failure });
     } finally {
       setPending(false);
     }
@@ -84,7 +85,7 @@ export function TeamMailboxSettingsCard({
     setPending(true);
     try {
       const result = await disconnectMailboxAction(readCsrfToken(), { accountId: mailbox.id });
-      if (!result.ok) setError(result.error.id);
+      if (!result.ok) setError(result.error);
       else router.refresh();
     } finally {
       setPending(false);
@@ -158,7 +159,7 @@ export function TeamMailboxSettingsCard({
         onChange={setMembers}
         options={users.map((user) => ({ value: user.id, label: user.name }))}
       />
-      {error !== null && <p role="alert">{error}</p>}
+      {error !== null && <p role="alert">{teamMailboxErrorText(error)}</p>}
       <div className="flex gap-2">
         <Button disabled={pending} onClick={() => void save()}>
           Save mailbox

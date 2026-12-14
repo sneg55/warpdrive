@@ -102,6 +102,16 @@ describe("can matrix (permissions spec 8)", () => {
     const mgr = u("regular", ["deal.changeOwner_team"], { managedUserIds: new Set([OWNER]) });
     expect(can(mgr, "deal.changeOwner", invisibleDeal())).toBe(true);
   });
+  test("a manager holding both edit_own and edit_team edits a managed member's deal", () => {
+    const mgr = u("regular", ["deal.edit_own", "deal.edit_team"], {
+      managedUserIds: new Set([OWNER]),
+    });
+    expect(can(mgr, "deal.edit", invisibleDeal())).toBe(true);
+  });
+  test("edit_own alone still denies a managed member's deal", () => {
+    const mgr = u("regular", ["deal.edit_own"], { managedUserIds: new Set([OWNER]) });
+    expect(can(mgr, "deal.edit", invisibleDeal())).toBe(false);
+  });
   test("team scope does NOT grant delete (delete has no _team variant)", () => {
     const mgr = u("regular", ["deal.edit_team"], { managedUserIds: new Set([OWNER]) });
     expect(can(mgr, "deal.delete", invisibleDeal())).toBe(false);

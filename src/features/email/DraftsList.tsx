@@ -40,7 +40,7 @@ export function DraftsList({
       if (res.ok) {
         setDeletedIds((s) => withId(s, id, true));
         void utils.email.drafts.list.invalidate();
-      } else reportError(res.error.id);
+      } else reportError(res.error);
     } catch {
       reportError(ERROR_IDS.UI_ACTION_UNCONFIRMED);
     } finally {

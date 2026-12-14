@@ -12,10 +12,6 @@ export interface ImapEnqueue {
   backfill: (accountId: string) => Promise<void>;
 }
 
-export function denied(message: string): Result<never, AppError> {
-  return err(new AppError(ERROR_IDS.PERM_DENIED, message, {}));
-}
-
 function probeListed(probe: ImapProbe): ListedImapFolder[] {
   return probe.folders.map((f) => ({ name: f.path, attributes: f.attributes }));
 }
@@ -179,7 +175,8 @@ export async function assertPersonalAddress(
   );
   signal.throwIfAborted();
   const user = rows.rows[0] as { email: string; is_admin: boolean } | undefined;
-  if (user === undefined) return denied("unauthenticated");
+  if (user === undefined)
+    return err(new AppError(ERROR_IDS.AUTH_SESSION_DEAD, "unauthenticated", {}));
   if (user.email.toLowerCase() !== address) {
     return err(
       new AppError(ERROR_IDS.AUTH_LOGIN_REJECTED, "personal mailbox must match your email", {}),

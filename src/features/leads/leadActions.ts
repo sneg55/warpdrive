@@ -6,6 +6,7 @@ import { leads } from "@/db/schema/leads";
 import { settings } from "@/db/schema/system";
 import { validateCustomFieldsForCreate } from "@/features/custom-fields/validateForTarget";
 import { syncCreatedEntityLabelNames } from "@/features/labels/labelsRepo.entities";
+import { flagDenied } from "@/features/permissions/denial";
 import {
   type EntityCreateSession,
   resolveOwnerId,
@@ -63,7 +64,7 @@ export async function createLead(
 
   if (session.isAdmin !== true && session.flags["deal.create"] !== true) {
     return err(
-      new AppError(ERROR_IDS.PERM_DENIED, "deal.create capability required", {
+      flagDenied("deal.create", {
         userId: session.userId,
       }),
     );

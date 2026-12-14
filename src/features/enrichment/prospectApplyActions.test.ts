@@ -1,5 +1,7 @@
 // @vitest-environment node
+
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { CSRF_COOKIE } from "@/features/auth/csrf";
 
 const headerStore = new Map<string, string>();
@@ -70,7 +72,7 @@ beforeEach(() => {
 describe("applyProspectsAction", () => {
   test("rejects a missing CSRF token before touching the service", async () => {
     const r = await applyProspectsAction(request([NEW_ITEM]), null);
-    expect(r.ok === false && r.error.id).toBe("E_AUTH_CSRF");
+    expect(r.ok === false && r.error.id).toBe(ERROR_IDS.AUTH_CSRF);
     expect(service.applyProspects).not.toHaveBeenCalled();
   });
 

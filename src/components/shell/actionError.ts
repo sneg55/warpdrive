@@ -1,4 +1,6 @@
 import { ERROR_IDS } from "@/constants/errorIds";
+import { deniedContent } from "@/features/permissions/deniedMessage";
+import { asClientError, type ReportedError } from "@/types/reportedError";
 
 export interface ActionErrorContent {
   title: string;
@@ -11,17 +13,21 @@ const GENERIC: ActionErrorContent = {
 };
 
 const CONTENT: Record<string, ActionErrorContent> = {
-  [ERROR_IDS.PERM_DENIED]: {
-    title: "You don't have permission",
-    body: "You're not allowed to make this change. Ask an admin if you think this is a mistake.",
-  },
   [ERROR_IDS.AUTH_SESSION_DEAD]: {
     title: "Your session expired",
     body: "Please sign in again to continue.",
   },
-  E_AUTH_CSRF: {
+  [ERROR_IDS.AUTH_CSRF]: {
     title: "Your session expired",
     body: "Please refresh the page and try again.",
+  },
+  [ERROR_IDS.PERM_TEAM_MAILBOX_MEMBER_REQUIRED]: {
+    title: "You don't have permission",
+    body: "Only members of this team mailbox can do this. Check with your organization admin, who can add you to it.",
+  },
+  [ERROR_IDS.PERM_TEAM_MAILBOX_ADMIN_REQUIRED]: {
+    title: "You don't have permission",
+    body: "Only admins can manage team mailboxes. Check with your organization admin.",
   },
   [ERROR_IDS.LEAD_CONVERT_NO_PIPELINE]: {
     title: "No pipeline to convert into",
@@ -53,7 +59,9 @@ const CONTENT: Record<string, ActionErrorContent> = {
   },
 };
 
-export function actionErrorContent(errorId?: string): ActionErrorContent {
-  if (errorId === undefined) return GENERIC;
-  return CONTENT[errorId] ?? GENERIC;
+export function actionErrorContent(error?: ReportedError): ActionErrorContent {
+  const client = asClientError(error);
+  if (client === undefined) return GENERIC;
+  if (client.id === ERROR_IDS.PERM_DENIED) return deniedContent(client.denial);
+  return CONTENT[client.id] ?? GENERIC;
 }

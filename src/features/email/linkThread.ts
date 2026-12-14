@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { AppError } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
+import { reasonDenied } from "@/features/permissions/denial";
 import type { AuthUser } from "@/features/permissions/types";
 import { err, ok, type Result } from "@/types/result";
 import {
@@ -47,18 +48,16 @@ export async function applyThreadLink(
   }
 
   const owner = await assertMailboxOwner(db, visRow.accountId, args.actor.id, signal);
-  if (!owner.ok) {
-    return err(new AppError("E_PERM_001", "not allowed to relink this thread", {}));
-  }
+  if (!owner.ok) return owner;
 
   if (args.personId !== null && args.personId !== undefined) {
     if (!(await canSeeLinkedPerson(db, args.actor, args.personId, signal))) {
-      return err(new AppError("E_PERM_001", "linked person not visible", {}));
+      return err(reasonDenied("linked_record"));
     }
   }
   if (args.dealId !== null && args.dealId !== undefined) {
     if (!(await canSeeLinkedDeal(db, args.actor, args.dealId, signal))) {
-      return err(new AppError("E_PERM_001", "linked deal not visible", {}));
+      return err(reasonDenied("linked_record"));
     }
   }
 

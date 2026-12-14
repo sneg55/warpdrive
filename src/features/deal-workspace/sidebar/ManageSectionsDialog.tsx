@@ -145,7 +145,7 @@ export function ManageSectionsDialog({
       onSaved(draft);
       onOpenChange(false);
     } else {
-      reportError(result.error.id);
+      reportError(result.error);
     }
   }
 

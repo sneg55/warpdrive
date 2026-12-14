@@ -11,7 +11,7 @@ import { type ActionResult, toClientResult } from "@/types/actionResult";
 import { err, type Result } from "@/types/result";
 import { markThreadRead, markThreadUnread } from "./readState";
 
-const CSRF_FAIL = () => err(new AppError(ERROR_IDS.PERM_DENIED, "csrf check failed", {}));
+const CSRF_FAIL = () => err(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
 const UNAUTH = () => err(new AppError(ERROR_IDS.AUTH_LOGIN_REJECTED, "unauthenticated", {}));
 
 const readInput = z.object({ threadId: z.string().uuid() });

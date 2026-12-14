@@ -58,7 +58,7 @@ export function SaveAsTemplateDialog({
       void utils.email.templates.list.invalidate();
       return;
     }
-    reportError(res.error.id);
+    reportError(res.error);
   }
 
   return (

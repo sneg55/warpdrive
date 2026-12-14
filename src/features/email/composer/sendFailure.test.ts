@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { ERROR_IDS } from "@/constants/errorIds";
 import { COMPOSER_STRINGS } from "./composer.constants";
-import { sendFailureMessage } from "./sendFailure";
+import { denialEventProps, sendFailureMessage } from "./sendFailure";
 
 describe("sendFailureMessage", () => {
   test("a build that moved under an open page asks for a reload, never a retry", () => {
@@ -21,7 +21,27 @@ describe("sendFailureMessage", () => {
   });
 
   test("a dead session asks for a reload rather than a blind retry", () => {
-    expect(sendFailureMessage(ERROR_IDS.PERM_DENIED)).toContain("Reload");
+    expect(sendFailureMessage(ERROR_IDS.AUTH_SESSION_DEAD)).toContain("Reload");
+    expect(sendFailureMessage(ERROR_IDS.AUTH_CSRF)).toContain("Reload");
+  });
+
+  test("a mailbox denial names the reason instead of blaming the session", () => {
+    const msg = sendFailureMessage({
+      id: ERROR_IDS.PERM_DENIED,
+      denial: { kind: "reason", reason: "mailbox_access" },
+    });
+    expect(msg).toContain("You can't use this mailbox");
+    expect(msg).not.toContain("Reload");
+  });
+
+  test("the telemetry props carry the denial flag or reason", () => {
+    expect(denialEventProps({ kind: "flag", flag: "filter.share" })).toEqual({
+      denialFlag: "filter.share",
+    });
+    expect(denialEventProps({ kind: "reason", reason: "mailbox_access" })).toEqual({
+      denialReason: "mailbox_access",
+    });
+    expect(denialEventProps(undefined)).toEqual({});
   });
 
   test("a transient Gmail failure is the one case where retrying is the advice", () => {
@@ -44,7 +64,7 @@ describe("sendFailureMessage", () => {
       ERROR_IDS.UI_STALE_BUILD,
       ERROR_IDS.GMAIL_GRANT_REVOKED,
       ERROR_IDS.GMAIL_ATTACHMENT_DENIED,
-      ERROR_IDS.PERM_DENIED,
+      ERROR_IDS.AUTH_SESSION_DEAD,
       ERROR_IDS.GMAIL_SEND_INPUT_INVALID,
       ERROR_IDS.GMAIL_TOKEN_DECRYPT_FAILED,
     ];

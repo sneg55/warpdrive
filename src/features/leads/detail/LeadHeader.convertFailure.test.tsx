@@ -96,7 +96,7 @@ describe("LeadHeader convert without a dialog", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Convert to deal" }));
 
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_UI_003"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_UI_003" }));
     expect(screen.getByRole("button", { name: "Convert to deal" })).toBeEnabled();
     expect(push).not.toHaveBeenCalled();
   });
@@ -107,7 +107,7 @@ describe("LeadHeader convert without a dialog", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Convert to deal" }));
 
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_UI_002"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_UI_002" }));
     expect(screen.getByRole("button", { name: "Convert to deal" })).toBeEnabled();
   });
 
@@ -117,7 +117,7 @@ describe("LeadHeader convert without a dialog", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Convert to deal" }));
 
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_DB_003"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_DB_003" }));
     expect(screen.getByRole("button", { name: "Convert to deal" })).toBeEnabled();
   });
 });
@@ -179,7 +179,7 @@ describe("LeadHeader convert dialog dismissed before the result arrives", () => 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     fail();
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_DB_003"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_DB_003" }));
   });
 });
 
@@ -189,7 +189,7 @@ describe("LeadHeader delete rejection", () => {
     render(<LeadHeader lead={LEAD} />);
     await userEvent.click(screen.getByRole("button", { name: "More lead actions" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Delete lead" }));
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_UI_003"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_UI_003" }));
     expect(push).not.toHaveBeenCalled();
   });
 });

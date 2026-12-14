@@ -27,3 +27,33 @@ it("uses empty errorId when none given", () => {
     expect.objectContaining({ errorId: "" }),
   );
 });
+
+it("records the missing flag and passes the whole error on", () => {
+  const original = vi.fn();
+  const error = {
+    id: "E_PERM_001",
+    denial: { kind: "flag" as const, flag: "deal.edit_any" as const },
+  };
+  withActionTelemetry(original, "deal")(error);
+  expect(captureMock).toHaveBeenCalledWith("app_action_failed", {
+    errorId: "E_PERM_001",
+    surface: "deal",
+    route: "/pipeline/1",
+    denialFlag: "deal.edit_any",
+  });
+  expect(original).toHaveBeenCalledWith(error);
+});
+
+it("records the denial reason", () => {
+  withActionTelemetry(
+    vi.fn(),
+    "app",
+  )({
+    id: "E_PERM_001",
+    denial: { kind: "reason", reason: "mailbox_access" },
+  });
+  expect(captureMock).toHaveBeenCalledWith(
+    "app_action_failed",
+    expect.objectContaining({ denialReason: "mailbox_access" }),
+  );
+});

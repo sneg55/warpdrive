@@ -134,9 +134,7 @@ function ContactCreateModal({
       );
 
       if (!result.ok) {
-        setError(
-          createFailureMessage(kind === "person" ? "person" : "organization", result.error.id),
-        );
+        setError(createFailureMessage(kind === "person" ? "person" : "organization", result.error));
         return;
       }
 

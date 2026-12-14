@@ -241,7 +241,7 @@ it("surfaces the error when Won is denied and does not refresh (no silent swallo
   markWonAction.mockResolvedValueOnce({ ok: false as const, error: { id: "E_PERM_001" } } as never);
   render(<DealCloseActions {...props} />);
   fireEvent.click(screen.getByRole("button", { name: "Won" }));
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   expect(routerRefresh).not.toHaveBeenCalled();
 });
 
@@ -253,7 +253,7 @@ it("surfaces the error when Lost is denied (no silent swallow)", async () => {
   render(<DealCloseActions {...props} />);
   fireEvent.click(screen.getByRole("button", { name: "Lost" }));
   fireEvent.click(await screen.findByRole("button", { name: "Mark as lost" }));
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
 });
 
 it("surfaces the error when Reopen is denied (no silent swallow)", async () => {
@@ -263,7 +263,7 @@ it("surfaces the error when Reopen is denied (no silent swallow)", async () => {
   } as never);
   render(<DealCloseActions {...props} status="won" />);
   fireEvent.click(screen.getByRole("button", { name: "Reopen" }));
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
 });
 
 it("plays the win chime on a successful Won when the winSound preference is on", async () => {
@@ -284,6 +284,6 @@ it("does not play the win chime when Won is denied", async () => {
   markWonAction.mockResolvedValueOnce({ ok: false as const, error: { id: "E_PERM_001" } } as never);
   render(withWinSound(<DealCloseActions {...props} />, true));
   fireEvent.click(screen.getByRole("button", { name: "Won" }));
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   expect(playWinChime).not.toHaveBeenCalled();
 });

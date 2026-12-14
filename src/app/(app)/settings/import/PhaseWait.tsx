@@ -4,6 +4,7 @@ import { ERROR_IDS } from "@/constants/errorIds";
 import { STRINGS } from "@/constants/strings";
 import { useImportProgress } from "@/features/import/useImportProgress";
 import { trpc } from "@/lib/trpc-client";
+import type { ReportedError } from "@/types/reportedError";
 import { ProgressBar } from "./ProgressBar";
 
 const IMP = STRINGS.settings.importer;
@@ -20,7 +21,7 @@ export interface PhaseWaitProps {
   batchId: string;
   until: "mapping_ready" | "ready";
   onReady: (batch: ReadyBatch) => void;
-  onError: (id: string) => void;
+  onError: (error: ReportedError) => void;
   label: string;
 }
 

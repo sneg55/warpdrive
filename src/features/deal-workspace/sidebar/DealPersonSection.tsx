@@ -62,7 +62,7 @@ export function DealPersonSection({
   async function savePersonLink(personId: string | null): Promise<void> {
     const r = await updateDealAction({ dealId, expectedUpdatedAt, personId }, readCsrfToken());
     if (!r.ok) {
-      reportError(r.error.id);
+      reportError(r.error);
       return;
     }
     setSwitchOpen(false);

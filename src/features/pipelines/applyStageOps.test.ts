@@ -53,7 +53,7 @@ describe("applyStageOps partial progress", () => {
     );
     expect(r).toEqual({
       ok: false,
-      errorId: "E_STAGE_001",
+      error: { id: "E_STAGE_001" },
       createdIds: ["n1"],
       settledDeletes: [],
     });
@@ -70,7 +70,7 @@ describe("applyStageOps partial progress", () => {
     );
     expect(r).toEqual({
       ok: false,
-      errorId: "E_STAGE_002",
+      error: { id: "E_STAGE_002" },
       createdIds: [],
       settledDeletes: ["s2"],
       failedDeleteId: "s3",
@@ -95,9 +95,23 @@ describe("applyStageOps partial progress", () => {
     );
     expect(r).toEqual({
       ok: false,
-      errorId: ERROR_IDS.UI_ACTION_UNCONFIRMED,
+      error: { id: ERROR_IDS.UI_ACTION_UNCONFIRMED },
       createdIds: ["n1"],
       settledDeletes: [],
     });
+  });
+
+  it("keeps the denial of a refused stage update", async () => {
+    const denial = { kind: "flag", flag: "pipeline.manage" } as const;
+    updateStageAction.mockResolvedValueOnce({
+      ok: false,
+      error: { id: ERROR_IDS.PERM_DENIED, denial },
+    });
+    const r = await applyStageOps(
+      "p1",
+      { creates: [], updates: [{ stageId: "s1", name: "X", rottingDays: null }], deletes: [] },
+      "csrf",
+    );
+    expect(r).toMatchObject({ ok: false, error: { id: ERROR_IDS.PERM_DENIED, denial } });
   });
 });

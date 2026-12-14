@@ -5,6 +5,7 @@ import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type * as schema from "@/db/schema";
 import { deals } from "@/db/schema/deals";
 import { stages } from "@/db/schema/stages";
+import { flagDenied } from "@/features/permissions/denial";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { publishBoardEvent } from "@/server/realtime/events";
 import { err, ok, type Result } from "@/types/result";
@@ -30,7 +31,7 @@ export async function updateStage(
   signal: AbortSignal,
 ): Promise<Result<typeof stages.$inferSelect, AppError>> {
   if (!(session.isAdmin || session.flags["pipeline.manage"] === true)) {
-    return err(new AppError(ERROR_IDS.PERM_DENIED, "Not permitted", { userId: session.userId }));
+    return err(flagDenied("pipeline.manage", { userId: session.userId }));
   }
   const input = stageUpdateInput.parse(raw);
   signal.throwIfAborted();
@@ -54,7 +55,7 @@ export async function deleteStage(
   signal: AbortSignal,
 ): Promise<Result<true, AppError>> {
   if (!(session.isAdmin || session.flags["pipeline.manage"] === true)) {
-    return err(new AppError(ERROR_IDS.PERM_DENIED, "Not permitted", { userId: session.userId }));
+    return err(flagDenied("pipeline.manage", { userId: session.userId }));
   }
   const input = stageDeleteInput.parse(raw);
   signal.throwIfAborted();

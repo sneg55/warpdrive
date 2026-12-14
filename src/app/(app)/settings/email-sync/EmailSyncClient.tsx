@@ -8,6 +8,7 @@ import { ERROR_IDS } from "@/constants/errorIds";
 import { connectGmailStart, disconnectMailboxAction } from "@/features/email/actions";
 import { ImapConnectDialog } from "@/features/email/ImapConnectDialog";
 import type { ProviderKind } from "@/features/email/provider/types";
+import { deniedContent } from "@/features/permissions/deniedMessage";
 import { useViewerZone } from "@/lib/useViewerZone";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import {
@@ -125,7 +126,9 @@ export function EmailSyncClient({
     if (r.ok) {
       router.refresh();
     } else {
-      setError(S.actionError);
+      setError(
+        r.error.id === ERROR_IDS.PERM_DENIED ? deniedContent(r.error.denial).body : S.actionError,
+      );
     }
   }
 

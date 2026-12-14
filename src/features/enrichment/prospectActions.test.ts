@@ -1,6 +1,7 @@
 // @vitest-environment node
+
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { AppError } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { PROSPECT_REVEAL_CHUNK } from "@/constants/prospectSearch";
 import { CSRF_COOKIE } from "@/features/auth/csrf";
 
@@ -64,7 +65,7 @@ beforeEach(() => {
 describe("revealProspectsAction", () => {
   test("rejects a missing CSRF token before touching the service", async () => {
     const r = await revealProspectsAction(payload([profileOf("a")]), null);
-    expect(r.ok === false && r.error.id).toBe("E_AUTH_CSRF");
+    expect(r.ok === false && r.error.id).toBe(ERROR_IDS.AUTH_CSRF);
     expect(service.revealProspects).not.toHaveBeenCalled();
   });
 

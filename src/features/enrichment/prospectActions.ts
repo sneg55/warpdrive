@@ -44,7 +44,7 @@ export async function revealProspectsAction(
   csrfToken: string | null = null,
 ): Promise<ActionResult<RevealBatch>> {
   const csrf = await guardCsrf(csrfToken);
-  if (!csrf.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrf.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
   if (actor === null) {

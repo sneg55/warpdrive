@@ -50,7 +50,10 @@ async function requireLostReason(): Promise<boolean | undefined> {
 it("denies a regular user and leaves the setting off", async () => {
   ctxActor.current = actor("regular");
   const r = await setRequireLostReasonAction({ enabled: true }, "csrf");
-  expect(r).toEqual({ ok: false, error: { id: ERROR_IDS.PERM_DENIED } });
+  expect(r).toEqual({
+    ok: false,
+    error: { id: ERROR_IDS.PERM_DENIED, denial: { kind: "flag", flag: "permissions.manage" } },
+  });
   expect(await requireLostReason()).not.toBe(true);
 });
 

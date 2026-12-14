@@ -31,12 +31,12 @@ export function GoalsClient({
 
   async function create(draft: GoalDraft) {
     const r = await createGoalAction(draft, readCsrfToken());
-    return { ok: r.ok, errorId: r.ok ? undefined : r.error.id };
+    return { ok: r.ok, error: r.ok ? undefined : r.error };
   }
 
   async function update(id: string, draft: GoalDraft) {
     const r = await updateGoalAction(id, draft, readCsrfToken());
-    return { ok: r.ok, errorId: r.ok ? undefined : r.error.id };
+    return { ok: r.ok, error: r.ok ? undefined : r.error };
   }
   const assigneeNames = Object.fromEntries(
     [...users, ...teams].map((o) => [o.id, o.name] as const),

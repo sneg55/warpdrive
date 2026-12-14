@@ -5,8 +5,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, type SelectOption } from "@/components/ui/Select";
 import { TimePicker } from "@/components/ui/TimePicker";
 import { ACTIVITY_PRIORITIES, ACTIVITY_PRIORITY_KEYS } from "@/constants/activityPriorities";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { FIELD_INPUT as FIELD } from "@/constants/formStyles";
+import { deniedContent } from "@/features/permissions/deniedMessage";
 import { trpc } from "@/lib/trpc-client";
+import type { ClientError } from "@/types/actionResult";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { ActivityDatePicker } from "./ActivityDatePicker";
 import { ActivityTypeIcon } from "./ActivityTypeIcon";
@@ -15,6 +18,11 @@ import { buildActivityPatch, type EditableActivity, isoToLocalParts } from "./ac
 import { useInvalidateActivityLists } from "./useInvalidateActivityLists";
 
 const NO_PRIORITY_LABEL = "No priority";
+
+function failureText(prefix: string, error: ClientError): string {
+  if (error.id === ERROR_IDS.PERM_DENIED) return deniedContent(error.denial).body;
+  return `${prefix} (${error.id})`;
+}
 
 export type { EditableActivity } from "./activityEditPatch";
 
@@ -62,7 +70,7 @@ export function ActivityEditModal({
     const r = await editActivityAction(patch, readCsrfToken());
     if (!r.ok) {
       setPending(false);
-      setError(`Could not save activity (${r.error.id})`);
+      setError(failureText("Could not save activity", r.error));
       return;
     }
     await invalidateActivityLists();
@@ -77,7 +85,7 @@ export function ActivityEditModal({
     const r = await deleteActivityAction({ id: activity.id }, readCsrfToken());
     if (!r.ok) {
       setPending(false);
-      setError(`Could not delete activity (${r.error.id})`);
+      setError(failureText("Could not delete activity", r.error));
       return;
     }
     await invalidateActivityLists();
@@ -93,7 +101,7 @@ export function ActivityEditModal({
     const r = await completeActivityAction({ id: activity.id, done: next }, readCsrfToken());
     if (!r.ok) {
       setPending(false);
-      setError(`Could not update activity (${r.error.id})`);
+      setError(failureText("Could not update activity", r.error));
       return;
     }
     await invalidateActivityLists();

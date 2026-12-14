@@ -64,7 +64,7 @@ describe("LostReasonsClient require-a-reason switch", () => {
     render(<LostReasonsClient rows={ROWS} requireLostReason={false} />);
     const toggle = screen.getByRole("switch", { name: S.requireLostReason });
     fireEvent.click(toggle);
-    await waitFor(() => expect(report).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(report).toHaveBeenCalledWith({ id: "E_PERM_001" }));
     expect(toggle).not.toBeChecked();
   });
 });
@@ -109,7 +109,7 @@ describe("LostReasonsClient surfaces failed mutations", () => {
     render(<LostReasonsClient rows={ROWS} />);
     fireEvent.change(screen.getByLabelText(S.lostReasonName), { target: { value: "New reason" } });
     fireEvent.click(screen.getByRole("button", { name: S.addLostReason }));
-    await waitFor(() => expect(report).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(report).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   });
 
   it("reports the error id when rename is denied", async () => {
@@ -123,7 +123,7 @@ describe("LostReasonsClient surfaces failed mutations", () => {
       target: { value: "Renamed" },
     });
     fireEvent.click(screen.getByRole("button", { name: S.save }));
-    await waitFor(() => expect(report).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(report).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   });
 
   it("reports the error id when archive is denied", async () => {
@@ -133,7 +133,7 @@ describe("LostReasonsClient surfaces failed mutations", () => {
     });
     render(<LostReasonsClient rows={ROWS} />);
     fireEvent.click(screen.getByRole("button", { name: S.archive }));
-    await waitFor(() => expect(report).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(report).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   });
 
   it("reports the error id when reorder (move) is denied", async () => {
@@ -143,6 +143,6 @@ describe("LostReasonsClient surfaces failed mutations", () => {
     });
     render(<LostReasonsClient rows={TWO} />);
     fireEvent.click(first(screen.getAllByRole("button", { name: S.moveDown }), "move-down button"));
-    await waitFor(() => expect(report).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(report).toHaveBeenCalledWith({ id: "E_PERM_001" }));
   });
 });

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { InlineEditFooter } from "@/features/inline-edit/InlineEditFooter";
 import { InlineFieldShell } from "@/features/inline-edit/InlineFieldShell";
 import { saveErrorMessage } from "@/features/inline-edit/saveError";
+import type { ReportedError } from "@/types/reportedError";
 import { FieldRow } from "./FieldRow";
 
 interface SidebarFieldRowProps {
@@ -12,7 +13,7 @@ interface SidebarFieldRowProps {
   readOnly?: boolean;
   renderEditor?: (args: { draft: string; setDraft: (v: string) => void }) => React.ReactNode;
   initialDraft?: string;
-  onSave?: (draft: string) => Promise<{ ok: boolean; errorId?: string }>;
+  onSave?: (draft: string) => Promise<{ ok: boolean; error?: ReportedError }>;
   empty?: boolean;
 }
 
@@ -53,7 +54,7 @@ export function SidebarFieldRow({
         if (result.ok) {
           setEditing(false);
         } else {
-          setError(saveErrorMessage(result.errorId));
+          setError(saveErrorMessage(result.error));
         }
       })
       .catch(() => {

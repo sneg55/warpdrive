@@ -40,7 +40,7 @@ export function useLeadMutations({
     try {
       const r = await bulkUpdateLeadsAction({ ids, change }, readCsrfToken());
       if (!r.ok) {
-        reportError(r.error.id);
+        reportError(r.error);
         return;
       }
       clearSelection();
@@ -59,7 +59,7 @@ export function useLeadMutations({
     try {
       const r = await archiveLeadAction({ leadId: id, archived }, readCsrfToken());
       if (r.ok) await refetch();
-      else reportError(r.error.id);
+      else reportError(r.error);
     } catch {
       reportError();
     } finally {

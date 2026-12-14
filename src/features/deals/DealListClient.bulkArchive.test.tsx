@@ -116,7 +116,7 @@ describe("DealListClient bulk archive wiring", () => {
     const applied = await listProps?.onBulkArchive?.(["d1", "d2"]);
 
     expect(applied).toBe(false);
-    expect(reportError).toHaveBeenCalledWith("E_PERM_001");
+    expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" });
     expect(refresh).not.toHaveBeenCalled();
   });
 

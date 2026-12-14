@@ -32,7 +32,7 @@ export async function createXOAuthIntent(
     FROM sessions WHERE id=${args.sessionId} AND user_id=${args.actorId} AND revoked_at IS NULL AND expires_at>now() RETURNING state`);
   signal.throwIfAborted();
   if (result.rows.length === 0)
-    return err(new AppError(ERROR_IDS.PERM_DENIED, "session not found", {}));
+    return err(new AppError(ERROR_IDS.AUTH_SESSION_DEAD, "session not found", {}));
   const url = new URL(X_AUTHORIZE_URL);
   url.searchParams.set("response_type", "code");
   url.searchParams.set("client_id", settings.clientId);

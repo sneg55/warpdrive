@@ -168,11 +168,11 @@ describe("ActivitiesTable follow-up prompt after mark-done", () => {
   });
 
   it("does not prompt when reopening or when the mark-done fails", async () => {
-    complete.mockResolvedValue({ ok: false, error: { id: "E_AUTH_CSRF" } });
+    complete.mockResolvedValue({ ok: false, error: { id: "E_AUTH_007" } });
     useQuery.mockReturnValue({ data: [ROW], refetch });
     renderTable(true);
     fireEvent.click(screen.getByRole("checkbox", { name: "Complete Call Jane" }));
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_AUTH_CSRF"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_AUTH_007" }));
     expect(screen.queryByTestId("add-modal")).toBeNull();
     cleanup();
 

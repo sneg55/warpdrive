@@ -3,6 +3,7 @@ import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { deals } from "@/db/schema/deals";
 import { stages } from "@/db/schema/stages";
 import { can } from "@/features/permissions/can";
+import { flagDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { err, ok, type Result } from "@/types/result";
@@ -50,7 +51,7 @@ export async function bulkUpdateStage(
 ): Promise<Result<BulkRowResult[], AppError>> {
   if (session.type !== "admin" && !session.flags.has("bulk.edit")) {
     return err(
-      new AppError(ERROR_IDS.PERM_DENIED, "bulk.edit capability required", {
+      flagDenied("bulk.edit", {
         userId: session.id,
       }),
     );

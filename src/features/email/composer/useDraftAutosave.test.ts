@@ -18,6 +18,11 @@ vi.mock("@/features/observability/capture", () => ({
   currentRoute: () => "/inbox",
 }));
 
+const reportErrorMock = vi.fn();
+vi.mock("@/components/shell/ActionErrorProvider", () => ({
+  useActionError: () => reportErrorMock,
+}));
+
 import { useDraftAutosave } from "./useDraftAutosave";
 
 const base = () => ({
@@ -38,6 +43,7 @@ beforeEach(() => {
   nextId = 0;
   saveMock.mockClear();
   deleteMock.mockClear();
+  reportErrorMock.mockClear();
 });
 afterEach(() => vi.useRealTimers());
 
@@ -124,5 +130,16 @@ describe("useDraftAutosave CRM links", () => {
       boom,
       expect.objectContaining({ surface: "email-draft-autosave" }),
     );
+  });
+
+  it("reports a returned mailbox denial with the whole error", async () => {
+    const denied = {
+      ok: false,
+      error: { id: "E_PERM_001", denial: { kind: "reason", reason: "mailbox_access" } },
+    };
+    saveMock.mockResolvedValueOnce(denied as never);
+    renderHook((p) => useDraftAutosave(p), { initialProps: { ...base(), subject: "Hi" } });
+    await vi.advanceTimersByTimeAsync(1600);
+    expect(reportErrorMock).toHaveBeenCalledWith(denied.error);
   });
 });

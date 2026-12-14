@@ -51,13 +51,13 @@ export async function unwrap<T>(result: Promise<Result<T, AppError>>): Promise<T
   if (r.ok) return r.value;
   const id = r.error.id;
   if (NOT_FOUND_IDS.has(id)) {
-    throw new TRPCError({ code: "NOT_FOUND", message: id });
+    throw new TRPCError({ code: "NOT_FOUND", message: id, cause: r.error });
   }
   if (FORBIDDEN_IDS.has(id)) {
-    throw new TRPCError({ code: "FORBIDDEN", message: id });
+    throw new TRPCError({ code: "FORBIDDEN", message: id, cause: r.error });
   }
   if (BAD_REQUEST_IDS.has(id)) {
-    throw new TRPCError({ code: "BAD_REQUEST", message: id });
+    throw new TRPCError({ code: "BAD_REQUEST", message: id, cause: r.error });
   }
-  throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: id });
+  throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: id, cause: r.error });
 }

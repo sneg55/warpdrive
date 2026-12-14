@@ -70,6 +70,6 @@ describe("BuiltinFieldRow", () => {
       />,
     );
     fireEvent.click(screen.getByRole("switch", { name: /hidden/i }));
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_CF_005"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_CF_005" }));
   });
 });

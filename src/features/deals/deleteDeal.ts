@@ -5,6 +5,7 @@ import { deals } from "@/db/schema";
 import { recordChange } from "@/features/collaboration/changeLog";
 import { loadEditableDeal, toVisibleDeal } from "@/features/deals/dealAuth";
 import { can } from "@/features/permissions/can";
+import { permDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { publishBoardEvent } from "@/server/realtime/events";
@@ -21,7 +22,7 @@ export async function deleteDeal(
     if (editable.ok === false) return editable;
     const visible = toVisibleDeal(editable.value.deal, editable.value.pipelineVisibilityGroupId);
     if (!can(actor, "deal.delete", visible)) {
-      return err(new AppError(ERROR_IDS.PERM_DENIED, "deal.delete required", { dealId }));
+      return err(permDenied(actor, "deal.delete", visible, { dealId }));
     }
 
     const [row] = await tx

@@ -1,4 +1,5 @@
 import { and, desc, eq, sql } from "drizzle-orm";
+import { flagDenied, reasonDenied } from "@/features/permissions/denial";
 
 export { moveDeal } from "./dealMove";
 export { updateDeal } from "./dealUpdate";
@@ -37,7 +38,7 @@ export async function createDeal(
 
   if (session.isAdmin !== true && session.flags["deal.create"] !== true) {
     return err(
-      new AppError(ERROR_IDS.PERM_DENIED, "deal.create capability required", {
+      flagDenied("deal.create", {
         userId: session.userId,
       }),
     );
@@ -74,7 +75,7 @@ export async function createDeal(
     !session.visibilityGroupIds.includes(pipe.visibilityGroupId)
   ) {
     return err(
-      new AppError(ERROR_IDS.PERM_DENIED, "restricted pipeline not visible to actor", {
+      reasonDenied("pipeline_group", {
         userId: session.userId,
         pipelineId: input.pipelineId,
       }),

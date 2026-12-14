@@ -2,6 +2,8 @@ import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import type { ProspectRevealRow } from "@/db/schema/prospects";
 import type { ContactActor } from "@/features/contacts/personsRepo";
+import { PermissionDeniedError } from "@/features/permissions/denial";
+import type { Denial } from "@/types/denial";
 import { err, ok, type Result } from "@/types/result";
 import type { ApplyInput } from "./applyService";
 import { applyToPerson } from "./applyWrites";
@@ -22,7 +24,7 @@ export type { ProspectApplyItem } from "./prospectApplyItem";
 
 export type ProspectApplyResult =
   | { ok: true; personId: string; appliedFields: string[] }
-  | { ok: false; errorId: string };
+  | { ok: false; errorId: string; denial?: Denial };
 
 export interface ProspectApplyOutcome {
   providerRef: string;
@@ -149,6 +151,9 @@ async function applyItem(
       return { ok: true as const, personId, appliedFields: applied.value.appliedFields };
     });
   } catch (error) {
+    if (error instanceof PermissionDeniedError && error.denial !== null) {
+      return { ok: false, errorId: error.id, denial: error.denial };
+    }
     if (error instanceof AppError) return { ok: false, errorId: error.id };
     throw error;
   }

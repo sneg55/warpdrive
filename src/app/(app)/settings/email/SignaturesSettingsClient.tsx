@@ -48,17 +48,17 @@ export function SignaturesSettingsClient({ signatures }: { signatures: Sig[] }):
     if (r.ok) {
       changeDraft(null);
       router.refresh();
-    } else reportError(r.error.id);
+    } else reportError(r.error);
   }
   async function remove(id: string): Promise<void> {
     const r = await deleteSignatureAction(csrf(), { id });
     if (r.ok) router.refresh();
-    else reportError(r.error.id);
+    else reportError(r.error);
   }
   async function makeDefault(id: string): Promise<void> {
     const r = await setDefaultSignatureAction(csrf(), { signatureId: id });
     if (r.ok) router.refresh();
-    else reportError(r.error.id);
+    else reportError(r.error);
   }
 
   return (

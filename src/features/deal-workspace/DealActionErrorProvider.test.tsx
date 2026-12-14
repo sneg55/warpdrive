@@ -4,6 +4,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { ERROR_IDS } from "@/constants/errorIds";
+import type { ReportedError } from "@/types/reportedError";
 import { DealActionErrorProvider, useDealActionError } from "./DealActionErrorProvider";
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
@@ -14,7 +15,7 @@ afterEach(() => {
   refresh.mockClear();
 });
 
-function Trigger({ errorId }: { errorId?: string }): React.ReactNode {
+function Trigger({ errorId }: { errorId?: ReportedError }): React.ReactNode {
   const report = useDealActionError();
   return (
     <button type="button" onClick={() => report(errorId)}>
@@ -32,19 +33,23 @@ it("shows no dialog until an action reports an error", () => {
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
-it("opens a permission-denied dialog when a denied action reports it", async () => {
+it("names the missing flag and points to the org admin when a denied action reports it", async () => {
   const user = userEvent.setup();
   render(
     <DealActionErrorProvider>
-      <Trigger errorId={ERROR_IDS.PERM_DENIED} />
+      <Trigger
+        errorId={{ id: ERROR_IDS.PERM_DENIED, denial: { kind: "flag", flag: "deal.edit_any" } }}
+      />
     </DealActionErrorProvider>,
   );
 
   await user.click(screen.getByRole("button", { name: "go" }));
 
   const dialog = await screen.findByRole("dialog");
-  expect(dialog).toHaveTextContent(/permission/i);
-  expect(dialog).toHaveTextContent(/owner/i);
+  expect(dialog).toHaveTextContent("deal.edit_any");
+  expect(dialog).toHaveTextContent(
+    "Check with your organization admin, who can change your permission set.",
+  );
 });
 
 it("dismisses the dialog on close", async () => {

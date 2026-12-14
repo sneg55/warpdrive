@@ -1,5 +1,7 @@
 // @vitest-environment node
+
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { ERROR_IDS } from "@/constants/errorIds";
 import type { PermissionFlagKey } from "@/constants/permissionFlags";
 import { CSRF_COOKIE } from "@/features/auth/csrf";
 
@@ -168,7 +170,7 @@ describe("gates", () => {
   test("a missing csrf token stops an admin too", async () => {
     const r = await setMappingAction({ batchId: BATCH_ID, mapping: MAPPING }, null);
     expect(r.ok).toBe(false);
-    if (r.ok === false) expect(r.error.id).toBe("E_AUTH_CSRF");
+    if (r.ok === false) expect(r.error.id).toBe(ERROR_IDS.AUTH_CSRF);
     expect(helpers.loadOwnedBatch).not.toHaveBeenCalled();
   });
 });

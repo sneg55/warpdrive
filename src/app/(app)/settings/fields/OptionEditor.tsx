@@ -32,13 +32,13 @@ export function OptionEditor({
     if (trimmed === "" || trimmed === previous) return;
     const r = await renameOptionAction({ id: defId, optionId, label: trimmed }, readCsrfToken());
     if (r.ok) router.refresh();
-    else reportError(r.error.id);
+    else reportError(r.error);
   }
 
   async function remove(optionId: string): Promise<void> {
     const r = await archiveOptionAction({ id: defId, optionId }, readCsrfToken());
     if (r.ok) router.refresh();
-    else reportError(r.error.id);
+    else reportError(r.error);
   }
 
   async function add(): Promise<void> {
@@ -48,7 +48,7 @@ export function OptionEditor({
     if (r.ok) {
       setNewLabel("");
       router.refresh();
-    } else reportError(r.error.id);
+    } else reportError(r.error);
   }
 
   return (

@@ -32,7 +32,7 @@ export function useActivityRowComplete(
     try {
       const r = await completeActivityAction({ id, done: !currentDone }, readCsrfToken());
       if (!r.ok) {
-        reportError(r.error.id);
+        reportError(r.error);
         return;
       }
       await refetch();

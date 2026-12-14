@@ -181,7 +181,7 @@ describe("ActivityCard", () => {
     } as never);
     render(<ActivityCard activity={makeActivity()} at={AT} onChanged={vi.fn()} />);
     fireEvent.click(screen.getByRole("checkbox", { name: /mark as done/i }));
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_PERM_001"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
     expect(invalidate).toHaveBeenCalledWith(
       expect.objectContaining({ entityType: "deal", entityId: "d1" }),
     );

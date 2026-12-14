@@ -91,7 +91,7 @@ export function DealSidebar({
       setOrgDialogOpen(false);
       router.refresh();
     } else {
-      reportError(r.error.id);
+      reportError(r.error);
     }
   }
 
@@ -100,7 +100,7 @@ export function DealSidebar({
       { dealId: deal.id, expectedUpdatedAt, customFields: patch },
       readCsrfToken(),
     );
-    return r.ok ? ok(r.deal) : err(r.error.id);
+    return r.ok ? ok(r.deal) : err(r.error);
   };
 
   function sectionActions(

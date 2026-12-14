@@ -190,7 +190,6 @@ export const ENRICHMENT_STRINGS = {
     applied: "Added",
     updated: "Updated",
     itemStale: "This person changed while you were reviewing. Reopen and try again.",
-    itemDenied: "You do not have permission to edit this person.",
     itemFailed: "Could not add this person.",
     resumeBanner: (n: number) =>
       n === 1

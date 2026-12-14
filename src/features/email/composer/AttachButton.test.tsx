@@ -8,6 +8,7 @@ afterEach(cleanup);
 const requestUploadMock = vi.fn<
   () => Promise<{
     ok: boolean;
+    error?: { id: string; denial?: { kind: "reason"; reason: "linked_record" } };
     value?: { fileId: string; post: { url: string; fields: Record<string, string> } };
   }>
 >(() =>
@@ -84,7 +85,7 @@ describe("AttachButton", () => {
   });
 
   it("shows an error when requestUpload fails", async () => {
-    requestUploadMock.mockResolvedValueOnce({ ok: false });
+    requestUploadMock.mockResolvedValueOnce({ ok: false, error: { id: "E_GMAIL_010" } });
     const onAttached = vi.fn();
     render(<AttachButton entityType="deal" entityId="deal-1" onAttached={onAttached} />);
 
@@ -95,5 +96,22 @@ describe("AttachButton", () => {
 
     await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
     expect(onAttached).not.toHaveBeenCalled();
+  });
+
+  it("names the denial reason when requestUpload is denied", async () => {
+    requestUploadMock.mockResolvedValueOnce({
+      ok: false,
+      error: { id: "E_PERM_001", denial: { kind: "reason", reason: "linked_record" } },
+    });
+    render(<AttachButton entityType="deal" entityId="deal-1" onAttached={vi.fn()} />);
+
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const file = new File(["x"], "doc.pdf", { type: "application/pdf" });
+    Object.defineProperty(input, "files", { value: [file], configurable: true });
+    fireEvent.change(input);
+
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("You can't see the record"),
+    );
   });
 });

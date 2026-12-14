@@ -25,7 +25,7 @@ export function useDealListActions(): DealListActions {
     async (dealIds: string[], toStageId: string): Promise<boolean> => {
       const r = await bulkStageAction({ dealIds, toStageId }, readCsrfToken());
       if (!r.ok) {
-        reportError(r.error.id);
+        reportError(r.error);
         return false;
       }
       if (r.rows.some((row) => row.outcome !== "applied")) {
@@ -42,7 +42,7 @@ export function useDealListActions(): DealListActions {
     async (dealIds: string[]): Promise<boolean> => {
       const r = await archiveDealsAction(dealIds, true, readCsrfToken());
       if (!r.ok) {
-        reportError(r.error.id);
+        reportError(r.error);
         return false;
       }
       if (r.count < dealIds.length) reportError(ERROR_IDS.DEAL_BULK_ARCHIVE_PARTIAL);
@@ -60,7 +60,7 @@ export function useDealListActions(): DealListActions {
         error: { id: ERROR_IDS.UI_ACTION_UNCONFIRMED },
       }));
       if (!r.ok) {
-        reportError(r.error.id);
+        reportError(r.error);
         return false;
       }
       await queryClient.invalidateQueries({ queryKey: [DEAL_LIST_QUERY_ROOT] });

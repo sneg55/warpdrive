@@ -117,7 +117,7 @@ describe("EnrichmentClient", () => {
     });
     renderClient();
     fireEvent.click(screen.getByRole("switch"));
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith("E_ENRICH_NO_KEY"));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_ENRICH_NO_KEY" }));
     expect(refresh).not.toHaveBeenCalled();
   });
 

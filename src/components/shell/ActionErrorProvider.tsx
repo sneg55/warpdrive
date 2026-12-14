@@ -9,9 +9,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { withActionTelemetry } from "@/features/observability/resultSeam";
+import type { ClientError } from "@/types/actionResult";
+import { asClientError, type ReportedError } from "@/types/reportedError";
 import { actionErrorContent } from "./actionError";
 
-export type ReportActionError = (errorId?: string) => void;
+export type ReportActionError = (error?: ReportedError) => void;
 
 const ActionErrorContext = createContext<ReportActionError>(() => {});
 
@@ -20,17 +22,20 @@ export function useActionError(): ReportActionError {
 }
 
 export function ActionErrorProvider({ children }: { children: React.ReactNode }): React.ReactNode {
-  const [errorId, setErrorId] = useState<string | null>(null);
-  const report: ReportActionError = withActionTelemetry((id) => setErrorId(id ?? ""), "app");
-  const content = actionErrorContent(errorId ?? undefined);
+  const [error, setError] = useState<ClientError | null>(null);
+  const report: ReportActionError = withActionTelemetry(
+    (e) => setError(asClientError(e) ?? { id: "" }),
+    "app",
+  );
+  const content = actionErrorContent(error ?? undefined);
 
   return (
     <ActionErrorContext.Provider value={report}>
       {children}
       <Dialog
-        open={errorId !== null}
+        open={error !== null}
         onOpenChange={(open) => {
-          if (!open) setErrorId(null);
+          if (!open) setError(null);
         }}
       >
         <DialogContent>

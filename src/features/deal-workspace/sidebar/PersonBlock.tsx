@@ -7,6 +7,7 @@ import { updatePersonAction } from "@/features/contacts/actions";
 import { ContactCustomFieldRows } from "@/features/custom-fields/ContactCustomFieldRows";
 import type { ContactPoint } from "@/types/contactPoint";
 import type { CustomFieldDef } from "@/types/customFields";
+import type { ReportedError } from "@/types/reportedError";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { ContactPointsValue, contactPointsEditor } from "./ContactPointsField";
 import { committedPoints, orderedPoints, parsePoints, serializePoints } from "./contactPoints";
@@ -48,9 +49,9 @@ export function PersonBlock({
   const router = useRouter();
   const reportError = useActionError();
 
-  async function save(change: PersonFieldChange): Promise<{ ok: boolean; errorId?: string }> {
+  async function save(change: PersonFieldChange): Promise<{ ok: boolean; error?: ReportedError }> {
     const r = await updatePersonAction({ id: person.id, ...change }, readCsrfToken());
-    if (!r.ok) return { ok: false, errorId: r.error.id };
+    if (!r.ok) return { ok: false, error: r.error };
     refreshQuietly(router);
     onSaved?.();
     return { ok: true };
@@ -61,7 +62,7 @@ export function PersonBlock({
 
   const saveReportingFailure = async (change: PersonFieldChange): Promise<void> => {
     const r = await save(change);
-    if (!r.ok) reportError(r.errorId);
+    if (!r.ok) reportError(r.error);
   };
 
   const changeEmailLabel = (index: number, label: string): void => {

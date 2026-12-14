@@ -4,7 +4,9 @@ import type React from "react";
 import { useCallback, useState } from "react";
 import { ENRICHMENT_STRINGS } from "@/constants/enrichmentStrings";
 import { ERROR_IDS } from "@/constants/errorIds";
+import { deniedContent } from "@/features/permissions/deniedMessage";
 import { trpc } from "@/lib/trpc-client";
+import type { ClientError } from "@/types/actionResult";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { applyEnrichmentAction, enrichRecordAction } from "./actions";
 import type { EnrichEntity } from "./canonical";
@@ -50,7 +52,9 @@ const RETRYABLE_RUN_ERRORS = new Set<string>([
   ERROR_IDS.ENRICH_NOT_ENTITLED,
 ]);
 
-function runErrorMessage(id: string, context: Record<string, unknown> | undefined): string {
+function runErrorMessage(error: ClientError & { context?: Record<string, unknown> }): string {
+  const { id, context } = error;
+  if (id === ERROR_IDS.PERM_DENIED) return deniedContent(error.denial).body;
   if (id === ERROR_IDS.ENRICH_NO_PROVIDER) return ENRICHMENT_STRINGS.button.notConfigured;
   if (id === ERROR_IDS.ENRICH_NO_IDENTIFIER) return S.noIdentifierError;
   if (id === ERROR_IDS.ENRICH_ALL_FAILED) {
@@ -115,7 +119,7 @@ export function EnrichButton({
             ? { kind: "loaded", run: result.value }
             : {
                 kind: "error",
-                message: runErrorMessage(result.error.id, result.error.context),
+                message: runErrorMessage(result.error),
                 canRefresh: RETRYABLE_RUN_ERRORS.has(result.error.id),
               };
       setPendingFor((prev) => {
@@ -135,7 +139,11 @@ export function EnrichButton({
     void run(false);
   }, [run, entityId]);
 
-  function applyErrorFor(id: string): { message: string; canRefresh: boolean } {
+  function applyErrorFor(error: ClientError): { message: string; canRefresh: boolean } {
+    const id = error.id;
+    if (id === ERROR_IDS.PERM_DENIED) {
+      return { message: deniedContent(error.denial).body, canRefresh: false };
+    }
     if (id === ERROR_IDS.ENRICH_STALE) return { message: S.staleError, canRefresh: true };
     if (id === ERROR_IDS.ENRICH_MAPPINGS_CHANGED) {
       return { message: S.mappingsChangedError, canRefresh: true };
@@ -175,7 +183,7 @@ export function EnrichButton({
       return;
     }
     if (!result.ok) {
-      setApplyError({ entityId: appliedTo, value: applyErrorFor(result.error.id) });
+      setApplyError({ entityId: appliedTo, value: applyErrorFor(result.error) });
       return;
     }
     if (result.value.unresolved.length > 0) {

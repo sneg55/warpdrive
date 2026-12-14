@@ -1,12 +1,14 @@
 "use server";
 
 import { eq } from "drizzle-orm";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { db } from "@/db/client";
 import { users } from "@/db/schema";
 import { guardCsrf } from "@/features/identity/actions/shared";
 import { SIG } from "@/features/identity/actions/sig";
 import { guardWrite } from "@/server/guardWrite";
 import { createContext } from "@/server/trpc/context";
+import { type ClientError, clientErr } from "@/types/actionResult";
 import { isLeadVisibleToSession } from "./createdVisibility";
 import { archiveLead, createLead, type LeadSession } from "./leadActions";
 import { bulkUpdateLeads } from "./leadBulk";
@@ -24,13 +26,13 @@ import type {
 
 export type LeadActionResult<T = undefined> =
   | { ok: true; value: T }
-  | { ok: false; error: { id: string } };
+  | { ok: false; error: ClientError };
 
 async function authorize(
   csrfToken: string | null,
-): Promise<{ ok: true; session: LeadSession } | { ok: false; error: { id: string } }> {
+): Promise<{ ok: true; session: LeadSession } | { ok: false; error: ClientError }> {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: "E_AUTH_003" } };
 
@@ -65,7 +67,7 @@ export async function createLeadAction(
   const r = await guardWrite("createLeadAction", auth.session.userId, () =>
     createLead(db, auth.session, input, SIG()),
   );
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   if (!(await isLeadVisibleToSession(db, auth.session, r.value.id, SIG()))) {
     return { ok: true, value: null };
   }
@@ -79,7 +81,7 @@ export async function archiveLeadAction(
   const auth = await authorize(csrfToken);
   if (!auth.ok) return auth;
   const r = await archiveLead(db, auth.session, input, SIG());
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   return { ok: true, value: undefined };
 }
 
@@ -92,7 +94,7 @@ export async function convertLeadAction(
   const r = await guardWrite("convertLeadAction", auth.session.userId, () =>
     convertLead(db, auth.session, input, SIG()),
   );
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   return { ok: true, value: r.value };
 }
 
@@ -103,7 +105,7 @@ export async function bulkUpdateLeadsAction(
   const auth = await authorize(csrfToken);
   if (!auth.ok) return auth;
   const r = await bulkUpdateLeads(db, auth.session, input, SIG());
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   return { ok: true, value: r.value };
 }
 
@@ -114,7 +116,7 @@ export async function updateLeadAction(
   const auth = await authorize(csrfToken);
   if (!auth.ok) return auth;
   const r = await updateLead(db, auth.session, input, SIG());
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   return { ok: true, value: r.value };
 }
 
@@ -125,6 +127,6 @@ export async function bulkConvertLeadsAction(
   const auth = await authorize(csrfToken);
   if (!auth.ok) return auth;
   const r = await bulkConvertLeads(db, auth.session, input, SIG());
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   return { ok: true, value: r.value };
 }

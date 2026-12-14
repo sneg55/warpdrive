@@ -4,13 +4,14 @@ import type React from "react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ENRICHMENT_STRINGS } from "@/constants/enrichmentStrings";
+import type { Denial } from "@/types/denial";
 import type { Selection } from "../types";
 import { type FieldPick, ProspectReviewRow } from "./ProspectReviewRow";
 import type { RevealedProspect, RevealFailure } from "./revealContract";
 
 const S = ENRICHMENT_STRINGS.prospects;
 
-export type ItemOutcome = "pending" | "created" | "updated" | { errorId: string };
+export type ItemOutcome = "pending" | "created" | "updated" | { errorId: string; denial?: Denial };
 
 export interface ReviewSubmission {
   providerRef: string;

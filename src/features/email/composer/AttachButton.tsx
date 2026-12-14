@@ -3,8 +3,11 @@
 import { Paperclip } from "lucide-react";
 import { useRef, useState } from "react";
 import { Tip } from "@/components/ui/tooltip";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { ALLOWED_CONTENT_TYPES } from "@/features/files/contentTypes";
 import { confirmUploadAction, requestUploadAction } from "@/features/files/serverActions";
+import { deniedContent } from "@/features/permissions/deniedMessage";
+import type { ClientError } from "@/types/actionResult";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import type { AttachedFile } from "./AttachmentList";
 import { ATTACH_MAX_FILE_BYTES } from "./composer.constants";
@@ -14,6 +17,10 @@ interface AttachButtonProps {
   entityId: string;
   onAttached: (file: AttachedFile) => void;
   onUploadingChange?: (uploading: boolean) => void;
+}
+
+function failureText(error: ClientError, fallback: string): string {
+  return error.id === ERROR_IDS.PERM_DENIED ? deniedContent(error.denial).body : fallback;
 }
 
 const ALLOWED_TYPES = new Set<string>(ALLOWED_CONTENT_TYPES);
@@ -66,7 +73,7 @@ export function AttachButton({
       size: file.size,
     });
     if (!requestResult.ok) {
-      return `Could not start upload for "${file.name}".`;
+      return failureText(requestResult.error, `Could not start upload for "${file.name}".`);
     }
     const { fileId, post } = requestResult.value;
 
@@ -82,7 +89,7 @@ export function AttachButton({
 
     const confirmResult = await confirmUploadAction(csrfToken, fileId);
     if (!confirmResult.ok) {
-      return `Could not confirm upload for "${file.name}".`;
+      return failureText(confirmResult.error, `Could not confirm upload for "${file.name}".`);
     }
 
     onAttached({ fileId, filename: file.name, size: file.size });

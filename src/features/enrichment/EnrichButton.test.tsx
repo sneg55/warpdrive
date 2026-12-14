@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { ClientError } from "@/types/actionResult";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -25,7 +26,7 @@ vi.mock("@/lib/trpc-client", () => ({
   },
 }));
 
-type Fail = { ok: false; error: { id: string; context?: Record<string, unknown> } };
+type Fail = { ok: false; error: ClientError & { context?: Record<string, unknown> } };
 const enrichRecordAction = vi.hoisted(() => vi.fn());
 const applyEnrichmentAction = vi.hoisted(() => vi.fn());
 vi.mock("./actions", () => ({ enrichRecordAction, applyEnrichmentAction }));
@@ -236,11 +237,24 @@ it("keeps the dialog open when an organization could not be linked", async () =>
   );
 });
 
+it("names the missing permission when an apply is denied", async () => {
+  const user = userEvent.setup();
+  applyEnrichmentAction.mockResolvedValue({
+    ok: false,
+    error: { id: ERROR_IDS.PERM_DENIED, denial: { kind: "flag", flag: "contact.edit_any" } },
+  } satisfies Fail);
+  renderButton();
+  await user.click(screen.getByRole("button", { name: BUTTON }));
+  await user.click(await screen.findByRole("button", { name: S.apply(1) }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("contact.edit_any");
+});
+
 it("surfaces a plain apply failure without closing", async () => {
   const user = userEvent.setup();
   applyEnrichmentAction.mockResolvedValue({
     ok: false,
-    error: { id: ERROR_IDS.PERM_DENIED },
+    error: { id: ERROR_IDS.DB_INSERT_FAILED },
   } satisfies Fail);
   renderButton();
   await user.click(screen.getByRole("button", { name: BUTTON }));

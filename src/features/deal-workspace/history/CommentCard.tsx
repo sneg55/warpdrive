@@ -13,6 +13,7 @@ import {
 import { Textarea } from "@/components/ui/Textarea";
 import { deleteCommentAction, updateCommentAction } from "@/features/collaboration/commentActions";
 import { LinkifiedText } from "@/features/collaboration/LinkifiedText";
+import type { ReportedError } from "@/types/reportedError";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { AttributionLine } from "./AttributionLine";
 
@@ -23,7 +24,7 @@ export interface CommentRowProps {
   actorName: string | null;
   canModify: boolean;
   onChanged: () => void;
-  onError?: (errorId: string) => void;
+  onError?: (error: ReportedError) => void;
 }
 
 export function CommentCard({
@@ -55,7 +56,7 @@ export function CommentCard({
       setEditing(false);
       onChanged();
     } else {
-      onError?.(res.error.id);
+      onError?.(res.error);
     }
   }, [draft, busy, id, onChanged, onError]);
 
@@ -68,7 +69,7 @@ export function CommentCard({
       setConfirmOpen(false);
       onChanged();
     } else {
-      onError?.(res.error.id);
+      onError?.(res.error);
     }
   }, [busy, id, onChanged, onError]);
 

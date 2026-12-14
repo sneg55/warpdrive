@@ -78,7 +78,7 @@ describe("SaveAsTemplateDialog", () => {
     const user = await openAndName("Kickoff");
     await user.click(screen.getByRole("button", { name: /^save$/i }));
 
-    await waitFor(() => expect(reportErrorMock).toHaveBeenCalledWith("E_GMAIL_010"));
+    await waitFor(() => expect(reportErrorMock).toHaveBeenCalledWith({ id: "E_GMAIL_010" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });

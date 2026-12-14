@@ -3,6 +3,7 @@ import type React from "react";
 import { updateOrgAction } from "@/features/contacts/actions";
 import { FieldRow } from "@/features/deal-workspace/sidebar/FieldRow";
 import { InlineTextField } from "@/features/inline-edit/InlineTextField";
+import type { ReportedError } from "@/types/reportedError";
 import { err, ok, type Result } from "@/types/result";
 import { readCsrfToken } from "@/utils/csrfCookie";
 
@@ -36,10 +37,10 @@ export function OrgFirmographicsPanel({
   onSaved,
   hidden = NONE,
 }: OrgFirmographicsPanelProps): React.ReactNode {
-  async function save(patch: FirmographicPatch): Promise<Result<unknown, string>> {
+  async function save(patch: FirmographicPatch): Promise<Result<unknown, ReportedError>> {
     const r = await updateOrgAction({ id: org.id, ...patch }, readCsrfToken());
     onSaved();
-    return r.ok ? ok(r.value) : err(r.error.id);
+    return r.ok ? ok(r.value) : err(r.error);
   }
 
   function saveText(field: "domain" | "industry" | "linkedinUrl", v: string) {

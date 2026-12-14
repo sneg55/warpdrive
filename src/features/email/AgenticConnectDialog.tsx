@@ -93,7 +93,7 @@ export function AgenticConnectDialog({
             backfillDays: Number(backfill),
           });
       if (!result.ok) {
-        setError(agenticConnectMessage(result.error.id));
+        setError(agenticConnectMessage(result.error));
         return;
       }
       onOpenChange(false);

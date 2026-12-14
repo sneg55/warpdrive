@@ -18,20 +18,11 @@ import { ProspectRevealStep } from "./ProspectRevealStep";
 import { ProspectReviewStep } from "./ProspectReviewStep";
 import { ProspectSearchPane } from "./ProspectSearchPane";
 import { revealBatchRoute } from "./revealContract";
+import { reviewError } from "./reviewError";
 import { useProspectFlow } from "./useProspectFlow";
 
 const S = ENRICHMENT_STRINGS.prospects;
 const NO_PROVIDERS: ProviderId[] = [];
-
-function reviewError(
-  applyError: string | null,
-  mappingsMismatch: boolean,
-  queueStatus: string,
-): string | null {
-  if (applyError !== null) return applyError;
-  if (mappingsMismatch) return S.mappingsChangedError;
-  return queueStatus === "error" ? S.revealFailed : null;
-}
 
 export function FindPeopleDialog({
   orgId,
@@ -126,6 +117,7 @@ export function FindPeopleDialog({
 
   const noProvider = providersQuery.isSuccess && providers.length === 0;
   const searchErrorId = searchQuery.error === null ? null : searchQuery.error.message;
+  const searchErrorDenial = searchQuery.error?.data?.denial;
   const resumable = resumableQuery.data ?? null;
 
   return (
@@ -152,6 +144,7 @@ export function FindPeopleDialog({
             loading={searchQuery.isFetching && flow.page === 1}
             loadingMore={searchQuery.isFetching && flow.page > 1}
             errorId={searchErrorId}
+            errorDenial={searchErrorDenial}
             resumable={resumable}
             onRerun={() => {
               void searchQuery.refetch();
@@ -175,7 +168,12 @@ export function FindPeopleDialog({
             failures={flow.failures}
             outcomes={flow.outcomes}
             applying={flow.applying}
-            error={reviewError(flow.applyError, flow.mappingsMismatch, queueStatus)}
+            error={reviewError(
+              flow.applyError,
+              flow.mappingsMismatch,
+              queueStatus,
+              flow.queue.error,
+            )}
             onApply={(submissions) => {
               const applied = session.current;
               void flow.apply(submissions).then((summary) => {

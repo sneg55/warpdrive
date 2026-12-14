@@ -7,6 +7,7 @@ import { getPreferences, setPreferences } from "@/features/identity/preferencesR
 import { isUuidParam } from "@/lib/isUuidParam";
 import { guardWrite } from "@/server/guardWrite";
 import { createContext } from "@/server/trpc/context";
+import { type ClientError, clientErr } from "@/types/actionResult";
 import { ok } from "@/types/result";
 import { findBuiltinFilter } from "./builtin";
 import {
@@ -19,16 +20,16 @@ import type { SavedFilterPatch, SaveFilterArgs } from "./savedFilterInputs";
 
 export type FilterActionResult<T = undefined> =
   | { ok: true; value: T }
-  | { ok: false; error: { id: string } };
+  | { ok: false; error: ClientError };
 
 async function actorSession(
   csrfToken: string | null,
 ): Promise<
   | { ok: true; session: { userId: string; isAdmin: boolean; flags: Record<string, boolean> } }
-  | { ok: false; error: { id: string } }
+  | { ok: false; error: ClientError }
 > {
   const csrfOk = await guardCsrf(csrfToken);
-  if (!csrfOk.ok) return { ok: false, error: { id: "E_AUTH_CSRF" } };
+  if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
   const flags: Record<string, boolean> = {};
@@ -48,7 +49,7 @@ export async function createSavedFilterAction(
   const a = await actorSession(csrfToken);
   if (!a.ok) return a;
   const r = await saveFilter(db, a.session, input, AbortSignal.timeout(10_000));
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   return { ok: true, value: { id: r.value.id } };
 }
 
@@ -61,7 +62,7 @@ export async function updateSavedFilterAction(
   if (!a.ok) return a;
   if (!isUuidParam(id)) return NOT_FOUND;
   const r = await updateSavedFilter(db, a.session, id, input, AbortSignal.timeout(10_000));
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   return { ok: true, value: undefined };
 }
 
@@ -73,7 +74,7 @@ export async function removeSavedFilterAction(
   if (!a.ok) return a;
   if (!isUuidParam(id)) return NOT_FOUND;
   const r = await removeSavedFilter(db, a.session, id, AbortSignal.timeout(10_000));
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   return { ok: true, value: undefined };
 }
 
@@ -85,7 +86,7 @@ export async function toggleFavoriteAction(
   if (!a.ok) return a;
   if (!isUuidParam(id)) return NOT_FOUND;
   const r = await toggleFavorite(db, a.session, id, AbortSignal.timeout(10_000));
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   return { ok: true, value: undefined };
 }
 
@@ -105,6 +106,6 @@ export async function toggleBuiltinFavoriteAction(
     await setPreferences(db, userId, { ui: { favoriteBuiltinFilters: next } }, signal);
     return ok(undefined);
   });
-  if (!r.ok) return { ok: false, error: { id: r.error.id } };
+  if (!r.ok) return clientErr(r.error);
   return { ok: true, value: undefined };
 }

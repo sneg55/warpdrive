@@ -97,6 +97,6 @@ describe("ThreadPane reader-header privacy", () => {
       threadId: "t1",
       visibility: "shared",
     });
-    expect(reportErrorMock).toHaveBeenCalledWith("E_PERM_001");
+    expect(reportErrorMock).toHaveBeenCalledWith({ id: "E_PERM_001" });
   });
 });

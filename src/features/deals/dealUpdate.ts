@@ -4,6 +4,7 @@ import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { deals } from "@/db/schema/deals";
 import { enqueueDealSearchRefresh } from "@/features/intercom/dealSearch/enqueue";
 import { syncEntityLabelNames } from "@/features/labels/labelsRepo.entities";
+import { reasonDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { assertReferenceVisible } from "@/features/permissions/referenceCheck";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
@@ -82,7 +83,7 @@ export async function updateDeal(
 
   if (input.visibilityGroupId !== undefined && !session.groupIds.has(input.visibilityGroupId)) {
     return err(
-      new AppError(ERROR_IDS.PERM_DENIED, "visibility group not permitted: actor is not a member", {
+      reasonDenied("visibility_group_choice", {
         visibilityGroupId: input.visibilityGroupId,
       }),
     );

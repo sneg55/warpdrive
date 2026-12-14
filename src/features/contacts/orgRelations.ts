@@ -4,6 +4,7 @@ import type { Db } from "@/db/client";
 import { organizationRelations, organizations } from "@/db/schema";
 import { can } from "@/features/permissions/can";
 import { canSee } from "@/features/permissions/canSee";
+import { permDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import type { VisiblePersonOrOrg } from "@/features/permissions/types";
 import { err, ok, type Result } from "@/types/result";
@@ -71,9 +72,7 @@ export async function addOrgRelation(
   if (!target.ok) return target;
 
   if (!can(actor, "contact.edit", source.value)) {
-    return err(
-      new AppError(ERROR_IDS.PERM_DENIED, "contact.edit required", { orgId: input.sourceOrgId }),
-    );
+    return err(permDenied(actor, "contact.edit", source.value, { orgId: input.sourceOrgId }));
   }
 
   const [existing] = await db
@@ -120,9 +119,7 @@ export async function removeOrgRelation(
   if (!target.ok) return target;
 
   if (!can(actor, "contact.edit", source.value)) {
-    return err(
-      new AppError(ERROR_IDS.PERM_DENIED, "contact.edit required", { orgId: input.sourceOrgId }),
-    );
+    return err(permDenied(actor, "contact.edit", source.value, { orgId: input.sourceOrgId }));
   }
 
   await db

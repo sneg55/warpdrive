@@ -59,7 +59,7 @@ export function EmailTimelineCard({
         : { threadId: message.threadId, personId: null };
     const res = await linkThread(readCsrfToken(), patch);
     if (!res.ok) {
-      reportError(res.error.id);
+      reportError(res.error);
       return;
     }
     onUnlinked();
