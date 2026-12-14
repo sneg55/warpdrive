@@ -86,8 +86,9 @@ it.
 - A queued or scheduled send is checked against membership when it goes out. If the
   author has been removed from the mailbox by then, it is not sent.
 - Removing a member discards their unsent drafts and queued sends for that mailbox.
-- Only an admin can disconnect a team mailbox. Disconnecting stops sync and sending and
-  keeps the stored conversations.
+- Only an admin can disconnect or remove a team mailbox. Disconnecting stops sync and
+  sending and keeps the stored conversations. Removing deletes the mailbox and all
+  stored conversations permanently.
 
 ## Reply-status chips
 

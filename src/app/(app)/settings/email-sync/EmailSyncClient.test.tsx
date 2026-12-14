@@ -1,16 +1,19 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const connectGmailStart = vi.fn();
 const disconnectMailboxAction = vi.fn();
+const removeMailboxAction = vi.fn();
 const refresh = vi.fn();
 
 vi.mock("@/features/email/actions", () => ({
   connectGmailStart: () => connectGmailStart(),
   disconnectMailboxAction: (csrf: string | null, input: unknown) =>
     disconnectMailboxAction(csrf, input),
+  removeMailboxAction: (csrf: string | null, input: unknown) => removeMailboxAction(csrf, input),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf-token" }));
@@ -31,6 +34,7 @@ const connected: MailboxView = {
 beforeEach(() => {
   connectGmailStart.mockReset();
   disconnectMailboxAction.mockReset();
+  removeMailboxAction.mockReset();
   refresh.mockReset();
   Object.defineProperty(window, "location", { configurable: true, value: { href: "" } });
 });
@@ -89,6 +93,35 @@ describe("EmailSyncClient", () => {
       expect(disconnectMailboxAction).toHaveBeenCalledWith("csrf-token", { accountId: "acc-1" }),
     );
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers Remove mailbox for a disconnected mailbox and asks before deleting", async () => {
+    removeMailboxAction.mockResolvedValue({ ok: true, value: { removed: true } });
+    render(<EmailSyncClient mailbox={{ ...connected, status: "disconnected" }} />);
+    expect(screen.getByRole("button", { name: "Disconnect" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Remove mailbox" }));
+    expect(removeMailboxAction).not.toHaveBeenCalled();
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("Remove mailbox permanently?");
+    await userEvent.click(screen.getByRole("button", { name: "Remove permanently" }));
+    await waitFor(() =>
+      expect(removeMailboxAction).toHaveBeenCalledWith("csrf-token", { accountId: "acc-1" }),
+    );
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables Remove mailbox while connected and explains why on hover", async () => {
+    render(<EmailSyncClient mailbox={connected} />);
+    const remove = screen.getByRole("button", { name: "Remove mailbox" });
+    expect(remove).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Disconnect" })).toBeEnabled();
+    await userEvent.hover(remove);
+    expect(await screen.findByText("Disconnect first")).toBeInTheDocument();
+  });
+
+  it("disables Disconnect when the mailbox is disconnected", () => {
+    render(<EmailSyncClient mailbox={{ ...connected, status: "disconnected" }} />);
+    expect(screen.getByRole("button", { name: "Disconnect" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Remove mailbox" })).toBeEnabled();
   });
 
   it("shows Reconnect and the last error for a disconnected mailbox", () => {

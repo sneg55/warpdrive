@@ -15,6 +15,13 @@ export const EMAIL_SYNC_STRINGS = {
   connect: "Connect Gmail",
   reconnect: "Reconnect",
   disconnect: "Disconnect",
+  remove: "Remove mailbox",
+  removing: "Removing...",
+  disconnectFirst: "Disconnect first",
+  removeConfirmTitle: "Remove mailbox permanently?",
+  removeConfirmBody:
+    "Sync data and all stored conversations for this mailbox will be permanently deleted. This cannot be undone.",
+  removeConfirmAction: "Remove permanently",
   connecting: "Connecting...",
   disconnecting: "Disconnecting...",
   actionError: "Could not complete that action. Please try again.",

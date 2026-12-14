@@ -12,7 +12,10 @@ vi.mock("./teamMailboxActions", () => ({
   setTeamMailboxMembersAction: vi.fn(),
   connectTeamMailboxStart: vi.fn(),
 }));
-vi.mock("./actions", () => ({ disconnectMailboxAction: vi.fn() }));
+vi.mock("./actions", () => ({
+  disconnectMailboxAction: vi.fn(),
+  removeMailboxAction: vi.fn(),
+}));
 vi.mock("./agenticConnect", () => ({
   connectAgenticInbox: vi.fn(),
   reconnectAgenticInbox: reconnect,

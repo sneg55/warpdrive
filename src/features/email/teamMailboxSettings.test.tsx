@@ -12,7 +12,10 @@ vi.mock("./teamMailboxActions", () => ({
   setTeamMailboxMembersAction: vi.fn().mockResolvedValue({ ok: true }),
   connectTeamMailboxStart: vi.fn(),
 }));
-vi.mock("./actions", () => ({ disconnectMailboxAction: vi.fn() }));
+vi.mock("./actions", () => ({
+  disconnectMailboxAction: vi.fn(),
+  removeMailboxAction: vi.fn(),
+}));
 afterEach(cleanup);
 
 it("hides the team mailbox connect controls when Google is not configured", () => {
