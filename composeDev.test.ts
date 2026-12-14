@@ -11,7 +11,7 @@ const dovecotGenerate = readFileSync(
 const caBundleScript = readFileSync(new URL("./contrib/dev-ca-bundle.sh", import.meta.url), "utf8");
 
 const LONG_RUNNING_SERVICES = ["app", "ws", "worker", "migrate"] as const;
-const BUILT_SERVICES = ["app", "ws", "worker", "migrate", "dev-deps"] as const;
+const BUILT_SERVICES = ["app", "ws", "worker", "migrate", "dovecot-seed"] as const;
 const WATCHED_ENTRYPOINTS = [
   ["ws", "src/entrypoints/ws.ts"],
   ["worker", "src/entrypoints/worker.ts"],
@@ -29,14 +29,13 @@ function service(name: string): string {
 describe("docker compose development stack", () => {
   it.each(
     LONG_RUNNING_SERVICES,
-  )("%s mounts the working tree so edits reach the running process", (name) => {
-    expect(service(name)).toContain("- .:/app");
-  });
-
-  it.each(
-    LONG_RUNNING_SERVICES,
-  )("%s uses the container-built node_modules instead of the host tree", (name) => {
-    expect(service(name)).toContain("dev_node_modules:/app/node_modules");
+  )("%s bind-mounts source and config without hiding the image node_modules", (name) => {
+    const body = service(name);
+    expect(body).toContain("./src:/app/src");
+    expect(body).toContain("./tsconfig.json:/app/tsconfig.json");
+    expect(body).toContain("./package.json:/app/package.json");
+    expect(body).not.toContain("- .:/app");
+    expect(body).not.toContain("dev_node_modules:/app/node_modules");
   });
 
   it.each(
@@ -47,25 +46,28 @@ describe("docker compose development stack", () => {
 
   it.each(
     BUILT_SERVICES,
-  )("%s uses its own dev image name, so the production image is never reused", (name) => {
-    expect(service(name)).toMatch(new RegExp(`^ {4}image: warpdrive-dev-${name}$`, "m"));
+  )("%s shares the dev image tag, so the production image is never reused", (name) => {
+    expect(service(name)).toMatch(/^ {4}image: warpdrive-dev$/m);
   });
 
-  it("installs the full dependency tree once, before any service starts", () => {
-    const deps = service("dev-deps");
-    expect(deps).toMatch(/^ {6}target: deps$/m);
-    expect(deps).toContain("- .:/app");
-    expect(deps).toContain("dev_node_modules:/app/node_modules");
-    expect(deps).toMatch(/command: \["pnpm", "install", "--frozen-lockfile"/);
+  it("uses the node_modules installed into each dev image instead of installing at runtime", () => {
+    expect(compose).not.toContain("dev-deps");
+    expect(compose).not.toContain("dev_node_modules");
+    expect(compose).not.toContain("pnpm", "install");
   });
 
-  it.each([
-    "app",
-    "ws",
-    "worker",
-    "migrate",
-  ])("%s waits for the dependency install to finish", (name) => {
-    expect(service(name)).toMatch(/dev-deps:\n\s+condition: service_completed_successfully/);
+  it("mounts the Next config and static assets needed by next dev", () => {
+    const app = service("app");
+    expect(app).toContain("./public:/app/public");
+    expect(app).toContain("./next.config.ts:/app/next.config.ts");
+    expect(app).toContain("./next-env.d.ts:/app/next-env.d.ts");
+    expect(app).toContain("./postcss.config.mjs:/app/postcss.config.mjs");
+    expect(app).toContain("./components.json:/app/components.json");
+    expect(app).toContain("./contrib:/app/contrib");
+  });
+
+  it("mounts the migration SQL beside the migrate entrypoint", () => {
+    expect(service("migrate")).toContain("./drizzle:/app/drizzle");
   });
 
   it("runs next dev so edited components hot reload", () => {
@@ -205,7 +207,9 @@ describe("mail development stack", () => {
     expect(seed).toContain('command: ["node_modules/.bin/tsx", "scripts/seedDovecot.ts"]');
     expect(seed).toContain("IMAP_TEST_HOST: dovecot");
     expect(seed).toContain('restart: "no"');
-    expect(seed).toContain("dev_node_modules:/app/node_modules");
+    expect(seed).toContain("./scripts:/app/scripts");
+    expect(seed).toMatch(/^ {6}target: dev$/m);
+    expect(seed).toMatch(/^ {4}image: warpdrive-dev$/m);
   });
 
   it("generates the dovecot certificate with a one-shot before dovecot starts", () => {
