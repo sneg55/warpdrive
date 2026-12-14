@@ -53,7 +53,7 @@ describe("docker compose development stack", () => {
   it("uses the node_modules installed into each dev image instead of installing at runtime", () => {
     expect(compose).not.toContain("dev-deps");
     expect(compose).not.toContain("dev_node_modules");
-    expect(compose).not.toContain("pnpm", "install");
+    expect(compose).not.toMatch(/pnpm"?,?\s*"?install/);
   });
 
   it("mounts the Next config and static assets needed by next dev", () => {
