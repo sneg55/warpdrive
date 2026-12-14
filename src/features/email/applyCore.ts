@@ -4,6 +4,7 @@ import type { Db } from "@/db/client";
 import { notifyDealEmailReceived } from "@/features/notifications/wire";
 import type { AuthUser } from "@/features/permissions/types";
 import { publishEvent } from "@/server/notify";
+import { storeAppliedAttachments } from "./applyAttachments";
 import { upsertAppliedThread } from "./applyThread";
 import { mailboxVisibility } from "./mailboxVisibility";
 import { sanitizeParsedMessage } from "./messageSanitize";
@@ -124,17 +125,11 @@ export async function applyOne(
       );
       args.signal.throwIfAborted();
     }
-    for (const a of parsed.attachments) {
-      await tx.execute(sql`
-          INSERT INTO email_message_attachments (message_id, account_id, provider_attachment_id, filename, mime_type, size_bytes)
-          SELECT ${row.id}, ${args.accountId}, ${a.providerAttachmentId}, ${a.filename}, ${a.mimeType}, ${a.sizeBytes}
-          WHERE NOT EXISTS (
-            SELECT 1 FROM email_message_attachments
-            WHERE message_id=${row.id} AND provider_attachment_id=${a.providerAttachmentId}
-          )
-        `);
-      args.signal.throwIfAborted();
-    }
+    await storeAppliedAttachments(
+      tx,
+      { accountId: args.accountId, messageId: row.id, messageIsNew: inserted, signal: args.signal },
+      parsed.attachments,
+    );
 
     if (!inserted) return false;
 

@@ -155,3 +155,33 @@ describe("applyMessageIds attachment persistence", () => {
     });
   });
 });
+
+describe("applyMessageIds re-apply of a message stored before the part id key", () => {
+  it("does not add a second row for an attachment already stored under its attachmentId", async () => {
+    await withTestDb(async (db) => {
+      const { acctId, owner } = await seed(db);
+      const fake = new FakeGmailClient();
+      fake.messages.set("m1", msgWithAttachment("m1", "t1", "a1"));
+      await applyMessageIds(
+        { db, accountId: acctId, owner, provider: gmailProvider(fake), signal },
+        ["m1"],
+      );
+
+      fake.messages.set("m1", msgWithAttachment("m1", "t1", "a1", "2"));
+      await applyMessageIds(
+        { db, accountId: acctId, owner, provider: gmailProvider(fake), signal },
+        ["m1"],
+      );
+
+      const rows = (
+        await db.execute(sql`
+          SELECT att.provider_attachment_id
+          FROM email_message_attachments att
+          JOIN email_messages m ON m.id = att.message_id
+          WHERE m.account_id = ${acctId} AND m.provider_message_id = 'm1'
+        `)
+      ).rows;
+      expect(rows).toEqual([{ provider_attachment_id: "a1" }]);
+    });
+  });
+});
