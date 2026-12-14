@@ -8,17 +8,13 @@ import { TeamMailboxSettings } from "./TeamMailboxSettings";
 const connect = vi.hoisted(() =>
   vi.fn().mockResolvedValue({ ok: false, error: { id: "E_TEST_001" } }),
 );
-const removeMailbox = vi.hoisted(() => vi.fn().mockResolvedValue({ ok: true }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("./teamMailboxActions", () => ({
   updateTeamMailboxAction: vi.fn(),
   setTeamMailboxMembersAction: vi.fn(),
   connectTeamMailboxStart: connect,
 }));
-vi.mock("./actions", () => ({
-  disconnectMailboxAction: vi.fn(),
-  removeMailboxAction: removeMailbox,
-}));
+vi.mock("./actions", () => ({ disconnectMailboxAction: vi.fn() }));
 afterEach(cleanup);
 
 const mailbox = {
@@ -62,8 +58,6 @@ const imapMailbox = {
 it("offers a reconnect for a disconnected team mailbox, signed in as that mailbox", async () => {
   render(<TeamMailboxSettings users={[]} mailboxes={[{ ...mailbox, status: "disconnected" }]} />);
   expect(screen.getByText(/Google disconnected this mailbox/)).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Disconnect" })).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Remove mailbox" })).toBeEnabled();
   await userEvent.click(screen.getByRole("button", { name: "Reconnect" }));
   expect(connect).toHaveBeenCalledWith({ backfillDays: 90, loginHint: "sales@example.com" }, null);
 });
@@ -115,26 +109,6 @@ it("does not show the Google reconnect copy for a disconnected IMAP mailbox", ()
 it("shows no reconnect for a connected team mailbox", () => {
   render(<TeamMailboxSettings users={[]} mailboxes={[{ ...mailbox, status: "connected" }]} />);
   expect(screen.queryByRole("button", { name: "Reconnect" })).not.toBeInTheDocument();
-});
-
-it("disables Remove mailbox while the team mailbox is connected and explains why on hover", async () => {
-  render(<TeamMailboxSettings users={[]} mailboxes={[mailbox]} />);
-  const remove = screen.getByRole("button", { name: "Remove mailbox" });
-  expect(remove).toBeDisabled();
-  expect(screen.getByRole("button", { name: "Disconnect" })).toBeEnabled();
-  await userEvent.hover(remove);
-  expect(await screen.findByText("Disconnect first")).toBeInTheDocument();
-});
-
-it("removes a disconnected team mailbox after confirmation", async () => {
-  removeMailbox.mockClear();
-  render(<TeamMailboxSettings users={[]} mailboxes={[{ ...mailbox, status: "disconnected" }]} />);
-  await userEvent.click(screen.getByRole("button", { name: "Remove mailbox" }));
-  expect(removeMailbox).not.toHaveBeenCalled();
-  expect(screen.getByRole("alertdialog")).toHaveTextContent("Remove mailbox permanently?");
-  await userEvent.click(screen.getByRole("button", { name: "Remove permanently" }));
-  expect(removeMailbox).toHaveBeenCalledWith(null, { accountId: "team" });
-  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
 });
 
 it("prefills the reconnect dialog from the stored IMAP endpoint", async () => {

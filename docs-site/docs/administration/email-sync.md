@@ -92,8 +92,7 @@ mailbox shows nothing until new mail arrives, which is expected rather than a fa
 
 Disconnecting sets the account to disconnected and removes the stored refresh token,
 but keeps the account row and everything already synced. Reconnecting resumes rather
-than starting over. **Remove mailbox** deletes the account row and all stored
-conversations permanently; this cannot be undone.
+than starting over.
 
 ## Troubleshooting
 

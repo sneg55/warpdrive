@@ -3,16 +3,10 @@ import { Mail } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type React from "react";
 import { useEffect, useState } from "react";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
 import { ERROR_IDS } from "@/constants/errorIds";
-import {
-  connectGmailStart,
-  disconnectMailboxAction,
-  removeMailboxAction,
-} from "@/features/email/actions";
+import { connectGmailStart, disconnectMailboxAction } from "@/features/email/actions";
 import { ImapConnectDialog } from "@/features/email/ImapConnectDialog";
-import { MailboxRemoveButton } from "@/features/email/MailboxRemoveButton";
 import type { ProviderKind } from "@/features/email/provider/types";
 import { useViewerZone } from "@/lib/useViewerZone";
 import { readCsrfToken } from "@/utils/csrfCookie";
@@ -54,92 +48,33 @@ function connectError(errorId: string): string {
 }
 
 function MailboxActionButton({
+  connected,
   hasMailbox,
   pending,
   googleConfigured,
   onConnect,
+  onDisconnect,
 }: {
+  connected: boolean;
   hasMailbox: boolean;
   pending: boolean;
   googleConfigured: boolean;
   onConnect: () => void;
+  onDisconnect: () => void;
 }): React.ReactNode {
+  if (connected) {
+    return (
+      <Button type="button" variant="outline" disabled={pending} onClick={onDisconnect}>
+        {pending ? S.disconnecting : S.disconnect}
+      </Button>
+    );
+  }
   if (!googleConfigured)
     return <p className="text-sm text-muted-foreground">{S.gmailNotConfigured}</p>;
   return (
     <Button type="button" disabled={pending} onClick={onConnect}>
       {pending ? S.connecting : hasMailbox ? S.reconnect : S.connect}
     </Button>
-  );
-}
-
-function MailboxFooterActions({
-  mailbox,
-  imapEnabled,
-  isImap,
-  connected,
-  pending,
-  googleConfigured,
-  onConnect,
-  onDisconnect,
-  onRemove,
-  onImapDialog,
-}: {
-  mailbox: MailboxView | null;
-  imapEnabled: boolean;
-  isImap: boolean;
-  connected: boolean;
-  pending: boolean;
-  googleConfigured: boolean;
-  onConnect: () => void;
-  onDisconnect: () => void;
-  onRemove: () => void;
-  onImapDialog: (dialog: "connect" | "reconnect") => void;
-}): React.ReactNode {
-  const disconnected = mailbox?.status === "disconnected";
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      {mailbox === null ? (
-        <>
-          {imapEnabled && (
-            <Button type="button" variant="outline" onClick={() => onImapDialog("connect")}>
-              Connect IMAP
-            </Button>
-          )}
-          <MailboxActionButton
-            hasMailbox={false}
-            pending={pending}
-            googleConfigured={googleConfigured}
-            onConnect={onConnect}
-          />
-        </>
-      ) : (
-        <>
-          {isImap && imapEnabled && (
-            <Button type="button" variant="outline" onClick={() => onImapDialog("reconnect")}>
-              {S.reconnect}
-            </Button>
-          )}
-          {!isImap && !connected && (
-            <MailboxActionButton
-              hasMailbox
-              pending={pending}
-              googleConfigured={googleConfigured}
-              onConnect={onConnect}
-            />
-          )}
-          <Button
-            type="button"
-            variant="outline"
-            disabled={pending || disconnected}
-            onClick={onDisconnect}
-          >
-            {pending ? S.disconnecting : S.disconnect}
-          </Button>
-          <MailboxRemoveButton connected={connected} pending={pending} onClick={onRemove} />
-        </>
-      )}
-    </div>
   );
 }
 
@@ -159,7 +94,6 @@ export function EmailSyncClient({
   useEffect(() => setNow(new Date()), []);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [removeConfirm, setRemoveConfirm] = useState(false);
   const [imapDialog, setImapDialog] = useState<"connect" | "reconnect" | null>(null);
   const connected = mailbox !== null && mailbox.status === "connected";
   const isImap = mailbox !== null && mailbox.provider === "imap";
@@ -192,20 +126,6 @@ export function EmailSyncClient({
       router.refresh();
     } else {
       setError(S.actionError);
-    }
-  }
-
-  async function remove(): Promise<void> {
-    if (mailbox === null) return;
-    setPending(true);
-    setError(null);
-    try {
-      const r = await removeMailboxAction(readCsrfToken(), { accountId: mailbox.id });
-      if (r.ok) router.refresh();
-      else setError(S.actionError);
-    } finally {
-      setPending(false);
-      setRemoveConfirm(false);
     }
   }
 
@@ -249,29 +169,46 @@ export function EmailSyncClient({
 
       <SettingsCardFooter>
         {error !== null ? <span className="mr-auto text-sm text-red-600">{error}</span> : null}
-        <MailboxFooterActions
-          mailbox={mailbox}
-          imapEnabled={imapEnabled}
-          isImap={isImap}
-          connected={connected}
-          pending={pending}
-          googleConfigured={googleConfigured}
-          onConnect={() => void startConnect()}
-          onDisconnect={() => void disconnect()}
-          onRemove={() => setRemoveConfirm(true)}
-          onImapDialog={setImapDialog}
-        />
+        {mailbox === null && (
+          <div className="flex items-center gap-2">
+            {imapEnabled && (
+              <Button type="button" variant="outline" onClick={() => setImapDialog("connect")}>
+                Connect IMAP
+              </Button>
+            )}
+            <MailboxActionButton
+              connected={false}
+              hasMailbox={false}
+              pending={pending}
+              googleConfigured={googleConfigured}
+              onConnect={() => void startConnect()}
+              onDisconnect={() => void disconnect()}
+            />
+          </div>
+        )}
+        {mailbox !== null && isImap && (
+          <div className="flex items-center gap-2">
+            {imapEnabled && (
+              <Button type="button" variant="outline" onClick={() => setImapDialog("reconnect")}>
+                {S.reconnect}
+              </Button>
+            )}
+            <Button type="button" disabled={pending} onClick={() => void disconnect()}>
+              {pending ? S.disconnecting : S.disconnect}
+            </Button>
+          </div>
+        )}
+        {mailbox !== null && !isImap && (
+          <MailboxActionButton
+            connected={connected}
+            hasMailbox
+            pending={pending}
+            googleConfigured={googleConfigured}
+            onConnect={() => void startConnect()}
+            onDisconnect={() => void disconnect()}
+          />
+        )}
       </SettingsCardFooter>
-      <ConfirmDialog
-        open={removeConfirm}
-        onOpenChange={setRemoveConfirm}
-        title={S.removeConfirmTitle}
-        description={S.removeConfirmBody}
-        confirmLabel={S.removeConfirmAction}
-        destructive
-        pending={pending}
-        onConfirm={() => void remove()}
-      />
       {imapDialog !== null && (
         <ImapConnectDialog
           open

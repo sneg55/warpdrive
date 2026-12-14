@@ -58,6 +58,17 @@ it("hides the folder rail on the Email landing page when no mailbox is configure
   expect(screen.getByTestId("notice")).toBeVisible();
 });
 
+it("keeps the folder rail on the Email landing page for a user with X accounts but no mailbox", () => {
+  pathname = "/inbox";
+  render(
+    <InboxShell newEmailEnabled={false} mailboxConfigured={false} xAccountsConfigured>
+      <div data-testid="notice">No mailboxes are connected</div>
+    </InboxShell>,
+  );
+  expect(screen.getByRole("navigation", { name: "Mail folders" })).toBeInTheDocument();
+  expect(screen.getByTestId("notice")).toBeVisible();
+});
+
 it.each([
   "/inbox/x/account-1",
   "/inbox/thread-1",

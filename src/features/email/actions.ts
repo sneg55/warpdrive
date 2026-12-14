@@ -20,7 +20,6 @@ import { assertMailboxOwner } from "./mailboxOwnership";
 import { buildAuthUrl, GMAIL_OAUTH_STATE_COOKIE } from "./oauth";
 import { gmailProvider } from "./provider/gmailProvider";
 import { resolveProvider } from "./provider/resolveProvider";
-import { removeMailbox } from "./removeMailbox";
 import { sendEmail as orchestrateSend, type SendEmailInput, sendEmailInput } from "./send";
 import { sendActionResult } from "./sendActionResult";
 import { isFutureScheduledSend } from "./sendScheduling";
@@ -191,32 +190,4 @@ export async function disconnectMailboxAction(
 
   await softDisconnectMailbox(db, parsed.data.accountId, signal);
   return ok({ disconnected: true });
-}
-
-export async function removeMailboxAction(
-  csrfToken: string | null,
-  rawInput: unknown,
-): Promise<ActionResult<{ removed: true }>> {
-  const csrf = await guardCsrf(csrfToken);
-  if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.PERM_DENIED, "csrf check failed", {}));
-
-  const ctx = await createContext();
-  if (ctx.actor === null)
-    return clientErr(new AppError(ERROR_IDS.PERM_DENIED, "unauthenticated", {}));
-
-  const parsed = disconnectMailboxInput.safeParse(rawInput);
-  if (!parsed.success) {
-    return clientErr(
-      new AppError(ERROR_IDS.EMAIL_REMOVE_INPUT_INVALID, "invalid remove input", {
-        issues: parsed.error.issues,
-      }),
-    );
-  }
-
-  const signal = SIG();
-  const owner = await assertMailboxManager(db, ctx.actor.id, parsed.data.accountId, signal);
-  if (!owner.ok) return clientErr(owner.error);
-
-  await removeMailbox(db, parsed.data.accountId, signal);
-  return ok({ removed: true });
 }
