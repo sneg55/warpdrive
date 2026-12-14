@@ -207,70 +207,79 @@ export function ImapConnectDialog({
               : "Connect a mailbox over IMAP (for receiving) and SMTP (for sending mail)."}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-3">
-          <fieldset aria-label="IMAP" className="space-y-3 rounded-lg border p-3">
-            <p className="text-sm font-medium">IMAP</p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_5rem_12rem] sm:items-end">
-              <Field label="Hostname" value={host} onChange={setHost} />
-              <Field label="Port" value={port} onChange={setPort} />
-              <SecurityField
-                label="Connection security"
-                ariaLabel="IMAP connection security"
-                value={imapSecurity}
-                onChange={setImapSecurity}
-              />
-            </div>
-          </fieldset>
-          <fieldset aria-label="SMTP" className="space-y-3 rounded-lg border p-3">
-            <p className="text-sm font-medium">SMTP</p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_5rem_12rem] sm:items-end">
-              <Field label="Hostname" value={smtpHost} onChange={setSmtpHost} />
-              <Field label="Port" value={smtpPort} onChange={setSmtpPort} />
-              <SecurityField
-                label="Connection security"
-                ariaLabel="SMTP connection security"
-                value={smtpSecurity}
-                onChange={setSmtpSecurity}
-              />
-            </div>
-          </fieldset>
-          {!reconnecting && <Field label="Mailbox address" value={address} onChange={setAddress} />}
-          <Field label="Username" value={username} onChange={setUsername} />
-          <Field label="Password" type="password" value={password} onChange={setPassword} />
-          <ToggleField
-            label="Allow self-signed certificates"
-            checked={allowSelfSigned}
-            onCheckedChange={setAllowSelfSigned}
-          />
-          {kind === "team" && !reconnecting && (
-            <>
-              <Field label="Display name" value={displayName} onChange={setDisplayName} />
-              <div className="space-y-1 text-sm">
-                <span id={historyLabelId}>Import history</span>
-                <Select
-                  ariaLabel="Import history"
-                  ariaLabelledBy={historyLabelId}
-                  value={backfill}
-                  onChange={setBackfill}
-                  options={TEAM_MAILBOX_BACKFILL_CHOICES.map((value) => ({
-                    value: String(value),
-                    label: `${value} days`,
-                  }))}
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
+        >
+          <div className="space-y-3">
+            <fieldset aria-label="IMAP" className="space-y-3 rounded-lg border p-3">
+              <p className="text-sm font-medium">IMAP</p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_5rem_12rem] sm:items-end">
+                <Field label="Hostname" value={host} onChange={setHost} />
+                <Field label="Port" value={port} onChange={setPort} />
+                <SecurityField
+                  label="Connection security"
+                  ariaLabel="IMAP connection security"
+                  value={imapSecurity}
+                  onChange={setImapSecurity}
                 />
               </div>
-            </>
-          )}
-          {error !== null && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
-        </div>
-        <DialogFooter>
-          <Button disabled={pending} onClick={() => void submit()}>
-            {reconnecting ? "Reconnect" : "Connect"}
-          </Button>
-        </DialogFooter>
+            </fieldset>
+            <fieldset aria-label="SMTP" className="space-y-3 rounded-lg border p-3">
+              <p className="text-sm font-medium">SMTP</p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_5rem_12rem] sm:items-end">
+                <Field label="Hostname" value={smtpHost} onChange={setSmtpHost} />
+                <Field label="Port" value={smtpPort} onChange={setSmtpPort} />
+                <SecurityField
+                  label="Connection security"
+                  ariaLabel="SMTP connection security"
+                  value={smtpSecurity}
+                  onChange={setSmtpSecurity}
+                />
+              </div>
+            </fieldset>
+            {!reconnecting && (
+              <Field label="Mailbox address" value={address} onChange={setAddress} />
+            )}
+            <Field label="Username" value={username} onChange={setUsername} />
+            <Field label="Password" type="password" value={password} onChange={setPassword} />
+            <ToggleField
+              label="Allow self-signed certificates"
+              checked={allowSelfSigned}
+              onCheckedChange={setAllowSelfSigned}
+            />
+            {kind === "team" && !reconnecting && (
+              <>
+                <Field label="Display name" value={displayName} onChange={setDisplayName} />
+                <div className="space-y-1 text-sm">
+                  <span id={historyLabelId}>Import history</span>
+                  <Select
+                    ariaLabel="Import history"
+                    ariaLabelledBy={historyLabelId}
+                    value={backfill}
+                    onChange={setBackfill}
+                    options={TEAM_MAILBOX_BACKFILL_CHOICES.map((value) => ({
+                      value: String(value),
+                      label: `${value} days`,
+                    }))}
+                  />
+                </div>
+              </>
+            )}
+            {error !== null && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
+          </div>
+          <DialogFooter className="mt-4">
+            <Button type="submit" disabled={pending}>
+              {reconnecting ? "Reconnect" : "Connect"}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );
