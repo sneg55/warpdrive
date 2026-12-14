@@ -1,13 +1,20 @@
+"use client";
+import { usePathname } from "next/navigation";
 import type React from "react";
 import { InboxFolderRail } from "@/features/email/InboxFolderRail";
 
 export function InboxShell({
   newEmailEnabled,
+  mailboxConfigured = true,
   children,
 }: {
   newEmailEnabled: boolean;
+  mailboxConfigured?: boolean;
   children: React.ReactNode;
 }): React.ReactNode {
+  const pathname = usePathname();
+  const onEmailLanding = pathname === "/inbox" || pathname === "/inbox/";
+  if (!mailboxConfigured && onEmailLanding) return <>{children}</>;
   return (
     <div className="flex h-full min-h-0">
       <InboxFolderRail newEmailEnabled={newEmailEnabled} />

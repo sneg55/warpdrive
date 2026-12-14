@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { STRINGS } from "@/constants/strings";
 import { listActorMailboxes } from "@/features/email/actorMailboxes";
+import { EmailNotConfiguredNotice } from "@/features/email/EmailNotConfiguredNotice";
 import { parseFolder } from "@/features/email/inboxFolders";
 import { isMailboxConnected } from "@/features/email/inboxZero";
 import { readMailboxSyncPhase } from "@/features/email/mailboxSyncPhase";
@@ -30,6 +31,7 @@ export default async function InboxPage({
   const choices = await timed("inbox.mailboxes", () =>
     listActorMailboxes(ctx.db, actorId, new AbortController().signal),
   );
+  if (choices.length === 0) return <EmailNotConfiguredNotice />;
   if (mailbox !== undefined) {
     if (!choices.some((choice) => choice.id === mailbox && choice.kind === "team")) notFound();
   }

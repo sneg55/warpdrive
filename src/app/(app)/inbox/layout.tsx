@@ -16,7 +16,10 @@ export default async function InboxLayout({
   }
   const mailbox = await listActorMailboxes(db, ctx.actor.id, AbortSignal.timeout(8000));
   return (
-    <InboxShell newEmailEnabled={mailbox.some((choice) => choice.status === "connected")}>
+    <InboxShell
+      newEmailEnabled={mailbox.some((choice) => choice.status === "connected")}
+      mailboxConfigured={mailbox.length > 0}
+    >
       {children}
     </InboxShell>
   );
