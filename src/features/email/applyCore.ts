@@ -91,8 +91,20 @@ export async function applyOne(
     if (row === undefined) {
       const updated = await tx.execute(sql`
         UPDATE email_messages SET
-          provider_folder = COALESCE(${parsed.providerFolder ?? null}, provider_folder),
-          provider_uid = COALESCE(${parsed.providerUid ?? null}, provider_uid),
+          provider_folder = CASE
+            WHEN provider_folder IS NULL AND provider_uid IS NULL
+              AND ${parsed.providerFolder ?? null}::text IS NOT NULL
+              AND ${parsed.providerUid ?? null}::bigint IS NOT NULL
+            THEN ${parsed.providerFolder ?? null}::text
+            ELSE provider_folder
+          END,
+          provider_uid = CASE
+            WHEN provider_folder IS NULL AND provider_uid IS NULL
+              AND ${parsed.providerFolder ?? null}::text IS NOT NULL
+              AND ${parsed.providerUid ?? null}::bigint IS NOT NULL
+            THEN ${parsed.providerUid ?? null}::bigint
+            ELSE provider_uid
+          END,
           provider_references = COALESCE(provider_references, ${parsed.providerReferences ?? null}),
           provider_in_reply_to = COALESCE(provider_in_reply_to, ${parsed.providerInReplyTo ?? null})
         WHERE account_id=${args.accountId} AND provider_message_id=${parsed.providerMessageId}

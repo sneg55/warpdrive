@@ -131,6 +131,53 @@ it("converges an appended Sent copy on the outbound row the send already stored"
   expect(threads).toEqual([{ provider_thread_id: "root@example.com" }]);
 });
 
+it("keeps an existing IMAP location when the later Sent copy has one too", async () => {
+  const accountId = await seedAccount();
+  const box = fakeBoxes(["INBOX", "Sent"]);
+  const thread = (
+    await ctx.db.execute(
+      sql`INSERT INTO email_threads (account_id, provider_thread_id, subject, last_message_at)
+        VALUES (${accountId}, 'root@example.com', 'hi', now()) RETURNING id`,
+    )
+  ).rows[0] as { id: string };
+  await ctx.db.execute(sql`
+    INSERT INTO email_messages
+      (thread_id, account_id, provider_message_id, direction, from_email, sent_at,
+       provider_folder, provider_uid)
+    VALUES (${thread.id}, ${accountId}, 'located@example.com', 'outbound', 'team@example.com', now(),
+      'INBOX', 7)
+  `);
+  appendTo(
+    box,
+    "Sent",
+    [
+      "Message-ID: <located@example.com>",
+      "From: team@example.com",
+      "To: alice@example.com",
+      "Subject: hi",
+      "Date: Mon, 07 Apr 2025 10:00:00 +0000",
+      "References: <root@example.com>",
+    ],
+    "hi",
+  );
+
+  const result = await sync(accountId, box);
+  expect(result.ok ? result.value.applied : null).toBe(0);
+
+  const message = (
+    await ctx.db.execute(sql`
+      SELECT provider_folder, provider_uid::text, provider_references
+      FROM email_messages
+      WHERE account_id=${accountId} AND provider_message_id='located@example.com'
+    `)
+  ).rows[0];
+  expect(message).toEqual({
+    provider_folder: "INBOX",
+    provider_uid: "7",
+    provider_references: "<root@example.com>",
+  });
+});
+
 it("fills the IMAP location, threading headers and attachments on the later Sent import", async () => {
   const accountId = await seedAccount();
   const box = fakeBoxes(["INBOX", "Sent"]);
