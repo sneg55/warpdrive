@@ -5,6 +5,8 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { MultiCombobox } from "@/components/ui/MultiCombobox";
+import { formatDateTime } from "@/lib/formatDateTime";
+import { useViewerZone } from "@/lib/useViewerZone";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import type { XAccountSettings } from "../accountAdmin";
 import {
@@ -29,6 +31,7 @@ export function XAccountCard({
   account: XAccountSettings;
   users: { id: string; name: string }[];
 }): React.ReactNode {
+  const zone = useViewerZone();
   const router = useRouter();
   const [name, setName] = useState(account.displayName);
   const [overdue, setOverdue] = useState(String(account.overdueAfterHours));
@@ -77,7 +80,18 @@ export function XAccountCard({
         <h2 className="font-medium">@{account.username}</h2>
         <p className="text-sm text-muted-foreground">
           {STATUS_LABEL[account.status]}, {memberCount(account.memberIds.length)}, last sync{" "}
-          {account.lastSyncAt === null ? "never" : account.lastSyncAt.toLocaleString()}
+          {account.lastSyncAt === null
+            ? "never"
+            : zone === null
+              ? null
+              : formatDateTime(account.lastSyncAt, zone, {
+                  year: "numeric",
+                  month: "numeric",
+                  day: "numeric",
+                  hour: "numeric",
+                  minute: "2-digit",
+                  second: "2-digit",
+                })}
         </p>
       </div>
       {needsReconnect && (

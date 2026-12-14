@@ -6,6 +6,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { STRINGS } from "@/constants/strings";
 import { revokeConnectionAction } from "@/features/oauth/revokeAction";
+import { formatDateTime } from "@/lib/formatDateTime";
+import { useViewerZone } from "@/lib/useViewerZone";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { SettingsCard, SettingsCardBody, SettingsCardHeader } from "../SettingsSurface";
 
@@ -18,8 +20,18 @@ export interface ConnectionView {
 
 const S = STRINGS.settings;
 
-function formatDate(iso: string | null): string {
-  return iso === null ? S.connectedAppsNeverUsed : new Date(iso).toLocaleString();
+function formatDate(iso: string | null, timeZone: string | null): string {
+  if (iso === null) return S.connectedAppsNeverUsed;
+  return timeZone === null
+    ? ""
+    : formatDateTime(iso, timeZone, {
+        year: "numeric",
+        month: "numeric",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        second: "2-digit",
+      });
 }
 
 export function ConnectionsClient({
@@ -27,6 +39,7 @@ export function ConnectionsClient({
 }: {
   connections: ConnectionView[];
 }): React.ReactNode {
+  const zone = useViewerZone();
   const router = useRouter();
   const [connections, setConnections] = useState(initialConnections);
   const [pendingId, setPendingId] = useState<string | null>(null);
@@ -67,12 +80,12 @@ export function ConnectionsClient({
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{connection.clientName}</p>
                   <p className="text-sm text-muted-foreground">
-                    {S.connectedAppsConnected(formatDate(connection.connectedAtIso))}
+                    {S.connectedAppsConnected(formatDate(connection.connectedAtIso, zone))}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {connection.lastUsedAtIso === null
                       ? S.connectedAppsNeverUsed
-                      : S.connectedAppsLastUsed(formatDate(connection.lastUsedAtIso))}
+                      : S.connectedAppsLastUsed(formatDate(connection.lastUsedAtIso, zone))}
                   </p>
                 </div>
                 <Button

@@ -12,6 +12,8 @@ import { PersonSection } from "@/features/deal-workspace/sidebar/PersonSection";
 import { RecordOrganizationSection } from "@/features/deal-workspace/sidebar/RecordOrganizationSection";
 import { sectionHeaderActions } from "@/features/deal-workspace/sidebar/sectionActions";
 import { useRefreshSupportConversations } from "@/features/intercom/useRefreshSupportConversations";
+import { formatDateTime } from "@/lib/formatDateTime";
+import { useViewerZone } from "@/lib/useViewerZone";
 import type { CustomFieldDef } from "@/types/customFields";
 import { err, ok } from "@/types/result";
 import { readCsrfToken } from "@/utils/csrfCookie";
@@ -45,6 +47,7 @@ export function LeadSidebar({
   leadCustomFieldDefs?: CustomFieldDef[];
   baseCurrency: string;
 }): React.ReactNode {
+  const zone = useViewerZone();
   const router = useRouter();
   const [personBulkEditing, setPersonBulkEditing] = useState(false);
   const [organizationBulkEditing, setOrganizationBulkEditing] = useState(false);
@@ -148,7 +151,15 @@ export function LeadSidebar({
         title="Overview"
         headerActions={sectionHeaderActions("Overview", fieldsItem("lead"))}
       >
-        <FieldRow label="Created">{lead.createdAt.toLocaleDateString()}</FieldRow>
+        <FieldRow label="Created">
+          {zone === null
+            ? null
+            : formatDateTime(lead.createdAt, zone, {
+                year: "numeric",
+                month: "numeric",
+                day: "numeric",
+              })}
+        </FieldRow>
       </CollapsibleSection>
     </aside>
   );
