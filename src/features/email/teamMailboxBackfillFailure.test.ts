@@ -27,9 +27,8 @@ it("records cursor initialization failures for the settings page", async () => {
     Promise.resolve(err(new AppError(ERROR_IDS.GMAIL_API_EXHAUSTED, "profile unavailable", {})));
   const result = await runTeamBackfillPage(ctx.db, {
     accountId,
-    provider: gmailProvider(gmail),
+    provider: gmailProvider(gmail, () => Promise.resolve(ok({ threads: [] }))),
     signal,
-    listThreads: () => Promise.resolve(ok({ threads: [] })),
   });
   expect(result.ok).toBe(false);
   expect(

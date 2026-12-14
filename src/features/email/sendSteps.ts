@@ -3,6 +3,7 @@ import type { Db } from "@/db/client";
 import { ok, type Result } from "@/types/result";
 import { assertMailboxOwner } from "./mailboxOwnership";
 import type { SendOutcome } from "./outboxReconcile";
+import { PROVIDER_CAPABILITIES } from "./provider/capabilities";
 import { checkRecipientLimit, type SendEmailInput } from "./sendInput";
 import { disableTokens } from "./tracking";
 
@@ -16,7 +17,10 @@ export async function senderAddress(
 ): Promise<Result<string, AppError>> {
   const acct = await assertMailboxOwner(db, input.accountId, actorId, signal);
   if (!acct.ok) return acct;
-  const limit = checkRecipientLimit(acct.value.provider, input);
+  const limit = checkRecipientLimit(
+    PROVIDER_CAPABILITIES[acct.value.provider].maxRecipients,
+    input,
+  );
   if (!limit.ok) return limit;
   return ok(acct.value.emailAddress);
 }

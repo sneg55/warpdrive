@@ -24,7 +24,7 @@ describe("which older threads a person's new address may claim", () => {
       const personId = await seedBarePerson(db, me.id, "all");
       const thread = await seedThread(db, {
         accountId: theirs,
-        gmailThreadId: "g-col",
+        providerThreadId: "g-col",
         from: "jane@acme.test",
       });
 
@@ -43,7 +43,7 @@ describe("which older threads a person's new address may claim", () => {
       const personId = await seedBarePerson(db, me.id, "owner");
       const thread = await seedThread(db, {
         accountId: theirs,
-        gmailThreadId: "g-col",
+        providerThreadId: "g-col",
         from: "jane@acme.test",
       });
 
@@ -61,13 +61,13 @@ describe("which older threads a person's new address may claim", () => {
       const sharedBox = await seedTeamMailbox(db, "team@outside.test", me.id);
       const ownThread = await seedThread(db, {
         accountId: acct,
-        gmailThreadId: "g-own",
+        providerThreadId: "g-own",
         from: "me@example.com",
         to: ["bob@acme.test"],
       });
       const boxThread = await seedThread(db, {
         accountId: sharedBox,
-        gmailThreadId: "g-box",
+        providerThreadId: "g-box",
         from: "team@outside.test",
         to: ["bob@acme.test"],
       });
@@ -98,7 +98,7 @@ describe("which older threads a person's new address may claim", () => {
       if (!created.ok) throw created.error;
       const unlinked = await seedThread(db, {
         accountId: acct,
-        gmailThreadId: "g-unlinked",
+        providerThreadId: "g-unlinked",
         from: "jane@acme.test",
       });
 

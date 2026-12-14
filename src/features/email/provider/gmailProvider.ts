@@ -1,11 +1,15 @@
-import { GMAIL_DRAFT_LABEL } from "@/constants/email";
-import type { AppError } from "@/constants/errorIds";
-import { ok } from "@/types/result";
+import { EMAIL_PROVIDER_KIND, GMAIL_DRAFT_LABEL } from "@/constants/email";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
+import { err, ok } from "@/types/result";
+import { attachmentHandle } from "../attachmentParse";
+import { backfillGmailPage, type ListBackfillThreads } from "../gmailBackfill";
 import type { GmailClient } from "../gmailClient";
 import { messageGoneFromMailbox } from "../messageGone";
 import { buildMime, toRawBase64 } from "../mime";
 import { parseGmailMessage } from "../mimeParse";
 import { replyThreadHeaders } from "../replyHeaders";
+import { syncMailbox } from "../sync";
+import { PROVIDER_CAPABILITIES } from "./capabilities";
 import type { MailProvider, OutboundMessage } from "./types";
 
 function isDefiniteRejection(error: AppError): boolean {
@@ -29,12 +33,55 @@ function mimeFor(message: OutboundMessage): string {
   });
 }
 
-export function gmailProvider(client: GmailClient): MailProvider {
-  return {
-    kind: "gmail",
-    idempotentSend: false,
-    gmail: client,
-    agentic: null,
+export function gmailProvider(
+  client: GmailClient,
+  listThreads?: ListBackfillThreads,
+): MailProvider {
+  const provider: MailProvider = {
+    kind: EMAIL_PROVIDER_KIND.gmail,
+    capabilities: PROVIDER_CAPABILITIES.gmail,
+
+    sync(db, args) {
+      return syncMailbox(db, {
+        accountId: args.accountId,
+        gmail: client,
+        provider,
+        signal: args.signal,
+      });
+    },
+
+    async backfill(db, args) {
+      if (listThreads === undefined)
+        return err(
+          new AppError(
+            ERROR_IDS.EMAIL_PROVIDER_BACKFILL_UNAVAILABLE,
+            "backfill thread lister not configured",
+            { accountId: args.accountId },
+          ),
+        );
+      return backfillGmailPage(db, {
+        accountId: args.accountId,
+        client,
+        listThreads,
+        sinceDays: args.sinceDays,
+        provider,
+        signal: args.signal,
+      });
+    },
+
+    async trashThread({ providerThreadId, signal }) {
+      const trashed = await client.trashThread({ threadId: providerThreadId, signal });
+      signal.throwIfAborted();
+      if (!trashed.ok) return trashed;
+      return ok(undefined);
+    },
+
+    async findSentByMessageIdHeader({ messageIdHeader, signal }) {
+      const found = await client.searchByRfc822({ messageIdHeader, signal });
+      signal.throwIfAborted();
+      if (!found.ok) return found;
+      return ok(found.value.messages[0]?.id ?? null);
+    },
 
     async fetchParsed({ id, signal }) {
       const fetched = await client.getMessage({ id, signal });
@@ -82,8 +129,16 @@ export function gmailProvider(client: GmailClient): MailProvider {
       return ok({ threadId: fetched.value.threadId, snippet: fetched.value.snippet ?? null });
     },
 
-    getAttachment({ messageId, attachmentId, signal }) {
-      return client.getAttachment({ messageId, attachmentId, signal });
+    async getAttachment({ messageId, attachmentId, signal }) {
+      const fetched = await client.getMessage({ id: messageId, signal });
+      signal.throwIfAborted();
+      const handle = fetched.ok ? attachmentHandle(fetched.value.payload, attachmentId) : null;
+      return client.getAttachment({
+        messageId,
+        attachmentId: handle ?? attachmentId,
+        signal,
+      });
     },
   };
+  return provider;
 }

@@ -18,6 +18,7 @@ import {
   EMAIL_BACKFILL_STATUS,
   TEAM_MAILBOX_OVERDUE_HOURS,
 } from "@/constants/teamMailbox";
+import type { MailProviderCapabilities } from "@/features/email/provider/types";
 import { citext, users } from "./identity";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
@@ -53,7 +54,10 @@ export const emailAccounts = pgTable(
     provider: emailProvider("provider").notNull().default("gmail"),
     providerBaseUrl: text("provider_base_url"),
     providerCredentialsEnc: bytea("provider_credentials_enc"),
+    providerCapabilities: jsonb("provider_capabilities").$type<MailProviderCapabilities | null>(),
     providerCursor: bigint("provider_cursor", { mode: "number" }),
+    smtpHost: text("smtp_host"),
+    smtpPort: integer("smtp_port"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -70,6 +74,10 @@ export const emailAccounts = pgTable(
     check(
       "email_account_gmail_no_provider_fields",
       sql`${t.provider} <> 'gmail' OR (${t.providerBaseUrl} IS NULL AND ${t.providerCredentialsEnc} IS NULL)`,
+    ),
+    check(
+      "email_account_connected_requires_credentials",
+      sql`${t.provider} = 'gmail' OR ${t.status} = 'disconnected' OR (${t.providerBaseUrl} IS NOT NULL AND ${t.providerCredentialsEnc} IS NOT NULL)`,
     ),
   ],
 );

@@ -1,10 +1,12 @@
 import { sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { withTestDb } from "@/db/testing";
+import { ok } from "@/types/result";
 import { FakeStorageClient } from "../files/storageFake";
 import { FakeGmailClient } from "./gmailFake";
 import { enqueueSend, processSendAttempt } from "./outbox";
 import { gmailProvider } from "./provider/gmailProvider";
+import { stubMailProvider } from "./provider/stubProvider.test-helpers";
 
 type TestDb = Parameters<Parameters<typeof withTestDb>[0]>[0];
 const newSignal = (): AbortSignal => new AbortController().signal;
@@ -38,6 +40,41 @@ async function seedAccount(db: TestDb, signal: AbortSignal): Promise<string> {
 function sendCount(fake: FakeGmailClient): number {
   return fake.calls.filter((c) => c.method === "sendRaw").length;
 }
+
+it("keeps a partially rejected send as sent and records the rejected recipients", async () => {
+  await withTestDb(async (db) => {
+    const acct = await seedAccount(db, newSignal());
+    await enqueueSend(
+      db,
+      { accountId: acct, idempotencyKey: KEY, payload },
+      AbortSignal.timeout(8000),
+    );
+    const provider = stubMailProvider(undefined, {
+      send: () =>
+        Promise.resolve(
+          ok({
+            kind: "sent",
+            providerMessageId: "m-1",
+            providerThreadId: "t-1",
+            rejectedRecipients: ["bob@example.com"],
+          }),
+        ),
+    });
+    const r = await processSendAttempt(db, {
+      accountId: acct,
+      idempotencyKey: KEY,
+      provider,
+      storage: new FakeStorageClient(),
+      signal: newSignal(),
+    });
+    expect(r.ok && r.value).toEqual({
+      status: "sent",
+      providerMessageId: "m-1",
+      providerThreadId: "t-1",
+      rejectedRecipients: ["bob@example.com"],
+    });
+  });
+});
 
 it("sends once and a replay of a sent row does not re-send", async () => {
   await withTestDb(async (db) => {
@@ -109,16 +146,16 @@ it("crash-after-accept: a stamped row reconciles via search and never blind re-s
     expect(r.ok).toBe(true);
     if (r.ok) {
       expect(r.value.status).toBe("sent");
-      expect(r.value.gmailMessageId).toBe("gmail-found");
+      expect(r.value.providerMessageId).toBe("gmail-found");
     }
     expect(sendCount(fake)).toBe(0);
     const row = (
       await db.execute(
-        sql`SELECT status, gmail_message_id FROM email_send_attempts WHERE id=${attemptId}`,
+        sql`SELECT status, provider_message_id FROM email_send_attempts WHERE id=${attemptId}`,
       )
-    ).rows[0] as { status: string; gmail_message_id: string | null };
+    ).rows[0] as { status: string; provider_message_id: string | null };
     expect(row.status).toBe("sent");
-    expect(row.gmail_message_id).toBe("gmail-found");
+    expect(row.provider_message_id).toBe("gmail-found");
   });
 });
 

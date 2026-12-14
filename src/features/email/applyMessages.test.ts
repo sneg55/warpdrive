@@ -10,7 +10,12 @@ import { gmailProvider } from "./provider/gmailProvider";
 type TestDb = Parameters<Parameters<typeof withTestDb>[0]>[0];
 const signal = new AbortController().signal;
 
-function msgWithAttachment(id: string, threadId: string): GmailMessage {
+function msgWithAttachment(
+  id: string,
+  threadId: string,
+  attachmentId = "a1",
+  partId?: string,
+): GmailMessage {
   return {
     id,
     threadId,
@@ -26,9 +31,10 @@ function msgWithAttachment(id: string, threadId: string): GmailMessage {
       parts: [
         { mimeType: "text/plain", body: { data: Buffer.from("body").toString("base64url") } },
         {
+          ...(partId === undefined ? {} : { partId }),
           mimeType: "application/pdf",
           filename: "invoice.pdf",
-          body: { attachmentId: "a1", size: 88190 },
+          body: { attachmentId, size: 88190 },
         },
       ],
     },
@@ -53,6 +59,35 @@ async function seed(db: TestDb): Promise<{ acctId: string; owner: AuthUser }> {
 }
 
 describe("applyMessageIds attachment persistence", () => {
+  it("does not duplicate a Gmail attachment when its attachmentId changes between fetches", async () => {
+    await withTestDb(async (db) => {
+      const { acctId, owner } = await seed(db);
+      const fake = new FakeGmailClient();
+      fake.messages.set("m1", msgWithAttachment("m1", "t1", "a1", "2"));
+
+      await applyMessageIds(
+        { db, accountId: acctId, owner, provider: gmailProvider(fake), signal },
+        ["m1"],
+      );
+
+      fake.messages.set("m1", msgWithAttachment("m1", "t1", "a2", "2"));
+      await applyMessageIds(
+        { db, accountId: acctId, owner, provider: gmailProvider(fake), signal },
+        ["m1"],
+      );
+
+      const rows = (
+        await db.execute(sql`
+          SELECT att.provider_attachment_id
+          FROM email_message_attachments att
+          JOIN email_messages m ON m.id = att.message_id
+          WHERE m.account_id = ${acctId} AND m.provider_message_id = 'm1'
+        `)
+      ).rows;
+      expect(rows).toEqual([{ provider_attachment_id: "2" }]);
+    });
+  });
+
   it("inserts one email_message_attachments row for an inbound message with an attachment", async () => {
     await withTestDb(async (db) => {
       const { acctId, owner } = await seed(db);
@@ -70,14 +105,14 @@ describe("applyMessageIds attachment persistence", () => {
 
       const rows = (
         await db.execute(
-          sql`SELECT filename, mime_type, size_bytes, gmail_attachment_id, account_id
+          sql`SELECT filename, mime_type, size_bytes, provider_attachment_id, account_id
               FROM email_message_attachments WHERE message_id=${message.id}`,
         )
       ).rows as {
         filename: string;
         mime_type: string;
         size_bytes: number;
-        gmail_attachment_id: string;
+        provider_attachment_id: string;
         account_id: string;
       }[];
 
@@ -86,7 +121,7 @@ describe("applyMessageIds attachment persistence", () => {
         filename: "invoice.pdf",
         mime_type: "application/pdf",
         size_bytes: 88190,
-        gmail_attachment_id: "a1",
+        provider_attachment_id: "a1",
         account_id: acctId,
       });
     });
@@ -117,6 +152,36 @@ describe("applyMessageIds attachment persistence", () => {
       ).rows[0] as { n: number };
 
       expect(count.n).toBe(1);
+    });
+  });
+});
+
+describe("applyMessageIds re-apply of a message stored before the part id key", () => {
+  it("does not add a second row for an attachment already stored under its attachmentId", async () => {
+    await withTestDb(async (db) => {
+      const { acctId, owner } = await seed(db);
+      const fake = new FakeGmailClient();
+      fake.messages.set("m1", msgWithAttachment("m1", "t1", "a1"));
+      await applyMessageIds(
+        { db, accountId: acctId, owner, provider: gmailProvider(fake), signal },
+        ["m1"],
+      );
+
+      fake.messages.set("m1", msgWithAttachment("m1", "t1", "a1", "2"));
+      await applyMessageIds(
+        { db, accountId: acctId, owner, provider: gmailProvider(fake), signal },
+        ["m1"],
+      );
+
+      const rows = (
+        await db.execute(sql`
+          SELECT att.provider_attachment_id
+          FROM email_message_attachments att
+          JOIN email_messages m ON m.id = att.message_id
+          WHERE m.account_id = ${acctId} AND m.provider_message_id = 'm1'
+        `)
+      ).rows;
+      expect(rows).toEqual([{ provider_attachment_id: "a1" }]);
     });
   });
 });

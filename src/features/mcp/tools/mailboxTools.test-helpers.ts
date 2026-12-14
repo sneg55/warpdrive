@@ -44,13 +44,13 @@ export async function seedThreadWithMessage(
   const minutesAgo = args.minutesAgo ?? 0;
   const thread = (
     await db.execute(
-      sql`INSERT INTO email_threads (gmail_thread_id, account_id, subject, last_message_at, visibility)
+      sql`INSERT INTO email_threads (provider_thread_id, account_id, subject, last_message_at, visibility)
         VALUES (${`g-${subject}`}, ${accountId}, ${subject}, now() - make_interval(mins => ${minutesAgo}), 'shared')
         RETURNING id`,
     )
   ).rows[0] as { id: string };
   await db.execute(sql`
-    INSERT INTO email_messages (thread_id, account_id, gmail_message_id, direction, from_email, body_text, sent_at)
+    INSERT INTO email_messages (thread_id, account_id, provider_message_id, direction, from_email, body_text, sent_at)
     VALUES (${thread.id}, ${accountId}, ${`m-${subject}`}, ${args.direction ?? "inbound"},
       'sender@example.com', ${`body of ${subject}`}, now() - make_interval(mins => ${minutesAgo}))
   `);

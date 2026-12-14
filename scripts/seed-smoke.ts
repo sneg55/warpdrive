@@ -4,7 +4,6 @@ import {
   BASE_CURRENCY,
   DATABASE_URL,
   SMOKE_EMAIL,
-  SMOKE_GMAIL_THREAD_ID,
   SMOKE_IDEMPOTENCY_KEY,
   SMOKE_INBOUND_BODY_HTML,
   SMOKE_MESSAGE_ID_HEADER,
@@ -12,6 +11,7 @@ import {
   SMOKE_MSG_OUT_ID,
   SMOKE_OPEN_TOKEN,
   SMOKE_PIPELINE_NAME,
+  SMOKE_PROVIDER_THREAD_ID,
   SMOKE_STAGE_NAME,
 } from "./seed-smoke-config";
 import { type Db, ensureDevIdentity, ensurePipeline } from "./seed-smoke-phase5-infra";
@@ -145,9 +145,9 @@ async function seedEmailThread(
 ): Promise<string> {
   const rows = await q<{ id: string }>(
     `INSERT INTO email_threads
-       (gmail_thread_id, account_id, subject, visibility, person_id, deal_id, last_message_at)
+       (provider_thread_id, account_id, subject, visibility, person_id, deal_id, last_message_at)
      VALUES ($1, $2, $3, 'shared', $4, $5, now())
-     ON CONFLICT ON CONSTRAINT uq_thread_acct_gmail DO UPDATE
+     ON CONFLICT ON CONSTRAINT uq_thread_acct_provider DO UPDATE
        SET subject         = EXCLUDED.subject,
            visibility      = 'shared',
            person_id       = EXCLUDED.person_id,
@@ -155,7 +155,7 @@ async function seedEmailThread(
            last_message_at = now(),
            updated_at      = now()
      RETURNING id`,
-    [SMOKE_GMAIL_THREAD_ID, accountId, "Acme renewal", personId, dealId],
+    [SMOKE_PROVIDER_THREAD_ID, accountId, "Acme renewal", personId, dealId],
   );
   const row = rows[0];
   if (row === undefined) throw new Error("email_thread upsert returned no row");
@@ -165,19 +165,19 @@ async function seedEmailThread(
 async function seedEmailMessages(threadId: string, accountId: string): Promise<string> {
   await q(
     `INSERT INTO email_messages
-       (thread_id, account_id, gmail_message_id, direction, from_email,
+       (thread_id, account_id, provider_message_id, direction, from_email,
         to_emails, subject, body_html, sent_at)
      VALUES ($1,$2,$3,'inbound','jane@acme.com',$4::jsonb,'Acme renewal',$5,now()-interval '1 hour')
-     ON CONFLICT ON CONSTRAINT uq_msg_acct_gmail DO UPDATE SET direction='inbound'`,
+     ON CONFLICT ON CONSTRAINT uq_msg_acct_provider DO UPDATE SET direction='inbound'`,
     [threadId, accountId, SMOKE_MSG_IN_ID, JSON.stringify([SMOKE_EMAIL]), SMOKE_INBOUND_BODY_HTML],
   );
 
   const outRows = await q<{ id: string }>(
     `INSERT INTO email_messages
-       (thread_id, account_id, gmail_message_id, direction, from_email,
+       (thread_id, account_id, provider_message_id, direction, from_email,
         to_emails, subject, body_html, tracking_enabled, sent_at)
      VALUES ($1,$2,$3,'outbound',$4,$5::jsonb,'Re: Acme renewal','<p>thanks Jane</p>',true,now())
-     ON CONFLICT ON CONSTRAINT uq_msg_acct_gmail DO UPDATE
+     ON CONFLICT ON CONSTRAINT uq_msg_acct_provider DO UPDATE
        SET tracking_enabled=true
      RETURNING id`,
     [threadId, accountId, SMOKE_MSG_OUT_ID, SMOKE_EMAIL, JSON.stringify(["jane@acme.com"])],

@@ -12,7 +12,7 @@ export async function upsertAppliedThread(
 ): Promise<{ id: string; dealId: string | null }> {
   args.signal.throwIfAborted();
   const existing = await tx.execute(
-    sql`SELECT id, deal_id FROM email_threads WHERE account_id=${args.accountId} AND gmail_thread_id=${parsed.threadId}`,
+    sql`SELECT id, deal_id FROM email_threads WHERE account_id=${args.accountId} AND provider_thread_id=${parsed.threadId}`,
   );
   args.signal.throwIfAborted();
   const found = existing.rows[0] as { id: string; deal_id: string | null } | undefined;
@@ -31,9 +31,9 @@ export async function upsertAppliedThread(
   const personId = link.kind === "linked" ? link.personId : null;
   const dealId = link.kind === "linked" ? link.dealId : null;
   const created =
-    await tx.execute(sql`INSERT INTO email_threads (gmail_thread_id, account_id, subject, person_id, deal_id, last_message_at, team_read_at)
+    await tx.execute(sql`INSERT INTO email_threads (provider_thread_id, account_id, subject, person_id, deal_id, last_message_at, team_read_at)
     VALUES (${parsed.threadId}, ${args.accountId}, ${parsed.subject}, ${personId}, ${dealId}, ${parsed.sentAt}, ${args.importedAt ?? null})
-    ON CONFLICT (account_id, gmail_thread_id) DO UPDATE SET last_message_at=GREATEST(email_threads.last_message_at, EXCLUDED.last_message_at)
+    ON CONFLICT (account_id, provider_thread_id) DO UPDATE SET last_message_at=GREATEST(email_threads.last_message_at, EXCLUDED.last_message_at)
     RETURNING id, deal_id`);
   args.signal.throwIfAborted();
   const row = created.rows[0] as { id: string; deal_id: string | null } | undefined;

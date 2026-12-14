@@ -23,29 +23,29 @@ export async function ensureLocalCopyForReplay(
 ): Promise<Result<{ messageId?: string }, AppError>> {
   const row = (
     await db.execute(sql`
-      SELECT s.gmail_message_id, s.idempotency_key, s.payload, COALESCE(s.payload->>'actorId', a.user_id::text) AS user_id
+      SELECT s.provider_message_id, s.idempotency_key, s.payload, COALESCE(s.payload->>'actorId', a.user_id::text) AS user_id
       FROM email_send_attempts s
       JOIN email_accounts a ON a.id = s.account_id
       WHERE s.id=${args.attemptId}
     `)
   ).rows[0] as
     | {
-        gmail_message_id: string | null;
+        provider_message_id: string | null;
         idempotency_key: string;
         payload: SendPayload;
         user_id: string;
       }
     | undefined;
-  if (row === undefined || row.gmail_message_id === null) {
-    return ok({ messageId: row?.gmail_message_id ?? undefined });
+  if (row === undefined || row.provider_message_id === null) {
+    return ok({ messageId: row?.provider_message_id ?? undefined });
   }
-  const gmailMessageId = row.gmail_message_id;
+  const providerMessageId = row.provider_message_id;
   args.signal.throwIfAborted();
 
   const existing = (
     await db.execute(sql`
       SELECT id FROM email_messages
-      WHERE account_id=${args.accountId} AND gmail_message_id=${gmailMessageId}
+      WHERE account_id=${args.accountId} AND provider_message_id=${providerMessageId}
     `)
   ).rows[0] as { id: string } | undefined;
   args.signal.throwIfAborted();
@@ -53,7 +53,7 @@ export async function ensureLocalCopyForReplay(
     await db.execute(sql`UPDATE email_messages SET sent_by_user_id=${row.user_id}
       WHERE id=${existing.id} AND sent_by_user_id IS NULL`);
     args.signal.throwIfAborted();
-    return ok({ messageId: gmailMessageId });
+    return ok({ messageId: providerMessageId });
   }
 
   const payload = row.payload;
@@ -84,7 +84,7 @@ export async function ensureLocalCopyForReplay(
     sentByUserId: row.user_id,
     accountId: args.accountId,
     fromEmail: args.fromEmail,
-    gmailMessageId,
+    providerMessageId,
     input,
     resolvedTrackingEnabled,
     bodyHtml: payload.html,
@@ -99,5 +99,5 @@ export async function ensureLocalCopyForReplay(
     messageId: stored.value.messageId,
     signal: args.signal,
   });
-  return ok({ messageId: gmailMessageId });
+  return ok({ messageId: providerMessageId });
 }

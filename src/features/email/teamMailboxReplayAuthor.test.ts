@@ -58,7 +58,7 @@ it("repairs sync-first attribution from the recorded send actor without replacin
     html: "<p>Hello</p>",
   };
   await ctx.db.execute(sql`INSERT INTO email_send_attempts
-    (id, account_id, idempotency_key, message_id_header, payload, status, gmail_message_id)
+    (id, account_id, idempotency_key, message_id_header, payload, status, provider_message_id)
     VALUES (${attemptId}, ${accountId}, ${randomUUID()}, ${`${attemptId}@example.com`}, ${JSON.stringify(payload)}::jsonb, 'sent', 'sent')`);
   const args = { attemptId, accountId, fromEmail, provider: gmailProvider(gmail), signal };
   gmail.calls.length = 0;

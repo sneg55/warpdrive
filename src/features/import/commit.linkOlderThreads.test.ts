@@ -55,7 +55,7 @@ describe("importing a person links their older threads", () => {
       const acct = await seedMailbox(db, me.id, "me@example.com");
       const thread = await seedThread(db, {
         accountId: acct,
-        gmailThreadId: "g-import",
+        providerThreadId: "g-import",
         from: "Jane@Acme.test",
       });
       const rowId = await seedPersonRow(db, me.id, "jane@acme.test");

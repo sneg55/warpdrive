@@ -20,7 +20,7 @@ describe("email constants", () => {
     ]);
   });
   it("declares the provider values", () => {
-    expect(EMAIL_PROVIDER).toEqual(["gmail", "agentic_inbox"]);
+    expect(EMAIL_PROVIDER).toEqual(["gmail", "agentic_inbox", "imap"]);
   });
   it("declares the two visibility values", () => {
     expect(EMAIL_VISIBILITY).toEqual(["private", "shared"]);

@@ -37,7 +37,7 @@ describe("gmailProvider", () => {
     const real = await provider.fetchParsed({ id: "m1", signal });
 
     expect(draft).toEqual(ok(null));
-    expect(real.ok && real.value?.gmailMessageId).toBe("m1");
+    expect(real.ok && real.value?.providerMessageId).toBe("m1");
     expect(real.ok && real.value?.threadId).toBe("t2");
   });
 
@@ -81,6 +81,40 @@ describe("gmailProvider", () => {
     expect(mime).toContain("Message-ID: <attempt-1@warpdrive>");
     expect(mime).toContain("In-Reply-To: <parent@x>");
     expect(args.threadId).toBe("thread-7");
+  });
+
+  it("getAttachment resolves a stable part key to the current Gmail handle", async () => {
+    const fake = new FakeGmailClient();
+    fake.messages.set("m1", {
+      id: "m1",
+      threadId: "t1",
+      labelIds: [],
+      payload: {
+        mimeType: "multipart/mixed",
+        parts: [
+          {
+            partId: "2",
+            filename: "invoice.pdf",
+            mimeType: "application/pdf",
+            body: { attachmentId: "current-a1", size: 10 },
+          },
+        ],
+      },
+    });
+
+    const r = await gmailProvider(fake).getAttachment({
+      messageId: "m1",
+      attachmentId: "2",
+      providerFolder: null,
+      providerUid: null,
+      signal,
+    });
+
+    expect(r.ok).toBe(true);
+    expect(fake.calls.find((call) => call.method === "getAttachment")?.args).toMatchObject({
+      messageId: "m1",
+      attachmentId: "current-a1",
+    });
   });
 
   it("sentCopy returns threadId and snippet", async () => {

@@ -24,7 +24,7 @@ async function seedLeadThread(db: TestDb, userId: string, leadId: string): Promi
   const [thread] = await db
     .insert(emailThreads)
     .values({
-      gmailThreadId: "t-carry",
+      providerThreadId: "t-carry",
       accountId: account?.id ?? "",
       subject: "Intro",
       leadId,

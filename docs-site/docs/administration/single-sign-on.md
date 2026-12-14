@@ -24,7 +24,7 @@ deployment that signs in through Authelia can still connect Google mailboxes aft
 | Google Workspace only | Set `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_WORKSPACE_DOMAIN` |
 | Google sign-in plus another IdP | The same Google values plus the `OIDC_*` values |
 | Another IdP for sign-in, Gmail for mail | `OIDC_*` values, plus the Google values with `GOOGLE_SIGNIN_ENABLED=false` |
-| Another IdP only, no Gmail | `OIDC_*` values with no Google values at all |
+| Another IdP only, no Gmail | `OIDC_*` values with no Google values at all. Mailboxes then have to be IMAP/SMTP, which needs `IMAP_ENABLED=true` |
 
 At least one sign-in provider is required in production. In development a deployment may have none
 and use the dev-login route instead.

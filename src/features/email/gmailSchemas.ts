@@ -25,6 +25,7 @@ export type HistoryList = z.infer<typeof historyListSchema>;
 const headerSchema = z.object({ name: z.string(), value: z.string() });
 
 export type GmailPart = {
+  partId?: string;
   mimeType?: string;
   filename?: string;
   headers?: { name: string; value: string }[];
@@ -34,6 +35,7 @@ export type GmailPart = {
 
 const partSchema: z.ZodType<GmailPart> = z.lazy(() =>
   z.object({
+    partId: z.string().optional(),
     mimeType: z.string().optional(),
     filename: z.string().optional(),
     headers: z.array(headerSchema).optional(),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMime, deriveMessageId, toRawBase64 } from "./mime";
+import { buildMime, deriveMessageId, stripBccHeader, toRawBase64 } from "./mime";
 
 describe("deriveMessageId", () => {
   it("derives a deterministic account-scoped Message-ID", () => {
@@ -208,5 +208,49 @@ describe("toRawBase64", () => {
     const raw = toRawBase64(original);
     expect(raw).not.toMatch(/[+/=]/);
     expect(Buffer.from(raw, "base64url").toString("utf8")).toBe(original);
+  });
+});
+
+describe("stripBccHeader", () => {
+  it("removes the Bcc header and its folded continuation lines while keeping every other byte", () => {
+    const raw = Buffer.from(
+      [
+        "From: me@x.com",
+        "To: you@y.com",
+        "Bcc: secret@x.com,",
+        " hidden@x.com",
+        "Cc: carol@y.com",
+        "Subject: Hi",
+        "",
+        "body line",
+      ].join("\r\n"),
+      "utf8",
+    );
+    expect(stripBccHeader(raw).toString("utf8")).toBe(
+      ["From: me@x.com", "To: you@y.com", "Cc: carol@y.com", "Subject: Hi", "", "body line"].join(
+        "\r\n",
+      ),
+    );
+  });
+
+  it("leaves a message without Bcc byte-identical", () => {
+    const raw = Buffer.from("From: a@x.com\r\nTo: b@x.com\r\n\r\nbody", "utf8");
+    expect(stripBccHeader(raw).equals(raw)).toBe(true);
+  });
+
+  it("matches the Bcc header case-insensitively", () => {
+    const raw = Buffer.from("From: a@x.com\r\nBCC: secret@x.com\r\n\r\nbody", "utf8");
+    expect(stripBccHeader(raw).toString("utf8")).toBe("From: a@x.com\r\n\r\nbody");
+  });
+
+  it("preserves non-ASCII body bytes outside UTF-8", () => {
+    const body = Buffer.from([0xff, 0xfe, 0x00, 0x80]);
+    const raw = Buffer.concat([
+      Buffer.from("From: a@x.com\r\nBcc: secret@x.com\r\n\r\n", "utf8"),
+      body,
+    ]);
+    const stripped = stripBccHeader(raw);
+    expect(stripped.subarray(stripped.length - body.length).equals(body)).toBe(true);
+    expect(stripped.toString("utf8")).not.toContain("Bcc:");
   });
 });

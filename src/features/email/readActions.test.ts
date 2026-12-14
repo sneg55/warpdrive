@@ -50,7 +50,7 @@ async function seedSharedDealThread(
   `);
   const acct = acctRows.rows[0] as { id: string };
   const threadRows = await db.execute(sql`
-    INSERT INTO email_threads (gmail_thread_id, account_id, subject, last_message_at, visibility, deal_id)
+    INSERT INTO email_threads (provider_thread_id, account_id, subject, last_message_at, visibility, deal_id)
     VALUES (${`g-${Date.now()}`}, ${acct.id}, 'Hi', now(), 'shared', ${deal.id})
     RETURNING id
   `);

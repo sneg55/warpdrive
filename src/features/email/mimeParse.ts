@@ -3,7 +3,7 @@ import { extractAttachments, type ParsedAttachment } from "./attachmentParse";
 import type { GmailMessage } from "./gmailSchemas";
 
 export interface ParsedMessage {
-  gmailMessageId: string;
+  providerMessageId: string;
   threadId: string;
   fromEmail: string;
   fromName: string | null;
@@ -17,6 +17,10 @@ export interface ParsedMessage {
   participants: string[];
   attachments: ParsedAttachment[];
   direction?: (typeof EMAIL_MESSAGE_DIRECTION)[number];
+  providerFolder?: string | null;
+  providerUid?: number | null;
+  providerReferences?: string | null;
+  providerInReplyTo?: string | null;
 }
 
 type GmailPart = NonNullable<GmailMessage["payload"]>;
@@ -123,7 +127,7 @@ export function parseGmailMessage(msg: GmailMessage): ParsedMessage {
   const participants = [fromEmail, ...toEmails, ...ccEmails].filter((a) => a.length > 0);
 
   return {
-    gmailMessageId: msg.id,
+    providerMessageId: msg.id,
     threadId: msg.threadId,
     fromEmail,
     fromName,

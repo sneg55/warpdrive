@@ -4,7 +4,7 @@ import type { Db } from "@/db/client";
 import { type ActionResult, toClientResult } from "@/types/actionResult";
 import type { Result } from "@/types/result";
 
-type SendValue = { status: string; messageId?: string };
+type SendValue = { status: string; messageId?: string; rejectedRecipients?: string[] };
 
 export async function sendActionResult(
   db: Db,

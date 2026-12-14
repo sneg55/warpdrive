@@ -19,13 +19,13 @@ describe("linking older threads when a person gains an address", () => {
       const acct = await seedMailbox(db, me.id, "me@example.com");
       const inbound = await seedThread(db, {
         accountId: acct,
-        gmailThreadId: "g-in",
+        providerThreadId: "g-in",
         from: "jane@acme.test",
         to: ["me@example.com"],
       });
       const outbound = await seedThread(db, {
         accountId: acct,
-        gmailThreadId: "g-out",
+        providerThreadId: "g-out",
         from: "me@example.com",
         to: ["jane@acme.test"],
       });
@@ -50,7 +50,7 @@ describe("linking older threads when a person gains an address", () => {
       const personId = await seedBarePerson(db, me.id, "owner");
       const thread = await seedThread(db, {
         accountId: acct,
-        gmailThreadId: "g-cc",
+        providerThreadId: "g-cc",
         from: "someone@else.test",
         cc: ["jane@acme.test"],
       });
@@ -73,13 +73,13 @@ describe("linking older threads when a person gains an address", () => {
       const acct = await seedMailbox(db, me.id, "me@example.com");
       const viaTo = await seedThread(db, {
         accountId: acct,
-        gmailThreadId: "g-to",
+        providerThreadId: "g-to",
         from: "me@example.com",
         to: ["Jane.Roe@ACME.test"],
       });
       const viaCc = await seedThread(db, {
         accountId: acct,
-        gmailThreadId: "g-cc",
+        providerThreadId: "g-cc",
         from: "me@example.com",
         cc: [" JANE.ROE@acme.TEST "],
       });
@@ -104,7 +104,7 @@ describe("linking older threads when a person gains an address", () => {
       const other = await seedBarePerson(db, me.id, "owner");
       const thread = await seedThread(db, {
         accountId: acct,
-        gmailThreadId: "g-taken",
+        providerThreadId: "g-taken",
         from: "jane@acme.test",
         personId: other,
       });
@@ -127,7 +127,7 @@ describe("linking older threads when a person gains an address", () => {
       const acct = await seedMailbox(db, me.id, "me@example.com");
       const thread = await seedThread(db, {
         accountId: acct,
-        gmailThreadId: "g-other",
+        providerThreadId: "g-other",
         from: "bob@acme.test",
         to: ["me@example.com"],
         cc: ["jane@acme.test.org"],

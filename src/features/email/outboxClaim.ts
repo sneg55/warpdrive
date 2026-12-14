@@ -59,7 +59,7 @@ export async function loadAttempt(
 ): Promise<AttemptRow | undefined> {
   signal.throwIfAborted();
   const res = await db.execute(sql`
-    SELECT id, status, message_id_header, send_started_at, claim_token, gmail_message_id
+    SELECT id, status, message_id_header, send_started_at, claim_token, provider_message_id
     FROM email_send_attempts
     WHERE account_id=${accountId} AND idempotency_key=${idempotencyKey}
   `);
@@ -71,8 +71,8 @@ export interface SendInputs {
   from: string;
   fromName: string | null;
   payload: SendPayload;
-  gmailThreadId: string | null;
-  parentGmailMessageId: string | null;
+  providerThreadId: string | null;
+  parentProviderMessageId: string | null;
 }
 
 export async function loadSendInputs(
@@ -83,13 +83,13 @@ export async function loadSendInputs(
 ): Promise<SendInputs | undefined> {
   signal.throwIfAborted();
   const res = await db.execute(sql`
-    SELECT a.email_address AS from_email, a.display_name AS from_name, s.payload, t.gmail_thread_id,
+    SELECT a.email_address AS from_email, a.display_name AS from_name, s.payload, t.provider_thread_id,
       (
-        SELECT m.gmail_message_id FROM email_messages m
+        SELECT m.provider_message_id FROM email_messages m
         WHERE m.thread_id = t.id AND m.account_id = t.account_id
         ORDER BY m.sent_at DESC NULLS LAST, m.created_at DESC
         LIMIT 1
-      ) AS parent_gmail_message_id
+      ) AS parent_provider_message_id
     FROM email_send_attempts s
     JOIN email_accounts a ON a.id = s.account_id
     LEFT JOIN email_threads t ON t.id = s.thread_id AND t.account_id = s.account_id
@@ -101,8 +101,8 @@ export async function loadSendInputs(
         from_email: string;
         from_name: string | null;
         payload: SendPayload;
-        gmail_thread_id: string | null;
-        parent_gmail_message_id: string | null;
+        provider_thread_id: string | null;
+        parent_provider_message_id: string | null;
       }
     | undefined;
   if (row === undefined) return undefined;
@@ -110,8 +110,8 @@ export async function loadSendInputs(
     from: row.from_email,
     fromName: row.from_name,
     payload: row.payload,
-    gmailThreadId: row.gmail_thread_id,
-    parentGmailMessageId: row.parent_gmail_message_id,
+    providerThreadId: row.provider_thread_id,
+    parentProviderMessageId: row.parent_provider_message_id,
   };
 }
 

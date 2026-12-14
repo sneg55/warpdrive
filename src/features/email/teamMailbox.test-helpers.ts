@@ -25,7 +25,7 @@ export async function seedTeamMailbox(
     await db.execute(sql`INSERT INTO email_account_members VALUES (${accountId}, ${id})`);
     signal.throwIfAborted();
   }
-  await db.execute(sql`INSERT INTO email_threads (id, account_id, gmail_thread_id, subject, last_message_at, last_inbound_at)
+  await db.execute(sql`INSERT INTO email_threads (id, account_id, provider_thread_id, subject, last_message_at, last_inbound_at)
     VALUES (${threadId}, ${accountId}, ${threadId}, 'Team request', now(), now())`);
   signal.throwIfAborted();
   return { accountId, threadId };

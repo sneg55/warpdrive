@@ -12,7 +12,8 @@ import { backfillTokens } from "./tracking";
 export interface WorkerSendCrmArgs {
   accountId: string;
   idempotencyKey: string;
-  gmailMessageId: string;
+  providerMessageId: string;
+  providerThreadId?: string;
   provider: MailProvider;
   signal: AbortSignal;
 }
@@ -84,7 +85,8 @@ export async function performWorkerSendCrm(
     sentByUserId: row.user_id,
     accountId: args.accountId,
     fromEmail: row.from_email,
-    gmailMessageId: args.gmailMessageId,
+    providerMessageId: args.providerMessageId,
+    providerThreadId: args.providerThreadId,
     input,
     resolvedTrackingEnabled,
     bodyHtml: payload.html,

@@ -34,7 +34,9 @@ export interface SendEmailArgs {
 export async function sendEmail(
   db: Db,
   args: SendEmailArgs,
-): Promise<Result<{ status: string; messageId?: string }, AppError>> {
+): Promise<
+  Result<{ status: string; messageId?: string; rejectedRecipients?: string[] }, AppError>
+> {
   const signal = args.signal;
   try {
     return await runSend(db, args, signal);
@@ -48,11 +50,22 @@ export async function sendEmail(
   }
 }
 
+function sentResult(
+  messageId: string,
+  rejectedRecipients?: string[],
+): { status: "sent"; messageId: string; rejectedRecipients?: string[] } {
+  return rejectedRecipients === undefined
+    ? { status: "sent", messageId }
+    : { status: "sent", messageId, rejectedRecipients };
+}
+
 async function runSend(
   db: Db,
   args: SendEmailArgs,
   signal: AbortSignal,
-): Promise<Result<{ status: string; messageId?: string }, AppError>> {
+): Promise<
+  Result<{ status: string; messageId?: string; rejectedRecipients?: string[] }, AppError>
+> {
   const { input } = args;
 
   const sender = await senderAddress(db, input, args.actorId, signal);
@@ -158,12 +171,13 @@ async function runSend(
   });
   if (!outcome.ok) return outcome;
 
-  if (outcome.value.status === "sent" && outcome.value.gmailMessageId !== undefined) {
+  if (outcome.value.status === "sent" && outcome.value.providerMessageId !== undefined) {
     const stored = await storeOutboundCopy(db, {
       sentByUserId: args.actorId,
       accountId: input.accountId,
       fromEmail: emailAddress,
-      gmailMessageId: outcome.value.gmailMessageId,
+      providerMessageId: outcome.value.providerMessageId,
+      providerThreadId: outcome.value.providerThreadId,
       input: { ...input, subject: mergedSubject },
       resolvedTrackingEnabled: resolvedTrackOpens || resolvedTrackLinks,
       bodyHtml: bodyForCopy,
@@ -183,9 +197,9 @@ async function runSend(
       messageId: stored.value.messageId,
       signal,
     });
-    return ok({ status: "sent", messageId: outcome.value.gmailMessageId });
+    return ok(sentResult(outcome.value.providerMessageId, outcome.value.rejectedRecipients));
   }
 
   await disableUnsentTokens(db, attemptId, outcome.value.status, signal);
-  return ok({ status: outcome.value.status, messageId: outcome.value.gmailMessageId });
+  return ok({ status: outcome.value.status, messageId: outcome.value.providerMessageId });
 }

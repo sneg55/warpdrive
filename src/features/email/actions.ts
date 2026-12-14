@@ -46,7 +46,7 @@ function scheduledStubGmail(): GmailClient {
 export async function sendEmail(
   csrfToken: string | null,
   rawInput: unknown,
-): Promise<ActionResult<{ status: string; messageId?: string }>> {
+): Promise<ActionResult<{ status: string; messageId?: string; rejectedRecipients?: string[] }>> {
   const csrf = await guardCsrf(csrfToken);
   if (!csrf.ok) return clientErr(new AppError("E_PERM_001", "csrf check failed", {}));
 
@@ -126,13 +126,16 @@ export async function trashThreadAction(
 
   const provider = await resolveProvider(db, acct.id, signal);
   if (!provider.ok) return clientErr(provider.error);
-  const gmail = provider.value.gmail;
-  if (gmail === null)
+  if (!provider.value.capabilities.canTrash)
     return clientErr(
       new AppError(ERROR_IDS.AINBOX_TRASH_UNSUPPORTED, "trash is not supported for this mailbox"),
     );
   return toClientResult(
-    await trashThread(db, { actor: ctx.actor, threadId: parsed.data.threadId, gmail }, signal),
+    await trashThread(
+      db,
+      { actor: ctx.actor, threadId: parsed.data.threadId, provider: provider.value },
+      signal,
+    ),
   );
 }
 

@@ -98,11 +98,11 @@ describe("processSendAttempt concurrency", () => {
 
       const finalRow = (
         await db.execute(
-          sql`SELECT status, gmail_message_id FROM email_send_attempts WHERE id=${attemptId}`,
+          sql`SELECT status, provider_message_id FROM email_send_attempts WHERE id=${attemptId}`,
         )
-      ).rows[0] as { status: string; gmail_message_id: string | null };
+      ).rows[0] as { status: string; provider_message_id: string | null };
       expect(finalRow.status).toBe("sent");
-      expect(["gmail-A", "gmail-found"]).toContain(finalRow.gmail_message_id);
+      expect(["gmail-A", "gmail-found"]).toContain(finalRow.provider_message_id);
     });
   });
 
@@ -119,25 +119,25 @@ describe("processSendAttempt concurrency", () => {
 
       await db.execute(sql`
         UPDATE email_send_attempts
-        SET status='sending', gmail_message_id='gmail-first' WHERE id=${attemptId}
+        SET status='sending', provider_message_id='gmail-first' WHERE id=${attemptId}
       `);
 
       await markSent(db, attemptId, "gmail-second", signal);
       const row = (
         await db.execute(
-          sql`SELECT status, gmail_message_id FROM email_send_attempts WHERE id=${attemptId}`,
+          sql`SELECT status, provider_message_id FROM email_send_attempts WHERE id=${attemptId}`,
         )
-      ).rows[0] as { status: string; gmail_message_id: string | null };
-      expect(row.gmail_message_id).toBe("gmail-first");
+      ).rows[0] as { status: string; provider_message_id: string | null };
+      expect(row.provider_message_id).toBe("gmail-first");
       expect(row.status).toBe("sending");
 
       await markSent(db, attemptId, "gmail-first", signal);
       const again = (
         await db.execute(
-          sql`SELECT status, gmail_message_id FROM email_send_attempts WHERE id=${attemptId}`,
+          sql`SELECT status, provider_message_id FROM email_send_attempts WHERE id=${attemptId}`,
         )
-      ).rows[0] as { status: string; gmail_message_id: string | null };
-      expect(again.gmail_message_id).toBe("gmail-first");
+      ).rows[0] as { status: string; provider_message_id: string | null };
+      expect(again.provider_message_id).toBe("gmail-first");
       expect(again.status).toBe("sent");
     });
   });

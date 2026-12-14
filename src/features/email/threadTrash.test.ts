@@ -4,8 +4,8 @@ import { AppError } from "@/constants/errorIds";
 import { withTestDb } from "@/db/testing";
 import { seedUser } from "@/db/testing/factories";
 import type { AuthUser } from "@/features/permissions/types";
-import { err } from "@/types/result";
-import { FakeGmailClient } from "./gmailFake";
+import { err, ok } from "@/types/result";
+import { stubMailProvider } from "./provider/stubProvider.test-helpers";
 import { trashThread } from "./threadTrash";
 
 type TestDb = Parameters<Parameters<typeof withTestDb>[0]>[0];
@@ -20,7 +20,7 @@ const actorOf = (id: string): AuthUser => ({
 async function seedThread(
   db: TestDb,
   ownerId: string,
-  gmailThreadId = "gmail-t1",
+  providerThreadId = "gmail-t1",
 ): Promise<string> {
   const acct = (
     await db.execute(
@@ -29,8 +29,8 @@ async function seedThread(
   ).rows[0] as { id: string };
   const t = (
     await db.execute(
-      sql`INSERT INTO email_threads (gmail_thread_id, account_id, subject, last_message_at)
-          VALUES (${gmailThreadId}, ${acct.id}, 'S', now()) RETURNING id`,
+      sql`INSERT INTO email_threads (provider_thread_id, account_id, subject, last_message_at)
+          VALUES (${providerThreadId}, ${acct.id}, 'S', now()) RETURNING id`,
     )
   ).rows[0] as { id: string };
   return t.id;
@@ -43,45 +43,55 @@ async function trashedAt(db: TestDb, threadId: string): Promise<string | null> {
 }
 
 describe("trashThread", () => {
-  it("moves the Gmail thread by its gmail id and stamps trashed_at on success", async () => {
+  it("trashes via the provider op with the provider thread id and stamps trashed_at on success", async () => {
     await withTestDb(async (db) => {
       const owner = await seedUser(db, { email: "o@gunsnation.com" });
       const threadId = await seedThread(db, owner.id, "gmail-abc");
-      const gmail = new FakeGmailClient();
-
-      const res = await trashThread(db, { actor: actorOf(owner.id), threadId, gmail }, SIG());
-      expect(res.ok).toBe(true);
-      expect(gmail.calls).toContainEqual({
-        method: "trashThread",
-        args: expect.objectContaining({ threadId: "gmail-abc" }),
+      const trashCalls: unknown[] = [];
+      const provider = stubMailProvider("gmail", {
+        trashThread: (a) => {
+          trashCalls.push(a);
+          return Promise.resolve(ok(undefined));
+        },
       });
+
+      const res = await trashThread(db, { actor: actorOf(owner.id), threadId, provider }, SIG());
+      expect(res.ok).toBe(true);
+      expect(trashCalls).toEqual([expect.objectContaining({ providerThreadId: "gmail-abc" })]);
       expect(await trashedAt(db, threadId)).not.toBeNull();
     });
   });
 
-  it("leaves trashed_at null when the Gmail trash fails", async () => {
+  it("leaves trashed_at null when the provider trash fails", async () => {
     await withTestDb(async (db) => {
       const owner = await seedUser(db, { email: "o@gunsnation.com" });
       const threadId = await seedThread(db, owner.id);
-      const gmail = new FakeGmailClient();
-      gmail.trashImpl = () => err(new AppError("E_GMAIL_001", "gmail down", {}));
+      const provider = stubMailProvider("gmail", {
+        trashThread: () => Promise.resolve(err(new AppError("E_GMAIL_001", "provider down", {}))),
+      });
 
-      const res = await trashThread(db, { actor: actorOf(owner.id), threadId, gmail }, SIG());
+      const res = await trashThread(db, { actor: actorOf(owner.id), threadId, provider }, SIG());
       expect(res.ok).toBe(false);
       expect(await trashedAt(db, threadId)).toBeNull();
     });
   });
 
-  it("refuses a non-owner and never calls Gmail", async () => {
+  it("refuses a non-owner and never calls the provider", async () => {
     await withTestDb(async (db) => {
       const owner = await seedUser(db, { email: "o@gunsnation.com" });
       const other = await seedUser(db, { email: "x@gunsnation.com" });
       const threadId = await seedThread(db, owner.id);
-      const gmail = new FakeGmailClient();
+      const trashCalls: unknown[] = [];
+      const provider = stubMailProvider("gmail", {
+        trashThread: (a) => {
+          trashCalls.push(a);
+          return Promise.resolve(ok(undefined));
+        },
+      });
 
-      const res = await trashThread(db, { actor: actorOf(other.id), threadId, gmail }, SIG());
+      const res = await trashThread(db, { actor: actorOf(other.id), threadId, provider }, SIG());
       expect(res.ok).toBe(false);
-      expect(gmail.calls).toHaveLength(0);
+      expect(trashCalls).toHaveLength(0);
       expect(await trashedAt(db, threadId)).toBeNull();
     });
   });

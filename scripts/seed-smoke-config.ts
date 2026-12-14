@@ -11,7 +11,7 @@ export const SMOKE_EMAIL = `smoke@${WORKSPACE_DOMAIN}`;
 
 export const SMOKE_PIPELINE_NAME = "BD";
 export const SMOKE_STAGE_NAME = "Lead";
-export const SMOKE_GMAIL_THREAD_ID = "smoke-thread-1";
+export const SMOKE_PROVIDER_THREAD_ID = "smoke-thread-1";
 export const SMOKE_MSG_IN_ID = "smoke-msg-in-1";
 export const SMOKE_MSG_OUT_ID = "smoke-msg-out-1";
 export const SMOKE_IDEMPOTENCY_KEY = "00000000-0000-0000-0000-000000000001";

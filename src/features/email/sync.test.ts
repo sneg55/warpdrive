@@ -5,6 +5,7 @@ import { withTestDb } from "@/db/testing";
 import { err } from "@/types/result";
 import { FakeGmailClient } from "./gmailFake";
 import type { GmailMessage } from "./gmailSchemas";
+import { gmailProvider } from "./provider/gmailProvider";
 import { syncMailbox } from "./sync";
 
 type TestDb = Parameters<Parameters<typeof withTestDb>[0]>[0];
@@ -77,7 +78,12 @@ describe("syncMailbox", () => {
       const fake = new FakeGmailClient();
       fake.profileHistoryId = "4242";
 
-      const r = await syncMailbox(db, { accountId: acctId, gmail: fake, signal: newSignal() });
+      const r = await syncMailbox(db, {
+        accountId: acctId,
+        gmail: fake,
+        provider: gmailProvider(fake),
+        signal: newSignal(),
+      });
       expect(r.ok).toBe(true);
 
       const row = (
@@ -108,7 +114,12 @@ describe("syncMailbox", () => {
       fake.messages.set("m1", msg("m1", "t1", "jane@acme.com"));
       fake.messages.set("m2", msg("m2", "t1", "jane@acme.com"));
 
-      const r = await syncMailbox(db, { accountId: acctId, gmail: fake, signal: newSignal() });
+      const r = await syncMailbox(db, {
+        accountId: acctId,
+        gmail: fake,
+        provider: gmailProvider(fake),
+        signal: newSignal(),
+      });
       expect(r.ok).toBe(true);
       if (r.ok) expect(r.value.applied).toBe(2);
 
@@ -133,9 +144,19 @@ describe("syncMailbox", () => {
       ];
       fake.messages.set("m1", msg("m1", "t1", "jane@acme.com"));
 
-      await syncMailbox(db, { accountId: acctId, gmail: fake, signal: newSignal() });
+      await syncMailbox(db, {
+        accountId: acctId,
+        gmail: fake,
+        provider: gmailProvider(fake),
+        signal: newSignal(),
+      });
       await db.execute(sql`UPDATE email_accounts SET last_history_id='100' WHERE id=${acctId}`);
-      await syncMailbox(db, { accountId: acctId, gmail: fake, signal: newSignal() });
+      await syncMailbox(db, {
+        accountId: acctId,
+        gmail: fake,
+        provider: gmailProvider(fake),
+        signal: newSignal(),
+      });
 
       expect(await count(db, "email_messages", acctId)).toBe(1);
       expect(await count(db, "email_threads", acctId)).toBe(1);
@@ -162,7 +183,12 @@ describe("syncMailbox", () => {
       ];
       fake.messages.set("m1", msg("m1", "t1", "jane@acme.com"));
 
-      const r = await syncMailbox(db, { accountId: acctId, gmail: fake, signal: newSignal() });
+      const r = await syncMailbox(db, {
+        accountId: acctId,
+        gmail: fake,
+        provider: gmailProvider(fake),
+        signal: newSignal(),
+      });
       expect(r.ok).toBe(true);
 
       const thread = (
@@ -190,7 +216,12 @@ describe("syncMailbox", () => {
           : orig(a);
       fake.messages.set("m1", msg("m1", "t1", "jane@acme.com"));
 
-      const r = await syncMailbox(db, { accountId: acctId, gmail: fake, signal: newSignal() });
+      const r = await syncMailbox(db, {
+        accountId: acctId,
+        gmail: fake,
+        provider: gmailProvider(fake),
+        signal: newSignal(),
+      });
       expect(r.ok).toBe(false);
       if (!r.ok) expect(r.error.id).toBe("E_GMAIL_001");
 
@@ -209,7 +240,12 @@ describe("syncMailbox", () => {
         Promise.resolve(err(new AppError("E_GMAIL_001", "history not found", { status: 404 })));
       fake.profileHistoryId = "150";
 
-      const r = await syncMailbox(db, { accountId: acctId, gmail: fake, signal: newSignal() });
+      const r = await syncMailbox(db, {
+        accountId: acctId,
+        gmail: fake,
+        provider: gmailProvider(fake),
+        signal: newSignal(),
+      });
       expect(r.ok).toBe(true);
       if (r.ok) expect(r.value.applied).toBe(0);
 
