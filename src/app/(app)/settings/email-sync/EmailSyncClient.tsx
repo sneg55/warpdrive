@@ -8,6 +8,7 @@ import { ERROR_IDS } from "@/constants/errorIds";
 import { connectGmailStart, disconnectMailboxAction } from "@/features/email/actions";
 import { ImapConnectDialog } from "@/features/email/ImapConnectDialog";
 import type { ProviderKind } from "@/features/email/provider/types";
+import { useViewerZone } from "@/lib/useViewerZone";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import {
   SettingsCard,
@@ -15,6 +16,7 @@ import {
   SettingsCardFooter,
   SettingsCardHeader,
 } from "../SettingsSurface";
+import { formatSyncAt } from "./lastSyncedLabel";
 import { mailboxDisplayHealth, mailboxDotClass, mailboxStatusLabel } from "./statusLabel";
 import { EMAIL_SYNC_STRINGS } from "./strings";
 
@@ -36,9 +38,9 @@ export interface MailboxView {
   smtpSecure?: boolean | null;
 }
 
-function formatSync(iso: string | null): string {
+function formatSync(iso: string | null, timeZone: string | null): string | null {
   if (iso === null) return S.neverSynced;
-  return S.lastSynced(new Date(iso).toLocaleString());
+  return timeZone === null ? null : S.lastSynced(formatSyncAt(iso, timeZone));
 }
 
 function connectError(errorId: string): string {
@@ -86,6 +88,7 @@ export function EmailSyncClient({
   imapEnabled?: boolean;
 }): React.ReactNode {
   const router = useRouter();
+  const timeZone = useViewerZone();
   const [now, setNow] = useState<Date | null>(null);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setNow(new Date()), []);
@@ -145,7 +148,9 @@ export function EmailSyncClient({
         {mailbox !== null ? (
           <>
             <p className="text-sm text-muted-foreground">{S.connectedAs(mailbox.emailAddress)}</p>
-            <p className="text-sm text-muted-foreground">{formatSync(mailbox.lastSyncAtIso)}</p>
+            <p className="text-sm text-muted-foreground">
+              {formatSync(mailbox.lastSyncAtIso, timeZone)}
+            </p>
             {health === "stalled" ? (
               <p className="rounded-md border border-warning/40 bg-warning/10 p-2 text-sm">
                 {S.stalledHint}

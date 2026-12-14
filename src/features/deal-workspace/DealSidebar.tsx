@@ -12,6 +12,8 @@ import { STRINGS } from "@/constants/strings";
 import type { PersonMatchCandidate } from "@/features/contacts/personOptionsRepo";
 import { useDealActionError } from "@/features/deal-workspace/DealActionErrorProvider";
 import { updateDealAction } from "@/features/deals/updateAction";
+import { formatDateTime } from "@/lib/formatDateTime";
+import { useViewerZone } from "@/lib/useViewerZone";
 import { err, ok } from "@/types/result";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { CollapsibleSection } from "./CollapsibleSection";
@@ -59,6 +61,7 @@ export function DealSidebar({
   hiddenOrgFields?: ReadonlySet<string>;
   hiddenPersonFields?: ReadonlySet<string>;
 }): React.ReactNode {
+  const zone = useViewerZone();
   const {
     deal,
     person,
@@ -247,7 +250,15 @@ export function DealSidebar({
           <span className="tabular-nums">{overview.inactiveDays}</span> days
         </FieldRow>
         <FieldRow label="Created">
-          <span className="tabular-nums">{deal.createdAt.toLocaleDateString()}</span>
+          <span className="tabular-nums">
+            {zone === null
+              ? null
+              : formatDateTime(deal.createdAt, zone, {
+                  year: "numeric",
+                  month: "numeric",
+                  day: "numeric",
+                })}
+          </span>
         </FieldRow>
       </CollapsibleSection>
     ),

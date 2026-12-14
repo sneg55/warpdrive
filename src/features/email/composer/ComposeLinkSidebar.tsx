@@ -1,22 +1,14 @@
 "use client";
 import type React from "react";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { STRINGS } from "@/constants/strings";
 import { AddDealModal } from "@/features/deals/AddDealModal";
 import { useBaseCurrency } from "@/features/settings/BaseCurrencyProvider";
 import { trpc } from "@/lib/trpc-client";
+import { useIsClient } from "@/lib/useIsClient";
 import { LinkExistingCombobox } from "../LinkExistingCombobox";
 
 const S = STRINGS.inbox;
-
-const subscribeNoop = (): (() => void) => () => {};
-function useIsClient(): boolean {
-  return useSyncExternalStore(
-    subscribeNoop,
-    () => true,
-    () => false,
-  );
-}
 
 interface ComposeLinkSidebarProps {
   dealId: string | null;

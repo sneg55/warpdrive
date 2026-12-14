@@ -5,6 +5,8 @@ import type React from "react";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatUserName } from "@/features/identity/formatUserName";
+import { formatDateTime } from "@/lib/formatDateTime";
+import { useViewerZone } from "@/lib/useViewerZone";
 import { ParticipantLinkField } from "./ParticipantLinkField";
 import type { useParticipants } from "./useParticipants";
 
@@ -21,6 +23,7 @@ export function ParticipantsDialog({
   orgId: string | null;
   data: ReturnType<typeof useParticipants>;
 }): React.ReactNode {
+  const zone = useViewerZone();
   const { participants, add, remove, createAndAdd } = data;
   const [removeError, setRemoveError] = useState<string | null>(null);
 
@@ -76,8 +79,8 @@ export function ParticipantsDialog({
                   <td className="py-2 pr-3 tabular-nums">{p.closedDeals}</td>
                   <td className="py-2 pr-3 tabular-nums">{p.openDeals}</td>
                   <td className="py-2 pr-3">
-                    {p.nextActivityAt !== null
-                      ? new Date(p.nextActivityAt).toLocaleDateString("en-US", {
+                    {p.nextActivityAt !== null && zone !== null
+                      ? formatDateTime(p.nextActivityAt, zone, {
                           month: "short",
                           day: "numeric",
                           year: "numeric",

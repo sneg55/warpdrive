@@ -3,20 +3,30 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
+import { formatDateTime } from "@/lib/formatDateTime";
+import { useViewerZone } from "@/lib/useViewerZone";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import type { XAccountSettings } from "../accountAdmin";
 import { removeChatKeysAction } from "../chatKeyActions";
 import { X_DM_STRINGS } from "../strings";
 import { XUnlockDialog } from "./XUnlockDialog";
 
-function keysLine(account: XAccountSettings): string {
+function keysLine(account: XAccountSettings, zone: string | null): string {
   if (account.chatKeyState === "locked") return X_DM_STRINGS.keysLocked;
   if (account.chatKeyState === "stale") return X_DM_STRINGS.keysStale;
-  const date = account.chatKeysUnlockedAt?.toLocaleDateString() ?? "";
+  const date =
+    account.chatKeysUnlockedAt === null || zone === null
+      ? ""
+      : formatDateTime(account.chatKeysUnlockedAt, zone, {
+          year: "numeric",
+          month: "numeric",
+          day: "numeric",
+        });
   return X_DM_STRINGS.keysUnlocked(account.chatKeysUnlockedByName, date);
 }
 
 export function XChatKeysRow({ account }: { account: XAccountSettings }): React.ReactNode {
+  const zone = useViewerZone();
   const router = useRouter();
   const [unlockOpen, setUnlockOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -38,7 +48,7 @@ export function XChatKeysRow({ account }: { account: XAccountSettings }): React.
   }
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <p className="text-sm">{keysLine(account)}</p>
+      <p className="text-sm">{keysLine(account, zone)}</p>
       {account.chatKeyState !== "unlocked" && (
         <Button variant="outline" size="sm" onClick={() => setUnlockOpen(true)}>
           {account.chatKeyState === "stale" ? X_DM_STRINGS.unlockAgain : X_DM_STRINGS.unlock}
