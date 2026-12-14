@@ -1,5 +1,4 @@
 import type { PgBoss as PgBossType } from "pg-boss";
-import { PgBoss } from "pg-boss";
 import { env } from "@/config/env";
 import { registerReminderWorker } from "@/features/activities/reminders";
 import { registerBrevoSyncJob } from "@/features/brevo/job";
@@ -12,6 +11,7 @@ import { registerEmailNotificationWorker } from "@/features/notifications/email/
 import { registerReleaseCheckJob } from "@/features/release/job";
 import { registerXSyncJob } from "@/features/x-dms/job";
 import { setBoss } from "@/jobs/boss";
+import { createBoss } from "@/jobs/createBoss";
 
 export async function registerAllJobs(boss: PgBossType): Promise<void> {
   await registerEmailJobs(boss);
@@ -26,8 +26,8 @@ export async function registerAllJobs(boss: PgBossType): Promise<void> {
   await registerXSyncJob(boss);
 }
 
-export async function startWorker(): Promise<PgBoss> {
-  const boss = new PgBoss(env.DATABASE_URL);
+export async function startWorker(): Promise<PgBossType> {
+  const boss = createBoss(env.DATABASE_URL);
   await boss.start();
   setBoss(boss);
   await registerAllJobs(boss);

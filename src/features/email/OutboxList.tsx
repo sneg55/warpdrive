@@ -2,22 +2,25 @@
 
 import { useState } from "react";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
+import { NUMERIC_DATE_TIME_FORMAT } from "@/constants/dateFormats";
 import { ROW_ACTION_BUTTON } from "@/constants/formStyles";
+import { formatDateTime } from "@/lib/formatDateTime";
 import { trpc } from "@/lib/trpc-client";
+import { useBrowserZone } from "@/lib/useBrowserZone";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { cancelOutboxAction } from "./folderActions";
 import type { OutboxItem } from "./outboxReads";
 
 const QUIET_ERROR_STATUSES: readonly string[] = ["waiting_for_limit", "sending"];
 
-const formatTime = (iso: string): string => new Date(iso).toLocaleString();
-
-function statusLabel(item: OutboxItem): string {
+function statusLabel(item: OutboxItem, zone: string | null): string {
+  const formatTime = (iso: string): string =>
+    zone === null ? "" : formatDateTime(iso, zone, NUMERIC_DATE_TIME_FORMAT);
   const { status, scheduledAt, nextAttemptAt } = item;
   if (status === "waiting_for_limit" && nextAttemptAt !== null) {
-    return `Waiting for sending limit, sends at ${formatTime(nextAttemptAt)}`;
+    return zone === null ? "" : `Waiting for sending limit, sends at ${formatTime(nextAttemptAt)}`;
   }
-  if (scheduledAt !== null) return `Scheduled ${formatTime(scheduledAt)}`;
+  if (scheduledAt !== null) return zone === null ? "" : `Scheduled ${formatTime(scheduledAt)}`;
   if (status === "needs_review") return "Needs review";
   if (status === "sending") return "Sending";
   return "Queued to send";
@@ -33,6 +36,7 @@ export function OutboxList(): React.ReactNode {
   const { data: items = [] } = trpc.email.folders.outbox.useQuery();
   const [busyId, setBusyId] = useState<string | null>(null);
   const reportError = useActionError();
+  const zone = useBrowserZone();
 
   async function cancel(id: string): Promise<void> {
     setBusyId(id);
@@ -52,7 +56,7 @@ export function OutboxList(): React.ReactNode {
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">{it.subject ?? "(no subject)"}</p>
             <p className="truncate text-xs text-muted-foreground">{it.to.join(", ")}</p>
-            <p className="text-xs text-muted-foreground tabular-nums">{statusLabel(it)}</p>
+            <p className="text-xs text-muted-foreground tabular-nums">{statusLabel(it, zone)}</p>
             {it.errorId !== null && !QUIET_ERROR_STATUSES.includes(it.status) && (
               <p className="text-xs text-destructive">{it.errorId}</p>
             )}

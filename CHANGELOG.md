@@ -2,6 +2,20 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.30.2 - 2026-12-14
+
+### Fixed
+
+- **ui**: format the remaining client timestamps without a server/browser timezone mismatch
+
+## 2.30.1 - 2026-12-14
+
+### Fixed
+
+- **ui**: format dates in the viewer's zone so server and browser render the same text
+- **email**: back off a rate-limited Gmail account and record which limit it hit
+- **jobs**: handle pg-boss error events so a failed poll cannot kill the worker
+
 ## 2.30.0 - 2026-12-14
 
 ### Added

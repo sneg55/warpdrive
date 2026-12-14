@@ -1,7 +1,9 @@
-export function fmtDate(d: Date | string | null): string {
+import { SHORT_MONTH_DATE_FORMAT } from "@/constants/dateFormats";
+import { formatDateTime } from "@/lib/formatDateTime";
+
+export function fmtDate(d: Date | string | null, zone: string): string {
   if (d === null) return "";
-  const dt = typeof d === "string" ? new Date(d) : d;
-  return dt.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  return formatDateTime(d, zone, SHORT_MONTH_DATE_FORMAT);
 }
 
 export function fmtDateOnly(d: string | null | undefined): string {
@@ -12,9 +14,5 @@ export function fmtDateOnly(d: string | null | undefined): string {
   const m = Number(parts[1]);
   const day = Number(parts[2]);
   if (!Number.isFinite(y) || !Number.isFinite(m) || !Number.isFinite(day)) return "";
-  return new Date(y, m - 1, day).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
+  return formatDateTime(new Date(Date.UTC(y, m - 1, day)), "UTC", SHORT_MONTH_DATE_FORMAT);
 }

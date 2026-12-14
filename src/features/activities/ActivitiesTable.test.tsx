@@ -90,7 +90,9 @@ vi.mock("./actions", () => ({
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "tok" }));
 
 import { useRecordPreview } from "@/features/navigation/recordPreviewStore";
+import { ViewerTimeZoneProvider } from "@/lib/useViewerZone";
 import { ActivitiesTable } from "./ActivitiesTable";
+import { composeDueAt } from "./activityTime";
 
 function row(overrides: Record<string, unknown>) {
   return {
@@ -147,6 +149,21 @@ describe("ActivitiesTable", () => {
     expect(screen.getByText("jane@acme.com")).toBeInTheDocument();
     expect(screen.getByText("+14155550100")).toBeInTheDocument();
     expect(screen.getByText("High")).toBeInTheDocument();
+  });
+
+  it("shows an all-day due date on the day it was entered, whatever zone the profile stores", () => {
+    vi.stubEnv("TZ", "Asia/Tokyo");
+    useQuery.mockReturnValue({
+      data: [row({ allDay: true, dueAtIso: composeDueAt("2026-08-31", "").iso })],
+      refetch,
+    });
+    render(
+      <ViewerTimeZoneProvider value="UTC">
+        <ActivitiesTable currentUserId="me" />
+      </ViewerTimeZoneProvider>,
+    );
+    expect(screen.getByText("Call Jane").closest("tr")).toHaveTextContent("Aug 31");
+    vi.unstubAllEnvs();
   });
 
   it("renders the row's duration and assignee (not the creator/owner)", () => {

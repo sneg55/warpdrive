@@ -10,6 +10,7 @@ import { useRecordPreview } from "@/features/navigation/recordPreviewStore";
 import { useRowCursor } from "@/features/shortcuts/useRowCursor";
 import { browserTimeZone } from "@/lib/browserTimeZone";
 import { trpc } from "@/lib/trpc-client";
+import { useBrowserZone } from "@/lib/useBrowserZone";
 import { ActivitiesFilters } from "./ActivitiesFilters";
 import { ActivitiesTableHead } from "./ActivitiesTableHead";
 import { ActivityBulkBar } from "./ActivityBulkBar";
@@ -48,6 +49,7 @@ export function ActivitiesTable({
   const { effective, cycle } = useColumnSort<ActivitySortField>(DEFAULT_SORT);
 
   const router = useRouter();
+  const browserZone = useBrowserZone();
   const setPreview = useRecordPreview((s) => s.setPreview);
   const rowsQ = trpc.activities.listRows.useQuery(
     { ...filter, sort: effective, timeZone: browserTimeZone() },
@@ -114,6 +116,7 @@ export function ActivitiesTable({
         donePending={rowComplete.isPending(r.id)}
         onRowClick={openRow}
         cursor={r.id === cursorId}
+        zone={browserZone}
       />
     );
   }

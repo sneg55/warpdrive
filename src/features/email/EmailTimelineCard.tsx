@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
 import { STRINGS } from "@/constants/strings";
 import { trpc } from "@/lib/trpc-client";
+import { useMountedViewerZone } from "@/lib/useMountedViewerZone";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import type { ComposerContext } from "./composer/composer.types";
 import { EmailCardMenu } from "./EmailCardMenu";
@@ -43,6 +44,7 @@ export function EmailTimelineCard({
   const [allowRemote, setAllowRemote] = useState(false);
   const [composeMode, setComposeMode] = useState<ReplyMode | null>(null);
   const reportError = useActionError();
+  const zone = useMountedViewerZone();
   const utils = trpc.useUtils();
 
   const body = trpc.email.message.get.useQuery(
@@ -79,7 +81,9 @@ export function EmailTimelineCard({
           </h3>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">
             <span className="tabular-nums">
-              {formatTimelineEmailDate(message.sentAt ?? message.createdAt)}
+              {zone === null
+                ? ""
+                : formatTimelineEmailDate(message.sentAt ?? message.createdAt, zone)}
             </span>
             {" · "}
             <span>{message.fromName ?? message.fromEmail}</span>

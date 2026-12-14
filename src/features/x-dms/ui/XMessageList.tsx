@@ -1,4 +1,6 @@
+"use client";
 import { formatTimelineEmailDate } from "@/features/email/inboxDate";
+import { useMountedViewerZone } from "@/lib/useMountedViewerZone";
 import { cn } from "@/lib/utils";
 import type { XMessageRow } from "../reads";
 import { X_DM_STRINGS, X_INBOX_URL } from "../strings";
@@ -31,9 +33,11 @@ function bubbleTone(message: XMessageRow): string {
 function XMessageBubble({
   message,
   encrypted,
+  zone,
 }: {
   message: XMessageRow;
   encrypted: boolean;
+  zone: string | null;
 }): React.ReactNode {
   const outbound = message.direction === "outbound";
   return (
@@ -55,7 +59,9 @@ function XMessageBubble({
       </div>
       <p className="text-xs text-muted-foreground">
         {outbound && message.sentByFirstName !== null && `${message.sentByFirstName} · `}
-        <time dateTime={message.sentAt}>{formatTimelineEmailDate(message.sentAt)}</time>
+        <time dateTime={message.sentAt}>
+          {zone === null ? "" : formatTimelineEmailDate(message.sentAt, zone)}
+        </time>
       </p>
     </li>
   );
@@ -68,11 +74,12 @@ export function XMessageList({
   messages: XMessageRow[];
   encrypted?: boolean;
 }): React.ReactNode {
+  const zone = useMountedViewerZone();
   if (messages.length === 0) return null;
   return (
     <ol aria-label={X_DM_STRINGS.messages} className="flex flex-col gap-3">
       {messages.map((m) => (
-        <XMessageBubble key={m.id} message={m} encrypted={encrypted} />
+        <XMessageBubble key={m.id} message={m} encrypted={encrypted} zone={zone} />
       ))}
     </ol>
   );

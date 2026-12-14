@@ -11,7 +11,10 @@ vi.mock("@/lib/trpc-client", () => ({
 
 import { LeadCell } from "./LeadCell";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
 
 function col(key: string): LeadColumn {
   const found = LEAD_COLUMNS.find((c) => c.key === key);
@@ -43,7 +46,14 @@ describe("LeadCell nextActivity clock (F5-16)", () => {
 
   it("renders a neutral (non-overdue) baseline when the clock is not yet set (null)", () => {
     const { container } = render(
-      <LeadCell column={col("nextActivity")} row={row(overdue)} now={null} currency="USD" />,
+      <LeadCell
+        column={col("nextActivity")}
+        row={row(overdue)}
+        now={null}
+        currency="USD"
+        viewerZone="UTC"
+        browserZone="UTC"
+      />,
     );
     expect(container.querySelector(".text-destructive")).toBeNull();
     expect(container.textContent).not.toBe("");
@@ -56,8 +66,43 @@ describe("LeadCell nextActivity clock (F5-16)", () => {
         row={row(overdue)}
         now={new Date("2026-06-01T00:00:00.000Z")}
         currency="USD"
+        viewerZone="UTC"
+        browserZone="UTC"
       />,
     );
     expect(container.querySelector(".text-destructive")).not.toBeNull();
+  });
+});
+
+describe("LeadCell nextActivity zones", () => {
+  it("labels and flags overdue by the browser calendar day, not the stored profile zone", () => {
+    vi.stubEnv("TZ", "Asia/Tokyo");
+    const dueAt = "2026-06-01T20:00:00.000Z";
+    const { container } = render(
+      <LeadCell
+        column={col("nextActivity")}
+        row={row(dueAt)}
+        now={new Date("2026-06-02T16:00:00.000Z")}
+        currency="USD"
+        viewerZone="UTC"
+        browserZone="Asia/Tokyo"
+      />,
+    );
+    expect(container).toHaveTextContent("Jun 2, 2026");
+    expect(container.querySelector(".text-destructive")).not.toBeNull();
+  });
+
+  it("labels createdAt in the stored profile zone", () => {
+    const { container } = render(
+      <LeadCell
+        column={col("createdAt")}
+        row={{ ...row(null), createdAt: "2026-06-01T20:00:00.000Z" } as unknown as LeadRow}
+        now={null}
+        currency="USD"
+        viewerZone="UTC"
+        browserZone="Asia/Tokyo"
+      />,
+    );
+    expect(container).toHaveTextContent("Jun 1, 2026");
   });
 });

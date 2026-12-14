@@ -65,6 +65,7 @@ const props = {
   onToggleSelected: () => {},
   onOpen: () => {},
   onArchiveDone: () => Promise.resolve(),
+  zone: "UTC",
 };
 
 it("reports the error id when archiving is denied (no silent no-op)", async () => {

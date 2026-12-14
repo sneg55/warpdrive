@@ -1,6 +1,7 @@
 "use client";
 
 import { Avatar } from "@/components/ui/Avatar";
+import { useMountedViewerZone } from "@/lib/useMountedViewerZone";
 import type { ThreadMessage } from "./emailReads";
 import { InboundAttachmentList } from "./InboundAttachmentList";
 import { formatReaderDate } from "./inboxDate";
@@ -18,6 +19,7 @@ export function ReaderMessageCard({
   allowRemote,
   onShowRemote,
 }: ReaderMessageCardProps): React.ReactNode {
+  const zone = useMountedViewerZone();
   return (
     <article
       data-testid="reader-message-card"
@@ -41,7 +43,9 @@ export function ReaderMessageCard({
             )}
           </span>
         </span>
-        <span className="shrink-0 tabular-nums">{formatReaderDate(message.sentAt)}</span>
+        <span className="shrink-0 tabular-nums">
+          {zone === null ? "" : formatReaderDate(message.sentAt, zone)}
+        </span>
       </div>
       {message.toEmails.length > 0 && (
         <div className="mb-2 text-xs text-muted-foreground">

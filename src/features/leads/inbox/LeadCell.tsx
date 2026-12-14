@@ -2,26 +2,29 @@
 import { TriangleAlert } from "lucide-react";
 import type React from "react";
 import { CustomFieldCell } from "@/components/data-table/CustomFieldCell";
+import { SHORT_MONTH_DATE_FORMAT } from "@/constants/dateFormats";
 import { OwnerBadge } from "@/features/identity/OwnerBadge";
 import type { ResolvedLabel } from "@/features/labels/resolveLabels";
 import { useLabelChipResolver } from "@/features/labels/useLabelChipResolver";
 import { formatCurrency } from "@/lib/formatCurrency";
+import { formatDateTime } from "@/lib/formatDateTime";
 import type { LeadRow } from "../leadRepo";
 import type { LeadColumn } from "./columns";
 import { nextActivityState } from "./nextActivityState";
 
-function fmtDate(d: Date | string | null): string {
+function fmtDate(d: Date | string | null, zone: string | null): string {
   if (d === null) return "-";
-  const dt = typeof d === "string" ? new Date(d) : d;
-  return dt.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  return zone === null ? "" : formatDateTime(d, zone, SHORT_MONTH_DATE_FORMAT);
 }
 
 function NextActivity({
   at,
   now,
+  zone,
 }: {
   at: Date | string | null;
   now: Date | null;
+  zone: string | null;
 }): React.ReactNode {
   if (at === null) {
     return (
@@ -32,10 +35,10 @@ function NextActivity({
     );
   }
   if (now === null) {
-    return <span>{fmtDate(at)}</span>;
+    return <span>{fmtDate(at, zone)}</span>;
   }
   const state = nextActivityState(at, now);
-  return <span className={state === "overdue" ? "text-destructive" : ""}>{fmtDate(at)}</span>;
+  return <span className={state === "overdue" ? "text-destructive" : ""}>{fmtDate(at, zone)}</span>;
 }
 
 function Labels({ chips }: { chips: ResolvedLabel[] }): React.ReactNode {
@@ -58,11 +61,15 @@ export function LeadCell({
   row,
   now,
   currency,
+  viewerZone,
+  browserZone,
 }: {
   column: LeadColumn;
   row: LeadRow;
   now: Date | null;
   currency: string;
+  viewerZone: string | null;
+  browserZone: string | null;
 }): React.ReactNode {
   const resolveLabels = useLabelChipResolver("lead");
   if (column.customField) {
@@ -78,7 +85,7 @@ export function LeadCell({
     case "title":
       return <span className="font-medium text-foreground">{row.title}</span>;
     case "nextActivity":
-      return <NextActivity at={row.nextActivityAt} now={now} />;
+      return <NextActivity at={row.nextActivityAt} now={now} zone={browserZone} />;
     case "labels":
       return <Labels chips={resolveLabels(row.labels)} />;
     case "sourceOrigin":
@@ -90,7 +97,7 @@ export function LeadCell({
         </span>
       );
     case "createdAt":
-      return <span className="text-muted-foreground">{fmtDate(row.createdAt)}</span>;
+      return <span className="text-muted-foreground">{fmtDate(row.createdAt, viewerZone)}</span>;
     case "owner":
       return <OwnerBadge name={row.ownerName} />;
     default:

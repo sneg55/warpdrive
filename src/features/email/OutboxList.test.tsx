@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 
 const reportError = vi.fn();
@@ -10,6 +11,7 @@ vi.mock("@/components/shell/ActionErrorProvider", () => ({
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllEnvs();
   reportError.mockClear();
   extraRows.length = 0;
 });
@@ -64,6 +66,9 @@ vi.mock("@/lib/trpc-client", () => ({
 }));
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
 
+import { NUMERIC_DATE_TIME_FORMAT } from "@/constants/dateFormats";
+import { formatDateTime } from "@/lib/formatDateTime";
+import { ViewerTimeZoneProvider } from "@/lib/useViewerZone";
 import { OutboxList } from "./OutboxList";
 
 it("renders queued and needs_review rows; Cancel only on pending", () => {
@@ -94,10 +99,15 @@ it('OutboxList shows "Waiting for sending limit, sends at"', () => {
     errorId: "E_AINBOX_004",
     createdAt: "",
   });
-  render(<OutboxList />);
+  vi.stubEnv("TZ", "Asia/Tokyo");
+  render(
+    <ViewerTimeZoneProvider value="UTC">
+      <OutboxList />
+    </ViewerTimeZoneProvider>,
+  );
   expect(
     screen.getByText(
-      `Waiting for sending limit, sends at ${new Date(nextAttemptAt).toLocaleString()}`,
+      `Waiting for sending limit, sends at ${formatDateTime(nextAttemptAt, "Asia/Tokyo", NUMERIC_DATE_TIME_FORMAT)}`,
     ),
   ).toBeInTheDocument();
   expect(screen.getAllByRole("button", { name: /Cancel/ })).toHaveLength(2);
@@ -118,8 +128,16 @@ it("a waiting row that was scheduled reads as waiting, not scheduled", () => {
   render(<OutboxList />);
   expect(screen.getByText(/^Waiting for sending limit, sends at /)).toBeInTheDocument();
   expect(
-    screen.queryByText(`Scheduled ${new Date("2026-11-17T09:00:00.000Z").toLocaleString()}`),
+    screen.queryByText(
+      `Scheduled ${formatDateTime("2026-11-17T09:00:00.000Z", "UTC", NUMERIC_DATE_TIME_FORMAT)}`,
+    ),
   ).not.toBeInTheDocument();
+});
+
+it("server-renders status labels that carry no date, without waiting for the viewer zone", () => {
+  const html = renderToString(<OutboxList />);
+  expect(html).toContain("Queued to send");
+  expect(html).toContain("Needs review");
 });
 
 it("a sending row with a scheduled re-send hides its error id", () => {

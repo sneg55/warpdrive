@@ -29,13 +29,14 @@ export async function reEnqueueSync(
   boss: SendsJobs,
   accountId: string,
   pendingTicks: PendingTickCount,
+  delaySeconds: number = SYNC_CADENCE_SECONDS,
 ): Promise<void> {
   if ((await pendingTicks(accountId)) > 0) return;
   await boss.send(
     PGBOSS_QUEUE_EMAIL_SYNC,
     { accountId },
     {
-      startAfter: SYNC_CADENCE_SECONDS,
+      startAfter: delaySeconds,
       singletonKey: accountId,
       retryLimit: EMAIL_JOB_RETRY_LIMIT,
       retryBackoff: true,

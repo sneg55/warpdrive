@@ -28,9 +28,11 @@ import { CommandPalette } from "@/features/search/ui/CommandPalette";
 import { BaseCurrencyProvider } from "@/features/settings/BaseCurrencyProvider";
 import { readBaseCurrency } from "@/features/settings/readBaseCurrency";
 import { GlobalShortcuts } from "@/features/shortcuts/GlobalShortcuts";
+import { AppearanceScript } from "@/features/theme/AppearanceScript";
 import { appearanceSeedScript, parseAppearance } from "@/features/theme/appearance";
 import { isXDmsEnabled } from "@/features/x-dms/settings";
 import { XDmsEnabledProvider } from "@/features/x-dms/XDmsEnabledProvider";
+import { ViewerTimeZoneProvider } from "@/lib/useViewerZone";
 import { createContext } from "@/server/trpc/context";
 
 export default async function AppLayout({ children }: { children: ReactNode }): Promise<ReactNode> {
@@ -56,48 +58,45 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
           role: ctx.actor.type,
         }}
       />
-      <script
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: three known literals; must be inline to beat first paint
-        dangerouslySetInnerHTML={{
-          __html: appearanceSeedScript(parseAppearance(prefs.ui.appearance)),
-        }}
-      />
+      <AppearanceScript html={appearanceSeedScript(parseAppearance(prefs.ui.appearance))} />
       <RealtimeUrlProvider url={env.NEXT_PUBLIC_WS_URL}>
-        <InterfacePrefsProvider value={interfacePrefsFromUi(prefs.ui)}>
-          <IntercomEnabledProvider enabled={isIntercomEnabled()}>
-            <BrevoEnabledProvider enabled={isBrevoEnabled()}>
-              <XDmsEnabledProvider enabled={isXDmsEnabled()}>
-                <BaseCurrencyProvider currency={baseCurrency}>
-                  <FollowUpPromptProvider>
-                    <div data-density={prefs.density} className="flex h-screen flex-col">
-                      <CsrfRefresher hasCsrf={hasCsrf} />
-                      {ctx.actor.type === "admin" && <VersionBanner />}
-                      <ReconnectBanner />
-                      <TopBar
-                        userId={ctx.actor.id}
-                        userName={ctx.actor.name}
-                        avatarUrl={ctx.actor.avatarUrl}
-                        appearance={parseAppearance(prefs.ui.appearance)}
-                      />
-                      <div className="flex min-h-0 flex-1">
-                        <LeftNav
-                          initialExpanded={navExpanded}
-                          inboxBadge={<InboxNavBadge selfActorId={ctx.actor.id} />}
+        <ViewerTimeZoneProvider value={prefs.timezone}>
+          <InterfacePrefsProvider value={interfacePrefsFromUi(prefs.ui)}>
+            <IntercomEnabledProvider enabled={isIntercomEnabled()}>
+              <BrevoEnabledProvider enabled={isBrevoEnabled()}>
+                <XDmsEnabledProvider enabled={isXDmsEnabled()}>
+                  <BaseCurrencyProvider currency={baseCurrency}>
+                    <FollowUpPromptProvider>
+                      <div data-density={prefs.density} className="flex h-screen flex-col">
+                        <CsrfRefresher hasCsrf={hasCsrf} />
+                        {ctx.actor.type === "admin" && <VersionBanner />}
+                        <ReconnectBanner />
+                        <TopBar
+                          userId={ctx.actor.id}
+                          userName={ctx.actor.name}
+                          avatarUrl={ctx.actor.avatarUrl}
+                          appearance={parseAppearance(prefs.ui.appearance)}
                         />
-                        <main className="min-w-0 flex-1 overflow-auto bg-muted/70 p-6">
-                          {children}
-                        </main>
+                        <div className="flex min-h-0 flex-1">
+                          <LeftNav
+                            initialExpanded={navExpanded}
+                            inboxBadge={<InboxNavBadge selfActorId={ctx.actor.id} />}
+                          />
+                          <main className="min-w-0 flex-1 overflow-auto bg-muted/70 p-6">
+                            {children}
+                          </main>
+                        </div>
+                        <CommandPalette />
+                        <GlobalShortcuts />
+                        <Toaster />
                       </div>
-                      <CommandPalette />
-                      <GlobalShortcuts />
-                      <Toaster />
-                    </div>
-                  </FollowUpPromptProvider>
-                </BaseCurrencyProvider>
-              </XDmsEnabledProvider>
-            </BrevoEnabledProvider>
-          </IntercomEnabledProvider>
-        </InterfacePrefsProvider>
+                    </FollowUpPromptProvider>
+                  </BaseCurrencyProvider>
+                </XDmsEnabledProvider>
+              </BrevoEnabledProvider>
+            </IntercomEnabledProvider>
+          </InterfacePrefsProvider>
+        </ViewerTimeZoneProvider>
       </RealtimeUrlProvider>
     </ActionErrorProvider>
   );

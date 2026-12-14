@@ -42,6 +42,7 @@ const props = {
   onToggleSelected: () => {},
   onOpen: () => {},
   onArchiveDone: () => Promise.resolve(),
+  zone: "UTC",
 };
 
 it("masks the email snippet from session replay", () => {

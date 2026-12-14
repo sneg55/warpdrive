@@ -210,13 +210,14 @@ ports, drop Caddy, and run the services from your working tree:
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 ```
 
-The override bind-mounts the repository into the `app`, `ws`, `worker`, and `migrate`
-containers and runs `next dev` / `tsx watch` instead of the production entrypoints. Editing a
-React component or server module therefore reloads in place; no image rebuild is needed for
-source edits. A one-shot `dev-deps` service installs the full dependency tree into a shared
-`dev_node_modules` volume before the others start, so development dependencies are present and
-the host's `node_modules` is never used. Re-run with `--build` after changing `package.json`,
-`pnpm-lock.yaml`, or the `Dockerfile`.
+The override bind-mounts the source and config paths the dev commands read into the `app`,
+`ws`, `worker`, and `migrate` containers, and runs `next dev` / `tsx watch` instead of the
+production entrypoints. The image's installed `node_modules` stays visible, so the host's
+dependencies are never mounted over it, and the one-shot mail seeder uses the same dev image.
+Editing a React component or server module therefore reloads in place; no image rebuild is
+needed for source edits. Re-run with `--build` after changing `package.json`,
+`pnpm-lock.yaml`, the `Dockerfile`, or a top-level config path that is not in the dev compose
+volume list.
 
 The app is then at `http://localhost:3000`, the Garage S3 API at
 `http://localhost:9000` (use it as `S3_ENDPOINT`), and Postgres at `localhost:5433`. Set

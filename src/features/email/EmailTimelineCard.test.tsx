@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ViewerTimeZoneProvider } from "@/lib/useViewerZone";
 import type { EmailTimelineMessage } from "./entityMessageReads";
 import { formatTimelineEmailDate } from "./inboxDate";
 
@@ -84,9 +85,15 @@ describe("EmailTimelineCard collapsed", () => {
 
   it("dates a message with no Date header by when it arrived", () => {
     const undated = { ...message, sentAt: null, createdAt: "2026-06-01T09:15:00Z" };
-    render(<EmailTimelineCard message={undated} scope={dealScope} onUnlinked={() => {}} />);
+    render(
+      <ViewerTimeZoneProvider value="Asia/Tokyo">
+        <EmailTimelineCard message={undated} scope={dealScope} onUnlinked={() => {}} />
+      </ViewerTimeZoneProvider>,
+    );
 
-    expect(screen.getByText(formatTimelineEmailDate("2026-06-01T09:15:00Z"))).toBeInTheDocument();
+    expect(
+      screen.getByText(formatTimelineEmailDate("2026-06-01T09:15:00Z", "Asia/Tokyo")),
+    ).toBeInTheDocument();
   });
 
   it("issues no body query while collapsed", () => {

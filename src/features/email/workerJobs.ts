@@ -1,6 +1,10 @@
 import { sql } from "drizzle-orm";
 import type { Job, PgBoss } from "pg-boss";
-import { BACKOFF_START_MS } from "@/constants/email";
+import {
+  BACKOFF_START_MS,
+  RATE_LIMITED_SYNC_DELAY_SECONDS,
+  SYNC_CADENCE_SECONDS,
+} from "@/constants/email";
 import { AppError } from "@/constants/errorIds";
 import {
   EMAIL_JOB_RETRY_LIMIT,
@@ -8,8 +12,10 @@ import {
   PGBOSS_QUEUE_EMAIL_SYNC,
 } from "@/constants/jobNames";
 import { db } from "@/db/client";
+import type { Result } from "@/types/result";
+import { HTTP_TOO_MANY_REQUESTS } from "./provider/agenticHttp";
 import { syncFailureDetail } from "./syncFailureDetail";
-import { pendingTicksVia, reEnqueueSync } from "./syncReEnqueue";
+import { type PendingTickCount, pendingTicksVia, reEnqueueSync } from "./syncReEnqueue";
 import {
   enqueuePendingBackfill,
   enqueueTeamBackfill,
@@ -35,6 +41,30 @@ export function syncJobError(accountId: string, cause: AppError): AppError {
   return new AppError(cause.id, "email sync job failed", { accountId, ...detail });
 }
 
+function rateLimitedDelaySeconds(cause: AppError): number | null {
+  if (cause.id !== "E_GMAIL_001" || cause.context?.status !== HTTP_TOO_MANY_REQUESTS) return null;
+  const retryAfter = cause.context.retryAfterSeconds;
+  const requested = typeof retryAfter === "number" ? retryAfter : RATE_LIMITED_SYNC_DELAY_SECONDS;
+  return Math.max(SYNC_CADENCE_SECONDS, Math.ceil(requested));
+}
+
+export async function finishSyncTick(
+  boss: Parameters<typeof reEnqueueSync>[0],
+  accountId: string,
+  result: Result<unknown, AppError>,
+  pendingTicks: PendingTickCount,
+): Promise<boolean> {
+  if (result.ok) {
+    await reEnqueueSync(boss, accountId, pendingTicks);
+    return true;
+  }
+  const rateLimitedDelay = rateLimitedDelaySeconds(result.error);
+  await reEnqueueSync(boss, accountId, pendingTicks, rateLimitedDelay ?? SYNC_CADENCE_SECONDS);
+  const failure = syncJobError(accountId, result.error);
+  if (rateLimitedDelay === null) throw failure;
+  return false;
+}
+
 export async function registerEmailJobs(boss: PgBoss): Promise<void> {
   await registerTeamBackfillWorker(db, boss, new AbortController().signal);
   await boss.createQueue(PGBOSS_QUEUE_EMAIL_SYNC);
@@ -46,8 +76,7 @@ export async function registerEmailJobs(boss: PgBoss): Promise<void> {
     const accountId = job.data.accountId;
     const signal = AbortSignal.timeout(SYNC_JOB_TIMEOUT_MS);
     const r = await runSyncJob(db, { accountId, signal });
-    await reEnqueueSync(boss, accountId, pendingTicks);
-    if (!r.ok) throw syncJobError(accountId, r.error);
+    if (!(await finishSyncTick(boss, accountId, r, pendingTicks))) return;
     await enqueuePendingBackfill(
       db,
       accountId,

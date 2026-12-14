@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { formatTimelineEmailDate } from "@/features/email/inboxDate";
+import { ViewerTimeZoneProvider } from "@/lib/useViewerZone";
 import { AttributionLine } from "./AttributionLine";
 import { CreatedCard } from "./CreatedCard";
 
@@ -19,9 +20,13 @@ describe("AttributionLine", () => {
   });
 
   it("dates a row the way the email cards in the same feed do", () => {
-    render(<AttributionLine at={AT} actorName="Nick Sawinyh" />);
+    render(
+      <ViewerTimeZoneProvider value="Asia/Tokyo">
+        <AttributionLine at={AT} actorName="Nick Sawinyh" />
+      </ViewerTimeZoneProvider>,
+    );
     const time = document.querySelector("time");
-    expect(time?.textContent).toBe(formatTimelineEmailDate(AT.toISOString()));
+    expect(time?.textContent).toBe(formatTimelineEmailDate(AT.toISOString(), "Asia/Tokyo"));
   });
 
   it("humanizes an email-shaped actor name instead of leaking the email", () => {
