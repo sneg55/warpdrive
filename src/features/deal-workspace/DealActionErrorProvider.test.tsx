@@ -93,3 +93,18 @@ it("does not reload for failures a reload cannot fix", async () => {
   await screen.findByRole("dialog");
   expect(refresh).not.toHaveBeenCalled();
 });
+
+it("reloads the workspace when convert finds the deal archived, so the menu offers Unarchive", async () => {
+  const user = userEvent.setup();
+  render(
+    <DealActionErrorProvider>
+      <Trigger errorId={ERROR_IDS.DEAL_CONVERT_ARCHIVED} />
+    </DealActionErrorProvider>,
+  );
+
+  await user.click(screen.getByRole("button", { name: "go" }));
+
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog).toHaveTextContent(/archived/i);
+  await waitFor(() => expect(refresh).toHaveBeenCalled());
+});

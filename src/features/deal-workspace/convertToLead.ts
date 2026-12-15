@@ -41,7 +41,7 @@ export async function convertDealToLead(
 
   if (deal.archivedAt !== null) {
     return err(
-      new AppError(ERROR_IDS.DEAL_PRECONDITION, "Deal already archived (cannot convert)", {
+      new AppError(ERROR_IDS.DEAL_CONVERT_ARCHIVED, "Deal already archived (cannot convert)", {
         dealId: deal.id,
       }),
     );

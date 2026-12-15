@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
+import { ERROR_IDS } from "@/constants/errorIds";
 import type { PermissionFlagKey } from "@/constants/permissionFlags";
 import { changeLogs, deals, leads } from "@/db/schema";
 import { seedPipelineWithStages, seedUser } from "@/db/testing/factories";
@@ -63,6 +64,8 @@ it("refuses to convert an already-archived deal and creates no second lead", asy
   );
 
   expect(r.ok).toBe(false);
+  if (r.ok) return;
+  expect(r.error.id).toBe(ERROR_IDS.DEAL_CONVERT_ARCHIVED);
   const after = await h.db.select({ id: leads.id }).from(leads);
   expect(after.length).toBe(before.length);
 });

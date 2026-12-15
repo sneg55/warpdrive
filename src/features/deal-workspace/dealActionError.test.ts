@@ -23,6 +23,19 @@ describe("dealActionErrorContent", () => {
     expect(body).toMatch(/changed/i);
   });
 
+  it("tells the user an archived deal must be unarchived from the Archive view before converting", () => {
+    const { title, body } = dealActionErrorContent(ERROR_IDS.DEAL_CONVERT_ARCHIVED);
+    expect(title).toBe("This deal is archived");
+    expect(body).toMatch(/unarchive it from the Archive view/i);
+    expect(body).not.toMatch(/changed/i);
+  });
+
+  it("sends the user to Leads first, so an already-converted deal is not converted twice", () => {
+    const { body } = dealActionErrorContent(ERROR_IDS.DEAL_CONVERT_ARCHIVED);
+    expect(body).toMatch(/already converted.*under Leads/i);
+    expect(body.search(/under Leads/i)).toBeLessThan(body.search(/unarchive/i));
+  });
+
   it("explains a missing required lost reason", () => {
     const { title, body } = dealActionErrorContent(ERROR_IDS.DEAL_LOST_REASON_MISSING);
     expect(title).toMatch(/lost reason/i);

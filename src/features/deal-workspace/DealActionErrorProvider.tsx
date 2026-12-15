@@ -23,6 +23,11 @@ export function useDealActionError(): ReportDealActionError {
   return useContext(DealActionErrorContext);
 }
 
+const RELOAD_ON: ReadonlySet<string> = new Set([
+  ERROR_IDS.DEAL_PRECONDITION,
+  ERROR_IDS.DEAL_CONVERT_ARCHIVED,
+]);
+
 export function DealActionErrorProvider({
   children,
 }: {
@@ -33,7 +38,7 @@ export function DealActionErrorProvider({
   const report: ReportDealActionError = withActionTelemetry((e) => {
     const client = asClientError(e) ?? { id: "" };
     setError(client);
-    if (client.id === ERROR_IDS.DEAL_PRECONDITION) router.refresh();
+    if (RELOAD_ON.has(client.id)) router.refresh();
   }, "deal");
   const content = dealActionErrorContent(error ?? undefined);
 

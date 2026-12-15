@@ -17,6 +17,10 @@ const CONTENT: Record<string, DealActionErrorContent> = {
     title: "This deal changed elsewhere",
     body: "This deal changed while you were editing. We've reloaded it, please try your change again.",
   },
+  [ERROR_IDS.DEAL_CONVERT_ARCHIVED]: {
+    title: "This deal is archived",
+    body: "Archived deals can't be converted to a lead. If it was already converted, its lead is under Leads. Otherwise, unarchive it from the Archive view of its pipeline, then try again.",
+  },
   [ERROR_IDS.DEAL_NOT_FOUND]: {
     title: "Deal not available",
     body: "This deal is no longer available to you. It may have been deleted or its visibility changed.",
