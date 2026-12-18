@@ -102,6 +102,17 @@ export function buildOpenApiDocument() {
     },
   };
 
+  const serverErrors = {
+    "500": {
+      description: "Unexpected server error",
+      content: jsonContent(errorRef),
+    },
+    "504": {
+      description: "The request timed out",
+      content: jsonContent(errorRef),
+    },
+  };
+
   registry.registerPath({
     method: "post",
     path: "/api/v1/persons",
@@ -130,6 +141,7 @@ export function buildOpenApiDocument() {
         content: jsonContent(errorRef),
       },
       ...authErrors,
+      ...serverErrors,
     },
   });
 
@@ -149,6 +161,7 @@ export function buildOpenApiDocument() {
         content: jsonContent(errorRef),
       },
       ...authErrors,
+      ...serverErrors,
     },
   });
 
@@ -182,6 +195,7 @@ export function buildOpenApiDocument() {
         content: jsonContent(errorRef),
       },
       ...authErrors,
+      ...serverErrors,
     },
   });
 

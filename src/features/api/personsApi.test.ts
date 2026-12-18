@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
 import { permissionSets, persons } from "@/db/schema";
 import { withTestDb } from "@/db/testing";
@@ -137,6 +137,30 @@ describe("GET /api/v1/persons", () => {
       expect(res.status).toBe(400);
       const body = await errorBody(res);
       expect(body.error.id).toBe("E_API_005");
+    });
+  });
+
+  test("a database read error still answers 500 with the JSON error envelope", async () => {
+    await withTestDb(async (db) => {
+      const user = await seedUser(db);
+      const created = await createApiToken(
+        db,
+        { userId: user.id, name: "Reader", scopes: ["read"], createdBy: user.id },
+        SIG(),
+      );
+      expect(created.ok).toBe(true);
+      if (!created.ok) return;
+      await db.execute(sql.raw("ALTER TABLE persons RENAME TO persons_probe_hidden"));
+      const res = await getPersons(
+        db,
+        getRequest({ token: created.value.token, query: "?email=jane@example.com" }),
+        SIG(),
+      );
+      expect(res.status).toBe(500);
+      const body = await errorBody(res);
+      expect(body.ok).toBe(false);
+      expect(body.error.id).toBe("E_API_010");
+      expect(body.error.message.length).toBeGreaterThan(0);
     });
   });
 
@@ -386,6 +410,33 @@ describe("POST /api/v1/persons", () => {
       expect(res.status).toBe(400);
       const body = await errorBody(res);
       expect(body.error.id).toBe("E_CONTACT_010");
+    });
+  });
+
+  test("a database error still answers 500 with the JSON error envelope", async () => {
+    await withTestDb(async (db) => {
+      const creator = await seedPersonCreator(db);
+      await db.execute(
+        sql.raw(
+          "ALTER TABLE persons ADD CONSTRAINT probe_reject CHECK (name <> 'Rejected by constraint')",
+        ),
+      );
+      const res = await postPersons(
+        db,
+        postRequest({
+          token: creator.token,
+          body: JSON.stringify({
+            name: "Rejected by constraint",
+            emails: [{ label: "form", value: "rejected@example.com" }],
+          }),
+        }),
+        SIG(),
+      );
+      expect(res.status).toBe(500);
+      const body = await errorBody(res);
+      expect(body.ok).toBe(false);
+      expect(body.error.id).toBe("E_DB_003");
+      expect(body.error.message.length).toBeGreaterThan(0);
     });
   });
 

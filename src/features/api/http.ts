@@ -20,6 +20,8 @@ const STATUS_BY_ID: ReadonlyMap<string, number> = new Map<string, number>([
   [ERROR_IDS.CF_VALUE_INVALID, 400],
   [ERROR_IDS.CF_INPUT_INVALID, 400],
   [ERROR_IDS.USER_NOT_FOUND, 404],
+  [ERROR_IDS.API_INTERNAL_ERROR, 500],
+  [ERROR_IDS.API_REQUEST_TIMEOUT, 504],
 ]);
 
 export function apiErrorStatus(id: ErrorId): number {

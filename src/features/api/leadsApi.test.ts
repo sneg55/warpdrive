@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
 import { leads, permissionSets } from "@/db/schema";
 import { withTestDb } from "@/db/testing";
@@ -284,6 +284,30 @@ describe("POST /api/v1/leads", () => {
       );
       expect(res.status).toBe(201);
       expect(await res.json()).toEqual({ created: true });
+    });
+  });
+
+  test("a database error still answers 500 with the JSON error envelope", async () => {
+    await withTestDb(async (db) => {
+      const creator = await seedLeadCreator(db, { "deal.create": true });
+      await db.execute(
+        sql.raw(
+          "ALTER TABLE leads ADD CONSTRAINT probe_reject CHECK (title <> 'Rejected by constraint')",
+        ),
+      );
+      const res = await postLeads(
+        db,
+        leadRequest({
+          token: creator.token,
+          body: JSON.stringify({ title: "Rejected by constraint" }),
+        }),
+        SIG(),
+      );
+      expect(res.status).toBe(500);
+      const body = await errorBody(res);
+      expect(body.ok).toBe(false);
+      expect(body.error.id).toBe("E_DB_003");
+      expect(body.error.message.length).toBeGreaterThan(0);
     });
   });
 

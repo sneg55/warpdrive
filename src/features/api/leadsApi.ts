@@ -4,7 +4,10 @@ import { isLeadVisibleToSession } from "@/features/leads/createdVisibility";
 import { createLead } from "@/features/leads/leadActions";
 import { leadCreateInput } from "@/features/leads/schemas";
 import { buildEntityCreateSession } from "@/server/actorContext";
+import { guardWrite } from "@/server/guardWrite";
+import { ok } from "@/types/result";
 import { authenticateApiToken } from "./auth";
+import { withApiBoundary } from "./boundary";
 import { apiErrorResponse, apiJsonResponse, scopeDenied } from "./http";
 import { firstIssueMessage, headersOf, readJsonBody } from "./request";
 
@@ -17,7 +20,7 @@ function withApiSourceOrigin(raw: unknown): unknown {
   return raw;
 }
 
-export async function postLeads(db: Db, request: Request, signal: AbortSignal): Promise<Response> {
+async function postLeadsRequest(db: Db, request: Request, signal: AbortSignal): Promise<Response> {
   const auth = await authenticateApiToken(db, headersOf(request), signal);
   if (!auth.ok) return apiErrorResponse(auth.error);
   const denied = scopeDenied(auth.value.scopes, "write");
@@ -30,10 +33,22 @@ export async function postLeads(db: Db, request: Request, signal: AbortSignal): 
       new AppError(ERROR_IDS.LEAD_CREATE_INPUT_INVALID, firstIssueMessage(parsed.error)),
     );
   }
-  const session = await buildEntityCreateSession(db, auth.value.actor, signal);
-  const created = await createLead(db, session, parsed.data, signal);
-  if (!created.ok) return apiErrorResponse(created.error);
-  const visible = await isLeadVisibleToSession(db, session, created.value.id, signal);
-  if (visible !== true) return apiJsonResponse({ created: true }, 201);
-  return apiJsonResponse(created.value, 201);
+  const guarded = await guardWrite("postLeads", auth.value.actor.id, async () => {
+    const session = await buildEntityCreateSession(db, auth.value.actor, signal);
+    const created = await createLead(db, session, parsed.data, signal);
+    if (!created.ok) return created;
+    const visible = await isLeadVisibleToSession(db, session, created.value.id, signal);
+    if (visible !== true) return ok(apiJsonResponse({ created: true }, 201));
+    return ok(apiJsonResponse(created.value, 201));
+  });
+  return guarded.ok ? guarded.value : apiErrorResponse(guarded.error);
+}
+
+export async function postLeads(db: Db, request: Request, signal: AbortSignal): Promise<Response> {
+  return withApiBoundary(
+    "postLeads",
+    "api",
+    () => postLeadsRequest(db, request, signal),
+    request.signal,
+  );
 }

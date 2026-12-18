@@ -254,6 +254,8 @@ export const ERROR_IDS = {
   API_TOKEN_NOT_FOUND: "E_API_007",
   API_TOKEN_INPUT_INVALID: "E_API_008",
   API_TOKEN_TARGET_UNAVAILABLE: "E_API_009",
+  API_INTERNAL_ERROR: "E_API_010",
+  API_REQUEST_TIMEOUT: "E_API_011",
 } as const;
 
 export type ErrorId = (typeof ERROR_IDS)[keyof typeof ERROR_IDS];

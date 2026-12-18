@@ -4,7 +4,10 @@ import type { Db } from "@/db/client";
 import { createPerson, findPersonsByEmail } from "@/features/contacts/personsRepo";
 import { MAX_EMAIL_LEN, personCreateInput } from "@/features/contacts/schemas";
 import { buildContactActor } from "@/server/actorContext";
+import { guardWrite } from "@/server/guardWrite";
+import { ok } from "@/types/result";
 import { authenticateApiToken } from "./auth";
+import { withApiBoundary } from "./boundary";
 import { apiErrorResponse, apiJsonResponse, scopeDenied } from "./http";
 import { firstIssueMessage, headersOf, readJsonBody } from "./request";
 
@@ -12,7 +15,7 @@ const emailQueryInput = z.object({
   email: z.string().trim().min(1).max(MAX_EMAIL_LEN).email(),
 });
 
-export async function getPersons(db: Db, request: Request, signal: AbortSignal): Promise<Response> {
+async function getPersonsRequest(db: Db, request: Request, signal: AbortSignal): Promise<Response> {
   const auth = await authenticateApiToken(db, headersOf(request), signal);
   if (!auth.ok) return apiErrorResponse(auth.error);
   const denied = scopeDenied(auth.value.scopes, "read");
@@ -37,7 +40,7 @@ export async function getPersons(db: Db, request: Request, signal: AbortSignal):
   return apiJsonResponse(rows, 200);
 }
 
-export async function postPersons(
+async function postPersonsRequest(
   db: Db,
   request: Request,
   signal: AbortSignal,
@@ -54,8 +57,33 @@ export async function postPersons(
       new AppError(ERROR_IDS.CONTACT_CREATE_INPUT_INVALID, firstIssueMessage(parsed.error)),
     );
   }
-  const contactActor = await buildContactActor(db, auth.value.actor, signal);
-  const created = await createPerson(db, contactActor, parsed.data, signal);
-  if (!created.ok) return apiErrorResponse(created.error);
-  return apiJsonResponse(created.value, 201);
+  const guarded = await guardWrite("postPersons", auth.value.actor.id, async () => {
+    const contactActor = await buildContactActor(db, auth.value.actor, signal);
+    const created = await createPerson(db, contactActor, parsed.data, signal);
+    if (!created.ok) return created;
+    return ok(apiJsonResponse(created.value, 201));
+  });
+  return guarded.ok ? guarded.value : apiErrorResponse(guarded.error);
+}
+
+export async function getPersons(db: Db, request: Request, signal: AbortSignal): Promise<Response> {
+  return withApiBoundary(
+    "getPersons",
+    "api",
+    () => getPersonsRequest(db, request, signal),
+    request.signal,
+  );
+}
+
+export async function postPersons(
+  db: Db,
+  request: Request,
+  signal: AbortSignal,
+): Promise<Response> {
+  return withApiBoundary(
+    "postPersons",
+    "api",
+    () => postPersonsRequest(db, request, signal),
+    request.signal,
+  );
 }
