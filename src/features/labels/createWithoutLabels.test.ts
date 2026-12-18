@@ -30,7 +30,7 @@ it("creates a person, organization, deal and lead without labels without touchin
       type: "regular",
       isActive: true,
       groupIds: new Set(),
-      flags: new Set(),
+      flags: new Set(["contact.create"]),
       primaryVisibilityGroupId: null,
     };
     const session: EntityCreateSession = {

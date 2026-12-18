@@ -1,10 +1,36 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
-import { labels as labelCatalog, personLabels } from "@/db/schema";
+import { labels as labelCatalog, personLabels, persons } from "@/db/schema";
 import { withTestDb } from "@/db/testing";
 import { seedUser } from "@/db/testing/factories";
 import { createDef, setDefFlags } from "@/features/custom-fields/defsRepo";
 import { type ContactActor, createPerson, getPerson } from "./personsRepo";
+
+it("denies createPerson itself when the actor lacks contact.create", async () => {
+  await withTestDb(async (db) => {
+    const signal = new AbortController().signal;
+    const me = await seedUser(db);
+    const meActor: ContactActor = {
+      id: me.id,
+      type: "regular",
+      isActive: true,
+      groupIds: new Set(),
+      flags: new Set(),
+      primaryVisibilityGroupId: null,
+    };
+
+    const r = await createPerson(
+      db,
+      meActor,
+      { name: "Denied Roe", emails: [], phones: [], orgId: null, customFields: {} },
+      signal,
+    );
+    expect(r.ok).toBe(false);
+    if (r.ok === false) expect(r.error.id).toBe("E_PERM_001");
+    const rows = await db.select().from(persons).where(eq(persons.name, "Denied Roe"));
+    expect(rows).toHaveLength(0);
+  });
+});
 
 it("creates a person, derives owner+primary_email, and rejects bad custom fields", async () => {
   await withTestDb(async (db) => {
@@ -15,7 +41,7 @@ it("creates a person, derives owner+primary_email, and rejects bad custom fields
       type: "regular",
       isActive: true,
       groupIds: new Set(),
-      flags: new Set(),
+      flags: new Set(["contact.create"]),
       primaryVisibilityGroupId: null,
     };
 
@@ -70,7 +96,7 @@ it("treats an Important person field as required during create", async () => {
       type: "regular",
       isActive: true,
       groupIds: new Set(),
-      flags: new Set(),
+      flags: new Set(["contact.create"]),
       primaryVisibilityGroupId: null,
     };
     const field = await createDef(
@@ -121,7 +147,7 @@ it("returns a 404-shape from getPerson for a person the actor cannot see", async
       type: "regular",
       isActive: true,
       groupIds: new Set(),
-      flags: new Set(),
+      flags: new Set(["contact.create"]),
       primaryVisibilityGroupId: null,
     };
 
@@ -131,7 +157,7 @@ it("returns a 404-shape from getPerson for a person the actor cannot see", async
       type: "regular",
       isActive: true,
       groupIds: new Set(),
-      flags: new Set(),
+      flags: new Set(["contact.create"]),
       primaryVisibilityGroupId: null,
     };
 
@@ -164,7 +190,7 @@ it("getPerson resolves the owner's name via the users join (Wave 4, Task 5)", as
       type: "regular",
       isActive: true,
       groupIds: new Set(),
-      flags: new Set(),
+      flags: new Set(["contact.create"]),
       primaryVisibilityGroupId: null,
     };
 
@@ -209,7 +235,7 @@ it("creates a person with labels in the column, the joins and the catalog", asyn
       type: "regular",
       isActive: true,
       groupIds: new Set(),
-      flags: new Set(),
+      flags: new Set(["contact.create"]),
       primaryVisibilityGroupId: null,
     };
 

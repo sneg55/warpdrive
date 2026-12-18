@@ -75,7 +75,7 @@ export async function applyCreate(
   mapped: Record<string, unknown>,
   signal: AbortSignal,
 ): Promise<Result<string, RowError[]>> {
-  if (can(actor, "contact.create") === false) {
+  if (target === "organization" && can(actor, "contact.create") === false) {
     return err(authorityError(permDenied(actor, "contact.create")));
   }
   if (target === "person") {

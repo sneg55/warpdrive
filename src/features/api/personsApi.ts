@@ -3,8 +3,6 @@ import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { createPerson, findPersonsByEmail } from "@/features/contacts/personsRepo";
 import { MAX_EMAIL_LEN, personCreateInput } from "@/features/contacts/schemas";
-import { can } from "@/features/permissions/can";
-import { permDenied } from "@/features/permissions/denial";
 import { buildContactActor } from "@/server/actorContext";
 import { authenticateApiToken } from "./auth";
 import { apiErrorResponse, apiJsonResponse, scopeDenied } from "./http";
@@ -57,9 +55,6 @@ export async function postPersons(
     );
   }
   const contactActor = await buildContactActor(db, auth.value.actor, signal);
-  if (!can(contactActor, "contact.create")) {
-    return apiErrorResponse(permDenied(contactActor, "contact.create"));
-  }
   const created = await createPerson(db, contactActor, parsed.data, signal);
   if (!created.ok) return apiErrorResponse(created.error);
   return apiJsonResponse(created.value, 201);

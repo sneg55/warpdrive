@@ -23,7 +23,7 @@ function makeActor(userId: string) {
     type: "regular" as const,
     isActive: true,
     groupIds: new Set<string>(),
-    flags: new Set<PermissionFlagKey>(),
+    flags: new Set<PermissionFlagKey>(["contact.create"]),
     primaryVisibilityGroupId: null,
   };
 }

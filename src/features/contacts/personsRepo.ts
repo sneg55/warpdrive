@@ -58,6 +58,10 @@ export async function createPerson(
 ): Promise<Result<Person, AppError>> {
   signal.throwIfAborted();
 
+  if (!can(actor, "contact.create")) {
+    return err(permDenied(actor, "contact.create"));
+  }
+
   const cfResult = await validateContactCustomFields(db, "person", input.customFields, signal, {
     requireImportant: true,
   });
