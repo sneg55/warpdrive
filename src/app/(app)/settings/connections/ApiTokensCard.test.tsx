@@ -137,12 +137,23 @@ describe("ApiTokensCard", () => {
     expect(serverMarkup).not.toMatch(/\d{1,2}\/\d{1,2}\/\d{4}/);
   });
 
-  it("lists name, scopes, created and last used, and revokes a token", async () => {
+  it("lists name, scopes, created and last used", () => {
     render(<ApiTokensCard tokens={TOKENS} />);
     expect(screen.getByText("Contact form")).not.toBeNull();
     expect(screen.getByText(SETTINGS_STRINGS.apiTokensNeverUsed)).not.toBeNull();
+  });
+
+  it("revokes a token through the action and removes its row", async () => {
+    render(<ApiTokensCard tokens={TOKENS} />);
     fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensRevoke }));
-    await vi.waitFor(() => expect(createResult.value.ok).toBe(true));
+    await vi.waitFor(() =>
+      expect(revokeApiTokenAction).toHaveBeenLastCalledWith(
+        { id: "11111111-1111-4111-8111-111111111111" },
+        "csrf",
+      ),
+    );
+    await vi.waitFor(() => expect(screen.queryByText("Contact form")).toBeNull());
+    expect(screen.getByText(EMPTY)).not.toBeNull();
   });
 
   it("creates a token through the dialog and shows the secret once", async () => {
