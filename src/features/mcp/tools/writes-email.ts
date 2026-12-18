@@ -4,7 +4,7 @@ import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { deleteDraft, patchDraft, saveDraft } from "@/features/email/draftRepo";
 import { plainTextToParagraphHtml } from "@/features/email/plainText";
-import { toAuthUser } from "@/features/mcp/actorContext";
+import { toAuthUser } from "@/server/actorContext";
 import { resolveDraftMailbox } from "./draftMailbox";
 import {
   type GetCtx,

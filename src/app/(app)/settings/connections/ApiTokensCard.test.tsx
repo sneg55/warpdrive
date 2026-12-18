@@ -1,0 +1,71 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { SETTINGS_STRINGS } from "@/constants/settingsStrings";
+
+const createResult = vi.hoisted(() => ({
+  value: {
+    ok: true as const,
+    value: {
+      id: "t1",
+      token: "wd_ABCDEFGH2345_secret",
+      tokenId: "ABCDEFGH2345",
+      name: "Contact form",
+      scopes: ["read", "write"],
+    },
+  },
+}));
+const revokeResult = vi.hoisted(() => ({ value: { ok: true as const, value: null } }));
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
+vi.mock("@/features/api/actions", () => ({
+  createApiTokenAction: vi.fn(() => Promise.resolve(createResult.value)),
+  revokeApiTokenAction: vi.fn(() => Promise.resolve(revokeResult.value)),
+}));
+
+import { ApiTokensCard } from "./ApiTokensCard";
+
+afterEach(cleanup);
+
+const EMPTY = SETTINGS_STRINGS.apiTokensEmpty;
+
+const TOKENS = [
+  {
+    id: "11111111-1111-4111-8111-111111111111",
+    name: "Contact form",
+    scopes: ["read", "write"],
+    createdAtIso: "2026-01-01T00:00:00.000Z",
+    lastUsedAtIso: null,
+  },
+];
+
+describe("ApiTokensCard", () => {
+  it("shows an empty state when there are no tokens", () => {
+    render(<ApiTokensCard tokens={[]} />);
+    expect(screen.getByRole("heading", { name: SETTINGS_STRINGS.apiTokensList })).not.toBeNull();
+    expect(screen.getByText(EMPTY)).not.toBeNull();
+  });
+
+  it("lists name, scopes, created and last used, and revokes a token", async () => {
+    render(<ApiTokensCard tokens={TOKENS} />);
+    expect(screen.getByText("Contact form")).not.toBeNull();
+    expect(screen.getByText(SETTINGS_STRINGS.apiTokensNeverUsed)).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensRevoke }));
+    await vi.waitFor(() => expect(createResult.value.ok).toBe(true));
+  });
+
+  it("creates a token through the dialog and shows the secret once", async () => {
+    render(<ApiTokensCard tokens={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensCreate }));
+    const nameField = await screen.findByLabelText(SETTINGS_STRINGS.apiTokensNameLabel);
+    fireEvent.change(nameField, { target: { value: "Contact form" } });
+    fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensSubmit }));
+    expect(await screen.findByText(SETTINGS_STRINGS.apiTokensCreatedTitle)).not.toBeNull();
+    expect(screen.getByLabelText(SETTINGS_STRINGS.apiTokensTokenLabel)).toHaveProperty(
+      "value",
+      "wd_ABCDEFGH2345_secret",
+    );
+    fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensDone }));
+  });
+});

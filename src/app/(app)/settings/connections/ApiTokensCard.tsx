@@ -1,0 +1,245 @@
+"use client";
+
+import { KeyRound } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useId, useState } from "react";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Checkbox } from "@/components/ui/Checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/Input";
+import { CLIPBOARD_STRINGS } from "@/constants/clipboard";
+import { SETTINGS_STRINGS } from "@/constants/settingsStrings";
+import {
+  type ApiTokenView,
+  createApiTokenAction,
+  revokeApiTokenAction,
+} from "@/features/api/actions";
+import { useCopyToClipboard } from "@/lib/clipboard/useCopyToClipboard";
+import { readCsrfToken } from "@/utils/csrfCookie";
+import { SettingsCard, SettingsCardBody, SettingsCardHeader } from "../SettingsSurface";
+
+const S = SETTINGS_STRINGS;
+
+export interface ApiTokenListItem {
+  id: string;
+  name: string;
+  scopes: string[];
+  createdAtIso: string;
+  lastUsedAtIso: string | null;
+}
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleString();
+}
+
+export function ApiTokensCard({
+  tokens: initialTokens,
+}: {
+  tokens: ApiTokenListItem[];
+}): React.ReactNode {
+  const router = useRouter();
+  const nameInputId = useId();
+  const { status, copy } = useCopyToClipboard();
+  const [tokens, setTokens] = useState(initialTokens);
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [name, setName] = useState("");
+  const [read, setRead] = useState(true);
+  const [write, setWrite] = useState(true);
+  const [created, setCreated] = useState<ApiTokenView | null>(null);
+
+  const copyLabel = {
+    idle: S.apiTokensCopy,
+    copied: S.apiTokensCopied,
+    failed: CLIPBOARD_STRINGS.failedLabel,
+  }[status];
+
+  async function create(): Promise<void> {
+    const scopes: Array<"read" | "write"> = [];
+    if (read) scopes.push("read");
+    if (write) scopes.push("write");
+    setCreating(true);
+    setError(null);
+    try {
+      const result = await createApiTokenAction({ name, scopes }, readCsrfToken());
+      if (!result.ok) {
+        setError(S.apiTokensCreateError);
+        return;
+      }
+      setCreated(result.value);
+      setCreateOpen(false);
+      setName("");
+      setRead(true);
+      setWrite(true);
+      setTokens((current) => [
+        {
+          id: result.value.id,
+          name: result.value.name,
+          scopes: result.value.scopes,
+          createdAtIso: new Date().toISOString(),
+          lastUsedAtIso: null,
+        },
+        ...current,
+      ]);
+      router.refresh();
+    } catch {
+      setError(S.apiTokensCreateError);
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function revoke(id: string): Promise<void> {
+    setPendingId(id);
+    setError(null);
+    try {
+      const result = await revokeApiTokenAction({ id }, readCsrfToken());
+      if (!result.ok) {
+        setError(S.apiTokensRevokeError);
+        return;
+      }
+      setTokens((current) => current.filter((token) => token.id !== id));
+      router.refresh();
+    } catch {
+      setError(S.apiTokensRevokeError);
+    } finally {
+      setPendingId(null);
+    }
+  }
+
+  return (
+    <SettingsCard>
+      <SettingsCardHeader
+        icon={<KeyRound className="size-4" aria-hidden="true" />}
+        title={S.apiTokensList}
+        description={S.apiTokensListDescription}
+        actions={
+          <Button type="button" onClick={() => setCreateOpen(true)}>
+            {S.apiTokensCreate}
+          </Button>
+        }
+      />
+      <SettingsCardBody className="p-0">
+        {tokens.length === 0 ? (
+          <p className="p-5 text-sm text-muted-foreground">{S.apiTokensEmpty}</p>
+        ) : (
+          <ul className="divide-y">
+            {tokens.map((token) => (
+              <li key={token.id} className="flex items-center gap-4 px-5 py-4">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{token.name}</p>
+                  <p className="flex flex-wrap gap-1.5">
+                    {token.scopes.map((scope) => (
+                      <Badge key={scope} variant="secondary">
+                        {scope}
+                      </Badge>
+                    ))}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {S.apiTokensCreated(formatDate(token.createdAtIso))}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {token.lastUsedAtIso === null
+                      ? S.apiTokensNeverUsed
+                      : S.apiTokensLastUsed(formatDate(token.lastUsedAtIso))}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={pendingId !== null}
+                  onClick={() => void revoke(token.id)}
+                >
+                  {pendingId === token.id ? S.apiTokensRevoking : S.apiTokensRevoke}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {error !== null ? (
+          <p className="border-t px-5 py-3 text-sm text-red-600" aria-live="polite">
+            {error}
+          </p>
+        ) : null}
+      </SettingsCardBody>
+
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{S.apiTokensCreateTitle}</DialogTitle>
+            <DialogDescription>{S.apiTokensCreateDescription}</DialogDescription>
+          </DialogHeader>
+          <form
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void create();
+            }}
+          >
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={nameInputId} className="text-sm font-medium">
+                {S.apiTokensNameLabel}
+              </label>
+              <Input
+                id={nameInputId}
+                value={name}
+                maxLength={200}
+                onChange={(event) => setName(event.currentTarget.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Checkbox checked={read} onCheckedChange={setRead} label={S.apiTokensScopeRead} />
+              <Checkbox checked={write} onCheckedChange={setWrite} label={S.apiTokensScopeWrite} />
+            </div>
+            <DialogFooter>
+              <Button type="submit" disabled={creating}>
+                {creating ? S.apiTokensCreating : S.apiTokensSubmit}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={created !== null}
+        onOpenChange={(open) => {
+          if (open !== true) setCreated(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{S.apiTokensCreatedTitle}</DialogTitle>
+            <DialogDescription>{S.apiTokensCreatedDescription}</DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-2">
+            <Input
+              readOnly
+              value={created?.token ?? ""}
+              aria-label={S.apiTokensTokenLabel}
+              className="font-mono text-xs"
+              onFocus={(event) => event.currentTarget.select()}
+            />
+            <Button type="button" variant="outline" onClick={() => void copy(created?.token ?? "")}>
+              {copyLabel}
+            </Button>
+          </div>
+          <DialogFooter>
+            <Button type="button" onClick={() => setCreated(null)}>
+              {S.apiTokensDone}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </SettingsCard>
+  );
+}

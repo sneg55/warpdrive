@@ -22,12 +22,8 @@ async function primaryVisibilityGroupId(
   return user?.primaryVisibilityGroupId ?? null;
 }
 
-export function buildAppContext(db: Db, actor: HydratedActor): AppContext {
-  return {
-    db,
-    actor,
-    session: { userId: actor.id, sessionId: `mcp:${actor.id}` },
-  };
+export function buildAppContext(db: Db, actor: HydratedActor, sessionId: string): AppContext {
+  return { db, actor, session: { userId: actor.id, sessionId } };
 }
 
 export function toAuthUser(actor: HydratedActor): AuthUser {

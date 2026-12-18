@@ -3,7 +3,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { expect, test } from "vitest";
 import { withTestDb } from "@/db/testing";
 import { seedUser } from "@/db/testing/factories";
-import { buildAppContext } from "@/features/mcp/actorContext";
+import { buildAppContext } from "@/server/actorContext";
 import { hydrateActor } from "@/server/hydrateActor";
 import { buildMcpServer } from "./server";
 
@@ -56,7 +56,7 @@ test("tools/list serves the complete tool set over the wire, JSON-Schema represe
     expect(actor).not.toBeNull();
     if (actor === null) return;
 
-    const server = buildMcpServer(() => buildAppContext(db, actor), db);
+    const server = buildMcpServer(() => buildAppContext(db, actor, `mcp:`), db);
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);
     const client = new Client({ name: "test", version: "0.0.0" });

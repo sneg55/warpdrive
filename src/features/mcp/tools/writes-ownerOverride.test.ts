@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { deals, leads, permissionSets } from "@/db/schema";
 import { withTestDb } from "@/db/testing";
 import { seedPipelineWithStages, seedUser } from "@/db/testing/factories";
-import { buildAppContext } from "@/features/mcp/actorContext";
+import { buildAppContext } from "@/server/actorContext";
 import { hydrateActor } from "@/server/hydrateActor";
 import { registerWriteTools } from "./writes";
 
@@ -24,7 +24,7 @@ async function creatorTools(db: Parameters<typeof seedUser>[0]) {
   const actor = await hydrateActor(db, creator.id, AbortSignal.timeout(5_000));
   if (actor === null) throw new Error("hydrate failed");
   const server = new McpServer({ name: "write-tools-test", version: "1.0.0" });
-  const tools = registerWriteTools(server, () => buildAppContext(db, actor), db);
+  const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
   return { tools, creator, target };
 }
 

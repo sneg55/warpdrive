@@ -26,6 +26,7 @@
     "db:seed:smoke": "tsx --env-file .env scripts/seed-smoke.ts",
     "db:seed:smoke:phase5": "tsx --env-file .env scripts/seed-smoke-phase5.ts",
     "db:seed:demo": "tsx --env-file .env scripts/seed-demo.ts",
+    "openapi:generate": "tsx scripts/generate-openapi.ts",
     "email:sweep-spam": "tsx --env-file .env src/entrypoints/sweepSpam.ts"
   },
   "keywords": [],
@@ -94,6 +95,7 @@
     "zustand": "^5.0.14"
   },
   "devDependencies": {
+    "@asteasolutions/zod-to-openapi": "^9.2.0",
     "@biomejs/biome": "^2.5.1",
     "@next/eslint-plugin-next": "^16.4.6",
     "@tailwindcss/postcss": "^4.3.2",

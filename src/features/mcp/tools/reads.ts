@@ -6,10 +6,10 @@ import { orgFilterSchema, personFilterSchema } from "@/features/contacts/contact
 import { orgSortInput, personSortInput } from "@/features/contacts/schemas";
 import { getWorkspace } from "@/features/deal-workspace/summaryRepo";
 import { leadByIdInput, leadListInput } from "@/features/leads/schemas";
-import { toAuthUser } from "@/features/mcp/actorContext";
 import { filterDefinition } from "@/features/saved-filters/schemas";
 import { searchInput } from "@/features/search/schemas";
 import { dashboardInput } from "@/features/stats/schemas";
+import { toAuthUser } from "@/server/actorContext";
 import { createCaller } from "@/server/trpc/root";
 import { registerEmailReadTools } from "./reads-email";
 import { registerMailboxReadTools } from "./reads-mailbox";

@@ -5,7 +5,7 @@ import { ERROR_IDS } from "@/constants/errorIds";
 import { organizations, permissionSets, persons } from "@/db/schema";
 import { withTestDb } from "@/db/testing";
 import { seedUser } from "@/db/testing/factories";
-import { buildAppContext } from "@/features/mcp/actorContext";
+import { buildAppContext } from "@/server/actorContext";
 import { hydrateActor } from "@/server/hydrateActor";
 import { registerWriteTools } from "./writes";
 

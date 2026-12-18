@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { expect, test } from "vitest";
 import { withTestDb } from "@/db/testing";
 import { seedPipelineWithStages, seedUser } from "@/db/testing/factories";
-import { buildAppContext } from "@/features/mcp/actorContext";
+import { buildAppContext } from "@/server/actorContext";
 import { hydrateActor } from "@/server/hydrateActor";
 import { registerWriteTools } from "./writes";
 
@@ -44,7 +44,7 @@ test("create_email_draft saves a draft in the actor's mailbox, linked to the dea
     if (actor === null) throw new Error("actor missing");
 
     const server = new McpServer({ name: "email-tools-test", version: "1.0.0" });
-    const tools = registerWriteTools(server, () => buildAppContext(db, actor), db);
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
     const result = await tools.invoke("create_email_draft", {
       to: ["poc@example.com"],
       cc: ["cc@example.com"],
@@ -84,7 +84,7 @@ test("create_email_draft turns the plain-text body into escaped html paragraphs"
     if (actor === null) throw new Error("actor missing");
 
     const server = new McpServer({ name: "email-tools-test", version: "1.0.0" });
-    const tools = registerWriteTools(server, () => buildAppContext(db, actor), db);
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
     await tools.invoke("create_email_draft", {
       to: ["poc@example.com"],
       subject: "Hi",
@@ -107,7 +107,7 @@ test("create_email_draft fails with a typed error when the actor has no connecte
     if (actor === null) throw new Error("actor missing");
 
     const server = new McpServer({ name: "email-tools-test", version: "1.0.0" });
-    const tools = registerWriteTools(server, () => buildAppContext(db, actor), db);
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
     const result = await tools.invoke("create_email_draft", {
       to: ["poc@example.com"],
       subject: "Hi",
@@ -127,7 +127,7 @@ test("create_email_draft rejects a deal id that names no deal", async () => {
     if (actor === null) throw new Error("actor missing");
 
     const server = new McpServer({ name: "email-tools-test", version: "1.0.0" });
-    const tools = registerWriteTools(server, () => buildAppContext(db, actor), db);
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
     const result = await tools.invoke("create_email_draft", {
       to: ["poc@example.com"],
       subject: "Hi",
@@ -166,7 +166,7 @@ test("update_email_draft patches only the given fields and keeps the rest of the
     if (actor === null) throw new Error("actor missing");
 
     const server = new McpServer({ name: "email-tools-test", version: "1.0.0" });
-    const tools = registerWriteTools(server, () => buildAppContext(db, actor), db);
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
     const result = await tools.invoke("update_email_draft", {
       draftId,
       body: "Validation ships today.",
@@ -201,7 +201,7 @@ test("update_email_draft escapes the plain-text body it is handed", async () => 
     if (actor === null) throw new Error("actor missing");
 
     const server = new McpServer({ name: "email-tools-test", version: "1.0.0" });
-    const tools = registerWriteTools(server, () => buildAppContext(db, actor), db);
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
     await tools.invoke("update_email_draft", {
       draftId,
       subject: "Revised",
@@ -232,7 +232,7 @@ test("update_email_draft leaves the linked deal untouched", async () => {
     const before = (await db.execute(sql`SELECT updated_at, last_activity_at FROM deals`)).rows[0];
 
     const server = new McpServer({ name: "email-tools-test", version: "1.0.0" });
-    const tools = registerWriteTools(server, () => buildAppContext(db, actor), db);
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
     const result = await tools.invoke("update_email_draft", { draftId, subject: "Revised" });
     expect(result.isError).not.toBe(true);
 
@@ -252,7 +252,7 @@ test("update_email_draft refuses a draft that belongs to another user", async ()
     if (actor === null) throw new Error("actor missing");
 
     const server = new McpServer({ name: "email-tools-test", version: "1.0.0" });
-    const tools = registerWriteTools(server, () => buildAppContext(db, actor), db);
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
     const result = await tools.invoke("update_email_draft", { draftId, subject: "Hijacked" });
 
     expect(result.isError).toBe(true);
@@ -273,7 +273,7 @@ test("delete_email_draft removes the actor's own draft", async () => {
     if (actor === null) throw new Error("actor missing");
 
     const server = new McpServer({ name: "email-tools-test", version: "1.0.0" });
-    const tools = registerWriteTools(server, () => buildAppContext(db, actor), db);
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
     const result = await tools.invoke("delete_email_draft", { draftId });
 
     expect(result.isError).not.toBe(true);
@@ -292,7 +292,7 @@ test("delete_email_draft refuses a draft that belongs to another user", async ()
     if (actor === null) throw new Error("actor missing");
 
     const server = new McpServer({ name: "email-tools-test", version: "1.0.0" });
-    const tools = registerWriteTools(server, () => buildAppContext(db, actor), db);
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
     const result = await tools.invoke("delete_email_draft", { draftId });
 
     expect(result.isError).toBe(true);
@@ -310,7 +310,7 @@ test("update_email_draft rejects a call that names no field to change", async ()
     if (actor === null) throw new Error("actor missing");
 
     const server = new McpServer({ name: "email-tools-test", version: "1.0.0" });
-    const tools = registerWriteTools(server, () => buildAppContext(db, actor), db);
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
     const result = await tools.invoke("update_email_draft", { draftId, bodyHtml: "<p>wrong</p>" });
 
     expect(result.isError).toBe(true);
@@ -331,7 +331,7 @@ test("update_email_draft can clear the recipients of an unsent draft", async () 
     if (actor === null) throw new Error("actor missing");
 
     const server = new McpServer({ name: "email-tools-test", version: "1.0.0" });
-    const tools = registerWriteTools(server, () => buildAppContext(db, actor), db);
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
     const result = await tools.invoke("update_email_draft", { draftId, to: [] });
 
     expect(result.isError).not.toBe(true);

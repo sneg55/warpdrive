@@ -13,7 +13,7 @@ import {
   leadCreateInput,
   leadUpdateInput,
 } from "@/features/leads/schemas";
-import { buildEntityCreateSession, toPermSetUser } from "@/features/mcp/actorContext";
+import { buildEntityCreateSession, toPermSetUser } from "@/server/actorContext";
 import {
   type GetCtx,
   getToolActor,

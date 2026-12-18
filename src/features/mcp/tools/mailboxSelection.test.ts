@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 import { expect, test } from "vitest";
 import { withTestDb } from "@/db/testing";
 import { seedUser } from "@/db/testing/factories";
-import { buildAppContext } from "@/features/mcp/actorContext";
+import { buildAppContext } from "@/server/actorContext";
 import { buildMcpServer } from "../server";
 import { actorOf, payload, seedPersonal, seedTeam } from "./mailboxTools.test-helpers";
 import { registerReadTools } from "./reads";
@@ -20,7 +20,7 @@ test("create_email_draft with a team mailbox address drafts into that mailbox", 
     const teamId = await seedTeam(db, "media@example.com", [user.id], "agentic_inbox");
     const actor = await actorOf(db, user.id);
     const server = new McpServer({ name: "t", version: "1.0.0" });
-    const tools = registerWriteTools(server, () => buildAppContext(db, actor), db);
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
 
     const result = await tools.invoke("create_email_draft", {
       ...draftInput,
@@ -44,7 +44,7 @@ test("create_email_draft with an address the caller cannot use returns an error 
     await seedTeam(db, "media@example.com", [other.id]);
     const actor = await actorOf(db, user.id);
     const server = new McpServer({ name: "t", version: "1.0.0" });
-    const tools = registerWriteTools(server, () => buildAppContext(db, actor), db);
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
 
     for (const mailbox of ["media@example.com", "other@example.com", "nobody@example.com"]) {
       const result = await tools.invoke("create_email_draft", { ...draftInput, mailbox });
@@ -62,7 +62,7 @@ test("create_email_draft without mailbox keeps the personal mailbox", async () =
     await seedTeam(db, "media@example.com", [user.id]);
     const actor = await actorOf(db, user.id);
     const server = new McpServer({ name: "t", version: "1.0.0" });
-    const tools = registerWriteTools(server, () => buildAppContext(db, actor), db);
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
 
     const result = await tools.invoke("create_email_draft", draftInput);
 
@@ -84,7 +84,7 @@ test("list_mailboxes returns personal and team mailboxes the caller can use", as
     await seedTeam(db, "hidden@example.com", [other.id]);
     const actor = await actorOf(db, user.id);
     const server = new McpServer({ name: "t", version: "1.0.0" });
-    const reads = registerReadTools(server, () => buildAppContext(db, actor));
+    const reads = registerReadTools(server, () => buildAppContext(db, actor, `mcp:`));
 
     const result = payload(await reads.invoke("list_mailboxes", {})) as {
       mailboxes: Array<Record<string, string>>;
@@ -111,7 +111,7 @@ test("the tool list still includes every tool", async () => {
   await withTestDb(async (db) => {
     const user = await seedUser(db, {});
     const actor = await actorOf(db, user.id);
-    const server = buildMcpServer(() => buildAppContext(db, actor), db);
+    const server = buildMcpServer(() => buildAppContext(db, actor, `mcp:`), db);
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);
     const client = new Client({ name: "test", version: "0.0.0" });

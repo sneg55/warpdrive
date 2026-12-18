@@ -18,7 +18,8 @@
       "!**/node_modules",
       "!**/globals.css",
       "!**/parity-tools",
-      "!docs/parity-baselines"
+      "!docs/parity-baselines",
+      "!**/openapi.json"
     ]
   },
   "formatter": {

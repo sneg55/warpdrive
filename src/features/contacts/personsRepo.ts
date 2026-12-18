@@ -1,4 +1,4 @@
-import { and, eq, getTableColumns, isNull } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import type { Person } from "@/db/schema";
@@ -220,6 +220,27 @@ export async function updatePerson(
     await afterEmailEdit(tx, input, current, row, signal);
     return ok(row);
   });
+}
+
+export async function findPersonsByEmail(
+  db: Db,
+  actor: ContactActor,
+  email: string,
+  signal: AbortSignal,
+): Promise<Person[]> {
+  signal.throwIfAborted();
+  const rows = await db
+    .select()
+    .from(persons)
+    .where(
+      and(
+        isNull(persons.deletedAt),
+        sql`person_email_addresses(${persons.emails}) @> ARRAY[lower(btrim(${email}))]`,
+      ),
+    )
+    .orderBy(desc(persons.createdAt));
+  signal.throwIfAborted();
+  return rows.filter((row) => canSee(actor, toVisibleRecord(row)) === true);
 }
 
 export type PersonDetail = Person & { ownerName: string | null };

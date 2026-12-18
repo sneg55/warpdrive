@@ -2,10 +2,10 @@ import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { verifyAccessToken } from "@/features/oauth/tokens";
+import { buildAppContext } from "@/server/actorContext";
 import { hydrateActor } from "@/server/hydrateActor";
 import type { AppContext } from "@/server/trpc/context";
 import { err, ok, type Result } from "@/types/result";
-import { buildAppContext } from "./actorContext";
 
 function bearerToken(authorizationHeader: string | null): string | null {
   if (authorizationHeader === null) return null;
@@ -37,5 +37,5 @@ export async function authenticateMcp(
     scopes: [],
     expiresAt: Math.floor(verified.value.expiresAt.getTime() / 1_000),
   };
-  return ok({ ctx: buildAppContext(db, actor), authInfo });
+  return ok({ ctx: buildAppContext(db, actor, `mcp:${actor.id}`), authInfo });
 }

@@ -1,0 +1,50 @@
+import { AppError, ERROR_IDS, type ErrorId } from "@/constants/errorIds";
+
+export type ApiScope = "read" | "write";
+
+const STATUS_BY_ID: ReadonlyMap<string, number> = new Map<string, number>([
+  [ERROR_IDS.API_TOKEN_INVALID, 401],
+  [ERROR_IDS.API_TOKEN_REVOKED, 401],
+  [ERROR_IDS.API_SCOPE_DENIED, 403],
+  [ERROR_IDS.API_MEDIA_TYPE, 415],
+  [ERROR_IDS.API_QUERY_INVALID, 400],
+  [ERROR_IDS.API_BODY_MALFORMED, 400],
+  [ERROR_IDS.API_TOKEN_NOT_FOUND, 404],
+  [ERROR_IDS.API_TOKEN_INPUT_INVALID, 400],
+  [ERROR_IDS.CONTACT_NOT_FOUND, 404],
+  [ERROR_IDS.LEAD_NOT_FOUND, 404],
+  [ERROR_IDS.CONTACT_CREATE_INPUT_INVALID, 400],
+  [ERROR_IDS.CONTACT_UPDATE_INPUT_INVALID, 400],
+  [ERROR_IDS.LEAD_UPDATE_INPUT_INVALID, 400],
+  [ERROR_IDS.LEAD_CREATE_INPUT_INVALID, 400],
+  [ERROR_IDS.CF_VALUE_INVALID, 400],
+  [ERROR_IDS.CF_INPUT_INVALID, 400],
+  [ERROR_IDS.USER_NOT_FOUND, 404],
+]);
+
+export function apiErrorStatus(id: ErrorId): number {
+  if (id.startsWith("E_PERM_")) return 403;
+  return STATUS_BY_ID.get(id) ?? 500;
+}
+
+export interface ApiErrorBody {
+  ok: false;
+  error: { id: ErrorId; message: string };
+}
+
+export function apiErrorBody(error: AppError): ApiErrorBody {
+  return { ok: false, error: { id: error.id, message: error.message } };
+}
+
+export function apiErrorResponse(error: AppError): Response {
+  return Response.json(apiErrorBody(error), { status: apiErrorStatus(error.id) });
+}
+
+export function apiJsonResponse(value: unknown, status: number): Response {
+  return Response.json(value, { status });
+}
+
+export function scopeDenied(scopes: readonly string[], scope: ApiScope): AppError | null {
+  if (scopes.includes(scope)) return null;
+  return new AppError(ERROR_IDS.API_SCOPE_DENIED, `API token lacks the ${scope} scope`);
+}

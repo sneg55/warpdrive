@@ -6,7 +6,7 @@ import { completeActivity, createActivity } from "@/features/activities/repo";
 import { activityCreateInput, activityUpdateInput } from "@/features/activities/schemas";
 import { createNote } from "@/features/collaboration/notesRepo";
 import { noteCreateInput } from "@/features/collaboration/notesSchemas";
-import { toAuthUser, toPermSetUser } from "@/features/mcp/actorContext";
+import { toAuthUser, toPermSetUser } from "@/server/actorContext";
 import {
   type GetCtx,
   getToolActor,

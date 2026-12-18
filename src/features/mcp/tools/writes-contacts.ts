@@ -8,9 +8,9 @@ import {
   personCreateInput,
   personUpdateInput,
 } from "@/features/contacts/schemas";
-import { buildContactActor, toPermSetUser } from "@/features/mcp/actorContext";
 import { can } from "@/features/permissions/can";
 import { permDenied } from "@/features/permissions/denial";
+import { buildContactActor, toPermSetUser } from "@/server/actorContext";
 import {
   type GetCtx,
   getToolActor,

@@ -38,6 +38,7 @@ describe("error IDs", () => {
       "AINBOX",
       "EMAIL",
       "IMAP",
+      "API",
     ];
     for (const id of Object.values(ERROR_IDS)) {
       const m = /^E_([A-Z]+)_(\d{3})$/.exec(id);
@@ -100,5 +101,14 @@ describe("error IDs", () => {
     expect(ERROR_IDS.UI_ERROR_UNIDENTIFIED).toBe("E_UI_004");
     expect(ERROR_IDS.LEAD_CONVERT_IN_PROGRESS).toBe("E_LEAD_009");
     expect(ERROR_IDS.IMPORT_UPLOAD_FAILED).toBe("E_IMPORT_012");
+  });
+
+  test("the HTTP API has its own ids", () => {
+    expect(ERROR_IDS.API_TOKEN_INVALID).toBe("E_API_001");
+    expect(ERROR_IDS.API_TOKEN_REVOKED).toBe("E_API_002");
+    expect(ERROR_IDS.API_SCOPE_DENIED).toBe("E_API_003");
+    expect(ERROR_IDS.API_MEDIA_TYPE).toBe("E_API_004");
+    expect(ERROR_IDS.API_QUERY_INVALID).toBe("E_API_005");
+    expect(ERROR_IDS.API_BODY_MALFORMED).toBe("E_API_006");
   });
 });
