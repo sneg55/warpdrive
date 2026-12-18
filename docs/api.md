@@ -81,14 +81,12 @@ Request body (JSON, `Content-Type: application/json` required):
 ```json
 {
   "title": "Contact form: Jane Doe",
-  "personId": "b15f0e64-...",
+  "personId": "b15f0e64-8d1c-4f3a-9e2b-6a7c5d4e3f21",
   "value": null,
   "orgId": null,
   "expectedCloseDate": null,
   "labels": ["inbound"],
   "sourceOrigin": "contact_form",
-  "ownerId": null,
-  "visibilityGroupId": null,
   "customFields": {}
 }
 ```
