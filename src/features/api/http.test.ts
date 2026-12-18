@@ -46,6 +46,17 @@ describe("API error to status mapping", () => {
     expect(await res.json()).toEqual({ id: "x" });
   });
 
+  test("success and error responses are private and uncacheable", () => {
+    expect(apiJsonResponse({ id: "x" }, 200).headers.get("cache-control")).toBe(
+      "private, no-store",
+    );
+    expect(
+      apiErrorResponse(
+        new AppError(ERROR_IDS.API_TOKEN_INVALID, "API token is required"),
+      ).headers.get("cache-control"),
+    ).toBe("private, no-store");
+  });
+
   test("the scope gate denies exactly the missing scope", () => {
     expect(scopeDenied(["read", "write"], "write")).toBeNull();
     expect(scopeDenied(["read", "write"], "read")).toBeNull();

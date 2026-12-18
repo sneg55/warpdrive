@@ -1,3 +1,4 @@
+import { API_RESPONSE_CACHE_CONTROL } from "@/constants/apiResponse";
 import { AppError, ERROR_IDS, type ErrorId } from "@/constants/errorIds";
 
 export type ApiScope = "read" | "write";
@@ -39,11 +40,17 @@ export function apiErrorBody(error: AppError): ApiErrorBody {
 }
 
 export function apiErrorResponse(error: AppError): Response {
-  return Response.json(apiErrorBody(error), { status: apiErrorStatus(error.id) });
+  return Response.json(apiErrorBody(error), {
+    status: apiErrorStatus(error.id),
+    headers: { "cache-control": API_RESPONSE_CACHE_CONTROL },
+  });
 }
 
 export function apiJsonResponse(value: unknown, status: number): Response {
-  return Response.json(value, { status });
+  return Response.json(value, {
+    status,
+    headers: { "cache-control": API_RESPONSE_CACHE_CONTROL },
+  });
 }
 
 export function scopeDenied(scopes: readonly string[], scope: ApiScope): AppError | null {
