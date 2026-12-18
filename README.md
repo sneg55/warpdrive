@@ -36,6 +36,7 @@ Pipedrive.
 - [Tech stack](#tech-stack)
 - [Quickstart (local development)](#quickstart-local-development)
 - [Self-hosting](#self-hosting)
+- [Integrations](#integrations)
 - [Tests](#tests)
 - [Project status](#project-status)
 - [Contributing](#contributing)
@@ -175,6 +176,13 @@ docker compose up -d --build
 Caddy provisions TLS for your domain automatically; Postgres and Garage stay on the internal
 network. See [`docs/deploy.md`](docs/deploy.md) for the full guide, including Google OAuth
 setup, the `s3.` subdomain for file uploads, and every required environment variable.
+
+## Integrations
+
+Scripts and website form handlers call the HTTP API under `/api/v1` with API tokens; the endpoints,
+errors, token management and OpenAPI export are documented in [`docs/api.md`](docs/api.md).
+
+AI clients connect through the OAuth-authenticated MCP server described in [`docs/mcp-server.md`](docs/mcp-server.md).
 
 ## Tests
 

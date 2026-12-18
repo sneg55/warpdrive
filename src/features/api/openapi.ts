@@ -87,10 +87,8 @@ export function buildOpenApiDocument() {
     type: "apiKey",
     in: "header",
     name: "x-api-token",
-  });
-  registry.registerComponent("securitySchemes", "BearerAuth", {
-    type: "http",
-    scheme: "bearer",
+    description:
+      "The same API token is also accepted as an Authorization: Bearer header outside Swagger UI.",
   });
 
   const authErrors = {
@@ -196,7 +194,7 @@ export function buildOpenApiDocument() {
       description:
         "Script-facing JSON API under /api/v1. Authenticate with an API token in x-api-token or Authorization: Bearer.",
     },
-    security: [{ ApiTokenHeader: [] }, { BearerAuth: [] }],
+    security: [{ ApiTokenHeader: [] }],
   });
 }
 

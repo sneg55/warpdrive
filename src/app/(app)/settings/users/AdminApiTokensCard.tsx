@@ -58,6 +58,8 @@ export function AdminApiTokensCard({
 }): React.ReactNode {
   const router = useRouter();
   const nameInputId = useId();
+  const readId = useId();
+  const writeId = useId();
   const { status, copy } = useCopyToClipboard();
   const [tokens, setTokens] = useState(initialTokens);
   const [pendingId, setPendingId] = useState<string | null>(null);
@@ -167,8 +169,28 @@ export function AdminApiTokensCard({
               onChange={(event) => setName(event.currentTarget.value)}
             />
           </div>
-          <Checkbox checked={read} onCheckedChange={setRead} label={S.apiTokensScopeRead} />
-          <Checkbox checked={write} onCheckedChange={setWrite} label={S.apiTokensScopeWrite} />
+          <div className="flex items-center gap-2 text-sm">
+            <Checkbox
+              id={readId}
+              checked={read}
+              onCheckedChange={setRead}
+              label={S.apiTokensScopeRead}
+            />
+            <label htmlFor={readId} className="cursor-pointer">
+              {S.apiTokensScopeRead}
+            </label>
+          </div>
+          <div className="flex items-center gap-2 text-sm">
+            <Checkbox
+              id={writeId}
+              checked={write}
+              onCheckedChange={setWrite}
+              label={S.apiTokensScopeWrite}
+            />
+            <label htmlFor={writeId} className="cursor-pointer">
+              {S.apiTokensScopeWrite}
+            </label>
+          </div>
           <Button type="submit" disabled={minting || userId === ""}>
             {minting ? S.adminApiTokensMinting : S.adminApiTokensMint}
           </Button>

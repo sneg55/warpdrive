@@ -77,4 +77,16 @@ describe("AdminApiTokensCard", () => {
       "wd_ABCDEFGH2345_secret",
     );
   });
+
+  it("labels both scope checkboxes visibly", () => {
+    render(<AdminApiTokensCard tokens={[]} users={USERS} />);
+    expect(screen.getByText(SETTINGS_STRINGS.apiTokensScopeRead)).not.toBeNull();
+    expect(screen.getByText(SETTINGS_STRINGS.apiTokensScopeWrite)).not.toBeNull();
+    expect(
+      screen.getByRole("checkbox", { name: SETTINGS_STRINGS.apiTokensScopeRead }),
+    ).not.toBeNull();
+    expect(
+      screen.getByRole("checkbox", { name: SETTINGS_STRINGS.apiTokensScopeWrite }),
+    ).not.toBeNull();
+  });
 });

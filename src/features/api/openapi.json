@@ -8,9 +8,6 @@
   "security": [
     {
       "ApiTokenHeader": []
-    },
-    {
-      "BearerAuth": []
     }
   ],
   "components": {
@@ -18,11 +15,8 @@
       "ApiTokenHeader": {
         "type": "apiKey",
         "in": "header",
-        "name": "x-api-token"
-      },
-      "BearerAuth": {
-        "type": "http",
-        "scheme": "bearer"
+        "name": "x-api-token",
+        "description": "The same API token is also accepted as an Authorization: Bearer header outside Swagger UI."
       }
     },
     "schemas": {

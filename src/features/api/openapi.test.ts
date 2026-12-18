@@ -25,6 +25,13 @@ describe("OpenAPI document", () => {
     expect(doc.components?.schemas?.ErrorBody).toBeDefined();
   });
 
+  test("a single security scheme is exposed so Swagger UI shows one authorization form", () => {
+    const doc = buildOpenApiDocument();
+    expect(Object.keys(doc.components?.securitySchemes ?? {})).toEqual(["ApiTokenHeader"]);
+    expect(doc.security).toEqual([{ ApiTokenHeader: [] }]);
+    expect(doc.info.description).toContain("Authorization: Bearer");
+  });
+
   test("the lead create body defaults sourceOrigin to api", () => {
     const doc = buildOpenApiDocument();
     const post = doc.paths?.["/api/v1/leads"]?.post;

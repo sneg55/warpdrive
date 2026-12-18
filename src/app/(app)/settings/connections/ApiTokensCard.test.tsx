@@ -68,4 +68,21 @@ describe("ApiTokensCard", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensDone }));
   });
+
+  it("labels both scope checkboxes visibly and toggles them from the label", async () => {
+    render(<ApiTokensCard tokens={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensCreate }));
+    const readBox = await screen.findByRole("checkbox", {
+      name: SETTINGS_STRINGS.apiTokensScopeRead,
+    });
+    const writeBox = screen.getByRole("checkbox", {
+      name: SETTINGS_STRINGS.apiTokensScopeWrite,
+    });
+    expect(screen.getByText(SETTINGS_STRINGS.apiTokensScopeRead)).not.toBeNull();
+    expect(screen.getByText(SETTINGS_STRINGS.apiTokensScopeWrite)).not.toBeNull();
+    expect(readBox.getAttribute("aria-checked")).toBe("true");
+    expect(writeBox.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByText(SETTINGS_STRINGS.apiTokensScopeRead));
+    expect(readBox.getAttribute("aria-checked")).toBe("false");
+  });
 });
