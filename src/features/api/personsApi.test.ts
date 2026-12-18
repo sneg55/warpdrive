@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
-import { persons } from "@/db/schema";
+import { permissionSets, persons } from "@/db/schema";
 import { withTestDb } from "@/db/testing";
 import { seedUser } from "@/db/testing/factories";
 import { getPersons, postPersons } from "./personsApi";
@@ -43,6 +43,29 @@ function getRequest(opts: { token?: string; query?: string }): Request {
     method: "GET",
     headers,
   });
+}
+
+interface SeededPersonCreator {
+  userId: string;
+  token: string;
+}
+
+async function seedPersonCreator(
+  db: Parameters<Parameters<typeof withTestDb>[0]>[0],
+  overrides?: { name?: string },
+): Promise<SeededPersonCreator> {
+  const [set] = await db
+    .insert(permissionSets)
+    .values({ name: "Person creator", flags: { "contact.create": true } })
+    .returning();
+  const user = await seedUser(db, { permissionSetId: set?.id, ...overrides });
+  const created = await createApiToken(
+    db,
+    { userId: user.id, name: "Person form", createdBy: user.id },
+    SIG(),
+  );
+  if (!created.ok) throw new Error("token creation failed");
+  return { userId: user.id, token: created.value.token };
 }
 
 describe("GET /api/v1/persons", () => {
@@ -119,18 +142,11 @@ describe("GET /api/v1/persons", () => {
 
   test("a padded mixed-case address matches the stored person", async () => {
     await withTestDb(async (db) => {
-      const user = await seedUser(db);
-      const created = await createApiToken(
-        db,
-        { userId: user.id, name: "Form", createdBy: user.id },
-        SIG(),
-      );
-      expect(created.ok).toBe(true);
-      if (!created.ok) return;
+      const form = await seedPersonCreator(db);
       const posted = await postPersons(
         db,
         postRequest({
-          token: created.value.token,
+          token: form.token,
           body: JSON.stringify({
             name: "Jane Doe",
             emails: [{ label: "form", value: "Jane@Example.com" }],
@@ -143,7 +159,7 @@ describe("GET /api/v1/persons", () => {
       const res = await getPersons(
         db,
         getRequest({
-          token: created.value.token,
+          token: form.token,
           query: `?email=${encodeURIComponent(" jane@example.com ")}`,
         }),
         SIG(),
@@ -177,25 +193,20 @@ describe("GET /api/v1/persons", () => {
 
   test("persons invisible to the bound user are excluded from the results", async () => {
     await withTestDb(async (db) => {
-      const owner = await seedUser(db, { name: "Owner" });
+      const owner = await seedPersonCreator(db, { name: "Owner" });
       const stranger = await seedUser(db, { name: "Stranger" });
-      const ownerToken = await createApiToken(
-        db,
-        { userId: owner.id, name: "Owner form", createdBy: owner.id },
-        SIG(),
-      );
       const strangerToken = await createApiToken(
         db,
         { userId: stranger.id, name: "Stranger reader", scopes: ["read"], createdBy: stranger.id },
         SIG(),
       );
-      expect(ownerToken.ok && strangerToken.ok).toBe(true);
-      if (!ownerToken.ok || !strangerToken.ok) return;
+      expect(strangerToken.ok).toBe(true);
+      if (!strangerToken.ok) return;
 
       const posted = await postPersons(
         db,
         postRequest({
-          token: ownerToken.value.token,
+          token: owner.token,
           body: JSON.stringify({
             name: "Private Jane",
             emails: [{ label: "form", value: "private@example.com" }],
@@ -215,7 +226,7 @@ describe("GET /api/v1/persons", () => {
 
       const asOwner = await getPersons(
         db,
-        getRequest({ token: ownerToken.value.token, query: "?email=private@example.com" }),
+        getRequest({ token: owner.token, query: "?email=private@example.com" }),
         SIG(),
       );
       expect(asOwner.status).toBe(200);
@@ -260,6 +271,58 @@ describe("POST /api/v1/persons", () => {
       expect(res.status).toBe(403);
       const body = await errorBody(res);
       expect(body.error.id).toBe("E_API_003");
+    });
+  });
+
+  test("a user without the contact.create permission answers 403 E_PERM_001", async () => {
+    await withTestDb(async (db) => {
+      const user = await seedUser(db);
+      const created = await createApiToken(
+        db,
+        { userId: user.id, name: "Denied form", createdBy: user.id },
+        SIG(),
+      );
+      expect(created.ok).toBe(true);
+      if (!created.ok) return;
+      const res = await postPersons(
+        db,
+        postRequest({
+          token: created.value.token,
+          body: JSON.stringify({
+            name: "Denied Person",
+            emails: [{ label: "form", value: "denied@example.com" }],
+          }),
+        }),
+        SIG(),
+      );
+      expect(res.status).toBe(403);
+      const body = await errorBody(res);
+      expect(body.error.id).toBe("E_PERM_001");
+      const rows = await db.select().from(persons).where(eq(persons.name, "Denied Person"));
+      expect(rows).toHaveLength(0);
+    });
+  });
+
+  test("a user with the contact.create permission still gets 201", async () => {
+    await withTestDb(async (db) => {
+      const [set] = await db
+        .insert(permissionSets)
+        .values({ name: "Contact creator", flags: { "contact.create": true } })
+        .returning();
+      const user = await seedUser(db, { permissionSetId: set?.id });
+      const created = await createApiToken(
+        db,
+        { userId: user.id, name: "Allowed form", createdBy: user.id },
+        SIG(),
+      );
+      expect(created.ok).toBe(true);
+      if (!created.ok) return;
+      const res = await postPersons(
+        db,
+        postRequest({ token: created.value.token, body: validBody }),
+        SIG(),
+      );
+      expect(res.status).toBe(201);
     });
   });
 
@@ -328,18 +391,11 @@ describe("POST /api/v1/persons", () => {
 
   test("a valid body creates the person as the bound user and returns 201 with the record", async () => {
     await withTestDb(async (db) => {
-      const user = await seedUser(db);
-      const created = await createApiToken(
-        db,
-        { userId: user.id, name: "Form", createdBy: user.id },
-        SIG(),
-      );
-      expect(created.ok).toBe(true);
-      if (!created.ok) return;
+      const creator = await seedPersonCreator(db);
 
       const res = await postPersons(
         db,
-        postRequest({ token: created.value.token, body: validBody }),
+        postRequest({ token: creator.token, body: validBody }),
         SIG(),
       );
       expect(res.status).toBe(201);
@@ -349,7 +405,7 @@ describe("POST /api/v1/persons", () => {
       expect(body.primaryEmail).toBe("jane@example.com");
 
       const [row] = await db.select().from(persons).where(eq(persons.id, body.id));
-      expect(row?.ownerId).toBe(user.id);
+      expect(row?.ownerId).toBe(creator.userId);
       expect(row?.primaryEmail).toBe("jane@example.com");
     });
   });

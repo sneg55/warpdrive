@@ -44,7 +44,7 @@ async function seedLeadCreator(
 ): Promise<SeededCreator> {
   const [permissionSet] = await db
     .insert(permissionSets)
-    .values({ name: "Lead creator", flags })
+    .values({ name: `Lead creator ${Math.random().toString(36).slice(2)}`, flags })
     .returning();
   const user = await seedUser(db, { permissionSetId: permissionSet?.id });
   const created = await createApiToken(
@@ -156,21 +156,14 @@ describe("POST /api/v1/leads", () => {
 
   test("a personId the bound user cannot see answers 404 E_CONTACT_001", async () => {
     await withTestDb(async (db) => {
-      const stranger = await seedUser(db, { name: "Stranger" });
-      const strangerToken = await createApiToken(
-        db,
-        { userId: stranger.id, name: "Stranger form", createdBy: stranger.id },
-        SIG(),
-      );
-      expect(strangerToken.ok).toBe(true);
-      if (!strangerToken.ok) return;
+      const stranger = await seedLeadCreator(db, { "contact.create": true });
       const posted = await postPersons(
         db,
         new Request("http://localhost/api/v1/persons", {
           method: "POST",
           headers: {
             "content-type": "application/json",
-            "x-api-token": strangerToken.value.token,
+            "x-api-token": stranger.token,
           },
           body: JSON.stringify({
             name: "Hidden Jane",
@@ -296,7 +289,7 @@ describe("POST /api/v1/leads", () => {
 
   test("the contact form flow works end to end", async () => {
     await withTestDb(async (db) => {
-      const creator = await seedLeadCreator(db, { "deal.create": true });
+      const creator = await seedLeadCreator(db, { "deal.create": true, "contact.create": true });
       const headers = { "x-api-token": creator.token };
       const search = new Request("http://localhost/api/v1/persons?email=flow@example.com", {
         method: "GET",
