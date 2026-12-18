@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { apiTokens } from "@/db/schema";
 import type { TestDb } from "@/test/db";
 
@@ -119,7 +120,7 @@ describe("API token server actions", () => {
     await signIn(db);
     guardCsrfMock.mockImplementationOnce(() => Promise.resolve({ ok: false }));
     const r = await createApiTokenAction({ name: "No csrf", scopes: ["read"] });
-    expect(r).toEqual({ ok: false, error: { id: "E_AUTH_CSRF" } });
+    expect(r).toEqual({ ok: false, error: { id: ERROR_IDS.AUTH_CSRF } });
     expect(await tokenCount(db)).toBe(0);
   });
 
