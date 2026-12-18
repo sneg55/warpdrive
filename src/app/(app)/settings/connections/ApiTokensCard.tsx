@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/Input";
 import { CLIPBOARD_STRINGS } from "@/constants/clipboard";
+import { NUMERIC_DATE_TIME_SECONDS_FORMAT } from "@/constants/dateFormats";
 import { SETTINGS_STRINGS } from "@/constants/settingsStrings";
 import {
   type ApiTokenView,
@@ -23,6 +24,8 @@ import {
   revokeApiTokenAction,
 } from "@/features/api/actions";
 import { useCopyToClipboard } from "@/lib/clipboard/useCopyToClipboard";
+import { formatDateTime } from "@/lib/formatDateTime";
+import { useViewerZone } from "@/lib/useViewerZone";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { SettingsCard, SettingsCardBody, SettingsCardHeader } from "../SettingsSurface";
 
@@ -36,8 +39,9 @@ export interface ApiTokenListItem {
   lastUsedAtIso: string | null;
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString();
+function formatDate(iso: string, timeZone: string | null): string {
+  if (timeZone === null) return "";
+  return formatDateTime(iso, timeZone, NUMERIC_DATE_TIME_SECONDS_FORMAT);
 }
 
 export function ApiTokensCard({
@@ -46,6 +50,7 @@ export function ApiTokensCard({
   tokens: ApiTokenListItem[];
 }): React.ReactNode {
   const router = useRouter();
+  const zone = useViewerZone();
   const nameInputId = useId();
   const readId = useId();
   const writeId = useId();
@@ -148,12 +153,12 @@ export function ApiTokensCard({
                     ))}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {S.apiTokensCreated(formatDate(token.createdAtIso))}
+                    {S.apiTokensCreated(formatDate(token.createdAtIso, zone))}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {token.lastUsedAtIso === null
                       ? S.apiTokensNeverUsed
-                      : S.apiTokensLastUsed(formatDate(token.lastUsedAtIso))}
+                      : S.apiTokensLastUsed(formatDate(token.lastUsedAtIso, zone))}
                   </p>
                 </div>
                 <Button

@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SETTINGS_STRINGS } from "@/constants/settingsStrings";
+import { ViewerTimeZoneProvider } from "@/lib/useViewerZone";
 
 const createResult = vi.hoisted(() => ({
   value: {
@@ -40,11 +42,42 @@ const TOKENS = [
   },
 ];
 
+const TIMED_TOKENS = [
+  {
+    id: "22222222-2222-4222-8222-222222222222",
+    name: "Timed token",
+    scopes: ["read"],
+    createdAtIso: "2026-01-01T00:00:00.000Z",
+    lastUsedAtIso: "2026-07-01T10:00:00.000Z",
+  },
+];
+
 describe("ApiTokensCard", () => {
   it("shows an empty state when there are no tokens", () => {
     render(<ApiTokensCard tokens={[]} />);
     expect(screen.getByRole("heading", { name: SETTINGS_STRINGS.apiTokensList })).not.toBeNull();
     expect(screen.getByText(EMPTY)).not.toBeNull();
+  });
+
+  it("formats created and last-used timestamps in the viewer's zone, identically on server and client", () => {
+    const tree = (
+      <ViewerTimeZoneProvider value="Europe/Rome">
+        <ApiTokensCard tokens={TIMED_TOKENS} />
+      </ViewerTimeZoneProvider>
+    );
+    const serverMarkup = renderToStaticMarkup(tree);
+    render(tree);
+    const created = "1/1/2026, 1:00:00 AM";
+    const lastUsed = "7/1/2026, 12:00:00 PM";
+    expect(serverMarkup).toContain(created);
+    expect(serverMarkup).toContain(lastUsed);
+    expect(document.body.textContent).toContain(created);
+    expect(document.body.textContent).toContain(lastUsed);
+  });
+
+  it("does not render a guessed timestamp when the viewer uses the browser default", () => {
+    const serverMarkup = renderToStaticMarkup(<ApiTokensCard tokens={TIMED_TOKENS} />);
+    expect(serverMarkup).not.toMatch(/\d{1,2}\/\d{1,2}\/\d{4}/);
   });
 
   it("lists name, scopes, created and last used, and revokes a token", async () => {

@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { CLIPBOARD_STRINGS } from "@/constants/clipboard";
+import { NUMERIC_DATE_TIME_SECONDS_FORMAT } from "@/constants/dateFormats";
 import { SETTINGS_STRINGS } from "@/constants/settingsStrings";
 import {
   type ApiTokenView,
@@ -24,6 +25,8 @@ import {
   adminRevokeApiTokenAction,
 } from "@/features/api/actions";
 import { useCopyToClipboard } from "@/lib/clipboard/useCopyToClipboard";
+import { formatDateTime } from "@/lib/formatDateTime";
+import { useViewerZone } from "@/lib/useViewerZone";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { SettingsCard, SettingsCardBody, SettingsCardHeader } from "../SettingsSurface";
 
@@ -45,8 +48,9 @@ export interface AdminApiTokenUser {
   name: string;
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString();
+function formatDate(iso: string, timeZone: string | null): string {
+  if (timeZone === null) return "";
+  return formatDateTime(iso, timeZone, NUMERIC_DATE_TIME_SECONDS_FORMAT);
 }
 
 export function AdminApiTokensCard({
@@ -57,6 +61,7 @@ export function AdminApiTokensCard({
   users: AdminApiTokenUser[];
 }): React.ReactNode {
   const router = useRouter();
+  const zone = useViewerZone();
   const nameInputId = useId();
   const readId = useId();
   const writeId = useId();
@@ -217,7 +222,7 @@ export function AdminApiTokensCard({
                     ) : null}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {S.apiTokensCreated(formatDate(token.createdAtIso))}
+                    {S.apiTokensCreated(formatDate(token.createdAtIso, zone))}
                   </p>
                 </div>
                 {token.revokedAtIso === null ? (

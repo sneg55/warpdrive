@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { SETTINGS_STRINGS } from "@/constants/settingsStrings";
+import { ViewerTimeZoneProvider } from "@/lib/useViewerZone";
 
 beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn();
@@ -52,6 +54,19 @@ const TOKENS = [
   },
 ];
 
+const TIMED_TOKENS = [
+  {
+    id: "t1",
+    userId: ALICE_ID,
+    userName: "Alice",
+    name: "Timed token",
+    scopes: ["read"],
+    createdAtIso: "2026-01-01T00:00:00.000Z",
+    lastUsedAtIso: null,
+    revokedAtIso: null,
+  },
+];
+
 describe("AdminApiTokensCard", () => {
   it("lists every workspace token with its owner and revoked state", () => {
     render(<AdminApiTokensCard tokens={TOKENS} users={USERS} />);
@@ -63,6 +78,26 @@ describe("AdminApiTokensCard", () => {
   it("shows an empty state when there are no tokens", () => {
     render(<AdminApiTokensCard tokens={[]} users={USERS} />);
     expect(screen.getByText(SETTINGS_STRINGS.adminApiTokensEmpty)).not.toBeNull();
+  });
+
+  it("formats the created timestamp in the viewer's zone, identically on server and client", () => {
+    const tree = (
+      <ViewerTimeZoneProvider value="Europe/Rome">
+        <AdminApiTokensCard tokens={TIMED_TOKENS} users={USERS} />
+      </ViewerTimeZoneProvider>
+    );
+    const serverMarkup = renderToStaticMarkup(tree);
+    render(tree);
+    const created = "1/1/2026, 1:00:00 AM";
+    expect(serverMarkup).toContain(created);
+    expect(document.body.textContent).toContain(created);
+  });
+
+  it("does not render a guessed timestamp when the viewer uses the browser default", () => {
+    const serverMarkup = renderToStaticMarkup(
+      <AdminApiTokensCard tokens={TIMED_TOKENS} users={USERS} />,
+    );
+    expect(serverMarkup).not.toMatch(/\d{1,2}\/\d{1,2}\/\d{4}/);
   });
 
   it("mints a token for the selected user and shows the secret once", async () => {
