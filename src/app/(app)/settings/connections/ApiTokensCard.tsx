@@ -23,6 +23,7 @@ import {
   createApiTokenAction,
   revokeApiTokenAction,
 } from "@/features/api/actions";
+import { mergePendingCreates, type PendingRevocations } from "@/features/api/tokenListOverlay";
 import { useCopyToClipboard } from "@/lib/clipboard/useCopyToClipboard";
 import { formatDateTime } from "@/lib/formatDateTime";
 import { useViewerZone } from "@/lib/useViewerZone";
@@ -45,7 +46,7 @@ function formatDate(iso: string, timeZone: string | null): string {
 }
 
 export function ApiTokensCard({
-  tokens: initialTokens,
+  tokens: serverTokens,
 }: {
   tokens: ApiTokenListItem[];
 }): React.ReactNode {
@@ -55,7 +56,11 @@ export function ApiTokensCard({
   const readId = useId();
   const writeId = useId();
   const { status, copy } = useCopyToClipboard();
-  const [tokens, setTokens] = useState(initialTokens);
+  const [createdTokens, setCreatedTokens] = useState<ApiTokenListItem[]>([]);
+  const [revokedAt, setRevokedAt] = useState<PendingRevocations>(() => new Map());
+  const tokens = mergePendingCreates(serverTokens, createdTokens).filter(
+    (token) => !revokedAt.has(token.id),
+  );
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -88,7 +93,7 @@ export function ApiTokensCard({
       setName("");
       setRead(true);
       setWrite(true);
-      setTokens((current) => [
+      setCreatedTokens((current) => [
         {
           id: result.value.id,
           name: result.value.name,
@@ -115,7 +120,7 @@ export function ApiTokensCard({
         setError(S.apiTokensRevokeError);
         return;
       }
-      setTokens((current) => current.filter((token) => token.id !== id));
+      setRevokedAt((current) => new Map(current).set(id, new Date().toISOString()));
       router.refresh();
     } catch {
       setError(S.apiTokensRevokeError);

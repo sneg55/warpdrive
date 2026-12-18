@@ -80,6 +80,68 @@ describe("AdminApiTokensCard", () => {
     expect(screen.getByText(SETTINGS_STRINGS.adminApiTokensEmpty)).not.toBeNull();
   });
 
+  it("shows a token revoked elsewhere once the refreshed list arrives", () => {
+    const { rerender } = render(<AdminApiTokensCard tokens={TIMED_TOKENS} users={USERS} />);
+    expect(screen.queryByText(SETTINGS_STRINGS.adminApiTokensRevoked)).toBeNull();
+    rerender(
+      <AdminApiTokensCard
+        tokens={[
+          {
+            id: "t1",
+            userId: ALICE_ID,
+            userName: "Alice",
+            name: "Timed token",
+            scopes: ["read"],
+            createdAtIso: "2026-01-01T00:00:00.000Z",
+            lastUsedAtIso: null,
+            revokedAtIso: "2026-03-01T00:00:00.000Z",
+          },
+        ]}
+        users={USERS}
+      />,
+    );
+    expect(screen.getByText(SETTINGS_STRINGS.adminApiTokensRevoked)).not.toBeNull();
+  });
+
+  it("lists a token minted elsewhere once the refreshed list arrives", () => {
+    const { rerender } = render(<AdminApiTokensCard tokens={[]} users={USERS} />);
+    rerender(<AdminApiTokensCard tokens={TIMED_TOKENS} users={USERS} />);
+    expect(screen.getByText(/Timed token/)).not.toBeNull();
+  });
+
+  it("keeps a minted token listed once after the refresh returns it", async () => {
+    const { rerender } = render(<AdminApiTokensCard tokens={[]} users={USERS} />);
+    fireEvent.change(screen.getByLabelText(SETTINGS_STRINGS.apiTokensNameLabel), {
+      target: { value: "Integration" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.adminApiTokensMint }));
+    await screen.findByText(SETTINGS_STRINGS.apiTokensCreatedTitle);
+    rerender(
+      <AdminApiTokensCard
+        tokens={[
+          {
+            id: "t1",
+            userId: ALICE_ID,
+            userName: "Alice",
+            name: "Integration",
+            scopes: ["write"],
+            createdAtIso: "2026-01-01T00:00:00.000Z",
+            lastUsedAtIso: null,
+            revokedAtIso: null,
+          },
+        ]}
+        users={USERS}
+      />,
+    );
+    expect(screen.getAllByText(/Integration/)).toHaveLength(1);
+  });
+
+  it("marks a token revoked as soon as the revoke succeeds, before the refresh lands", async () => {
+    render(<AdminApiTokensCard tokens={TIMED_TOKENS} users={USERS} />);
+    fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensRevoke }));
+    expect(await screen.findByText(SETTINGS_STRINGS.adminApiTokensRevoked)).not.toBeNull();
+  });
+
   it("formats the created timestamp in the viewer's zone, identically on server and client", () => {
     const tree = (
       <ViewerTimeZoneProvider value="Europe/Rome">

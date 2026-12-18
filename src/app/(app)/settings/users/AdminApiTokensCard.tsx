@@ -24,6 +24,11 @@ import {
   adminCreateApiTokenAction,
   adminRevokeApiTokenAction,
 } from "@/features/api/actions";
+import {
+  applyPendingRevocations,
+  mergePendingCreates,
+  type PendingRevocations,
+} from "@/features/api/tokenListOverlay";
 import { useCopyToClipboard } from "@/lib/clipboard/useCopyToClipboard";
 import { formatDateTime } from "@/lib/formatDateTime";
 import { useViewerZone } from "@/lib/useViewerZone";
@@ -54,7 +59,7 @@ function formatDate(iso: string, timeZone: string | null): string {
 }
 
 export function AdminApiTokensCard({
-  tokens: initialTokens,
+  tokens: serverTokens,
   users,
 }: {
   tokens: AdminApiTokenListItem[];
@@ -66,7 +71,12 @@ export function AdminApiTokensCard({
   const readId = useId();
   const writeId = useId();
   const { status, copy } = useCopyToClipboard();
-  const [tokens, setTokens] = useState(initialTokens);
+  const [createdTokens, setCreatedTokens] = useState<AdminApiTokenListItem[]>([]);
+  const [revokedAt, setRevokedAt] = useState<PendingRevocations>(() => new Map());
+  const tokens = applyPendingRevocations(
+    mergePendingCreates(serverTokens, createdTokens),
+    revokedAt,
+  );
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [minting, setMinting] = useState(false);
@@ -96,7 +106,7 @@ export function AdminApiTokensCard({
       }
       setCreated(result.value);
       setName("");
-      setTokens((current) => [
+      setCreatedTokens((current) => [
         {
           id: result.value.id,
           userId,
@@ -126,11 +136,7 @@ export function AdminApiTokensCard({
         setError(S.adminApiTokensRevokeError);
         return;
       }
-      setTokens((current) =>
-        current.map((token) =>
-          token.id === id ? { ...token, revokedAtIso: new Date().toISOString() } : token,
-        ),
-      );
+      setRevokedAt((current) => new Map(current).set(id, new Date().toISOString()));
       router.refresh();
     } catch {
       setError(S.adminApiTokensRevokeError);

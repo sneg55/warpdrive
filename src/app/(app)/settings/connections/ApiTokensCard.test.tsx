@@ -59,6 +59,62 @@ describe("ApiTokensCard", () => {
     expect(screen.getByText(EMPTY)).not.toBeNull();
   });
 
+  it("drops a token that was revoked elsewhere once the refreshed list arrives", () => {
+    const { rerender } = render(<ApiTokensCard tokens={TOKENS} />);
+    rerender(<ApiTokensCard tokens={[]} />);
+    expect(screen.getByText(EMPTY)).not.toBeNull();
+  });
+
+  it("shows a refreshed last-used state for a token", () => {
+    const { rerender } = render(<ApiTokensCard tokens={TOKENS} />);
+    expect(screen.getByText(SETTINGS_STRINGS.apiTokensNeverUsed)).not.toBeNull();
+    rerender(
+      <ApiTokensCard
+        tokens={[
+          {
+            id: "11111111-1111-4111-8111-111111111111",
+            name: "Contact form",
+            scopes: ["read", "write"],
+            createdAtIso: "2026-01-01T00:00:00.000Z",
+            lastUsedAtIso: "2026-07-01T10:00:00.000Z",
+          },
+        ]}
+      />,
+    );
+    expect(screen.queryByText(SETTINGS_STRINGS.apiTokensNeverUsed)).toBeNull();
+  });
+
+  it("keeps a created token listed once after the refresh returns it", async () => {
+    const { rerender } = render(<ApiTokensCard tokens={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensCreate }));
+    const nameField = await screen.findByLabelText(SETTINGS_STRINGS.apiTokensNameLabel);
+    fireEvent.change(nameField, { target: { value: "Contact form" } });
+    fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensSubmit }));
+    await screen.findByText(SETTINGS_STRINGS.apiTokensCreatedTitle);
+    fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensDone }));
+    rerender(
+      <ApiTokensCard
+        tokens={[
+          {
+            id: "t1",
+            name: "Contact form",
+            scopes: ["read", "write"],
+            createdAtIso: "2026-01-01T00:00:00.000Z",
+            lastUsedAtIso: null,
+          },
+        ]}
+      />,
+    );
+    expect(screen.getAllByText("Contact form")).toHaveLength(1);
+  });
+
+  it("hides a token as soon as it is revoked, before the refresh lands", async () => {
+    render(<ApiTokensCard tokens={TOKENS} />);
+    fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensRevoke }));
+    await vi.waitFor(() => expect(screen.queryByText("Contact form")).toBeNull());
+    expect(screen.getByText(EMPTY)).not.toBeNull();
+  });
+
   it("formats created and last-used timestamps in the viewer's zone, identically on server and client", () => {
     const tree = (
       <ViewerTimeZoneProvider value="Europe/Rome">
