@@ -5,6 +5,7 @@ import { apiTokens } from "@/db/schema";
 import { withTestDb } from "@/db/testing";
 import { seedUser } from "@/db/testing/factories";
 import { authenticateApiToken } from "./auth";
+import { generateApiToken } from "./token";
 import { createApiToken } from "./tokensRepo";
 
 const SIG = (): AbortSignal => AbortSignal.timeout(10_000);
@@ -40,12 +41,13 @@ describe("API token authentication", () => {
     });
   });
 
-  test("an unknown token id is rejected with E_API_001", async () => {
+  test("a well-formed token that was never saved is rejected as unknown", async () => {
     await withTestDb(async (db) => {
-      const result = await authenticateApiToken(db, bearer("wd_AAAAAAAAAAAA_a".repeat(43)), SIG());
+      const result = await authenticateApiToken(db, bearer(generateApiToken().token), SIG());
       expect(result.ok).toBe(false);
       if (result.ok) return;
       expect(result.error.id).toBe(ERROR_IDS.API_TOKEN_INVALID);
+      expect(result.error.message).toBe("API token is unknown");
     });
   });
 
