@@ -8,7 +8,7 @@ import { SIG } from "@/features/identity/actions/sig";
 import { requireManage } from "@/features/settings/adminGate";
 import type { HydratedActor } from "@/server/hydrateActor";
 import { createContext } from "@/server/trpc/context";
-import { type ActionResult, clientErr } from "@/types/actionResult";
+import { type ActionResult, type ClientError, clientErr } from "@/types/actionResult";
 import { createApiToken, revokeApiToken, revokeApiTokenForUser } from "./tokensRepo";
 
 export interface ApiTokenView {
@@ -28,7 +28,7 @@ const createInput = z.object({
 const createForUserInput = createInput.extend({ userId: z.string().uuid() });
 const idInput = z.object({ id: z.string().uuid() });
 
-type Gate = { ok: true; actor: HydratedActor } | { ok: false; error: { id: string } };
+type Gate = { ok: true; actor: HydratedActor } | { ok: false; error: ClientError };
 
 async function gateActor(csrfToken: string | null): Promise<Gate> {
   const csrfOk = await guardCsrf(csrfToken);
@@ -38,7 +38,7 @@ async function gateActor(csrfToken: string | null): Promise<Gate> {
   return { ok: true, actor };
 }
 
-function inputError(): { ok: false; error: { id: string } } {
+function inputError(): { ok: false; error: ClientError } {
   return { ok: false, error: { id: ERROR_IDS.API_TOKEN_INPUT_INVALID } };
 }
 
