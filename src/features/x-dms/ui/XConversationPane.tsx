@@ -8,6 +8,7 @@ import { useActionError } from "@/components/shell/ActionErrorProvider";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { trpc } from "@/lib/trpc-client";
+import { thrownErrorId } from "@/types/reportedError";
 import type { XConversationDetail, XListView } from "../reads";
 import { X_DM_STRINGS } from "../strings";
 import { participantLabel } from "./XConversationRow";
@@ -34,7 +35,7 @@ function useConversationActions(conversationId: string, listHref: string) {
     void utils.xDms.unreadCount.invalidate();
     void utils.xDms.accounts.invalidate();
   };
-  const onError = (e: { message: string }): void => reportError(e.message);
+  const onError = (e: { message: string }): void => reportError(thrownErrorId(e));
   const leave = (): void => {
     refresh();
     router.push(listHref);

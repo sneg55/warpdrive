@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { AppError } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { err, ok, type Result } from "@/types/result";
 import type { MailProvider } from "./provider/types";
@@ -68,7 +68,7 @@ export async function reconcile(
   const deadline = startedMs + args.windowMs;
   if (args.now < deadline) {
     return err(
-      new AppError("E_GMAIL_007", "reconcile still settling, retry", {
+      new AppError(ERROR_IDS.GMAIL_RECONCILE_PENDING, "reconcile still settling, retry", {
         attemptId: args.attempt.id,
       }),
     );
@@ -76,7 +76,7 @@ export async function reconcile(
 
   await db.execute(sql`
     UPDATE email_send_attempts
-    SET status='needs_review', error_id='E_GMAIL_004'
+    SET status='needs_review', error_id=${ERROR_IDS.GMAIL_RECONCILE_EXHAUSTED}
     WHERE id=${args.attempt.id}
   `);
   args.signal.throwIfAborted();

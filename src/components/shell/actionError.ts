@@ -39,11 +39,11 @@ const CONTENT: Record<string, ActionErrorContent> = {
   },
   [ERROR_IDS.UI_STALE_BUILD]: {
     title: "Warpdrive was updated",
-    body: "This page is out of date. Reload the page, then try again. (E_UI_002)",
+    body: `This page is out of date. Reload the page, then try again. (${ERROR_IDS.UI_STALE_BUILD})`,
   },
   [ERROR_IDS.UI_ACTION_UNCONFIRMED]: {
     title: "We could not confirm that change",
-    body: "The request did not get an answer, so it may not have been saved. Check the record before trying again. (E_UI_003)",
+    body: `The request did not get an answer, so it may not have been saved. Check the record before trying again. (${ERROR_IDS.UI_ACTION_UNCONFIRMED})`,
   },
   [ERROR_IDS.DEAL_FILTER_INVALID]: {
     title: "One of these conditions isn't valid",

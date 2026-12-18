@@ -2,6 +2,7 @@
 import { UploadCloud } from "lucide-react";
 import { type Dispatch, useState } from "react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/RadioGroup";
+import { ERROR_IDS } from "@/constants/errorIds";
 import type { ImportSource } from "@/constants/importSources";
 import { STRINGS } from "@/constants/strings";
 import { confirmImportUploadAction, requestImportUploadAction } from "@/features/import/actions";
@@ -68,7 +69,7 @@ export function UploadStep({ state, dispatch, busy, onError }: UploadStepProps):
       form.append("file", file);
       const put = await fetch(req.value.post.url, { method: "POST", body: form });
       if (!put.ok) {
-        onError("E_IMPORT_UPLOAD");
+        onError(ERROR_IDS.IMPORT_UPLOAD_FAILED);
         return;
       }
       const done = await confirmImportUploadAction(req.value.batchId, csrf);
@@ -78,7 +79,7 @@ export function UploadStep({ state, dispatch, busy, onError }: UploadStepProps):
       }
       dispatch({ type: "uploaded", batchId: req.value.batchId, source, target });
     } catch {
-      onError("E_IMPORT_UPLOAD");
+      onError(ERROR_IDS.IMPORT_UPLOAD_FAILED);
     } finally {
       setUploading(false);
     }

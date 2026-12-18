@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { TOKEN_REFRESH_SKEW_SECONDS } from "@/constants/email";
-import { AppError } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { err, ok, type Result } from "@/types/result";
 import { decryptToken, encryptToken } from "./crypto";
@@ -34,7 +34,9 @@ export async function ensureAccessToken(
   const row = loaded.rows[0] as { refresh_token_enc: Buffer | null } | undefined;
   if (row === undefined || row.refresh_token_enc === null) {
     return err(
-      new AppError("E_GMAIL_002", "no usable refresh token", { accountId: args.accountId }),
+      new AppError(ERROR_IDS.GMAIL_GRANT_REVOKED, "no usable refresh token", {
+        accountId: args.accountId,
+      }),
     );
   }
 
@@ -43,10 +45,10 @@ export async function ensureAccessToken(
 
   const refreshed = await args.deps.refresh(dec.value);
   if (!refreshed.ok) {
-    if (refreshed.error.id === "E_GMAIL_002") {
+    if (refreshed.error.id === ERROR_IDS.GMAIL_GRANT_REVOKED) {
       await db.execute(sql`
         UPDATE email_accounts
-        SET status='disconnected', last_error_id='E_GMAIL_002', refresh_token_enc=NULL, updated_at=now()
+        SET status='disconnected', last_error_id=${ERROR_IDS.GMAIL_GRANT_REVOKED}, refresh_token_enc=NULL, updated_at=now()
         WHERE id=${args.accountId}
       `);
     }

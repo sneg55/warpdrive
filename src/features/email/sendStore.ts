@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { AppError } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import type { AuthUser } from "@/features/permissions/types";
 import { err, ok, type Result } from "@/types/result";
@@ -85,7 +85,9 @@ export async function storeOutboundCopy(
     args.signal.throwIfAborted();
     const row = inserted.rows[0] as { id: string } | undefined;
     if (row === undefined) {
-      return err(new AppError("E_DB_002", "outbound copy insert returned no row", {}));
+      return err(
+        new AppError(ERROR_IDS.DB_INSERT_FAILED, "outbound copy insert returned no row", {}),
+      );
     }
     await publishTeamThreadUpdated(tx, localThreadId, args.sentByUserId ?? null, args.signal);
     return ok({ messageId: row.id });
@@ -168,7 +170,7 @@ async function upsertThread(
   const row = created.rows[0] as { id: string } | undefined;
   if (row === undefined) {
     return err(
-      new AppError("E_DB_002", "email_threads upsert returned no row", {
+      new AppError(ERROR_IDS.DB_INSERT_FAILED, "email_threads upsert returned no row", {
         providerThreadId: args.providerThreadId,
       }),
     );

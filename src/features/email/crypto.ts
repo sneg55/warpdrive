@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { env } from "@/config/env";
-import { AppError } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { err, ok, type Result } from "@/types/result";
 
 const KEY = Buffer.from(env.TOKEN_ENCRYPTION_KEY, "base64");
@@ -18,7 +18,13 @@ export function encryptToken(plaintext: string): Buffer {
 export function decryptToken(packed: Buffer): Result<string, AppError> {
   try {
     if (packed.length < IV_LEN + TAG_LEN) {
-      return err(new AppError("E_GMAIL_005", "token decryption failed: input too short", {}));
+      return err(
+        new AppError(
+          ERROR_IDS.GMAIL_TOKEN_DECRYPT_FAILED,
+          "token decryption failed: input too short",
+          {},
+        ),
+      );
     }
     const iv = packed.subarray(0, IV_LEN);
     const tag = packed.subarray(IV_LEN, IV_LEN + TAG_LEN);
@@ -28,6 +34,12 @@ export function decryptToken(packed: Buffer): Result<string, AppError> {
     const pt = Buffer.concat([decipher.update(ct), decipher.final()]);
     return ok(pt.toString("utf8"));
   } catch {
-    return err(new AppError("E_GMAIL_005", "token decryption failed: auth tag mismatch", {}));
+    return err(
+      new AppError(
+        ERROR_IDS.GMAIL_TOKEN_DECRYPT_FAILED,
+        "token decryption failed: auth tag mismatch",
+        {},
+      ),
+    );
   }
 }

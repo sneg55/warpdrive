@@ -1,9 +1,9 @@
-import type { AppError } from "@/constants/errorIds";
+import type { AppError, ErrorId } from "@/constants/errorIds";
 import type { Denial } from "./denial";
 import type { Result } from "./result";
 
 export interface ClientError {
-  id: string;
+  id: ErrorId;
   message?: never;
   detail?: string;
   resetAtMs?: number;

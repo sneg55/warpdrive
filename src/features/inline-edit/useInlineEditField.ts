@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ReportedError } from "@/types/reportedError";
+import { ERROR_IDS } from "@/constants/errorIds";
+import { type ReportedError, thrownErrorId } from "@/types/reportedError";
 import type { Result } from "@/types/result";
 
 export type InlineSaveResult = Result<unknown, ReportedError>;
@@ -59,7 +60,7 @@ export function useInlineEditField<T>(current: T): InlineEditField<T> {
         .catch((thrown: unknown) => {
           if (!mountedRef.current) return;
           setPending(false);
-          setError(thrown instanceof Error ? thrown.message : String(thrown));
+          setError(thrownErrorId(thrown) ?? ERROR_IDS.UI_ERROR_UNIDENTIFIED);
         });
     },
     [draft, current, pending],

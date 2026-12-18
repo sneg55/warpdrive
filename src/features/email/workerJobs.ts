@@ -4,7 +4,7 @@ import {
   RATE_LIMITED_SYNC_DELAY_SECONDS,
   SYNC_CADENCE_SECONDS,
 } from "@/constants/email";
-import { AppError } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import {
   EMAIL_JOB_RETRY_LIMIT,
   PGBOSS_QUEUE_EMAIL_SEND,
@@ -46,7 +46,11 @@ export function syncJobError(accountId: string, cause: AppError): AppError {
 }
 
 function rateLimitedDelaySeconds(cause: AppError): number | null {
-  if (cause.id !== "E_GMAIL_001" || cause.context?.status !== HTTP_TOO_MANY_REQUESTS) return null;
+  if (
+    cause.id !== ERROR_IDS.GMAIL_API_EXHAUSTED ||
+    cause.context?.status !== HTTP_TOO_MANY_REQUESTS
+  )
+    return null;
   const retryAfter = cause.context.retryAfterSeconds;
   const requested = typeof retryAfter === "number" ? retryAfter : RATE_LIMITED_SYNC_DELAY_SECONDS;
   return Math.max(SYNC_CADENCE_SECONDS, Math.ceil(requested));

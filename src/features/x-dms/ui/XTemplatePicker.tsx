@@ -11,13 +11,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { applyMergeFields } from "@/features/email/merge";
 import { trpc } from "@/lib/trpc-client";
+import { thrownErrorId } from "@/types/reportedError";
 import { X_DM_STRINGS } from "../strings";
 import { dmMergeContext, templateHtmlToDmText } from "../templateText";
-
-function errorIdOf(e: unknown): string | undefined {
-  if (typeof e !== "object" || e === null || !("message" in e)) return undefined;
-  return typeof e.message === "string" ? e.message : undefined;
-}
 
 export function XTemplatePicker({
   participantName,
@@ -38,7 +34,7 @@ export function XTemplatePicker({
       const text = templateHtmlToDmText(template.bodyHtml);
       onInsert(applyMergeFields(text, dmMergeContext(participantName)));
     } catch (e) {
-      reportError(errorIdOf(e));
+      reportError(thrownErrorId(e));
     }
   }
 

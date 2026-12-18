@@ -32,11 +32,12 @@ import {
   setProviderKeyAction,
   testProviderAction,
 } from "@/features/enrichment/settingsActions";
+import type { ClientError } from "@/types/actionResult";
 import { EnrichmentClient } from "./EnrichmentClient";
 import { encodeTarget, NOT_MAPPED_VALUE } from "./targetOptions";
 
 const S = ENRICHMENT_STRINGS.settings;
-type ActionResult = { ok: true } | { ok: false; error: { id: string } };
+type ActionResult = { ok: true } | { ok: false; error: ClientError };
 type Settle<T> = { resolve: (value: T) => void; reject: (reason: Error) => void };
 
 const DOMAIN = encodeTarget({ kind: "builtin", key: "domain" });

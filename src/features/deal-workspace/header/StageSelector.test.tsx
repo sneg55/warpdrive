@@ -7,7 +7,7 @@ import { DealActionErrorProvider } from "../DealActionErrorProvider";
 
 type ChangeStageResult =
   | { ok: true; deal: { id: string; updatedAt: string } }
-  | { ok: false; error: { id: string } };
+  | { ok: false; error: ClientError };
 const changeStageAction = vi.hoisted(() =>
   vi.fn(
     (): Promise<ChangeStageResult> =>
@@ -18,6 +18,7 @@ vi.mock("@/features/deal-workspace/actions", () => ({ changeStageAction }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
 
+import type { ClientError } from "@/types/actionResult";
 import { StageSelector } from "./StageSelector";
 
 function alphaOf(rgba: string): number {

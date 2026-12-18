@@ -4,6 +4,7 @@ import type React from "react";
 import { useRef, useState } from "react";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
 import { Switch } from "@/components/ui/Switch";
+import type { ErrorId } from "@/constants/errorIds";
 import { STRINGS } from "@/constants/strings";
 import type { InterfacePrefs } from "@/features/identity/InterfacePrefsProvider";
 import {
@@ -93,7 +94,7 @@ export function InterfacePreferences({
     router.refresh();
   }
 
-  function failOpenDetailsWrite(revision: number, errorId?: string): void {
+  function failOpenDetailsWrite(revision: number, errorId?: ErrorId): void {
     if (revision !== openDetailsRevisionRef.current) return;
     const persisted = persistedOpenDetailsRef.current;
     openDetailsRef.current = persisted;

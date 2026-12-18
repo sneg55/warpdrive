@@ -2,6 +2,12 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.32.2 - 2026-12-18
+
+### Fixed
+
+- **errors**: use ERROR_IDS constants and type ClientError.id as a registered ErrorId
+
 ## 2.32.1 - 2026-12-18
 
 ### Fixed

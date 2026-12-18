@@ -66,8 +66,8 @@ describe("per-error-ID copy", () => {
   it("falls back to the generic failure for an unmapped ID", () => {
     const msg = actionFailureMessage(
       { ...COPY, byErrorId: { E_X_001: "Specific." } },
-      { id: "E_Y_002" },
+      { id: "E_X_002" },
     );
-    expect(msg).toBe("Could not convert lead (E_Y_002)");
+    expect(msg).toBe("Could not convert lead (E_X_002)");
   });
 });

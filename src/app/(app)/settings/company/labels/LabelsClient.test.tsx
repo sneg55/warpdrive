@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LABEL_COLORS, type LabelTarget } from "@/constants/labelColors";
 import { STRINGS } from "@/constants/strings";
 
-type ResultLike = { ok: true; value: unknown } | { ok: false; error: { id: string } };
+type ResultLike = { ok: true; value: unknown } | { ok: false; error: ClientError };
 
 const { reorderLabelsAction, createLabelAction } = vi.hoisted(() => ({
   reorderLabelsAction: vi.fn((): Promise<ResultLike> => Promise.resolve({ ok: true, value: {} })),
@@ -29,6 +29,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+import type { ClientError } from "@/types/actionResult";
 import { LabelsClient } from "./LabelsClient";
 
 const color = LABEL_COLORS[0];

@@ -45,7 +45,7 @@ vi.mock("@/lib/trpc-client", async () => {
 });
 vi.mock("./AddLeadModal", () => ({ AddLeadModal: () => null }));
 vi.mock("@/features/identity/preferencesActions", () => ({ setLeadsViewAction: vi.fn() }));
-type ConvertResult = { ok: true; value: { dealId: string } } | { ok: false; error: { id: string } };
+type ConvertResult = { ok: true; value: { dealId: string } } | { ok: false; error: ClientError };
 const actions = vi.hoisted(() => ({
   archiveLeadAction: vi.fn(),
   bulkUpdateLeadsAction: vi.fn(),
@@ -55,6 +55,7 @@ const actions = vi.hoisted(() => ({
 vi.mock("./leadServerActions", () => actions);
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
 
+import type { ClientError } from "@/types/actionResult";
 import { LeadsInbox } from "./LeadsInbox";
 
 describe("LeadsInbox convert dialog dismissed before the result arrives", () => {

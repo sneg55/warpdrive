@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { AppError } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { err, ok, type Result } from "@/types/result";
 import type { SendPayload } from "./outboxClaim";
@@ -49,7 +49,7 @@ export async function performWorkerSendCrm(
   const row = await loadAttemptCrmRow(db, args.accountId, args.idempotencyKey, args.signal);
   if (row === undefined) {
     return err(
-      new AppError("E_DB_002", "performWorkerSendCrm: attempt row not found", {
+      new AppError(ERROR_IDS.DB_INSERT_FAILED, "performWorkerSendCrm: attempt row not found", {
         accountId: args.accountId,
         idempotencyKey: args.idempotencyKey,
       }),

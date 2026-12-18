@@ -4,8 +4,8 @@ import { asClientError, type ReportedError } from "@/types/reportedError";
 import { SAVE_ERROR_MESSAGE } from "./constants";
 
 const MESSAGES: Record<string, string> = {
-  E_CONTACT_001: "This record is no longer available.",
-  E_CONTACT_008: "That value isn't valid.",
+  [ERROR_IDS.CONTACT_NOT_FOUND]: "This record is no longer available.",
+  [ERROR_IDS.CONTACT_UPDATE_INPUT_INVALID]: "That value isn't valid.",
   [ERROR_IDS.AUTH_SESSION_DEAD]: "Your session expired. Please sign in again.",
   [ERROR_IDS.AUTH_CSRF]: "Your session expired. Please refresh and try again.",
 };

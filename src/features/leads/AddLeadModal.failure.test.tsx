@@ -29,7 +29,7 @@ vi.mock("@/lib/trpc-client", () => ({
   },
 }));
 
-type IdResult = { ok: true; value: { id: string } } | { ok: false; error: { id: string } };
+type IdResult = { ok: true; value: { id: string } } | { ok: false; error: ClientError };
 const STALE = new Error("Server Action was not found on the server");
 const { createLeadAction, createPersonAction, createOrgAction } = vi.hoisted(() => ({
   createLeadAction: vi.fn<() => Promise<IdResult>>(),
@@ -44,6 +44,7 @@ vi.mock("next/navigation", () => ({
   unstable_isUnrecognizedActionError: (e: unknown) => e === STALE,
 }));
 
+import type { ClientError } from "@/types/actionResult";
 import { AddLeadModal } from "./AddLeadModal";
 
 function renderFilledModal(onCreated = vi.fn()): void {

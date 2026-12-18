@@ -41,7 +41,7 @@ async function alreadySettled(
   signal.throwIfAborted();
   if (row?.status !== "sent") {
     return err(
-      new AppError("E_DB_002", "attempt changed while settling its outcome", {
+      new AppError(ERROR_IDS.DB_INSERT_FAILED, "attempt changed while settling its outcome", {
         attemptId,
         status: row?.status ?? null,
       }),
@@ -102,7 +102,9 @@ export async function requeueWaiting(
   ).rows[0] as { next_attempt_at: string | Date } | undefined;
   run.signal.throwIfAborted();
   if (row === undefined) {
-    return err(new AppError("E_GMAIL_008", "attempt not claimable", { id: attemptId }));
+    return err(
+      new AppError(ERROR_IDS.GMAIL_CLAIM_CONTENDED, "attempt not claimable", { id: attemptId }),
+    );
   }
   await enqueueScheduledSendJob(
     run.accountId,

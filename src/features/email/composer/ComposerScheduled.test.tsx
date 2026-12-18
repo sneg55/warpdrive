@@ -36,7 +36,7 @@ vi.mock("@/features/email/actions", () => ({
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
 
 type ActivityInput = { dealId: string; subject: string };
-type ActivityResult = { ok: true; value: { id: string } } | { ok: false; error: { id: string } };
+type ActivityResult = { ok: true; value: { id: string } } | { ok: false; error: ClientError };
 const createActivityMock = vi.fn<(input: ActivityInput) => Promise<ActivityResult>>(() =>
   Promise.resolve({ ok: true, value: { id: "act-s" } }),
 );
@@ -56,6 +56,7 @@ vi.mock("@/features/files/serverActions", () => ({
 
 vi.stubGlobal("fetch", () => Promise.resolve(new Response(null, { status: 204 })));
 
+import type { ClientError } from "@/types/actionResult";
 import { Composer } from "./Composer";
 
 function toLocalInput(d: Date): string {

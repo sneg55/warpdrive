@@ -7,5 +7,5 @@ const S = SETTINGS_STRINGS;
 
 export function goalErrorText(error: ClientError | undefined): string {
   if (error?.id === ERROR_IDS.PERM_DENIED) return deniedContent(error.denial).body;
-  return error?.id === "E_GOAL_001" ? S.goalInvalid : S.goalSaveFailed;
+  return error?.id === ERROR_IDS.GOAL_INVALID ? S.goalInvalid : S.goalSaveFailed;
 }

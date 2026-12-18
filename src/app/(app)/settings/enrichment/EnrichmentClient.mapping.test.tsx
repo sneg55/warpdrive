@@ -27,11 +27,12 @@ vi.mock("@/features/enrichment/settingsActions", () => ({
 }));
 
 import { setMappingAction } from "@/features/enrichment/settingsActions";
+import type { ClientError } from "@/types/actionResult";
 import { EnrichmentClient } from "./EnrichmentClient";
 import { encodeTarget, NOT_MAPPED_VALUE } from "./targetOptions";
 
 const S = ENRICHMENT_STRINGS.settings;
-type ActionResult = { ok: true } | { ok: false; error: { id: string } };
+type ActionResult = { ok: true } | { ok: false; error: ClientError };
 
 const DOMAIN = encodeTarget({ kind: "builtin", key: "domain" });
 const SEGMENT = encodeTarget({ kind: "custom", fieldDefId: "f1" });

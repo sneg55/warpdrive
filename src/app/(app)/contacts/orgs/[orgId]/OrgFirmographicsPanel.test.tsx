@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-type UpdateResultLike = { ok: true; value: { id: string } } | { ok: false; error: { id: string } };
+type UpdateResultLike = { ok: true; value: { id: string } } | { ok: false; error: ClientError };
 
 const { updateOrgAction } = vi.hoisted(() => ({
   updateOrgAction: vi.fn(
@@ -18,6 +18,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+import type { ClientError } from "@/types/actionResult";
 import { OrgFirmographicsPanel } from "./OrgFirmographicsPanel";
 
 const org = {

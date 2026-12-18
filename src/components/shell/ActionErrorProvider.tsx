@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { withActionTelemetry } from "@/features/observability/resultSeam";
 import type { ClientError } from "@/types/actionResult";
 import { asClientError, type ReportedError } from "@/types/reportedError";
@@ -24,7 +25,7 @@ export function useActionError(): ReportActionError {
 export function ActionErrorProvider({ children }: { children: React.ReactNode }): React.ReactNode {
   const [error, setError] = useState<ClientError | null>(null);
   const report: ReportActionError = withActionTelemetry(
-    (e) => setError(asClientError(e) ?? { id: "" }),
+    (e) => setError(asClientError(e) ?? { id: ERROR_IDS.UI_ERROR_UNIDENTIFIED }),
     "app",
   );
   const content = actionErrorContent(error ?? undefined);

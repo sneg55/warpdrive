@@ -18,7 +18,7 @@ beforeAll(() => {
 
 type UpdateResultLike =
   | { ok: true; deal: { id: string; updatedAt: string } }
-  | { ok: false; error: { id: string } };
+  | { ok: false; error: ClientError };
 const updateDealAction = vi.fn((...args: unknown[]): Promise<UpdateResultLike> => {
   void args;
   return Promise.resolve({ ok: true, deal: { id: "d1", updatedAt: "2026-01-03T00:00:00.000Z" } });
@@ -78,6 +78,7 @@ vi.mock("@/features/deal-workspace/DealActionErrorProvider", () => ({
   useDealActionError: () => reportError,
 }));
 
+import type { ClientError } from "@/types/actionResult";
 import { DealPersonSection } from "./DealPersonSection";
 
 const LOADED_PEOPLE = {

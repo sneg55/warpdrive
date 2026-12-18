@@ -19,7 +19,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-type ActionResult = { ok: true } | { ok: false; error: { id: string } };
+type ActionResult = { ok: true } | { ok: false; error: ClientError };
 
 const { addOrgRelationAction, removeOrgRelationAction } = vi.hoisted(() => ({
   addOrgRelationAction: vi.fn((): Promise<ActionResult> => Promise.resolve({ ok: true })),
@@ -31,6 +31,7 @@ vi.mock("@/features/contacts/orgRelationActions", () => ({
 }));
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf-tok" }));
 
+import type { ClientError } from "@/types/actionResult";
 import { RelatedOrgsPanel } from "./RelatedOrgsPanel";
 
 const orgOptions = [

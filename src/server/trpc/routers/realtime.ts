@@ -1,4 +1,5 @@
 import { TRPCError } from "@trpc/server";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { mintTicket } from "@/server/ws/ticket";
 import { err, ok, type Result } from "@/types/result";
 import { protectedProcedure, router } from "../trpc";
@@ -22,7 +23,7 @@ export const realtimeRouter = router({
       isActive: ctx.actor.isActive,
       sessionLive: true,
     });
-    if (!r.ok) throw new TRPCError({ code: "UNAUTHORIZED", message: "E_AUTH_003" });
+    if (!r.ok) throw new TRPCError({ code: "UNAUTHORIZED", message: ERROR_IDS.AUTH_SESSION_DEAD });
     return r.value;
   }),
 });

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { err, ok } from "@/types/result";
 import type { InlineSaveResult } from "./useInlineEditField";
 import { useInlineEditField } from "./useInlineEditField";
@@ -62,42 +63,51 @@ describe("useInlineEditField", () => {
   });
 
   it("surfaces an error when onSave resolves with ok:false", async () => {
-    const onSave = vi.fn(() => Promise.resolve(err("E_DEAL_002")));
+    const onSave = vi.fn(() => Promise.resolve(err(ERROR_IDS.DEAL_PRECONDITION)));
     const { result } = renderHook(() => useInlineEditField("old"));
     act(() => result.current.start());
     act(() => result.current.setDraft("new"));
     act(() => result.current.commit(onSave));
-    await waitFor(() => expect(result.current.error).toBe("E_DEAL_002"));
+    await waitFor(() => expect(result.current.error).toBe(ERROR_IDS.DEAL_PRECONDITION));
     expect(result.current.pending).toBe(false);
   });
 
-  it("surfaces an error message when onSave throws/rejects", async () => {
+  it("surfaces an unidentified error when onSave rejects with a message that is not an error id", async () => {
     const onSave = vi.fn(() => Promise.reject(new Error("network down")));
     const { result } = renderHook(() => useInlineEditField("old"));
     act(() => result.current.start());
     act(() => result.current.setDraft("new"));
     act(() => result.current.commit(onSave));
-    await waitFor(() => expect(result.current.error).toBe("network down"));
+    await waitFor(() => expect(result.current.error).toBe(ERROR_IDS.UI_ERROR_UNIDENTIFIED));
   });
 
-  it("clears a previous error when start() is called again", async () => {
-    const onSave = vi.fn(() => Promise.resolve(err("boom")));
+  it("keeps the registered id a rejected save carries in its message", async () => {
+    const onSave = vi.fn(() => Promise.reject(new Error(ERROR_IDS.AUTH_CSRF)));
     const { result } = renderHook(() => useInlineEditField("old"));
     act(() => result.current.start());
     act(() => result.current.setDraft("new"));
     act(() => result.current.commit(onSave));
-    await waitFor(() => expect(result.current.error).toBe("boom"));
+    await waitFor(() => expect(result.current.error).toBe(ERROR_IDS.AUTH_CSRF));
+  });
+
+  it("clears a previous error when start() is called again", async () => {
+    const onSave = vi.fn(() => Promise.resolve(err(ERROR_IDS.AUTH_SESSION_DEAD)));
+    const { result } = renderHook(() => useInlineEditField("old"));
+    act(() => result.current.start());
+    act(() => result.current.setDraft("new"));
+    act(() => result.current.commit(onSave));
+    await waitFor(() => expect(result.current.error).toBe(ERROR_IDS.AUTH_SESSION_DEAD));
     act(() => result.current.start());
     expect(result.current.error).toBeNull();
   });
 
   it("preserves the attempted draft when re-entering edit mode after a failed save", async () => {
-    const onSave = vi.fn(() => Promise.resolve(err("boom")));
+    const onSave = vi.fn(() => Promise.resolve(err(ERROR_IDS.AUTH_SESSION_DEAD)));
     const { result } = renderHook(() => useInlineEditField("old"));
     act(() => result.current.start());
     act(() => result.current.setDraft("new"));
     act(() => result.current.commit(onSave));
-    await waitFor(() => expect(result.current.error).toBe("boom"));
+    await waitFor(() => expect(result.current.error).toBe(ERROR_IDS.AUTH_SESSION_DEAD));
     act(() => result.current.start());
     expect(result.current.editing).toBe(true);
     expect(result.current.draft).toBe("new");

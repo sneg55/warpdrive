@@ -36,7 +36,7 @@ export function DealActionErrorProvider({
   const router = useRouter();
   const [error, setError] = useState<ClientError | null>(null);
   const report: ReportDealActionError = withActionTelemetry((e) => {
-    const client = asClientError(e) ?? { id: "" };
+    const client = asClientError(e) ?? { id: ERROR_IDS.UI_ERROR_UNIDENTIFIED };
     setError(client);
     if (RELOAD_ON.has(client.id)) router.refresh();
   }, "deal");

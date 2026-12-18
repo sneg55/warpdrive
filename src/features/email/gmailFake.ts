@@ -1,4 +1,4 @@
-import { AppError } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { err, ok, type Result } from "@/types/result";
 import type { GmailClient } from "./gmailClient";
 import type { GmailMessage, HistoryList, MessageList, SendResult } from "./gmailSchemas";
@@ -49,7 +49,9 @@ export class FakeGmailClient implements GmailClient {
     a.signal.throwIfAborted();
     this.calls.push({ method: "getThread", args: a });
     if (this.getThread404Ids.has(a.id)) {
-      return Promise.resolve(err(new AppError("E_GMAIL_001", "thread not found", { status: 404 })));
+      return Promise.resolve(
+        err(new AppError(ERROR_IDS.GMAIL_API_EXHAUSTED, "thread not found", { status: 404 })),
+      );
     }
     return Promise.resolve(ok(this.threads.get(a.id) ?? { id: a.id, messages: [] }));
   }

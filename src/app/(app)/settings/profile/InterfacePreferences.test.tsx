@@ -14,7 +14,7 @@ vi.mock("@/components/shell/ActionErrorProvider", () => ({ useActionError: () =>
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
 
-type Result = { ok: true } | { ok: false; error: { id: string } };
+type Result = { ok: true } | { ok: false; error: ClientError };
 const { setUiFlagAction, setOpenDetailsAfterCreateAction, setScheduleFollowUpAfterWonAction } =
   vi.hoisted(() => ({
     setUiFlagAction: vi.fn((): Promise<Result> => Promise.resolve({ ok: true })),
@@ -27,8 +27,10 @@ vi.mock("@/features/identity/preferencesActions", () => ({
   setScheduleFollowUpAfterWonAction,
 }));
 
+import { ERROR_IDS } from "@/constants/errorIds";
 import type { InterfacePrefs } from "@/features/identity/InterfacePrefsProvider";
 import { INTERFACE_PREFS_DEFAULT } from "@/features/identity/InterfacePrefsProvider";
+import type { ClientError } from "@/types/actionResult";
 import { InterfacePreferences } from "./InterfacePreferences";
 
 const t = STRINGS.settings.interface;
@@ -48,12 +50,15 @@ describe("InterfacePreferences", () => {
   });
 
   it("reverts and reports when a flag save fails", async () => {
-    setUiFlagAction.mockResolvedValueOnce({ ok: false, error: { id: "E_X" } });
+    setUiFlagAction.mockResolvedValueOnce({
+      ok: false,
+      error: { id: ERROR_IDS.AUTH_SESSION_DEAD },
+    });
     renderInterface();
     const toggle = screen.getByRole("switch", { name: t.winSound });
     fireEvent.click(toggle);
     await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "false"));
-    expect(report).toHaveBeenCalledWith({ id: "E_X" });
+    expect(report).toHaveBeenCalledWith({ id: ERROR_IDS.AUTH_SESSION_DEAD });
   });
 
   it("persists the moved schedule-follow-up toggle via its dedicated action", () => {

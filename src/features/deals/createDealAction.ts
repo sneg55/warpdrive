@@ -25,7 +25,7 @@ export async function createDealAction(
   if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
-  if (actor === null) return { ok: false, error: { id: "E_AUTH_003" } };
+  if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
   const flags: Record<string, boolean> = {};
   for (const f of actor.flags) flags[f] = true;

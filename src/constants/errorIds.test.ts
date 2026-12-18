@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { AppError, ERROR_IDS, type ErrorId, RETIRED_ERROR_IDS } from "./errorIds";
+import { AppError, ERROR_IDS, type ErrorId, isErrorId, RETIRED_ERROR_IDS } from "./errorIds";
 
 describe("error IDs", () => {
   test("every id matches E_<DOMAIN>_<NNN> with a known domain", () => {
@@ -85,5 +85,20 @@ describe("error IDs", () => {
     expect(ERROR_IDS.BREVO_NETWORK_FAILED).toBe("E_BREVO_003");
     expect(ERROR_IDS.BREVO_PARSE_FAILED).toBe("E_BREVO_004");
     expect(ERROR_IDS.BREVO_UNAUTHORIZED).toBe("E_BREVO_005");
+  });
+
+  test("isErrorId accepts only registered ids, so text read from a DB row or a thrown message is checked before use", () => {
+    expect(isErrorId(ERROR_IDS.GMAIL_GRANT_REVOKED)).toBe(true);
+    expect(isErrorId("E_IMPORT_UPLOAD")).toBe(false);
+    expect(isErrorId("")).toBe(false);
+    expect(isErrorId("Network request failed")).toBe(false);
+    expect(isErrorId(null)).toBe(false);
+    expect(isErrorId(undefined)).toBe(false);
+  });
+
+  test("errors that carry no registered id, a busy lead conversion, and a refused import upload have their own ids", () => {
+    expect(ERROR_IDS.UI_ERROR_UNIDENTIFIED).toBe("E_UI_004");
+    expect(ERROR_IDS.LEAD_CONVERT_IN_PROGRESS).toBe("E_LEAD_009");
+    expect(ERROR_IDS.IMPORT_UPLOAD_FAILED).toBe("E_IMPORT_012");
   });
 });

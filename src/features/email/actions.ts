@@ -28,7 +28,11 @@ import { trashThread } from "./threadTrash";
 
 function scheduledStubGmail(): GmailClient {
   const unreachable = (): never => {
-    throw new AppError("E_GMAIL_009", "Gmail called on the future-scheduled send path", {});
+    throw new AppError(
+      ERROR_IDS.GMAIL_SEND_INPUT_INVALID,
+      "Gmail called on the future-scheduled send path",
+      {},
+    );
   };
   return {
     sendRaw: unreachable,
@@ -57,7 +61,9 @@ export async function sendEmail(
   const parsed = sendEmailInput.safeParse(rawInput);
   if (!parsed.success) {
     return clientErr(
-      new AppError("E_GMAIL_009", "invalid send input", { issues: parsed.error.issues }),
+      new AppError(ERROR_IDS.GMAIL_SEND_INPUT_INVALID, "invalid send input", {
+        issues: parsed.error.issues,
+      }),
     );
   }
   const input: SendEmailInput = parsed.data;
@@ -182,7 +188,9 @@ export async function disconnectMailboxAction(
   const parsed = disconnectMailboxInput.safeParse(rawInput);
   if (!parsed.success) {
     return clientErr(
-      new AppError("E_GMAIL_013", "invalid disconnect input", { issues: parsed.error.issues }),
+      new AppError(ERROR_IDS.GMAIL_DISCONNECT_INPUT_INVALID, "invalid disconnect input", {
+        issues: parsed.error.issues,
+      }),
     );
   }
 

@@ -36,7 +36,7 @@ export async function createTemplate(
     .returning({ id: emailTemplates.id });
   signal.throwIfAborted();
   if (row === undefined) {
-    return err(new AppError("E_DB_002", "template insert returned no row", {}));
+    return err(new AppError(ERROR_IDS.DB_INSERT_FAILED, "template insert returned no row", {}));
   }
   return ok({ id: row.id });
 }
@@ -69,7 +69,7 @@ export async function createSignature(
   });
   signal.throwIfAborted();
   if (id === undefined) {
-    return err(new AppError("E_DB_002", "signature insert returned no row", {}));
+    return err(new AppError(ERROR_IDS.DB_INSERT_FAILED, "signature insert returned no row", {}));
   }
   return ok({ id });
 }
@@ -95,7 +95,9 @@ export async function setDefaultSignature(
   });
   signal.throwIfAborted();
   if (flipped === 0) {
-    return err(new AppError("E_DB_002", "signature not found for user", { ...args }));
+    return err(
+      new AppError(ERROR_IDS.DB_INSERT_FAILED, "signature not found for user", { ...args }),
+    );
   }
   return ok(undefined);
 }

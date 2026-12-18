@@ -2,8 +2,10 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { ERROR_IDS } from "@/constants/errorIds";
 import type { CustomFieldDef } from "@/types/customFields";
 import { ConvertLeadDialog } from "./ConvertLeadDialog";
+import type { ConvertOutcome } from "./convertOutcome";
 
 afterEach(cleanup);
 
@@ -26,7 +28,7 @@ it("shows the failure message, keeps the values, and stays open when the handoff
   const onConvert = vi.fn(() =>
     Promise.resolve({
       ok: false as const,
-      id: "E_DB_003",
+      id: ERROR_IDS.DB_WRITE_FAILED,
       message: "Could not convert (E_DB_003)",
     }),
   );
@@ -64,7 +66,7 @@ it("closes on success", async () => {
 
 it("shows an unconfirmed error and re-enables Save when the handoff itself throws", async () => {
   const onClose = vi.fn();
-  const onConvert = vi.fn(() => Promise.reject(new TypeError("boom")));
+  const onConvert = vi.fn(() => Promise.reject(new TypeError(ERROR_IDS.AUTH_SESSION_DEAD)));
   render(
     <ConvertLeadDialog
       defs={[grade]}
@@ -77,19 +79,24 @@ it("shows an unconfirmed error and re-enables Save when the handoff itself throw
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
   const alert = await screen.findByRole("alert");
-  expect(alert).toHaveTextContent("E_UI_003");
+  expect(alert).toHaveTextContent(ERROR_IDS.UI_ACTION_UNCONFIRMED);
   expect(screen.getByLabelText("Grade")).toHaveValue("B");
   expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
   expect(onClose).not.toHaveBeenCalled();
 });
 
 function deferred(): {
-  promise: Promise<{ ok: false; id: string; message: string }>;
+  promise: Promise<ConvertOutcome>;
   fail: () => void;
 } {
   let fail: () => void = () => undefined;
-  const promise = new Promise<{ ok: false; id: string; message: string }>((resolve) => {
-    fail = () => resolve({ ok: false, id: "E_DB_003", message: "Could not convert (E_DB_003)" });
+  const promise = new Promise<ConvertOutcome>((resolve) => {
+    fail = () =>
+      resolve({
+        ok: false,
+        id: ERROR_IDS.DB_WRITE_FAILED,
+        message: "Could not convert (E_DB_003)",
+      });
   });
   return { promise, fail };
 }
@@ -112,7 +119,7 @@ it("hands a failure to the parent when the dialog was dismissed before the resul
   held.fail();
   await waitFor(() =>
     expect(onLateFailure).toHaveBeenCalledWith(
-      expect.objectContaining({ ok: false, id: "E_DB_003" }),
+      expect.objectContaining({ ok: false, id: ERROR_IDS.DB_WRITE_FAILED }),
     ),
   );
   rerender(<div />);
@@ -150,6 +157,6 @@ it("keeps the failure inside an open dialog and does not use the parent fallback
   );
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   held.fail();
-  expect(await screen.findByRole("alert")).toHaveTextContent("E_DB_003");
+  expect(await screen.findByRole("alert")).toHaveTextContent(ERROR_IDS.DB_WRITE_FAILED);
   expect(onLateFailure).not.toHaveBeenCalled();
 });

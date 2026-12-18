@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { AppError } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import type { AuthUser } from "@/features/permissions/types";
 import { err, ok, type Result } from "@/types/result";
@@ -66,7 +66,7 @@ export async function getThread(
   ).rows[0] as unknown as (ThreadRow & { archived: boolean }) | undefined;
   signal.throwIfAborted();
   if (t === undefined || !(await canSeeEmail(db, args.actor, toVisibilityRow(t), signal))) {
-    return err(new AppError("E_GMAIL_011", "thread not found", {}));
+    return err(new AppError(ERROR_IDS.GMAIL_THREAD_NOT_FOUND, "thread not found", {}));
   }
 
   const rows = (

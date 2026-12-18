@@ -22,12 +22,15 @@ export async function linkThread(
   const csrf = await guardCsrf(csrfToken);
   if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
   const ctx = await createContext();
-  if (ctx.actor === null) return clientErr(new AppError("E_AUTH_001", "unauthenticated", {}));
+  if (ctx.actor === null)
+    return clientErr(new AppError(ERROR_IDS.AUTH_LOGIN_REJECTED, "unauthenticated", {}));
 
   const parsed = linkInput.safeParse(rawInput);
   if (!parsed.success) {
     return clientErr(
-      new AppError("E_GMAIL_010", "invalid link input", { issues: parsed.error.issues }),
+      new AppError(ERROR_IDS.GMAIL_AUTHORING_INPUT_INVALID, "invalid link input", {
+        issues: parsed.error.issues,
+      }),
     );
   }
 

@@ -6,6 +6,7 @@ import { guardCsrf } from "@/features/identity/actions/shared";
 import { SIG } from "@/features/identity/actions/sig";
 import type { Appearance } from "@/features/theme/appearance";
 import { createContext } from "@/server/trpc/context";
+import type { ClientError } from "@/types/actionResult";
 import { setPreferences, setSidebarSectionsPreference } from "./preferencesRepo";
 import {
   appearanceSchema,
@@ -25,11 +26,11 @@ import {
   uiFlagInputSchema,
 } from "./preferencesSchema";
 
-export type PrefActionResult = { ok: true } | { ok: false; error: { id: string } };
+export type PrefActionResult = { ok: true } | { ok: false; error: ClientError };
 
 async function actorId(
   csrfToken: string | null,
-): Promise<{ ok: true; id: string } | { ok: false; error: { id: string } }> {
+): Promise<{ ok: true; id: string } | { ok: false; error: ClientError }> {
   const csrfOk = await guardCsrf(csrfToken);
   if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
   const { actor } = await createContext();

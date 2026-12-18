@@ -1,5 +1,7 @@
 export type MockActionResult<V = undefined> =
   | { ok: true; value: V }
-  | { ok: false; error: { id: string } };
+  | { ok: false; error: ClientError };
 
-export type MockVoidActionResult = { ok: true } | { ok: false; error: { id: string } };
+import type { ClientError } from "@/types/actionResult";
+
+export type MockVoidActionResult = { ok: true } | { ok: false; error: ClientError };

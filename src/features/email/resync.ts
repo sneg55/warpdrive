@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { RESYNC_WINDOW_MARGIN_SECONDS } from "@/constants/email";
-import type { AppError } from "@/constants/errorIds";
+import { type AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { ok, type Result } from "@/types/result";
 import { applyMessageIds } from "./applyMessages";
@@ -30,7 +30,7 @@ export async function recoverFrom404(
 
   await db.execute(sql`
     UPDATE email_accounts
-    SET status='error', last_error_id='E_SYNC_001'
+    SET status='error', last_error_id=${ERROR_IDS.SYNC_CURSOR_EXPIRED}
     WHERE id=${args.accountId} AND ${syncNotPaused}
   `);
   args.signal.throwIfAborted();

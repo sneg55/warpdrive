@@ -127,7 +127,7 @@ function setRows(next: unknown[]): void {
   for (const l of trpcNet.rows.listeners) l();
 }
 
-type Res<T> = { ok: true; value: T } | { ok: false; error: { id: string } };
+type Res<T> = { ok: true; value: T } | { ok: false; error: ClientError };
 type ActionFn<T> = (input: unknown, csrf: unknown) => Promise<Res<T>>;
 const actions = vi.hoisted(() => ({
   requestImportUploadAction: vi.fn<
@@ -150,6 +150,8 @@ const actions = vi.hoisted(() => ({
 }));
 vi.mock("@/features/import/actions", () => actions);
 
+import { ERROR_IDS } from "@/constants/errorIds";
+import type { ClientError } from "@/types/actionResult";
 import { ImportWizard } from "./ImportWizard";
 
 beforeEach(() => {
@@ -179,7 +181,7 @@ it("uploads via the presign handshake, then advances to the map step", async () 
 it("surfaces an error banner when the upload request fails", async () => {
   actions.requestImportUploadAction.mockResolvedValueOnce({
     ok: false,
-    error: { id: "E_PERM_DENIED" },
+    error: { id: ERROR_IDS.PERM_DENIED },
   });
   render(
     <ImportWizard personDefs={[]} orgDefs={[]} dealDefs={[]} activityDefs={[]} leadDefs={[]} />,

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 afterEach(cleanup);
 
-type VoidResult = { ok: true } | { ok: false; error: { id: string } };
+type VoidResult = { ok: true } | { ok: false; error: ClientError };
 const { setBuiltinFieldHiddenAction } = vi.hoisted(() => ({
   setBuiltinFieldHiddenAction: vi.fn((): Promise<VoidResult> => Promise.resolve({ ok: true })),
 }));
@@ -17,6 +17,7 @@ vi.mock("@/components/shell/ActionErrorProvider", () => ({
   useActionError: () => reportError,
 }));
 
+import type { ClientError } from "@/types/actionResult";
 import { BuiltinFieldRow } from "./BuiltinFieldRow";
 
 describe("BuiltinFieldRow", () => {

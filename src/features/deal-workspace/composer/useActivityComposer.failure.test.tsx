@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EditableActivity } from "@/features/activities/getForEdit";
 
 const STALE = new Error("Server Action was not found on the server");
-type Outcome = { ok: true } | { ok: false; error: { id: string } };
+type Outcome = { ok: true } | { ok: false; error: ClientError };
 const { createActivityAction, editActivityAction } = vi.hoisted(() => ({
   createActivityAction: vi.fn<() => Promise<Outcome>>(),
   editActivityAction: vi.fn<() => Promise<Outcome>>(),
@@ -31,6 +31,7 @@ vi.mock("@/lib/trpc-client", () => ({
   },
 }));
 
+import type { ClientError } from "@/types/actionResult";
 import { useActivityComposer } from "./useActivityComposer";
 
 afterEach(() => {

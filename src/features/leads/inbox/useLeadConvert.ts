@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { settleAction } from "@/lib/actionFailure";
 import type { ReportedError } from "@/types/reportedError";
 import { readCsrfToken } from "@/utils/csrfCookie";
@@ -32,7 +33,11 @@ export interface UseLeadConvertResult {
   ) => Promise<ConvertOutcome>;
 }
 
-const BUSY: ConvertOutcome = { ok: false, id: "", message: "A conversion is already running." };
+const BUSY: ConvertOutcome = {
+  ok: false,
+  id: ERROR_IDS.LEAD_CONVERT_IN_PROGRESS,
+  message: "A conversion is already running.",
+};
 
 function partialFailureNotice(converted: number, failed: number, failureId: string): string {
   const noun = converted === 1 ? "lead" : "leads";
@@ -61,7 +66,8 @@ export function useLeadConvert({
     customFields: Record<string, unknown> = {},
     surface: ConvertSurface = "banner",
   ): Promise<ConvertOutcome> {
-    if (ids.length === 0 || bulkConverting.current) return BUSY;
+    if (ids.length === 0) return convertFailure(ERROR_IDS.LEAD_BULK_CONVERT_INPUT_INVALID);
+    if (bulkConverting.current) return BUSY;
     bulkConverting.current = true;
     setBulkConvertPending(true);
     setConvertError(null);

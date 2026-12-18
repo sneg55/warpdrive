@@ -50,7 +50,7 @@ vi.mock("./ActivityEditModal", () => ({
   ActivityEditModal: () => <div data-testid="edit-modal" />,
 }));
 
-type ActionResult = { ok: true; value: { id: string } } | { ok: false; error: { id: string } };
+type ActionResult = { ok: true; value: { id: string } } | { ok: false; error: ClientError };
 
 const complete = vi.fn<(input: { id: string; done: boolean }) => Promise<ActionResult>>(() =>
   Promise.resolve({ ok: true, value: { id: "a1" } }),
@@ -64,6 +64,7 @@ vi.mock("./actions", () => ({
 }));
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "tok" }));
 
+import type { ClientError } from "@/types/actionResult";
 import { ActivitiesTable } from "./ActivitiesTable";
 
 function row(overrides: Record<string, unknown>) {

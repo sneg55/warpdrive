@@ -1,5 +1,5 @@
 import { env } from "@/config/env";
-import { AppError } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { err, ok, type Result } from "@/types/result";
 import { tokenResponseSchema } from "./gmailSchemas";
 
@@ -31,11 +31,15 @@ export function makeRefresh(
           typeof b === "object" && b !== null && "error" in b ? b.error : null,
         )
         .catch(() => null);
-      const id = oauthError === "invalid_grant" ? "E_GMAIL_002" : "E_GMAIL_001";
+      const id =
+        oauthError === "invalid_grant"
+          ? ERROR_IDS.GMAIL_GRANT_REVOKED
+          : ERROR_IDS.GMAIL_API_EXHAUSTED;
       return err(new AppError(id, "token refresh failed", { status: res.status, oauthError }));
     }
     const parsed = tokenResponseSchema.safeParse(await res.json());
-    if (!parsed.success) return err(new AppError("E_GMAIL_001", "token response invalid", {}));
+    if (!parsed.success)
+      return err(new AppError(ERROR_IDS.GMAIL_API_EXHAUSTED, "token response invalid", {}));
     return ok({
       accessToken: parsed.data.access_token,
       expiresIn: parsed.data.expires_in,

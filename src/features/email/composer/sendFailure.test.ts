@@ -54,9 +54,9 @@ describe("sendFailureMessage", () => {
   });
 
   test("an id with no mapping still says something, rather than rendering the id", () => {
-    const msg = sendFailureMessage("E_GMAIL_999");
+    const msg = sendFailureMessage(ERROR_IDS.UI_ERROR_UNIDENTIFIED);
     expect(msg.length).toBeGreaterThan(0);
-    expect(msg).not.toContain("E_GMAIL_999");
+    expect(msg).not.toContain(ERROR_IDS.UI_ERROR_UNIDENTIFIED);
   });
 
   test("every distinct cause reads differently, so the banner is diagnostic", () => {
@@ -88,7 +88,7 @@ describe("sendFailureMessage", () => {
   });
 
   test("a send that may have gone out asks to check Sent before retrying", () => {
-    expect(sendFailureMessage("E_GMAIL_029")).toBe(
+    expect(sendFailureMessage(ERROR_IDS.GMAIL_SEND_MAY_HAVE_SENT)).toBe(
       "This email may have been sent. Check Sent before trying again.",
     );
   });

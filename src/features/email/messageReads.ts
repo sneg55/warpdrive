@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { AppError } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import type { AuthUser } from "@/features/permissions/types";
 import { err, ok, type Result } from "@/types/result";
@@ -74,7 +74,7 @@ export async function getMessage(
       signal,
     ))
   ) {
-    return err(new AppError("E_GMAIL_026", "message not found", {}));
+    return err(new AppError(ERROR_IDS.GMAIL_MESSAGE_NOT_FOUND, "message not found", {}));
   }
   signal.throwIfAborted();
 

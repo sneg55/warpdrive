@@ -21,15 +21,14 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
 const { updateProfilePreferencesAction } = vi.hoisted(() => ({
   updateProfilePreferencesAction: vi.fn(
-    (): Promise<{ ok: true } | { ok: false; error: { id: string } }> =>
-      Promise.resolve({ ok: true }),
+    (): Promise<{ ok: true } | { ok: false; error: ClientError }> => Promise.resolve({ ok: true }),
   ),
 }));
 vi.mock("@/features/identity/preferencesActions", () => ({
   updateProfilePreferencesAction,
 }));
 
-type UpdateProfileResult = { ok: true } | { ok: false; error: { id: string } };
+type UpdateProfileResult = { ok: true } | { ok: false; error: ClientError };
 const { updateUserProfileAction } = vi.hoisted(() => ({
   updateUserProfileAction: vi.fn((): Promise<UpdateProfileResult> => Promise.resolve({ ok: true })),
 }));
@@ -39,6 +38,7 @@ vi.mock("@/features/identity/avatar/AvatarUpload", () => ({
   AvatarUpload: () => null,
 }));
 
+import type { ClientError } from "@/types/actionResult";
 import { ProfileClient } from "./ProfileClient";
 
 const TIMEZONE_CHOICE = "America/New_York";

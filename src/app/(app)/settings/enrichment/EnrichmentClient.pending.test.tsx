@@ -26,10 +26,11 @@ vi.mock("@/features/enrichment/settingsActions", () => ({
 }));
 
 import { setProviderKeyAction } from "@/features/enrichment/settingsActions";
+import type { ClientError } from "@/types/actionResult";
 import { EnrichmentClient } from "./EnrichmentClient";
 
 const S = ENRICHMENT_STRINGS.settings;
-type ActionResult = { ok: true } | { ok: false; error: { id: string } };
+type ActionResult = { ok: true } | { ok: false; error: ClientError };
 
 function connected(provider: string, name: string): ProviderCardView {
   return {

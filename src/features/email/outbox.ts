@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { RECONCILE_WINDOW_MS } from "@/constants/email";
-import { AppError } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import type { StorageClient } from "@/features/files/storage";
 import { err, ok, type Result } from "@/types/result";
@@ -74,7 +74,9 @@ export async function processSendAttempt(
 
   const existing = await loadAttempt(db, args.accountId, args.idempotencyKey, args.signal);
   if (existing === undefined) {
-    return err(new AppError("E_DB_002", "processSendAttempt: no attempt row", args));
+    return err(
+      new AppError(ERROR_IDS.DB_INSERT_FAILED, "processSendAttempt: no attempt row", args),
+    );
   }
   if (existing.status === "sent") {
     return ok({ status: "sent", providerMessageId: existing.provider_message_id ?? undefined });
@@ -88,7 +90,9 @@ export async function processSendAttempt(
   const token = await claim(db, existing.id, args.signal);
   if (token === null) {
     if (existing.status === "waiting_for_limit") return requeueWaiting(db, existing.id, run);
-    return err(new AppError("E_GMAIL_008", "attempt not claimable", { id: existing.id }));
+    return err(
+      new AppError(ERROR_IDS.GMAIL_CLAIM_CONTENDED, "attempt not claimable", { id: existing.id }),
+    );
   }
 
   const claimed = await loadAttempt(db, args.accountId, args.idempotencyKey, args.signal);
@@ -138,7 +142,9 @@ async function deliver(
 
   const inputs = await loadSendInputs(db, attempt.id, run.accountId, run.signal);
   if (inputs === undefined)
-    return err(new AppError("E_DB_002", "send inputs not found", { id: attempt.id }));
+    return err(
+      new AppError(ERROR_IDS.DB_INSERT_FAILED, "send inputs not found", { id: attempt.id }),
+    );
   run.signal.throwIfAborted();
   const { from, fromName, payload, providerThreadId, parentProviderMessageId } = inputs;
 
@@ -155,7 +161,9 @@ async function deliver(
   );
 
   if (claimToken !== null && !(await stamp(db, attempt.id, claimToken, run.signal))) {
-    return err(new AppError("E_GMAIL_008", "stamp race lost", { id: attempt.id }));
+    return err(
+      new AppError(ERROR_IDS.GMAIL_CLAIM_CONTENDED, "stamp race lost", { id: attempt.id }),
+    );
   }
 
   const attResult = await fetchAttachmentBytes(payload, run.storage, run.signal);

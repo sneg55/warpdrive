@@ -4,7 +4,9 @@ import { actionErrorContent } from "./actionError";
 
 describe("actionErrorContent", () => {
   it("falls back to the generic copy for an unmapped id", () => {
-    expect(actionErrorContent("E_NOT_A_REAL_ID").title).toBe("Couldn't complete that action");
+    expect(actionErrorContent(ERROR_IDS.UI_ERROR_UNIDENTIFIED).title).toBe(
+      "Couldn't complete that action",
+    );
   });
 
   it("names team mailbox membership when a thread link is refused", () => {

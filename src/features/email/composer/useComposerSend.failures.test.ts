@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-type SendResult = { ok: true; value: object } | { ok: false; error: { id: string } };
+type SendResult = { ok: true; value: object } | { ok: false; error: ClientError };
 const sendMock = vi.fn<(...a: unknown[]) => Promise<SendResult>>();
 vi.mock("../actions", () => ({ sendEmail: (...a: unknown[]) => sendMock(...(a as [])) }));
 vi.mock("../folderActions", () => ({
@@ -23,6 +23,7 @@ vi.mock("next/navigation", () => ({
 
 import { ERROR_IDS } from "@/constants/errorIds";
 import { EVENTS } from "@/features/observability/events";
+import type { ClientError } from "@/types/actionResult";
 import { COMPOSER_STRINGS } from "./composer.constants";
 import { sendFailureMessage } from "./sendFailure";
 import { buildSendHandlers } from "./useComposerSend";

@@ -25,7 +25,7 @@ vi.mock("@/lib/trpc-client", () => ({
 
 type UpdateResult =
   | { ok: true; deal: { id: string; updatedAt: string } }
-  | { ok: false; error: { id: string } };
+  | { ok: false; error: ClientError };
 const updateDealAction = vi.hoisted(() =>
   vi.fn(
     (): Promise<UpdateResult> => Promise.resolve({ ok: true, deal: { id: "d1", updatedAt: "x" } }),
@@ -35,6 +35,7 @@ vi.mock("@/features/deals/updateAction", () => ({ updateDealAction }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
 
+import type { ClientError } from "@/types/actionResult";
 import { DealActionErrorProvider } from "./DealActionErrorProvider";
 import { LabelRow } from "./LabelRow";
 

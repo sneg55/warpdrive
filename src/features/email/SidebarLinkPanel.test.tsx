@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { STRINGS } from "@/constants/strings";
 
-type LinkResult = { ok: true; value: { threadId: string } } | { ok: false; error: { id: string } };
+type LinkResult = { ok: true; value: { threadId: string } } | { ok: false; error: ClientError };
 const linkThreadMock = vi.fn<() => Promise<LinkResult>>(() =>
   Promise.resolve({ ok: true, value: { threadId: "t1" } }),
 );
@@ -71,6 +71,7 @@ vi.mock("@/lib/trpc-client", () => ({
   },
 }));
 
+import type { ClientError } from "@/types/actionResult";
 import { SidebarLinkPanel } from "./SidebarLinkPanel";
 
 const baseProps = {

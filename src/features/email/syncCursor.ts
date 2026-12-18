@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { AppError } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { users, visibilityGroupMembers } from "@/db/schema";
 import type { AuthUser } from "@/features/permissions/types";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
@@ -18,7 +18,10 @@ export async function hydrateOwner(
     .limit(1);
   signal.throwIfAborted();
   if (u === undefined) {
-    return { ok: false, error: new AppError("E_USER_001", "mailbox owner not found", { userId }) };
+    return {
+      ok: false,
+      error: new AppError(ERROR_IDS.USER_NOT_FOUND, "mailbox owner not found", { userId }),
+    };
   }
 
   const groupRows = await db

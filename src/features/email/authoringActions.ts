@@ -63,12 +63,15 @@ export async function createTemplateAction(
   const csrf = await guardCsrf(csrfToken);
   if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
   const ctx = await createContext();
-  if (ctx.actor === null) return clientErr(new AppError("E_AUTH_001", "unauthenticated", {}));
+  if (ctx.actor === null)
+    return clientErr(new AppError(ERROR_IDS.AUTH_LOGIN_REJECTED, "unauthenticated", {}));
 
   const parsed = templateInput.safeParse(rawInput);
   if (!parsed.success) {
     return clientErr(
-      new AppError("E_GMAIL_010", "invalid template input", { issues: parsed.error.issues }),
+      new AppError(ERROR_IDS.GMAIL_AUTHORING_INPUT_INVALID, "invalid template input", {
+        issues: parsed.error.issues,
+      }),
     );
   }
   const canShare = ctx.actor.type === "admin" || ctx.actor.flags.has("filter.share");
@@ -84,12 +87,15 @@ export async function createSignatureAction(
   const csrf = await guardCsrf(csrfToken);
   if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
   const ctx = await createContext();
-  if (ctx.actor === null) return clientErr(new AppError("E_AUTH_001", "unauthenticated", {}));
+  if (ctx.actor === null)
+    return clientErr(new AppError(ERROR_IDS.AUTH_LOGIN_REJECTED, "unauthenticated", {}));
 
   const parsed = signatureInput.safeParse(rawInput);
   if (!parsed.success) {
     return clientErr(
-      new AppError("E_GMAIL_010", "invalid signature input", { issues: parsed.error.issues }),
+      new AppError(ERROR_IDS.GMAIL_AUTHORING_INPUT_INVALID, "invalid signature input", {
+        issues: parsed.error.issues,
+      }),
     );
   }
   return toClientResult(await createSignature(db, { userId: ctx.actor.id, ...parsed.data }, SIG()));
@@ -102,12 +108,15 @@ export async function setDefaultSignatureAction(
   const csrf = await guardCsrf(csrfToken);
   if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
   const ctx = await createContext();
-  if (ctx.actor === null) return clientErr(new AppError("E_AUTH_001", "unauthenticated", {}));
+  if (ctx.actor === null)
+    return clientErr(new AppError(ERROR_IDS.AUTH_LOGIN_REJECTED, "unauthenticated", {}));
 
   const parsed = setDefaultInput.safeParse(rawInput);
   if (!parsed.success) {
     return clientErr(
-      new AppError("E_GMAIL_010", "invalid signature id", { issues: parsed.error.issues }),
+      new AppError(ERROR_IDS.GMAIL_AUTHORING_INPUT_INVALID, "invalid signature id", {
+        issues: parsed.error.issues,
+      }),
     );
   }
   return toClientResult(
@@ -126,11 +135,14 @@ export async function updateTemplateAction(
   const csrf = await guardCsrf(csrfToken);
   if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
   const ctx = await createContext();
-  if (ctx.actor === null) return clientErr(new AppError("E_AUTH_001", "unauthenticated", {}));
+  if (ctx.actor === null)
+    return clientErr(new AppError(ERROR_IDS.AUTH_LOGIN_REJECTED, "unauthenticated", {}));
   const parsed = updateTemplateInput.safeParse(rawInput);
   if (!parsed.success) {
     return clientErr(
-      new AppError("E_GMAIL_010", "invalid template input", { issues: parsed.error.issues }),
+      new AppError(ERROR_IDS.GMAIL_AUTHORING_INPUT_INVALID, "invalid template input", {
+        issues: parsed.error.issues,
+      }),
     );
   }
   const canShare = ctx.actor.type === "admin" || ctx.actor.flags.has("filter.share");
@@ -150,11 +162,14 @@ export async function deleteTemplateAction(
   const csrf = await guardCsrf(csrfToken);
   if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
   const ctx = await createContext();
-  if (ctx.actor === null) return clientErr(new AppError("E_AUTH_001", "unauthenticated", {}));
+  if (ctx.actor === null)
+    return clientErr(new AppError(ERROR_IDS.AUTH_LOGIN_REJECTED, "unauthenticated", {}));
   const parsed = idInput.safeParse(rawInput);
   if (!parsed.success) {
     return clientErr(
-      new AppError("E_GMAIL_010", "invalid template id", { issues: parsed.error.issues }),
+      new AppError(ERROR_IDS.GMAIL_AUTHORING_INPUT_INVALID, "invalid template id", {
+        issues: parsed.error.issues,
+      }),
     );
   }
   return toClientResult(
@@ -169,11 +184,14 @@ export async function reorderTemplatesAction(
   const csrf = await guardCsrf(csrfToken);
   if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
   const ctx = await createContext();
-  if (ctx.actor === null) return clientErr(new AppError("E_AUTH_001", "unauthenticated", {}));
+  if (ctx.actor === null)
+    return clientErr(new AppError(ERROR_IDS.AUTH_LOGIN_REJECTED, "unauthenticated", {}));
   const parsed = reorderTemplatesInput.safeParse(rawInput);
   if (!parsed.success) {
     return clientErr(
-      new AppError("E_GMAIL_010", "invalid reorder input", { issues: parsed.error.issues }),
+      new AppError(ERROR_IDS.GMAIL_AUTHORING_INPUT_INVALID, "invalid reorder input", {
+        issues: parsed.error.issues,
+      }),
     );
   }
   return toClientResult(
@@ -192,11 +210,14 @@ export async function deleteTemplatesAction(
   const csrf = await guardCsrf(csrfToken);
   if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
   const ctx = await createContext();
-  if (ctx.actor === null) return clientErr(new AppError("E_AUTH_001", "unauthenticated", {}));
+  if (ctx.actor === null)
+    return clientErr(new AppError(ERROR_IDS.AUTH_LOGIN_REJECTED, "unauthenticated", {}));
   const parsed = deleteTemplatesInput.safeParse(rawInput);
   if (!parsed.success) {
     return clientErr(
-      new AppError("E_GMAIL_010", "invalid delete input", { issues: parsed.error.issues }),
+      new AppError(ERROR_IDS.GMAIL_AUTHORING_INPUT_INVALID, "invalid delete input", {
+        issues: parsed.error.issues,
+      }),
     );
   }
   return toClientResult(
@@ -211,11 +232,14 @@ export async function updateSignatureAction(
   const csrf = await guardCsrf(csrfToken);
   if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
   const ctx = await createContext();
-  if (ctx.actor === null) return clientErr(new AppError("E_AUTH_001", "unauthenticated", {}));
+  if (ctx.actor === null)
+    return clientErr(new AppError(ERROR_IDS.AUTH_LOGIN_REJECTED, "unauthenticated", {}));
   const parsed = updateSignatureInput.safeParse(rawInput);
   if (!parsed.success) {
     return clientErr(
-      new AppError("E_GMAIL_010", "invalid signature input", { issues: parsed.error.issues }),
+      new AppError(ERROR_IDS.GMAIL_AUTHORING_INPUT_INVALID, "invalid signature input", {
+        issues: parsed.error.issues,
+      }),
     );
   }
   return toClientResult(
@@ -234,11 +258,14 @@ export async function deleteSignatureAction(
   const csrf = await guardCsrf(csrfToken);
   if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
   const ctx = await createContext();
-  if (ctx.actor === null) return clientErr(new AppError("E_AUTH_001", "unauthenticated", {}));
+  if (ctx.actor === null)
+    return clientErr(new AppError(ERROR_IDS.AUTH_LOGIN_REJECTED, "unauthenticated", {}));
   const parsed = idInput.safeParse(rawInput);
   if (!parsed.success) {
     return clientErr(
-      new AppError("E_GMAIL_010", "invalid signature id", { issues: parsed.error.issues }),
+      new AppError(ERROR_IDS.GMAIL_AUTHORING_INPUT_INVALID, "invalid signature id", {
+        issues: parsed.error.issues,
+      }),
     );
   }
   return toClientResult(

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { AppError } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { withTestDb } from "@/db/testing";
 import { err, ok, type Result } from "@/types/result";
 import { FakeGmailClient } from "./gmailFake";
@@ -15,7 +15,9 @@ export class ToggleGetMessageFake extends FakeGmailClient {
     a.signal.throwIfAborted();
     this.calls.push({ method: "getMessage", args: a });
     if (this.failGetMessage) {
-      return Promise.resolve(err(new AppError("E_GMAIL_003", "getMessage failed", {})));
+      return Promise.resolve(
+        err(new AppError(ERROR_IDS.GMAIL_SEND_REJECTED, "getMessage failed", {})),
+      );
     }
     const msg = this.messages.get(a.id);
     return Promise.resolve(ok(msg ?? { id: a.id, threadId: "t1", labelIds: [] }));

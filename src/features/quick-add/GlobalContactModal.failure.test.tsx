@@ -9,7 +9,7 @@ beforeAll(() => {
   Element.prototype.releasePointerCapture = vi.fn();
 });
 
-type IdResult = { ok: true; value: { id: string } } | { ok: false; error: { id: string } };
+type IdResult = { ok: true; value: { id: string } } | { ok: false; error: ClientError };
 const STALE = new Error("Server Action was not found on the server");
 const { createPersonAction, createOrgAction } = vi.hoisted(() => ({
   createPersonAction: vi.fn<() => Promise<IdResult>>(),
@@ -28,6 +28,7 @@ vi.mock("@/lib/trpc-client", () => ({
   },
 }));
 
+import type { ClientError } from "@/types/actionResult";
 import { GlobalContactModal } from "./GlobalContactModal";
 
 afterEach(() => {

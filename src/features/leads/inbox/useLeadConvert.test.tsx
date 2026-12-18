@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
 
-type Result<T> = { ok: true; value: T } | { ok: false; error: { id: string } };
+type Result<T> = { ok: true; value: T } | { ok: false; error: ClientError };
 const actions = vi.hoisted(() => ({
   convertLeadAction: vi.fn<() => Promise<Result<{ dealId: string }>>>(),
   bulkConvertLeadsAction:
@@ -21,6 +21,7 @@ const actions = vi.hoisted(() => ({
 }));
 vi.mock("../leadServerActions", () => actions);
 
+import type { ClientError } from "@/types/actionResult";
 import { useLeadConvert } from "./useLeadConvert";
 
 const ROW = { id: "l1", updatedAt: new Date("2026-06-01T00:00:00Z") } as unknown as LeadRow;
@@ -141,5 +142,42 @@ describe("useLeadConvert bulk failures", () => {
     });
     expect(hook.result.current.convertError).toContain("E_DB_003");
     expect(hook.result.current.bulkConvertPending).toBe(false);
+  });
+});
+
+describe("useLeadConvert guards", () => {
+  it("refuses an empty bulk convert as invalid input without calling the action", async () => {
+    const { hook } = setup();
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await hook.result.current.bulkConvert([]);
+    });
+    expect(outcome).toMatchObject({ ok: false, id: "E_LEAD_005" });
+    expect(actions.bulkConvertLeadsAction).not.toHaveBeenCalled();
+  });
+
+  it("refuses a second convert while one is still running with the in-progress id", async () => {
+    let finish: () => void = () => undefined;
+    actions.convertLeadAction.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ ok: true, value: { dealId: "d1" } });
+        }),
+    );
+    const { hook } = setup();
+    let first: Promise<unknown> = Promise.resolve();
+    act(() => {
+      first = hook.result.current.convertRow(ROW);
+    });
+    let second: unknown;
+    await act(async () => {
+      second = await hook.result.current.convertRow(ROW);
+    });
+    expect(second).toMatchObject({ ok: false, id: "E_LEAD_009" });
+    expect(actions.convertLeadAction).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      finish();
+      await first;
+    });
   });
 });

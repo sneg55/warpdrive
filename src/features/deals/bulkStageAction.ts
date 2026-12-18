@@ -22,7 +22,7 @@ export async function bulkStageAction(
   if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
-  if (actor === null) return { ok: false, error: { id: "E_AUTH_003" } };
+  if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
   const parsed = bulkStageInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: { id: ERROR_IDS.DEAL_BULK_INPUT_INVALID } };

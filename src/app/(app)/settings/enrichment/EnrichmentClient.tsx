@@ -18,6 +18,7 @@ import {
   testProviderAction,
 } from "@/features/enrichment/settingsActions";
 import { trpc } from "@/lib/trpc-client";
+import type { ClientError } from "@/types/actionResult";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { SettingsCard, SettingsCardBody, SettingsCardHeader } from "../SettingsSurface";
 import { type MappingRow, MappingTable } from "./MappingTable";
@@ -43,7 +44,7 @@ function without(current: ReadonlySet<string>, key: string): ReadonlySet<string>
   return next;
 }
 
-type ActionResult = { ok: true } | { ok: false; error: { id: string } };
+type ActionResult = { ok: true } | { ok: false; error: ClientError };
 type TestVerdict = {
   text: string;
   quota: QuotaRemaining | null;

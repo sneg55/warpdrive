@@ -14,7 +14,7 @@ vi.mock("@/components/shell/ActionErrorProvider", () => ({ useActionError: () =>
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
 
-type Result = { ok: true } | { ok: false; error: { id: string } };
+type Result = { ok: true } | { ok: false; error: ClientError };
 const { setDailyActivityTargetAction } = vi.hoisted(() => ({
   setDailyActivityTargetAction: vi.fn((): Promise<Result> => Promise.resolve({ ok: true })),
 }));
@@ -34,6 +34,8 @@ vi.mock("@/lib/trpc-client", () => ({
   },
 }));
 
+import { ERROR_IDS } from "@/constants/errorIds";
+import type { ClientError } from "@/types/actionResult";
 import { DailyActivityTarget } from "./DailyActivityTarget";
 
 const t = STRINGS.settings.dailyActivityTarget;
@@ -81,12 +83,15 @@ describe("DailyActivityTarget", () => {
   });
 
   it("reverts and reports the error when the save fails", async () => {
-    setDailyActivityTargetAction.mockResolvedValueOnce({ ok: false, error: { id: "E_X" } });
+    setDailyActivityTargetAction.mockResolvedValueOnce({
+      ok: false,
+      error: { id: ERROR_IDS.AUTH_SESSION_DEAD },
+    });
     const field = renderTarget(5);
     fireEvent.change(field, { target: { value: "9" } });
     fireEvent.blur(field);
     await waitFor(() => expect(field).toHaveValue(5));
-    expect(report).toHaveBeenCalledWith("E_X");
+    expect(report).toHaveBeenCalledWith(ERROR_IDS.AUTH_SESSION_DEAD);
   });
 
   it("invalidates the day load so pickers recolour against the saved target", async () => {
@@ -98,21 +103,27 @@ describe("DailyActivityTarget", () => {
   it("invalidates for a save that succeeded even when the commit after it fails", async () => {
     const first = deferred();
     setDailyActivityTargetAction.mockReturnValueOnce(first.promise);
-    setDailyActivityTargetAction.mockResolvedValueOnce({ ok: false, error: { id: "E_X" } });
+    setDailyActivityTargetAction.mockResolvedValueOnce({
+      ok: false,
+      error: { id: ERROR_IDS.AUTH_SESSION_DEAD },
+    });
     const field = renderTarget(5);
     commitValue(field, "9");
     commitValue(field, "12");
     first.resolve({ ok: true });
-    await waitFor(() => expect(report).toHaveBeenCalledWith("E_X"));
+    await waitFor(() => expect(report).toHaveBeenCalledWith(ERROR_IDS.AUTH_SESSION_DEAD));
     expect(invalidateDayLoad).toHaveBeenCalledTimes(1);
     expect(field).toHaveValue(9);
   });
 
   it("leaves the day load alone when the save fails", async () => {
-    setDailyActivityTargetAction.mockResolvedValueOnce({ ok: false, error: { id: "E_X" } });
+    setDailyActivityTargetAction.mockResolvedValueOnce({
+      ok: false,
+      error: { id: ERROR_IDS.AUTH_SESSION_DEAD },
+    });
     const field = renderTarget(5);
     commitValue(field, "9");
-    await waitFor(() => expect(report).toHaveBeenCalledWith("E_X"));
+    await waitFor(() => expect(report).toHaveBeenCalledWith(ERROR_IDS.AUTH_SESSION_DEAD));
     expect(invalidateDayLoad).not.toHaveBeenCalled();
   });
 
@@ -160,7 +171,7 @@ describe("DailyActivityTarget", () => {
     await waitFor(() => expect(setDailyActivityTargetAction).toHaveBeenCalledTimes(1));
 
     commitValue(field, "12");
-    first.resolve({ ok: false, error: { id: "E_X" } });
+    first.resolve({ ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } });
     second.resolve({ ok: true });
 
     await waitFor(() => expect(setDailyActivityTargetAction).toHaveBeenCalledTimes(2));

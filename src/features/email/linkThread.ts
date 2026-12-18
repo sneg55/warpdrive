@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { AppError } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { reasonDenied } from "@/features/permissions/denial";
 import type { AuthUser } from "@/features/permissions/types";
@@ -44,7 +44,7 @@ export async function applyThreadLink(
           personId: thread.person_id,
         };
   if (visRow === undefined || !(await canSeeEmail(db, args.actor, visRow, signal))) {
-    return err(new AppError("E_GMAIL_011", "thread not found", {}));
+    return err(new AppError(ERROR_IDS.GMAIL_THREAD_NOT_FOUND, "thread not found", {}));
   }
 
   const owner = await assertMailboxOwner(db, visRow.accountId, args.actor.id, signal);

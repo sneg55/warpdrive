@@ -39,7 +39,7 @@ vi.mock("@/lib/trpc-client", () => ({
   },
 }));
 
-type ConvertResult = { ok: true; value: { dealId: string } } | { ok: false; error: { id: string } };
+type ConvertResult = { ok: true; value: { dealId: string } } | { ok: false; error: ClientError };
 const { convertLeadAction } = vi.hoisted(() => ({
   convertLeadAction: vi.fn<() => Promise<ConvertResult>>(),
 }));
@@ -57,6 +57,7 @@ vi.mock("@/features/labels/useLabelChipResolver", () => ({
   useLabelChipResolver: () => () => [],
 }));
 
+import type { ClientError } from "@/types/actionResult";
 import { LeadHeader } from "./LeadHeader";
 
 const LEAD = {

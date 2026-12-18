@@ -20,6 +20,6 @@ describe("stageEditMessage", () => {
   });
 
   it("returns the id when nothing words it", () => {
-    expect(stageEditMessage("E_UNKNOWN_999")).toBe("E_UNKNOWN_999");
+    expect(stageEditMessage(ERROR_IDS.UI_ERROR_UNIDENTIFIED)).toBe(ERROR_IDS.UI_ERROR_UNIDENTIFIED);
   });
 });

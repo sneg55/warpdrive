@@ -4,9 +4,10 @@ import { z } from "zod";
 import { ERROR_IDS } from "@/constants/errorIds";
 import { guardCsrf } from "@/features/identity/actions/shared";
 import { createContext } from "@/server/trpc/context";
+import type { ClientError } from "@/types/actionResult";
 import { revokeAllForClientUser } from "./tokens";
 
-type RevokeResult = { ok: true } | { ok: false; error: { id: string } };
+type RevokeResult = { ok: true } | { ok: false; error: ClientError };
 
 const clientIdInput = z.string().min(1).max(255);
 

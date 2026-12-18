@@ -1,4 +1,4 @@
-import { AppError } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { err, ok, type Result } from "@/types/result";
 import { gmailFailureContext } from "./gmailFailure";
 import {
@@ -72,7 +72,9 @@ async function gmailFetch<T>(
   signal.throwIfAborted();
   if (!res.ok) {
     return err(
-      new AppError("E_GMAIL_001", "gmail call failed", { ...(await gmailFailureContext(res)) }),
+      new AppError(ERROR_IDS.GMAIL_API_EXHAUSTED, "gmail call failed", {
+        ...(await gmailFailureContext(res)),
+      }),
     );
   }
   const body: unknown = await res.json();
@@ -80,7 +82,11 @@ async function gmailFetch<T>(
   try {
     return ok(schema.parse(body));
   } catch {
-    return err(new AppError("E_GMAIL_001", "gmail response failed schema validation", { body }));
+    return err(
+      new AppError(ERROR_IDS.GMAIL_API_EXHAUSTED, "gmail response failed schema validation", {
+        body,
+      }),
+    );
   }
 }
 
@@ -150,7 +156,11 @@ export function createGmailClient(accessToken: string): GmailClient {
           parse(u) {
             const raw = u as { data?: string };
             if (typeof raw.data !== "string") {
-              throw new AppError("E_GMAIL_001", "attachment body missing data field", { body: u });
+              throw new AppError(
+                ERROR_IDS.GMAIL_API_EXHAUSTED,
+                "attachment body missing data field",
+                { body: u },
+              );
             }
             return { dataBase64: raw.data };
           },

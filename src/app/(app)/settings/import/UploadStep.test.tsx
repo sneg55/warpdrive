@@ -2,6 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { requestImportUploadAction } from "@/features/import/actions";
 import { initialWizardState } from "@/features/import/wizardState";
 import { UploadStep } from "./UploadStep";
@@ -151,4 +152,17 @@ it("disables the source and target choices while an upload is in flight", async 
     expect(screen.getByRole("radio", { name: "Pipedrive export" })).toBeDisabled(),
   );
   for (const radio of screen.getAllByRole("radio")) expect(radio).toBeDisabled();
+});
+
+it("reports a registered error id when the storage upload is refused", async () => {
+  vi.mocked(fetch).mockResolvedValueOnce({ ok: false } as Response);
+  const onError = vi.fn();
+  render(
+    <UploadStep state={initialWizardState()} dispatch={vi.fn()} busy={false} onError={onError} />,
+  );
+  const file = new File(["Name\nA"], "c.csv", { type: "text/csv" });
+  fireEvent.change(screen.getByLabelText(/csv file/i, { selector: "input[type=file]" }), {
+    target: { files: [file] },
+  });
+  await waitFor(() => expect(onError).toHaveBeenCalledWith(ERROR_IDS.IMPORT_UPLOAD_FAILED));
 });

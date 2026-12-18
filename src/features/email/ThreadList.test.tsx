@@ -15,7 +15,7 @@ vi.mock("./folderActions", () => ({
 
 type ReadActionResult =
   | { ok: true; value: { threadId: string } }
-  | { ok: false; error: { id: string } };
+  | { ok: false; error: ClientError };
 const markReadMock = vi.fn<
   (csrfToken: string, input: { threadId: string }) => Promise<ReadActionResult>
 >(() => Promise.resolve({ ok: true, value: { threadId: "t1" } }));
@@ -110,6 +110,7 @@ vi.mock("@/lib/trpc-client", () => ({
   },
 }));
 
+import type { ClientError } from "@/types/actionResult";
 import { ThreadList } from "./ThreadList";
 
 afterEach(() => {

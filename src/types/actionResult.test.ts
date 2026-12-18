@@ -1,6 +1,6 @@
-import { describe, expect, test } from "vitest";
-import { AppError, ERROR_IDS } from "@/constants/errorIds";
-import { clientErr } from "./actionResult";
+import { describe, expect, expectTypeOf, test } from "vitest";
+import { AppError, ERROR_IDS, type ErrorId } from "@/constants/errorIds";
+import { type ClientError, clientErr } from "./actionResult";
 
 describe("clientErr", () => {
   test("carries the id a caller has to branch on", () => {
@@ -23,5 +23,11 @@ describe("clientErr", () => {
   test("drops the context, which can hold data the client has no business reading", () => {
     const r = clientErr(new AppError(ERROR_IDS.PERM_DENIED, "denied", { accountId: "secret" }));
     expect(JSON.stringify(r)).not.toContain("secret");
+  });
+});
+
+describe("ClientError", () => {
+  test("id only accepts a registered error id, so a mistyped literal fails to compile", () => {
+    expectTypeOf<ClientError["id"]>().toEqualTypeOf<ErrorId>();
   });
 });

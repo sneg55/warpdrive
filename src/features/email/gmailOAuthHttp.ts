@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { env } from "@/config/env";
-import { AppError } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { GOOGLE_TOKEN_URL, GOOGLE_USERINFO_URL } from "@/constants/gmailOAuth";
 import { err, ok } from "@/types/result";
 import { tokenResponseSchema } from "./gmailSchemas";
@@ -26,15 +26,21 @@ export const gmailOAuthDeps = {
     });
     signal.throwIfAborted();
     if (!res.ok) {
-      return err(new AppError("E_GMAIL_001", "token exchange failed", { status: res.status }));
+      return err(
+        new AppError(ERROR_IDS.GMAIL_API_EXHAUSTED, "token exchange failed", {
+          status: res.status,
+        }),
+      );
     }
     const t = tokenResponseSchema.safeParse(await res.json());
     signal.throwIfAborted();
     if (!t.success) {
-      return err(new AppError("E_GMAIL_001", "token response failed validation", {}));
+      return err(
+        new AppError(ERROR_IDS.GMAIL_API_EXHAUSTED, "token response failed validation", {}),
+      );
     }
     if (t.data.refresh_token === undefined) {
-      return err(new AppError("E_AUTH_001", "no refresh token returned", {}));
+      return err(new AppError(ERROR_IDS.AUTH_LOGIN_REJECTED, "no refresh token returned", {}));
     }
     return ok({
       accessToken: t.data.access_token,
@@ -49,12 +55,14 @@ export const gmailOAuthDeps = {
     });
     signal.throwIfAborted();
     if (!res.ok) {
-      return err(new AppError("E_GMAIL_001", "userinfo failed", { status: res.status }));
+      return err(
+        new AppError(ERROR_IDS.GMAIL_API_EXHAUSTED, "userinfo failed", { status: res.status }),
+      );
     }
     const u = userinfoSchema.safeParse(await res.json());
     signal.throwIfAborted();
     if (!u.success) {
-      return err(new AppError("E_GMAIL_001", "userinfo failed validation", {}));
+      return err(new AppError(ERROR_IDS.GMAIL_API_EXHAUSTED, "userinfo failed validation", {}));
     }
     return ok({ email: u.data.email, emailVerified: u.data.email_verified, hd: u.data.hd });
   },

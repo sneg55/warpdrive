@@ -44,7 +44,7 @@ type ActivityInput = {
   subject: string;
   typeId: string;
 };
-type ActivityResult = { ok: true; value: { id: string } } | { ok: false; error: { id: string } };
+type ActivityResult = { ok: true; value: { id: string } } | { ok: false; error: ClientError };
 const createActivityMock = vi.fn<(input: ActivityInput) => Promise<ActivityResult>>(() =>
   Promise.resolve({ ok: true, value: { id: "act-1" } }),
 );
@@ -53,6 +53,7 @@ vi.mock("@/features/activities/actions", () => ({
   completeActivityAction: () => Promise.resolve({ ok: true, value: { id: "act-1" } }),
 }));
 
+import type { ClientError } from "@/types/actionResult";
 import { Composer } from "./Composer";
 
 describe("Composer – add-as-activity toggle (Phase 5)", () => {

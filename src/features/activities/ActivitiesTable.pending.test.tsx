@@ -44,7 +44,7 @@ vi.mock("@/lib/trpc-client", () => ({
 vi.mock("./AddActivityModal", () => ({ AddActivityModal: () => null }));
 vi.mock("./ActivityEditModal", () => ({ ActivityEditModal: () => null }));
 
-type ActionResult = { ok: true; value: { id: string } } | { ok: false; error: { id: string } };
+type ActionResult = { ok: true; value: { id: string } } | { ok: false; error: ClientError };
 const complete = vi.fn<(input: { id: string; done: boolean }) => Promise<ActionResult>>();
 vi.mock("./actions", () => ({
   completeActivityAction: (input: { id: string; done: boolean }) => complete(input),
@@ -53,6 +53,7 @@ vi.mock("./actions", () => ({
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "tok" }));
 vi.mock("@/components/shell/ActionErrorProvider", () => ({ useActionError: () => vi.fn() }));
 
+import type { ClientError } from "@/types/actionResult";
 import { ActivitiesTable } from "./ActivitiesTable";
 
 const ROW = {

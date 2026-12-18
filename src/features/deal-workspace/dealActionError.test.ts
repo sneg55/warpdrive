@@ -53,7 +53,7 @@ describe("dealActionErrorContent", () => {
   });
 
   it("falls back to a generic message for an unknown id", () => {
-    const { title, body } = dealActionErrorContent("E_SOMETHING_UNKNOWN");
+    const { title, body } = dealActionErrorContent(ERROR_IDS.UI_ERROR_UNIDENTIFIED);
     expect(title.length).toBeGreaterThan(0);
     expect(body.length).toBeGreaterThan(0);
   });

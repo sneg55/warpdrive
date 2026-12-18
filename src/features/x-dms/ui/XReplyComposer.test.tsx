@@ -37,6 +37,7 @@ vi.mock("@/lib/trpc-client", () => ({
   },
 }));
 
+import { ERROR_IDS } from "@/constants/errorIds";
 import { XReplyComposer } from "./XReplyComposer";
 
 afterEach(() => {
@@ -55,7 +56,7 @@ function setup() {
 it("composer keeps text and shows the error id on failure", async () => {
   resolveWith({
     ok: false,
-    error: { id: "E_X_006", detail: "You cannot send messages to this user." },
+    error: { id: ERROR_IDS.X_SEND_REFUSED, detail: "You cannot send messages to this user." },
   });
   const { user, box } = setup();
   await user.type(box, "Hello Ada");
@@ -69,7 +70,7 @@ it("composer keeps text and shows the error id on failure", async () => {
 
 it("rate-limited send shows the reply limit message with the reset time", async () => {
   const resetAtMs = Date.UTC(2026, 10, 13, 15, 45, 0);
-  resolveWith({ ok: false, error: { id: "E_X_004", resetAtMs } });
+  resolveWith({ ok: false, error: { id: ERROR_IDS.X_RATE_LIMITED, resetAtMs } });
   const { user, box } = setup();
   await user.type(box, "Hello");
   await user.click(screen.getByRole("button", { name: "Send" }));
@@ -83,12 +84,18 @@ it("rate-limited send shows the reply limit message with the reset time", async 
 
 it.each([
   [
-    { id: "E_X_012" },
+    { id: ERROR_IDS.X_SEND_UNCONFIRMED },
     "This reply may have been sent. Check the conversation after the next sync before sending it again.",
   ],
-  [{ id: "E_X_010" }, "This X account must be reconnected by an admin before replies can be sent."],
-  [{ id: "E_X_006", detail: "" }, "The reply was not sent."],
-  [{ id: "E_X_004" }, "This X account hit its reply limit. Try again in a few minutes."],
+  [
+    { id: ERROR_IDS.X_RECONNECT_REQUIRED },
+    "This X account must be reconnected by an admin before replies can be sent.",
+  ],
+  [{ id: ERROR_IDS.X_SEND_REFUSED, detail: "" }, "The reply was not sent."],
+  [
+    { id: ERROR_IDS.X_RATE_LIMITED },
+    "This X account hit its reply limit. Try again in a few minutes.",
+  ],
 ])("a %o failure shows its copy and id and keeps the text", async (error, copy) => {
   resolveWith({ ok: false, error });
   const { user, box } = setup();
@@ -140,7 +147,7 @@ it("asks for a reload when the page outlived its deploy", async () => {
 });
 
 it("clears the text and says the reply will appear after sync when it was sent but not recorded", async () => {
-  resolveWith({ ok: false, error: { id: "E_X_011" } });
+  resolveWith({ ok: false, error: { id: ERROR_IDS.X_SENT_NOT_RECORDED } });
   const { user, box } = setup();
   await user.type(box, "Sent once");
   await user.click(screen.getByRole("button", { name: "Send" }));

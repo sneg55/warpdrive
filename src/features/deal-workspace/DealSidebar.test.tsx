@@ -2,6 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import type { ClientError } from "@/types/actionResult";
 import { DealSidebar } from "./DealSidebar";
 import { hide, makeWorkspace, showAll } from "./dealSidebarFixtures";
 
@@ -18,7 +19,7 @@ beforeAll(() => {
 
 type UpdateResultLike =
   | { ok: true; deal: { id: string; updatedAt: string } }
-  | { ok: false; error: { id: string } };
+  | { ok: false; error: ClientError };
 const updateDealAction = vi.fn((...args: unknown[]): Promise<UpdateResultLike> => {
   void args;
   return Promise.resolve({
@@ -29,9 +30,7 @@ const updateDealAction = vi.fn((...args: unknown[]): Promise<UpdateResultLike> =
 vi.mock("@/features/deals/updateAction", () => ({
   updateDealAction: (...args: unknown[]) => updateDealAction(...args),
 }));
-type OrgUpdateResultLike =
-  | { ok: true; value: { id: string } }
-  | { ok: false; error: { id: string } };
+type OrgUpdateResultLike = { ok: true; value: { id: string } } | { ok: false; error: ClientError };
 const updateOrgAction = vi.fn((...args: unknown[]): Promise<OrgUpdateResultLike> => {
   void args;
   return Promise.resolve({ ok: true, value: { id: "o1" } });

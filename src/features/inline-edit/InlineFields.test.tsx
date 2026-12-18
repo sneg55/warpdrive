@@ -2,6 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { err, ok } from "@/types/result";
 import { InlineDateField } from "./InlineDateField";
 import { InlineSelectField } from "./InlineSelectField";
@@ -77,7 +78,7 @@ describe("InlineTextField (PD mechanism)", () => {
   });
 
   it("shows an inline error when the save fails", async () => {
-    const onSave = vi.fn(() => Promise.resolve(err("E_DEAL_002")));
+    const onSave = vi.fn(() => Promise.resolve(err(ERROR_IDS.DEAL_PRECONDITION)));
     render(<InlineTextField label="Value" value="10" onSave={onSave} />);
     fireEvent.click(screen.getByRole("button", { name: "Edit Value" }));
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "20" } });

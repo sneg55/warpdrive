@@ -29,7 +29,7 @@ vi.mock("@/lib/trpc-client", () => ({
   },
 }));
 
-type LeadResult = { ok: true; value: { id: string } } | { ok: false; error: { id: string } };
+type LeadResult = { ok: true; value: { id: string } } | { ok: false; error: ClientError };
 const { createLeadAction, createPersonAction, createOrgAction } = vi.hoisted(() => ({
   createLeadAction: vi.fn<() => Promise<LeadResult>>(),
   createPersonAction: vi.fn(() => Promise.resolve({ ok: true as const, value: { id: "pnew" } })),
@@ -40,6 +40,7 @@ vi.mock("@/features/contacts/actions", () => ({ createPersonAction, createOrgAct
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 
+import type { ClientError } from "@/types/actionResult";
 import { AddLeadModal } from "./AddLeadModal";
 
 it("retrying Save after a failed lead create reuses the inline org and person", async () => {

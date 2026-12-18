@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
-import { AppError } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { seedUser } from "@/db/testing/factories";
 import type { TestDb } from "@/test/db";
 import { FakeStorageClient } from "../files/storageFake";
@@ -86,7 +86,8 @@ export async function attemptState(db: Db, attemptId: string): Promise<AttemptSt
     await db.execute(sql`SELECT status, error_id, send_started_at, claim_token, next_attempt_at,
       provider_message_id FROM email_send_attempts WHERE id=${attemptId}`)
   ).rows[0] as AttemptState | undefined;
-  if (row === undefined) throw new AppError("E_DB_002", "no attempt row", { attemptId });
+  if (row === undefined)
+    throw new AppError(ERROR_IDS.DB_INSERT_FAILED, "no attempt row", { attemptId });
   return row;
 }
 
@@ -95,7 +96,7 @@ export function crashAfterPost(provider: MailProvider): MailProvider {
     ...provider,
     async send(a) {
       await provider.send(a);
-      throw new AppError("E_DB_002", "worker died after the POST", {});
+      throw new AppError(ERROR_IDS.DB_INSERT_FAILED, "worker died after the POST", {});
     },
   };
 }

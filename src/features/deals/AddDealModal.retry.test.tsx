@@ -32,7 +32,7 @@ vi.mock("@/lib/trpc-client", () => ({
 
 type DealResult =
   | { ok: true; deal: { id: string; updatedAt: string } }
-  | { ok: false; error: { id: string } };
+  | { ok: false; error: ClientError };
 const { createDealAction, createPersonAction, createOrgAction } = vi.hoisted(() => ({
   createDealAction: vi.fn<() => Promise<DealResult>>(),
   createPersonAction: vi.fn(() => Promise.resolve({ ok: true as const, value: { id: "pnew" } })),
@@ -47,6 +47,7 @@ import {
   INTERFACE_PREFS_DEFAULT,
   InterfacePrefsProvider,
 } from "@/features/identity/InterfacePrefsProvider";
+import type { ClientError } from "@/types/actionResult";
 import { AddDealModal } from "./AddDealModal";
 
 const PIPE = "11111111-1111-1111-1111-111111111111";

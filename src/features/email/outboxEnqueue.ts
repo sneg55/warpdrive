@@ -38,7 +38,7 @@ export async function enqueueSend(
   ).rows[0] as { id: string; status: string; actor_id: string | null } | undefined;
   signal.throwIfAborted();
   if (row === undefined) {
-    return err(new AppError("E_DB_002", "enqueueSend found no attempt row", args));
+    return err(new AppError(ERROR_IDS.DB_INSERT_FAILED, "enqueueSend found no attempt row", args));
   }
   if (row.actor_id !== null && row.actor_id !== args.payload.actorId) {
     return err(

@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-type Res = { ok: true; value: { threadId: string } } | { ok: false; error: { id: string } };
+type Res = { ok: true; value: { threadId: string } } | { ok: false; error: ClientError };
 
 vi.mock("./readActions", () => ({
   markThreadReadAction: vi.fn(() => Promise.resolve({ ok: true, value: { threadId: "t1" } })),
@@ -63,6 +63,7 @@ vi.mock("@/lib/trpc-client", () => ({
   },
 }));
 
+import type { ClientError } from "@/types/actionResult";
 import { ThreadPane } from "./ThreadPane";
 
 afterEach(() => {

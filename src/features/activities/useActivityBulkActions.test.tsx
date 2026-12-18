@@ -3,7 +3,7 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RowSelection } from "@/components/data-table/useRowSelection";
 
-type ActionResult = { ok: true } | { ok: false; error: { id: string } };
+type ActionResult = { ok: true } | { ok: false; error: ClientError };
 
 const { completeActivityAction, deleteActivityAction } = vi.hoisted(() => ({
   completeActivityAction: vi.fn((): Promise<ActionResult> => Promise.resolve({ ok: true })),
@@ -27,6 +27,7 @@ vi.mock("@/lib/trpc-client", () => ({
   },
 }));
 
+import type { ClientError } from "@/types/actionResult";
 import { useActivityBulkActions } from "./useActivityBulkActions";
 
 afterEach(() => {

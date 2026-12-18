@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { type AppError, ERROR_IDS } from "@/constants/errorIds";
+import { type AppError, ERROR_IDS, isErrorId } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { type ActionResult, toClientResult } from "@/types/actionResult";
 import type { Result } from "@/types/result";
@@ -21,5 +21,10 @@ export async function sendActionResult(
   signal.throwIfAborted();
   if (row?.started === true)
     return { ok: false, error: { id: ERROR_IDS.GMAIL_SEND_MAY_HAVE_SENT } };
-  return { ok: false, error: { id: row?.error_id ?? ERROR_IDS.GMAIL_API_EXHAUSTED } };
+  const recorded = row?.error_id ?? null;
+  if (recorded === null) return { ok: false, error: { id: ERROR_IDS.GMAIL_API_EXHAUSTED } };
+  return {
+    ok: false,
+    error: { id: isErrorId(recorded) ? recorded : ERROR_IDS.UI_ERROR_UNIDENTIFIED },
+  };
 }

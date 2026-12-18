@@ -3,7 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-type PrefActionResult = { ok: true } | { ok: false; error: { id: string } };
+type PrefActionResult = { ok: true } | { ok: false; error: ClientError };
 const setAppearanceAction = vi.hoisted(() =>
   vi.fn((): Promise<PrefActionResult> => Promise.resolve({ ok: true })),
 );
@@ -12,6 +12,7 @@ vi.mock("@/features/identity/preferencesActions", () => ({ setAppearanceAction }
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
 vi.mock("@/components/shell/ActionErrorProvider", () => ({ useActionError: () => reportError }));
 
+import type { ClientError } from "@/types/actionResult";
 import { APPEARANCE_COOKIE, APPEARANCE_VALUES, type Appearance, DARK_CLASS } from "./appearance";
 import { useAppearanceChoice } from "./useAppearanceChoice";
 

@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import type { ClientError } from "@/types/actionResult";
 import { DealSidebar } from "./DealSidebar";
 import type { DealWorkspace } from "./summaryRepo";
 
@@ -19,7 +20,7 @@ beforeAll(() => {
 
 type UpdateResultLike =
   | { ok: true; deal: { id: string; updatedAt: string } }
-  | { ok: false; error: { id: string } };
+  | { ok: false; error: ClientError };
 const updateDealAction = vi.fn((...args: unknown[]): Promise<UpdateResultLike> => {
   void args;
   return Promise.resolve({ ok: true, deal: { id: "d1", updatedAt: "2026-01-03T00:00:00.000Z" } });

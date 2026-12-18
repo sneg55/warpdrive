@@ -38,6 +38,7 @@ vi.mock("@/features/enrichment/settingsActions", () => ({
   ),
 }));
 
+import { ERROR_IDS } from "@/constants/errorIds";
 import {
   clearMappingAction,
   setCacheTtlAction,
@@ -113,11 +114,11 @@ describe("EnrichmentClient", () => {
   it("surfaces a failed mutation instead of silently doing nothing", async () => {
     vi.mocked(setProviderEnabledAction).mockResolvedValueOnce({
       ok: false,
-      error: { id: "E_ENRICH_NO_KEY" },
+      error: { id: ERROR_IDS.ENRICH_NO_KEY },
     });
     renderClient();
     fireEvent.click(screen.getByRole("switch"));
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_ENRICH_NO_KEY" }));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: ERROR_IDS.ENRICH_NO_KEY }));
     expect(refresh).not.toHaveBeenCalled();
   });
 
@@ -275,7 +276,7 @@ describe("EnrichmentClient status cache", () => {
   it("leaves the status query alone when the mutation failed", async () => {
     vi.mocked(setProviderEnabledAction).mockResolvedValueOnce({
       ok: false,
-      error: { id: "E_ENRICH_010" },
+      error: { id: ERROR_IDS.ENRICH_NO_KEY },
     });
     renderClient();
     fireEvent.click(screen.getByRole("switch"));

@@ -11,7 +11,7 @@ beforeAll(() => {
 
 type ActionResultLike =
   | { ok: true; value: { id: string; updatedAt: string } }
-  | { ok: false; error: { id: string } };
+  | { ok: false; error: ClientError };
 
 const { updateLeadAction } = vi.hoisted(() => ({
   updateLeadAction: vi.fn(
@@ -29,6 +29,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+import type { ClientError } from "@/types/actionResult";
 import { LeadSummaryEditPanel } from "./LeadSummaryEditPanel";
 
 const lead = {

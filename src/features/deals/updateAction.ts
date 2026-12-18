@@ -24,7 +24,7 @@ export async function updateDealAction(
   if (!csrfOk.ok) return { ok: false, error: { id: ERROR_IDS.AUTH_CSRF } };
 
   const { actor } = await createContext();
-  if (actor === null) return { ok: false, error: { id: "E_AUTH_003" } };
+  if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
   const result = await updateDeal(db, actor, input, SIG());
   if (!result.ok) return clientErr(result.error);

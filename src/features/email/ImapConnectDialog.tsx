@@ -185,7 +185,7 @@ export function ImapConnectDialog({
     try {
       const result = await submitRequest();
       if (!result.ok) {
-        setError(imapConnectMessage(result.error ?? { id: "" }));
+        setError(imapConnectMessage(result.error));
         return;
       }
       onOpenChange(false);

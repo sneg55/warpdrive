@@ -10,7 +10,7 @@ beforeAll(() => {
   Element.prototype.releasePointerCapture = vi.fn();
 });
 
-type PrefActionResult = { ok: true } | { ok: false; error: { id: string } };
+type PrefActionResult = { ok: true } | { ok: false; error: ClientError };
 const setAppearanceAction = vi.hoisted(() =>
   vi.fn((): Promise<PrefActionResult> => Promise.resolve({ ok: true })),
 );
@@ -25,6 +25,7 @@ vi.mock("next/link", () => ({
 vi.mock("@/features/release/ui/VersionStamp", () => ({ VersionStamp: () => null }));
 
 import { DARK_CLASS } from "@/features/theme/appearance";
+import type { ClientError } from "@/types/actionResult";
 import { UserMenu } from "./UserMenu";
 
 beforeEach(() => {

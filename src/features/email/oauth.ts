@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { env } from "@/config/env";
-import { AppError } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { err, ok, type Result } from "@/types/result";
 import { encryptToken } from "./crypto";
@@ -98,7 +98,7 @@ export async function exchangeAndBind(args: {
     id.hd !== env.GOOGLE_WORKSPACE_DOMAIN ||
     norm(id.email) !== norm(args.sessionEmail)
   ) {
-    return err(new AppError("E_AUTH_001", "gmail identity binding failed", {}));
+    return err(new AppError(ERROR_IDS.AUTH_LOGIN_REJECTED, "gmail identity binding failed", {}));
   }
 
   const enc = encryptToken(tokens.value.refreshToken);
@@ -119,12 +119,20 @@ export async function exchangeAndBind(args: {
     args.signal.throwIfAborted();
     const row = res.rows[0] as { id: string } | undefined;
     if (row === undefined) {
-      return err(new AppError("E_AUTH_001", "gmail account upsert returned no row", {}));
+      return err(
+        new AppError(ERROR_IDS.AUTH_LOGIN_REJECTED, "gmail account upsert returned no row", {}),
+      );
     }
     return ok({ accountId: row.id });
   } catch (e) {
     if (pgErrorCode(e) === PG_UNIQUE_VIOLATION) {
-      return err(new AppError("E_GMAIL_006", "gmail address already bound to another user", {}));
+      return err(
+        new AppError(
+          ERROR_IDS.GMAIL_ADDRESS_TAKEN,
+          "gmail address already bound to another user",
+          {},
+        ),
+      );
     }
     throw e;
   }

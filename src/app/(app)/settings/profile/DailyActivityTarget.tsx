@@ -5,6 +5,7 @@ import { useId, useRef, useState } from "react";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
 import { Input } from "@/components/ui/Input";
 import { MAX_DAILY_ACTIVITY_TARGET, MIN_DAILY_ACTIVITY_TARGET } from "@/constants/activityLoad";
+import type { ErrorId } from "@/constants/errorIds";
 import { STRINGS } from "@/constants/strings";
 import { useInvalidateActivityLists } from "@/features/activities/useInvalidateActivityLists";
 import { setDailyActivityTargetAction } from "@/features/identity/preferencesActions";
@@ -33,7 +34,7 @@ export function DailyActivityTarget({ target }: { target: number }): React.React
   const revisionRef = useRef(0);
   const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
 
-  function failWrite(revision: number, errorId?: string): void {
+  function failWrite(revision: number, errorId?: ErrorId): void {
     const supersededByALaterCommit = revision !== revisionRef.current;
     if (supersededByALaterCommit) return;
     const persisted = persistedRef.current;

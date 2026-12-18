@@ -11,7 +11,7 @@ beforeAll(() => {
   Element.prototype.releasePointerCapture = vi.fn();
 });
 
-type UpdateResult = { ok: true; value: { id: string } } | { ok: false; error: { id: string } };
+type UpdateResult = { ok: true; value: { id: string } } | { ok: false; error: ClientError };
 const updatePersonAction = vi.hoisted(() =>
   vi.fn((): Promise<UpdateResult> => Promise.resolve({ ok: true, value: { id: "p1" } })),
 );
@@ -32,6 +32,7 @@ vi.mock("@/lib/trpc-client", () => ({
 }));
 
 import { ActionErrorProvider } from "@/components/shell/ActionErrorProvider";
+import type { ClientError } from "@/types/actionResult";
 import { ContactLabelsControl } from "./ContactLabelsControl";
 
 afterEach(() => {

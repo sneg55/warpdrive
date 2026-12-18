@@ -3,12 +3,12 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
-import { ERROR_IDS } from "@/constants/errorIds";
+import { ERROR_IDS, type ErrorId } from "@/constants/errorIds";
 import { ActionErrorProvider, useActionError } from "./ActionErrorProvider";
 
 afterEach(cleanup);
 
-function Trigger({ errorId }: { errorId?: string }): React.ReactNode {
+function Trigger({ errorId }: { errorId?: ErrorId }): React.ReactNode {
   const report = useActionError();
   return (
     <button type="button" onClick={() => report(errorId)}>
@@ -49,7 +49,7 @@ it("falls back to generic copy for an unmapped error id", async () => {
   const user = userEvent.setup();
   render(
     <ActionErrorProvider>
-      <Trigger errorId="E_SOMETHING_UNMAPPED" />
+      <Trigger errorId={ERROR_IDS.UI_ERROR_UNIDENTIFIED} />
     </ActionErrorProvider>,
   );
   await user.click(screen.getByRole("button", { name: "go" }));
