@@ -1,7 +1,7 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
-import { type ApiTokenRow, apiTokens } from "@/db/schema";
+import { type ApiTokenRow, apiTokens, users } from "@/db/schema";
 import { err, ok, type Result } from "@/types/result";
 import { generateApiToken } from "./token";
 
@@ -44,6 +44,21 @@ export async function createApiToken(
     return err(new AppError(ERROR_IDS.DB_INSERT_FAILED, "api token insert returned no rows"));
   }
   return ok({ token: generated.token, tokenId: generated.tokenId, row });
+}
+
+export async function isActiveTokenSubject(
+  db: Db,
+  userId: string,
+  signal: AbortSignal,
+): Promise<boolean> {
+  signal.throwIfAborted();
+  const [row] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(and(eq(users.id, userId), eq(users.isActive, true)))
+    .limit(1);
+  signal.throwIfAborted();
+  return row !== undefined;
 }
 
 export async function findApiTokenByTokenId(

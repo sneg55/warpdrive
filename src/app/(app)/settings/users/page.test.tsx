@@ -5,7 +5,31 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PERMISSION_FLAGS } from "@/constants/permissionFlags";
 import { SETTINGS_STRINGS } from "@/constants/settingsStrings";
 
-const listUsers = vi.fn(() => Promise.resolve([]));
+const ACTIVE_ID = "11111111-1111-4111-8111-111111111111";
+const INACTIVE_ID = "22222222-2222-4222-8222-222222222222";
+
+const userRows = [
+  {
+    id: ACTIVE_ID,
+    name: "Active Annie",
+    email: "annie@example.com",
+    isAdmin: false,
+    isActive: true,
+    invitedAt: null,
+    permissionSetId: null,
+  },
+  {
+    id: INACTIVE_ID,
+    name: "Gone Gus",
+    email: "gus@example.com",
+    isAdmin: false,
+    isActive: false,
+    invitedAt: null,
+    permissionSetId: null,
+  },
+];
+
+const listUsers = vi.fn(() => Promise.resolve(userRows));
 const listPermissionSets = vi.fn(() => Promise.resolve([]));
 const listAllApiTokens = vi.fn(() => Promise.resolve([]));
 
@@ -25,7 +49,16 @@ vi.mock("./UsersClient", () => ({
   UsersClient: () => <div>users-client</div>,
 }));
 vi.mock("./AdminApiTokensCard", () => ({
-  AdminApiTokensCard: () => <div>admin-api-tokens</div>,
+  AdminApiTokensCard: ({ users }: { users: { id: string }[] }) => (
+    <div>
+      <span>admin-api-tokens</span>
+      <ul>
+        {users.map((u) => (
+          <li key={u.id}>picker:{u.id}</li>
+        ))}
+      </ul>
+    </div>
+  ),
 }));
 
 afterEach(() => {
@@ -46,13 +79,15 @@ describe("UsersPage", () => {
     expect(listAllApiTokens).not.toHaveBeenCalled();
   });
 
-  it("renders the API tokens card for an admin and reads the tokens", async () => {
+  it("renders the API tokens card for an admin with only active users in the picker", async () => {
     actor.type = "admin";
     actor.flags = new Set();
     const { default: Page } = await import("./page");
     render(await Page());
     expect(screen.getByText("users-client")).toBeInTheDocument();
     expect(screen.getByText("admin-api-tokens")).toBeInTheDocument();
+    expect(screen.getByText(`picker:${ACTIVE_ID}`)).toBeInTheDocument();
+    expect(screen.queryByText(`picker:${INACTIVE_ID}`)).not.toBeInTheDocument();
     expect(listAllApiTokens).toHaveBeenCalledTimes(1);
   });
 

@@ -266,6 +266,33 @@ describe("API token server actions", () => {
     expect(r.ok).toBe(true);
   });
 
+  test("an admin cannot mint a token for a deactivated user", async () => {
+    const db = testDbHolder.db!.db;
+    const gone = await seedUser(db, { name: "Gone", isActive: false });
+    await signIn(db, { isAdmin: true });
+
+    const r = await adminCreateApiTokenAction({
+      userId: gone.id,
+      name: "Dead on arrival",
+      scopes: ["read"],
+    });
+    expect(r).toEqual({ ok: false, error: { id: "E_API_009" } });
+    expect(await tokenCount(db)).toBe(0);
+  });
+
+  test("an admin cannot mint a token for an unknown user id", async () => {
+    const db = testDbHolder.db!.db;
+    await signIn(db, { isAdmin: true });
+
+    const r = await adminCreateApiTokenAction({
+      userId: "00000000-0000-4000-8000-000000000000",
+      name: "Ghost",
+      scopes: ["read"],
+    });
+    expect(r).toEqual({ ok: false, error: { id: "E_API_009" } });
+    expect(await tokenCount(db)).toBe(0);
+  });
+
   test("an admin revokes any token and unknown ids answer E_API_007", async () => {
     const db = testDbHolder.db!.db;
     const other = await signIn(db, { name: "Other" });

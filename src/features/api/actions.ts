@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { ERROR_IDS } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { db } from "@/db/client";
 import { guardCsrf } from "@/features/identity/actions/shared";
 import { SIG } from "@/features/identity/actions/sig";
@@ -9,7 +9,12 @@ import { requireAdmin } from "@/features/settings/adminGate";
 import type { HydratedActor } from "@/server/hydrateActor";
 import { createContext } from "@/server/trpc/context";
 import { type ActionResult, type ClientError, clientErr } from "@/types/actionResult";
-import { createApiToken, revokeApiToken, revokeApiTokenForUser } from "./tokensRepo";
+import {
+  createApiToken,
+  isActiveTokenSubject,
+  revokeApiToken,
+  revokeApiTokenForUser,
+} from "./tokensRepo";
 
 export interface ApiTokenView {
   id: string;
@@ -106,6 +111,14 @@ export async function adminCreateApiTokenAction(
   if (!allowed.ok) return clientErr(allowed.error);
   const parsed = createForUserInput.safeParse(input);
   if (!parsed.success) return inputError();
+  const active = await isActiveTokenSubject(db, parsed.data.userId, SIG());
+  if (!active) {
+    return clientErr(
+      new AppError(ERROR_IDS.API_TOKEN_TARGET_UNAVAILABLE, "target user is missing or inactive", {
+        userId: parsed.data.userId,
+      }),
+    );
+  }
   const r = await createApiToken(
     db,
     {

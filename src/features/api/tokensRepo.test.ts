@@ -7,6 +7,7 @@ import { parseApiToken } from "./token";
 import {
   createApiToken,
   findApiTokenByTokenId,
+  isActiveTokenSubject,
   listAllApiTokens,
   listApiTokensForUser,
   revokeApiToken,
@@ -42,6 +43,18 @@ describe("api token storage", () => {
       expect(row.createdBy).toBe(user.id);
       expect(row.revokedAt).toBeNull();
       expect(row.lastUsedAt).toBeNull();
+    });
+  });
+
+  test("finds whether a user id is an active token subject", async () => {
+    await withTestDb(async (db) => {
+      const active = await seedUser(db, { name: "Active" });
+      const deactivated = await seedUser(db, { name: "Gone", isActive: false });
+      expect(await isActiveTokenSubject(db, active.id, SIG())).toBe(true);
+      expect(await isActiveTokenSubject(db, deactivated.id, SIG())).toBe(false);
+      expect(await isActiveTokenSubject(db, "00000000-0000-4000-8000-000000000000", SIG())).toBe(
+        false,
+      );
     });
   });
 

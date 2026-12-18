@@ -55,7 +55,7 @@ export default async function UsersPage(): Promise<ReactNode> {
       {viewerIsAdmin ? (
         <AdminApiTokensCard
           tokens={tokenRows}
-          users={rows.map((u) => ({ id: u.id, name: u.name }))}
+          users={rows.filter((u) => u.isActive).map((u) => ({ id: u.id, name: u.name }))}
         />
       ) : null}
     </SettingsPage>

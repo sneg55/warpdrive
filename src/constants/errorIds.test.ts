@@ -110,5 +110,6 @@ describe("error IDs", () => {
     expect(ERROR_IDS.API_MEDIA_TYPE).toBe("E_API_004");
     expect(ERROR_IDS.API_QUERY_INVALID).toBe("E_API_005");
     expect(ERROR_IDS.API_BODY_MALFORMED).toBe("E_API_006");
+    expect(ERROR_IDS.API_TOKEN_TARGET_UNAVAILABLE).toBe("E_API_009");
   });
 });
