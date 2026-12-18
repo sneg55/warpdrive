@@ -6,6 +6,7 @@ import { ok, type Result } from "@/types/result";
 import { applyMessageIds } from "./applyMessages";
 import type { GmailClient } from "./gmailClient";
 import { gmailProvider } from "./provider/gmailProvider";
+import { syncErrorClearedUnlessPaused, syncNotPaused } from "./syncPause";
 
 import { reconcileThreadTrash } from "./trashReconcile";
 
@@ -30,7 +31,7 @@ export async function recoverFrom404(
   await db.execute(sql`
     UPDATE email_accounts
     SET status='error', last_error_id='E_SYNC_001'
-    WHERE id=${args.accountId}
+    WHERE id=${args.accountId} AND ${syncNotPaused}
   `);
   args.signal.throwIfAborted();
 
@@ -92,7 +93,7 @@ export async function recoverFrom404(
     UPDATE email_accounts
     SET last_history_id=${profileResult.value.historyId},
         status='connected',
-        last_error_id=NULL,
+        last_error_id=${syncErrorClearedUnlessPaused},
         last_sync_at=now()
     WHERE id=${args.accountId}
   `);

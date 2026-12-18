@@ -15,6 +15,7 @@ import { AgenticConnectDialog } from "./AgenticConnectDialog";
 import { AgenticMailboxNotice } from "./AgenticMailboxNotice";
 import { disconnectMailboxAction } from "./actions";
 import { ImapConnectDialog } from "./ImapConnectDialog";
+import { isSyncPausedError } from "./syncPausePredicate";
 import { setTeamMailboxMembersAction, updateTeamMailboxAction } from "./teamMailboxActions";
 import type { TeamMailboxSettings } from "./teamMailboxAdmin";
 import { redirectToTeamMailboxConsent } from "./teamMailboxConsentRedirect";
@@ -78,6 +79,7 @@ export function TeamMailboxSettingsCard({
     }
   }
   const disconnected = mailbox.status === "disconnected";
+  const paused = isSyncPausedError(mailbox.last_error_id);
   const agentic = mailbox.provider === EMAIL_PROVIDER_KIND.agenticInbox;
   const imap = mailbox.provider === EMAIL_PROVIDER_KIND.imap;
   const folderRoles = imap ? mailbox.folder_roles : null;
@@ -126,6 +128,9 @@ export function TeamMailboxSettingsCard({
             EMAIL_SYNC_STRINGS.gmailNotConfigured
           )}
         </p>
+      )}
+      {paused && !agentic && !imap && (
+        <p className="text-sm text-destructive">{EMAIL_SYNC_STRINGS.pausedHint}</p>
       )}
       <p className="text-sm">
         Import: {mailbox.backfill_status ?? "pending"}
@@ -190,16 +195,19 @@ export function TeamMailboxSettingsCard({
               </Button>
             )}
           </>
-        ) : disconnected ? (
-          googleConfigured ? (
-            <Button variant="outline" disabled={pending} onClick={() => void reconnect()}>
-              Reconnect
-            </Button>
-          ) : null
         ) : (
-          <Button variant="outline" disabled={pending} onClick={() => setConfirm(true)}>
-            Disconnect
-          </Button>
+          <>
+            {(disconnected || paused) && googleConfigured && (
+              <Button variant="outline" disabled={pending} onClick={() => void reconnect()}>
+                Reconnect
+              </Button>
+            )}
+            {!disconnected && (
+              <Button variant="outline" disabled={pending} onClick={() => setConfirm(true)}>
+                Disconnect
+              </Button>
+            )}
+          </>
         )}
       </div>
       {agentic && (

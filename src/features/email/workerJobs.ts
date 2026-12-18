@@ -1,4 +1,3 @@
-import { sql } from "drizzle-orm";
 import type { Job, PgBoss } from "pg-boss";
 import {
   BACKOFF_START_MS,
@@ -15,7 +14,8 @@ import { db } from "@/db/client";
 import type { Result } from "@/types/result";
 import { HTTP_TOO_MANY_REQUESTS } from "./provider/agenticHttp";
 import { syncFailureDetail } from "./syncFailureDetail";
-import { type PendingTickCount, pendingTicksVia, reEnqueueSync } from "./syncReEnqueue";
+import { listSyncableAccountIds, pauseRefusedSync, readSyncPaused } from "./syncPause";
+import { pendingTicksVia, reEnqueueSync, type SyncTickGate } from "./syncReEnqueue";
 import {
   enqueuePendingBackfill,
   enqueueTeamBackfill,
@@ -29,6 +29,10 @@ interface SyncJobData {
 interface SendJobData {
   accountId: string;
   idempotencyKey: string;
+}
+
+export interface SyncTickDeps extends SyncTickGate {
+  pauseRefused: (accountId: string, cause: AppError) => Promise<boolean>;
 }
 
 const RETRY_DELAY_SECONDS = Math.ceil(BACKOFF_START_MS / 1000);
@@ -52,21 +56,33 @@ export async function finishSyncTick(
   boss: Parameters<typeof reEnqueueSync>[0],
   accountId: string,
   result: Result<unknown, AppError>,
-  pendingTicks: PendingTickCount,
+  deps: SyncTickDeps,
 ): Promise<boolean> {
   if (result.ok) {
-    await reEnqueueSync(boss, accountId, pendingTicks);
+    await reEnqueueSync(boss, accountId, deps);
     return true;
   }
-  const rateLimitedDelay = rateLimitedDelaySeconds(result.error);
-  await reEnqueueSync(boss, accountId, pendingTicks, rateLimitedDelay ?? SYNC_CADENCE_SECONDS);
   const failure = syncJobError(accountId, result.error);
+  if (await deps.pauseRefused(accountId, result.error)) return false;
+  const rateLimitedDelay = rateLimitedDelaySeconds(result.error);
+  await reEnqueueSync(boss, accountId, deps, rateLimitedDelay ?? SYNC_CADENCE_SECONDS);
   if (rateLimitedDelay === null) throw failure;
   return false;
 }
 
+export async function runSyncTick(
+  boss: Parameters<typeof reEnqueueSync>[0],
+  accountId: string,
+  sync: () => Promise<Result<unknown, AppError>>,
+  deps: SyncTickDeps,
+): Promise<boolean> {
+  if (await deps.isPaused(accountId)) return false;
+  return finishSyncTick(boss, accountId, await sync(), deps);
+}
+
 export async function registerEmailJobs(boss: PgBoss): Promise<void> {
-  await registerTeamBackfillWorker(db, boss, new AbortController().signal);
+  const startup = new AbortController().signal;
+  await registerTeamBackfillWorker(db, boss, startup);
   await boss.createQueue(PGBOSS_QUEUE_EMAIL_SYNC);
   await boss.createQueue(PGBOSS_QUEUE_EMAIL_SEND);
   const pendingTicks = pendingTicksVia(db);
@@ -75,8 +91,13 @@ export async function registerEmailJobs(boss: PgBoss): Promise<void> {
     if (job === undefined) return;
     const accountId = job.data.accountId;
     const signal = AbortSignal.timeout(SYNC_JOB_TIMEOUT_MS);
-    const r = await runSyncJob(db, { accountId, signal });
-    if (!(await finishSyncTick(boss, accountId, r, pendingTicks))) return;
+    const deps: SyncTickDeps = {
+      pendingTicks,
+      isPaused: (id) => readSyncPaused(db, id, signal),
+      pauseRefused: (id, cause) => pauseRefusedSync(db, id, cause, signal),
+    };
+    const sync = () => runSyncJob(db, { accountId, signal });
+    if (!(await runSyncTick(boss, accountId, sync, deps))) return;
     await enqueuePendingBackfill(
       db,
       accountId,
@@ -97,15 +118,13 @@ export async function registerEmailJobs(boss: PgBoss): Promise<void> {
     }
   });
 
-  const rows = (await db.execute(sql`SELECT id FROM email_accounts WHERE status <> 'disconnected'`))
-    .rows as { id: string }[];
-  for (const row of rows) {
+  for (const accountId of await listSyncableAccountIds(db, startup)) {
     await boss.send(
       PGBOSS_QUEUE_EMAIL_SYNC,
-      { accountId: row.id },
+      { accountId },
       {
-        startAfter: jitterFor(row.id),
-        singletonKey: row.id,
+        startAfter: jitterFor(accountId),
+        singletonKey: accountId,
         retryLimit: EMAIL_JOB_RETRY_LIMIT,
         retryBackoff: true,
         retryDelay: RETRY_DELAY_SECONDS,

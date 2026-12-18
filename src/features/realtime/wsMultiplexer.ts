@@ -23,6 +23,7 @@ export class WsMultiplexer {
     private readonly url: string,
     private readonly mintTicket: TicketMinter,
     private readonly makeSocket: SocketFactory = (u) => new WebSocket(u),
+    private readonly onDisconnect: () => void = () => undefined,
   ) {}
 
   subscribe(channel: string, handler: ChannelHandler): () => void {
@@ -109,6 +110,7 @@ export class WsMultiplexer {
     this.socket = null;
     this.state = "idle";
     this.subscribedOnSocket.clear();
+    this.onDisconnect();
     this.notifyAll({ kind: "reconnect" });
   }
 

@@ -3,6 +3,8 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { EMAIL_SYNC_STRINGS } from "@/app/(app)/settings/email-sync/strings";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { TeamMailboxSettings } from "./TeamMailboxSettings";
 
 const connect = vi.hoisted(() =>
@@ -58,6 +60,16 @@ const imapMailbox = {
 it("offers a reconnect for a disconnected team mailbox, signed in as that mailbox", async () => {
   render(<TeamMailboxSettings users={[]} mailboxes={[{ ...mailbox, status: "disconnected" }]} />);
   expect(screen.getByText(/Google disconnected this mailbox/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+  expect(connect).toHaveBeenCalledWith({ backfillDays: 90, loginHint: "sales@example.com" }, null);
+});
+
+it("tells admins a paused team mailbox needs reconnecting and keeps Disconnect", async () => {
+  connect.mockClear();
+  const paused = { ...mailbox, status: "connected", last_error_id: ERROR_IDS.GMAIL_SYNC_PAUSED };
+  render(<TeamMailboxSettings users={[]} mailboxes={[paused]} />);
+  expect(screen.getByText(EMAIL_SYNC_STRINGS.pausedHint)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Disconnect" })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Reconnect" }));
   expect(connect).toHaveBeenCalledWith({ backfillDays: 90, loginHint: "sales@example.com" }, null);
 });

@@ -40,7 +40,13 @@ export function isInboxZero(input: InboxZeroInput): boolean {
   );
 }
 
-export type InboxEmptyState = "inboxZero" | "syncing" | "failed" | "awaitingMail" | "none";
+export type InboxEmptyState =
+  | "inboxZero"
+  | "syncing"
+  | "failed"
+  | "paused"
+  | "awaitingMail"
+  | "none";
 
 export function inboxEmptyState(
   input: InboxZeroInput & { syncPhase: MailboxSyncPhase },

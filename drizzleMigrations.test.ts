@@ -31,6 +31,11 @@ const threadingHeaders = readFileSync(
   "utf8",
 );
 
+const reconnectedAt = readFileSync(
+  new URL("./drizzle/0096_email_account_reconnected_at.sql", import.meta.url),
+  "utf8",
+);
+
 describe("0091 provider neutral thread ids migration", () => {
   it("renames the gmail id columns instead of dropping them", () => {
     expect(threadIds).toContain(
@@ -124,5 +129,19 @@ describe("0095 imap threading headers migration", () => {
 
   it("adds only nullable columns so existing mail is untouched", () => {
     expect(threadingHeaders).not.toMatch(/NOT NULL|DROP|DELETE|UPDATE/i);
+  });
+});
+
+describe("0096 email account reconnected_at migration", () => {
+  it("adds the reconnect timestamp as a nullable column", () => {
+    expect(reconnectedAt).toContain(
+      'ALTER TABLE "email_accounts" ADD COLUMN "reconnected_at" timestamp with time zone;',
+    );
+  });
+
+  it("baselines existing mailboxes on their last update, so a mailbox reconnected before the upgrade does not pause on its first refusal", () => {
+    expect(reconnectedAt).toContain(
+      'UPDATE "email_accounts" SET "reconnected_at" = "updated_at" WHERE "reconnected_at" IS NULL;',
+    );
   });
 });

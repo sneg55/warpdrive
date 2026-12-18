@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { mailboxDisplayHealth, mailboxStatusLabel } from "./statusLabel";
+import { ERROR_IDS } from "@/constants/errorIds";
+import { mailboxDisplayHealth, mailboxDotClass, mailboxStatusLabel } from "./statusLabel";
 import { EMAIL_SYNC_STRINGS } from "./strings";
 
 const NOW = new Date("2026-08-28T18:00:00Z");
@@ -39,5 +40,20 @@ describe("mailboxStatusLabel", () => {
     expect(mailboxDisplayHealth({ status: "connected", lastSyncAtIso: ago(28800) }, NOW)).toBe(
       "stalled",
     );
+  });
+
+  test("a paused mailbox tells the owner to reconnect, before and after the browser clock exists", () => {
+    const paused = {
+      status: "error",
+      lastSyncAtIso: ago(28800),
+      lastErrorId: ERROR_IDS.GMAIL_SYNC_PAUSED,
+    };
+    expect(mailboxDisplayHealth(paused, null)).toBe("paused");
+    expect(mailboxStatusLabel(paused, NOW)).toBe(EMAIL_SYNC_STRINGS.statusPaused);
+    expect(EMAIL_SYNC_STRINGS.statusPaused).toMatch(/reconnect/i);
+  });
+
+  test("a paused mailbox gets its own dot, distinct from a stall", () => {
+    expect(mailboxDotClass("paused")).not.toBe(mailboxDotClass("stalled"));
   });
 });

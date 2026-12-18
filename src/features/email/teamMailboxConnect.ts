@@ -57,7 +57,7 @@ export async function exchangeTeamMailbox(args: {
     INSERT INTO email_accounts (kind, email_address, display_name, connected_by_user_id, backfill_days, refresh_token_enc, scopes)
     VALUES ('team', ${address}, ${address}, ${args.actorId}, ${args.backfillDays}, ${encryptToken(tokens.value.refreshToken)}, ${JSON.stringify(tokens.value.scopes)}::jsonb)
     ON CONFLICT (email_address) DO UPDATE SET refresh_token_enc=EXCLUDED.refresh_token_enc, scopes=EXCLUDED.scopes,
-      status='connected', last_error_id=NULL, updated_at=now()
+      status='connected', last_error_id=NULL, reconnected_at=now(), updated_at=now()
     WHERE email_accounts.kind='team' RETURNING id
   `);
   args.signal.throwIfAborted();

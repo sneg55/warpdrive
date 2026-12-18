@@ -1,7 +1,8 @@
 import { calendarDaysBetween } from "@/lib/calendarDays";
+import { rotAnchor } from "@/lib/rotAnchor";
 
 type StageRow = { id: string; name: string; order: number; rottingDays: number | null };
-type DealLike = { stageId: string; stageEnteredAt: Date };
+type DealLike = { stageId: string; stageEnteredAt: Date; lastActivityAt: Date | null };
 
 export type StageChip = {
   id: string;
@@ -29,6 +30,7 @@ export function buildStageProgress(
   const ordered = [...stages].sort((a, b) => a.order - b.order);
   const currentIndex = ordered.findIndex((s) => s.id === deal.stageId);
   const daysInStage = timeInStageDays(deal.stageEnteredAt, now);
+  const idleDays = timeInStageDays(rotAnchor(deal.stageEnteredAt, deal.lastActivityAt), now);
   const threshold = ordered[currentIndex]?.rottingDays ?? null;
   return {
     chips: ordered.map((s, i) => ({
@@ -39,6 +41,6 @@ export function buildStageProgress(
       days: i === currentIndex ? daysInStage : 0,
     })),
     daysInStage,
-    rotting: threshold !== null && daysInStage > threshold,
+    rotting: threshold !== null && idleDays > threshold,
   };
 }

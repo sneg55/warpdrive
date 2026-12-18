@@ -8,7 +8,9 @@ import {
   personCreateInput,
   personUpdateInput,
 } from "@/features/contacts/schemas";
-import { buildContactActor } from "@/features/mcp/actorContext";
+import { buildContactActor, toPermSetUser } from "@/features/mcp/actorContext";
+import { can } from "@/features/permissions/can";
+import { permDenied } from "@/features/permissions/denial";
 import {
   type GetCtx,
   getToolActor,
@@ -31,6 +33,10 @@ export function registerContactWriteTools(
     run: async (input, signal) => {
       const actor = getToolActor(getCtx);
       if (!actor.ok) return toolError(actor.error);
+      const permUser = toPermSetUser(actor.value);
+      if (!can(permUser, "contact.create")) {
+        return toolError(permDenied(permUser, "contact.create"));
+      }
       return resultToTool(
         await createPerson(db, await buildContactActor(db, actor.value, signal), input, signal),
       );
@@ -55,6 +61,10 @@ export function registerContactWriteTools(
     run: async (input, signal) => {
       const actor = getToolActor(getCtx);
       if (!actor.ok) return toolError(actor.error);
+      const permUser = toPermSetUser(actor.value);
+      if (!can(permUser, "contact.create")) {
+        return toolError(permDenied(permUser, "contact.create"));
+      }
       return resultToTool(
         await createOrg(db, await buildContactActor(db, actor.value, signal), input, signal),
       );

@@ -7,6 +7,9 @@ export const EMAIL_SYNC_STRINGS = {
   statusStalled: "Not syncing",
   stalledHint:
     "New mail has not arrived for a while. Reconnect the mailbox if this does not clear on its own.",
+  statusPaused: "Paused: reconnect this mailbox",
+  pausedHint:
+    "Google keeps refusing to let Warpdrive read this mailbox, so syncing has stopped. Reconnect it to start syncing again.",
   connectedAs: (email: string) => `Connected as ${email}`,
   notConnected: "No mailbox is connected yet.",
   lastSynced: (when: string) => `Last synced ${when}`,

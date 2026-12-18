@@ -90,4 +90,11 @@ describe("ThreadList inbox zero", () => {
     expect(screen.getByText(EMAIL_SYNC_STRINGS.stalledHint)).toBeInTheDocument();
     expect(screen.queryByText(STRINGS.inbox.inboxAwaitingMailTitle)).toBeNull();
   });
+
+  it("tells the reader a paused mailbox needs reconnecting instead of spinning", () => {
+    render(<ThreadList folder="inbox" mailboxConnected syncPhase="paused" />);
+    expect(screen.getByText(EMAIL_SYNC_STRINGS.statusPaused)).toBeInTheDocument();
+    expect(screen.getByText(EMAIL_SYNC_STRINGS.pausedHint)).toBeInTheDocument();
+    expect(screen.queryByText(STRINGS.inbox.inboxSyncingTitle)).toBeNull();
+  });
 });

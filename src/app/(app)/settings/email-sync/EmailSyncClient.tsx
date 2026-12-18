@@ -18,6 +18,7 @@ import {
   SettingsCardHeader,
 } from "../SettingsSurface";
 import { formatSyncAt } from "./lastSyncedLabel";
+import { MailboxActionButton } from "./MailboxActionButton";
 import { mailboxDisplayHealth, mailboxDotClass, mailboxStatusLabel } from "./statusLabel";
 import { EMAIL_SYNC_STRINGS } from "./strings";
 
@@ -46,37 +47,6 @@ function formatSync(iso: string | null, timeZone: string | null): string | null 
 
 function connectError(errorId: string): string {
   return errorId === ERROR_IDS.GMAIL_NOT_CONFIGURED ? S.gmailNotConfigured : S.actionError;
-}
-
-function MailboxActionButton({
-  connected,
-  hasMailbox,
-  pending,
-  googleConfigured,
-  onConnect,
-  onDisconnect,
-}: {
-  connected: boolean;
-  hasMailbox: boolean;
-  pending: boolean;
-  googleConfigured: boolean;
-  onConnect: () => void;
-  onDisconnect: () => void;
-}): React.ReactNode {
-  if (connected) {
-    return (
-      <Button type="button" variant="outline" disabled={pending} onClick={onDisconnect}>
-        {pending ? S.disconnecting : S.disconnect}
-      </Button>
-    );
-  }
-  if (!googleConfigured)
-    return <p className="text-sm text-muted-foreground">{S.gmailNotConfigured}</p>;
-  return (
-    <Button type="button" disabled={pending} onClick={onConnect}>
-      {pending ? S.connecting : hasMailbox ? S.reconnect : S.connect}
-    </Button>
-  );
 }
 
 export function EmailSyncClient({
@@ -159,6 +129,11 @@ export function EmailSyncClient({
                 {S.stalledHint}
               </p>
             ) : null}
+            {health === "paused" ? (
+              <p className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-sm">
+                {S.pausedHint}
+              </p>
+            ) : null}
             {mailbox.lastErrorId !== null ? (
               <p className="text-sm text-red-600">
                 {S.lastErrorLabel}: {mailbox.lastErrorId}
@@ -181,6 +156,7 @@ export function EmailSyncClient({
             )}
             <MailboxActionButton
               connected={false}
+              paused={false}
               hasMailbox={false}
               pending={pending}
               googleConfigured={googleConfigured}
@@ -204,6 +180,7 @@ export function EmailSyncClient({
         {mailbox !== null && !isImap && (
           <MailboxActionButton
             connected={connected}
+            paused={health === "paused"}
             hasMailbox
             pending={pending}
             googleConfigured={googleConfigured}

@@ -64,7 +64,12 @@ export function DealCard(props: DealCardProps): React.ReactNode {
   const activity = activityState(card.nextActivityAt, now);
   const activityTip = activityTooltip(card.nextActivityTitle ?? null, card.nextActivityAt, now);
   const closed = card.status === "won" || card.status === "lost";
-  const rot = rottingState(card.stageEnteredAt, closed ? null : rottingDays, now);
+  const rot = rottingState(
+    card.stageEnteredAt,
+    card.lastActivityAt,
+    closed ? null : rottingDays,
+    now,
+  );
 
   const primary = card.title;
   const descriptionLine =

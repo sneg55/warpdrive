@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { SYNC_STALL_SECONDS } from "@/constants/email";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { mailboxSyncHealth } from "./syncHealth";
 
 const NOW = new Date("2026-08-28T18:00:00Z");
@@ -39,6 +40,20 @@ describe("mailboxSyncHealth", () => {
 
   test("a mailbox already flagged error stays flagged even while inside the window", () => {
     expect(mailboxSyncHealth({ status: "error", lastSyncAtIso: ago(30) }, NOW)).toBe("stalled");
+  });
+
+  test("a mailbox Google keeps refusing reads as paused, not merely stalled", () => {
+    const row = {
+      status: "error",
+      lastSyncAtIso: ago(90 * 24 * 60 * 60),
+      lastErrorId: ERROR_IDS.GMAIL_SYNC_PAUSED,
+    };
+    expect(mailboxSyncHealth(row, NOW)).toBe("paused");
+  });
+
+  test("an error flag without the pause still reads as stalled", () => {
+    const row = { status: "error", lastSyncAtIso: ago(30), lastErrorId: "E_GMAIL_001" };
+    expect(mailboxSyncHealth(row, NOW)).toBe("stalled");
   });
 
   test("a clock that runs backwards does not read as a stall", () => {

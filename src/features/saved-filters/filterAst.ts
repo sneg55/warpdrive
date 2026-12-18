@@ -71,7 +71,7 @@ export function filterToSql(input: FilterDefinition, opts: FilterCompileOptions 
   const group = parts.length === 1 ? parts[0]! : sql`(${sql.join(parts, joiner)})`;
 
   if (def.rotting === true) {
-    const rotting = sql`d.status = 'open' AND s.rotting_days IS NOT NULL AND d.stage_entered_at IS NOT NULL AND d.stage_entered_at <= now() - (s.rotting_days + 1) * interval '1 day'`;
+    const rotting = sql`d.status = 'open' AND s.rotting_days IS NOT NULL AND d.stage_entered_at IS NOT NULL AND greatest(d.stage_entered_at, d.last_activity_at) <= now() - (s.rotting_days + 1) * interval '1 day'`;
     return parts.length === 0 ? rotting : sql`${group} AND ${rotting}`;
   }
 

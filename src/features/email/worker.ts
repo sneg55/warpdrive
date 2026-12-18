@@ -8,6 +8,7 @@ import { err, ok, type Result } from "@/types/result";
 import { processSendAttempt } from "./outbox";
 import { resolveProvider } from "./provider/resolveProvider";
 import type { MailProvider } from "./provider/types";
+import { syncNotPaused } from "./syncPause";
 import { performWorkerSendCrm } from "./workerSendCrm";
 
 export function jitterFor(accountId: string): number {
@@ -85,7 +86,9 @@ async function stampError(
   error: AppError,
   signal: AbortSignal,
 ): Promise<Result<never, AppError>> {
-  await db.execute(sql`UPDATE email_accounts SET last_error_id=${error.id} WHERE id=${accountId}`);
+  await db.execute(
+    sql`UPDATE email_accounts SET last_error_id=${error.id} WHERE id=${accountId} AND ${syncNotPaused}`,
+  );
   signal.throwIfAborted();
   return err(error);
 }

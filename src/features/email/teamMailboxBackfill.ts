@@ -3,6 +3,7 @@ import type { AppError } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { ok, type Result } from "@/types/result";
 import type { MailProvider } from "./provider/types";
+import { syncNotPaused } from "./syncPause";
 
 export async function runTeamBackfillPage(
   db: Db,
@@ -16,6 +17,7 @@ export async function runTeamBackfillPage(
   signal.throwIfAborted();
   const rows = await db.execute(sql`SELECT backfill_days, backfill_status
     FROM email_accounts WHERE id=${accountId} AND kind='team' AND status<>'disconnected'
+    AND ${syncNotPaused}
     AND EXISTS (SELECT 1 FROM email_account_members WHERE account_id=${accountId})`);
   signal.throwIfAborted();
   const account = rows.rows[0] as

@@ -18,6 +18,7 @@ import { makeRefresh } from "./gmailRefresh";
 import { gmailProvider } from "./provider/gmailProvider";
 import { resolveProvider } from "./provider/resolveProvider";
 import type { MailProvider } from "./provider/types";
+import { readSyncPaused, syncNotPaused } from "./syncPause";
 import { runTeamBackfillPage } from "./teamMailboxBackfill";
 import { ensureAccessToken } from "./tokens";
 
@@ -31,7 +32,7 @@ export async function enqueuePendingBackfill(
   const rows =
     await db.execute(sql`SELECT 1 FROM email_accounts WHERE id=${accountId} AND kind='team'
     AND EXISTS (SELECT 1 FROM email_account_members WHERE account_id=${accountId})
-    AND status<>'disconnected'
+    AND status<>'disconnected' AND ${syncNotPaused}
     AND (last_history_id IS NOT NULL OR provider_cursor IS NOT NULL
       OR EXISTS (SELECT 1 FROM email_account_folder_state WHERE account_id=${accountId}))
     AND backfill_days IS NOT NULL AND backfill_status IS DISTINCT FROM 'done'`);
@@ -88,29 +89,34 @@ export async function registerTeamBackfillWorker(
   signal.throwIfAborted();
   await boss.work(TEAM_MAILBOX_BACKFILL_QUEUE, async ([job]: Job<{ accountId: string }>[]) => {
     if (job === undefined) return;
-    const signal = AbortSignal.timeout(TEAM_MAILBOX_BACKFILL_JOB_TIMEOUT_MS);
-    const source = await backfillSource(db, job.data.accountId, signal);
-    signal.throwIfAborted();
-    if (!source.ok) {
-      await recordBackfillFailure(db, job.data.accountId, source, signal);
-      throw new AppError(source.error.id, "history import mailbox access unavailable", {});
-    }
-    const { provider } = source.value;
-    for (;;) {
-      const result = await runTeamBackfillPage(db, {
-        accountId: job.data.accountId,
-        provider,
-        signal,
-      });
-      signal.throwIfAborted();
-      if (!result.ok)
-        throw new AppError(result.error.id, "history import failed", {
-          accountId: job.data.accountId,
-        });
-      if (result.value.done) break;
-    }
+    await runTeamBackfillJob(
+      db,
+      job.data.accountId,
+      AbortSignal.timeout(TEAM_MAILBOX_BACKFILL_JOB_TIMEOUT_MS),
+    );
   });
   signal.throwIfAborted();
+}
+
+export async function runTeamBackfillJob(
+  db: Db,
+  accountId: string,
+  signal: AbortSignal,
+): Promise<void> {
+  if (await readSyncPaused(db, accountId, signal)) return;
+  const source = await backfillSource(db, accountId, signal);
+  signal.throwIfAborted();
+  if (!source.ok) {
+    await recordBackfillFailure(db, accountId, source, signal);
+    throw new AppError(source.error.id, "history import mailbox access unavailable", {});
+  }
+  const { provider } = source.value;
+  for (;;) {
+    const result = await runTeamBackfillPage(db, { accountId, provider, signal });
+    signal.throwIfAborted();
+    if (!result.ok) throw new AppError(result.error.id, "history import failed", { accountId });
+    if (result.value.done) break;
+  }
 }
 
 export async function schedulePendingBackfill(

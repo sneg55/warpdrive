@@ -28,6 +28,51 @@
 
 	# Everything else is the Next.js app.
 	reverse_proxy app:3000
+
+	handle_errors 502 503 504 {
+		header Cache-Control "no-store"
+		header Retry-After "5"
+		@navigation header Accept *text/html*
+		handle @navigation {
+			header Content-Type "text/html; charset=utf-8"
+			respond <<HTML
+				<!DOCTYPE html>
+				<html lang="en">
+				<head>
+				<meta charset="utf-8">
+				<meta name="viewport" content="width=device-width, initial-scale=1">
+				<meta http-equiv="refresh" content="30">
+				<title>Back in a moment</title>
+				<style>
+				html { color-scheme: dark light; }
+				body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #131313; color: #f5f5f5; font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+				main { max-width: 34rem; padding: 2rem; text-align: center; }
+				h1 { margin: 0 0 0.75rem; font-size: 1.75rem; font-weight: 700; }
+				p { margin: 0; color: #c7c7c7; font-size: 1.125rem; }
+				@media (prefers-color-scheme: light) { body { background: #ffffff; color: #111111; } p { color: #4b4b4b; } }
+				</style>
+				</head>
+				<body>
+				<main>
+				<h1>Back in a moment</h1>
+				<p>The workspace is restarting, usually for an update. This page reloads by itself, and your saved work is safe.</p>
+				</main>
+				<script>
+				(function poll() {
+				  setTimeout(function () {
+				    fetch("/api/health", { cache: "no-store" }).then(function (r) {
+				      var type = r.headers.get("content-type") || "";
+				      if (r.status < 500 || type.indexOf("json") !== -1) location.reload(); else poll();
+				    }, poll);
+				  }, 3000);
+				})();
+				</script>
+				</body>
+				</html>
+				HTML 503
+		}
+		respond 503
+	}
 }
 
 s3.{$APP_DOMAIN} {

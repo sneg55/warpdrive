@@ -14,7 +14,11 @@ type Send = (
 function boss(): { send: ReturnType<typeof vi.fn<Send>> } {
   return { send: vi.fn<Send>(() => Promise.resolve("job-1")) };
 }
-const noPending = () => Promise.resolve(0);
+const noPending = {
+  pendingTicks: () => Promise.resolve(0),
+  isPaused: () => Promise.resolve(false),
+  pauseRefused: () => Promise.resolve(false),
+};
 
 function gmail(context: Record<string, unknown>, id: "E_GMAIL_001" | "E_SYNC_001" = "E_GMAIL_001") {
   return err(new AppError(id, "gmail call failed", context));

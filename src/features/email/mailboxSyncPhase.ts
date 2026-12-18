@@ -1,8 +1,15 @@
 import { sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { mailboxScopePredicate } from "./mailboxAccess";
+import { isSyncPausedError } from "./syncPausePredicate";
 
-export const MAILBOX_SYNC_PHASES = ["syncing", "failed", "awaitingMail", "ready"] as const;
+export const MAILBOX_SYNC_PHASES = [
+  "syncing",
+  "failed",
+  "paused",
+  "awaitingMail",
+  "ready",
+] as const;
 export type MailboxSyncPhase = (typeof MAILBOX_SYNC_PHASES)[number];
 
 interface SyncPhaseRow {
@@ -22,6 +29,7 @@ function historyImportRunning(row: SyncPhaseRow): boolean {
 
 function phaseOf(row: SyncPhaseRow | undefined): MailboxSyncPhase {
   if (row === undefined) return "ready";
+  if (isSyncPausedError(row.last_error_id)) return "paused";
   if (!row.synced) return row.last_error_id === null ? "syncing" : "failed";
   if (historyImportRunning(row)) return "syncing";
   return row.has_threads ? "ready" : "awaitingMail";

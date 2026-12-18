@@ -1,3 +1,5 @@
+import { rotAnchor } from "@/lib/rotAnchor";
+
 const MS_PER_DAY = 86_400_000;
 
 export type ActivityState = "upcoming" | "today" | "overdue" | "none";
@@ -51,10 +53,12 @@ function rotLevel(ageDays: number, rottingDays: number): number {
 
 export function rottingState(
   stageEnteredAt: Date,
+  lastActivityAt: Date | null,
   rottingDays: number | null,
   now: Date,
 ): { rotting: boolean; ageDays: number; level: number } {
-  const ageDays = Math.floor((now.getTime() - stageEnteredAt.getTime()) / MS_PER_DAY);
+  const anchor = rotAnchor(stageEnteredAt, lastActivityAt);
+  const ageDays = Math.floor((now.getTime() - anchor.getTime()) / MS_PER_DAY);
   if (rottingDays === null) return { rotting: false, ageDays, level: 0 };
   const level = rotLevel(ageDays, rottingDays);
   return { rotting: level > 0, ageDays, level };

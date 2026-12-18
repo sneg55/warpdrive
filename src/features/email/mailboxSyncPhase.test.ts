@@ -42,6 +42,18 @@ describe("readMailboxSyncPhase", () => {
     });
   });
 
+  it("is paused, not syncing, while a paused mailbox's history import is still marked running", async () => {
+    await withTestDb(async (db) => {
+      const u = await seedUser(db, { email: "s@gunsnation.com" });
+      await personal(
+        db,
+        u.id,
+        "last_sync_at=now(), last_history_id='1', backfill_days=30, backfill_status='running', last_error_id='E_GMAIL_031'",
+      );
+      expect(await readMailboxSyncPhase(db, { actorId: u.id }, SIG())).toBe("paused");
+    });
+  });
+
   it("is awaitingMail once synced while the mailbox has never stored a thread", async () => {
     await withTestDb(async (db) => {
       const u = await seedUser(db, { email: "s@gunsnation.com" });

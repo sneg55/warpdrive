@@ -2,6 +2,21 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.32.0 - 2026-12-18
+
+### Added
+
+- **email**: pause Gmail sync when Google still refuses it 72 hours after the last good sync
+
+### Fixed
+
+- **mcp**: require the contact.create permission to create persons and organizations
+- **deals**: rot only after no done activity for the stage's rotting days
+
+### Security
+
+- bump semver past the 6.3.1 and 7.8.5 advisories
+
 ## 2.31.1 - 2026-12-15
 
 ### Fixed

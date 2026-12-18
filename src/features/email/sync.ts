@@ -8,6 +8,7 @@ import type { GmailClient } from "./gmailClient";
 import type { HistoryList } from "./gmailSchemas";
 import type { MailProvider } from "./provider/types";
 import { recoverFrom404 } from "./resync";
+import { syncErrorClearedUnlessPaused } from "./syncPause";
 
 import { markThreadTrashed, reconcileThreadTrash } from "./trashReconcile";
 
@@ -109,7 +110,7 @@ export async function syncMailbox(
     if (!profile.ok) return profile;
     await db.execute(sql`
       UPDATE email_accounts
-      SET last_history_id=${profile.value.historyId}, last_sync_at=now(), last_error_id=NULL,
+      SET last_history_id=${profile.value.historyId}, last_sync_at=now(), last_error_id=${syncErrorClearedUnlessPaused},
           backfill_started_at=CASE WHEN kind='team' THEN COALESCE(backfill_started_at, now()) ELSE backfill_started_at END
       WHERE id=${args.accountId} AND last_history_id IS NULL
     `);
@@ -150,7 +151,7 @@ export async function syncMailbox(
 
   await db.execute(sql`
     UPDATE email_accounts
-    SET last_history_id=${newHistoryId}, last_sync_at=now(), last_error_id=NULL
+    SET last_history_id=${newHistoryId}, last_sync_at=now(), last_error_id=${syncErrorClearedUnlessPaused}
     WHERE id=${args.accountId}
   `);
   args.signal.throwIfAborted();

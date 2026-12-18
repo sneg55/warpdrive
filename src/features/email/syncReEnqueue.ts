@@ -7,6 +7,11 @@ const RETRY_DELAY_SECONDS = Math.ceil(BACKOFF_START_MS / 1000);
 
 export type PendingTickCount = (accountId: string) => Promise<number>;
 
+export interface SyncTickGate {
+  pendingTicks: PendingTickCount;
+  isPaused: (accountId: string) => Promise<boolean>;
+}
+
 interface SendsJobs {
   send: (
     queue: string,
@@ -28,10 +33,11 @@ export function pendingTicksVia(db: Db): PendingTickCount {
 export async function reEnqueueSync(
   boss: SendsJobs,
   accountId: string,
-  pendingTicks: PendingTickCount,
+  gate: SyncTickGate,
   delaySeconds: number = SYNC_CADENCE_SECONDS,
 ): Promise<void> {
-  if ((await pendingTicks(accountId)) > 0) return;
+  if (await gate.isPaused(accountId)) return;
+  if ((await gate.pendingTicks(accountId)) > 0) return;
   await boss.send(
     PGBOSS_QUEUE_EMAIL_SYNC,
     { accountId },

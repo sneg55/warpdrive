@@ -14,7 +14,7 @@ const TWO: FilterDefinition["conditions"] = [
 
 const ROTTING =
   `d.status = 'open' AND s.rotting_days IS NOT NULL AND d.stage_entered_at IS NOT NULL ` +
-  `AND d.stage_entered_at <= now() - (s.rotting_days + 1) * interval '1 day'`;
+  `AND greatest(d.stage_entered_at, d.last_activity_at) <= now() - (s.rotting_days + 1) * interval '1 day'`;
 
 describe("filterToSql combinator", () => {
   it("joins conditions with OR when the combinator is or", () => {

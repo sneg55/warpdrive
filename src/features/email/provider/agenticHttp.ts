@@ -4,7 +4,7 @@ import { err, ok, type Result } from "@/types/result";
 export const HTTP_OK = 200;
 const HTTP_REDIRECT_FLOOR = 300;
 const HTTP_REDIRECT_CEIL = 400;
-const HTTP_FORBIDDEN = 403;
+export const HTTP_FORBIDDEN = 403;
 const HTTP_UNAUTHORIZED = 401;
 export const HTTP_BAD_REQUEST = 400;
 export const HTTP_NOT_FOUND = 404;

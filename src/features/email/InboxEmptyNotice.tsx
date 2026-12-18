@@ -24,6 +24,10 @@ export function InboxEmptyNotice({ state }: { state: InboxEmptyState }): React.R
     return (
       <EmptyState title={EMAIL_SYNC_STRINGS.statusStalled} body={EMAIL_SYNC_STRINGS.stalledHint} />
     );
+  if (state === "paused")
+    return (
+      <EmptyState title={EMAIL_SYNC_STRINGS.statusPaused} body={EMAIL_SYNC_STRINGS.pausedHint} />
+    );
   if (state === "awaitingMail")
     return (
       <EmptyState

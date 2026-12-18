@@ -5,6 +5,7 @@ import { httpBatchLink } from "@trpc/client";
 import { type ReactNode, useState } from "react";
 import superjson from "superjson";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { RestartOverlay } from "@/features/restart/RestartOverlay";
 import { makeQueryClient } from "@/lib/queryClient";
 import { trpc } from "@/lib/trpc-client";
 
@@ -18,7 +19,10 @@ export function Providers({ children }: { children: ReactNode }): ReactNode {
   return (
     <trpc.Provider client={trpcClient} queryClient={queryClient}>
       <QueryClientProvider client={queryClient}>
-        <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
+        <TooltipProvider delayDuration={300}>
+          {children}
+          <RestartOverlay />
+        </TooltipProvider>
       </QueryClientProvider>
     </trpc.Provider>
   );

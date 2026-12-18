@@ -673,6 +673,13 @@
       "when": 1797158485603,
       "tag": "0095_imap_threading_headers",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1797555046757,
+      "tag": "0096_email_account_reconnected_at",
+      "breakpoints": true
     }
   ]
 }

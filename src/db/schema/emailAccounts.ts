@@ -51,6 +51,7 @@ export const emailAccounts = pgTable(
     status: emailAccountStatus("status").notNull().default("connected"),
     lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
     lastErrorId: text("last_error_id"),
+    reconnectedAt: timestamp("reconnected_at", { withTimezone: true }),
     provider: emailProvider("provider").notNull().default("gmail"),
     providerBaseUrl: text("provider_base_url"),
     providerCredentialsEnc: bytea("provider_credentials_enc"),

@@ -22,3 +22,7 @@ it("refreshes the inbox list when the phase leaves syncing or failed", () => {
   expect(shouldRefreshInboxOnPhaseChange("failed", "failed")).toBe(false);
   expect(shouldRefreshInboxOnPhaseChange("awaitingMail", "awaitingMail")).toBe(false);
 });
+
+it("stops polling for a paused mailbox, which only a reconnect resumes", () => {
+  expect(syncPhasePollInterval("paused")).toBe(false);
+});

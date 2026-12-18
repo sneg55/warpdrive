@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { reportPossibleRestart } from "@/features/restart/restartMonitorInstance";
 import { trpc } from "@/lib/trpc-client";
 import { useRealtimeUrl } from "./RealtimeUrlProvider";
 import { type ChannelHandler, WsMultiplexer } from "./wsMultiplexer";
@@ -9,10 +10,14 @@ let ticketMinter: (() => Promise<string>) | null = null;
 
 function getMultiplexer(url: string): WsMultiplexer {
   if (multiplexer === null) {
-    multiplexer = new WsMultiplexer(url, () =>
-      ticketMinter !== null
-        ? ticketMinter()
-        : Promise.reject(new Error("no realtime ticket minter")),
+    multiplexer = new WsMultiplexer(
+      url,
+      () =>
+        ticketMinter !== null
+          ? ticketMinter()
+          : Promise.reject(new Error("no realtime ticket minter")),
+      undefined,
+      reportPossibleRestart,
     );
   }
   return multiplexer;

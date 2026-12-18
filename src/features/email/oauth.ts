@@ -112,6 +112,7 @@ export async function exchangeAndBind(args: {
         scopes = EXCLUDED.scopes,
         status = 'connected',
         last_error_id = NULL,
+        reconnected_at = now(),
         updated_at = now()
       RETURNING id
     `);

@@ -31,7 +31,7 @@ class FakeSocket {
   }
 }
 
-function setup(url = "ws://x") {
+function setup(url = "ws://x", onDisconnect: () => void = () => undefined) {
   const sockets: FakeSocket[] = [];
   const makeSocket = (): WebSocket => {
     const s = new FakeSocket();
@@ -39,7 +39,7 @@ function setup(url = "ws://x") {
     return s as unknown as WebSocket;
   };
   const mintTicket = vi.fn(() => Promise.resolve("ticket-1"));
-  const mux = new WsMultiplexer(url, mintTicket, makeSocket);
+  const mux = new WsMultiplexer(url, mintTicket, makeSocket, onDisconnect);
   return { mux, sockets, mintTicket };
 }
 
@@ -119,6 +119,31 @@ describe("WsMultiplexer", () => {
 
     sock.close();
     expect(board).toHaveBeenCalledWith({ kind: "reconnect" } satisfies WsFrame);
+  });
+
+  it("reports the dropped socket so a server restart can be checked for", async () => {
+    const onDisconnect = vi.fn();
+    const { mux, sockets } = setup("ws://x", onDisconnect);
+    mux.subscribe("pipeline:p1", vi.fn());
+    await flush();
+    const sock = sockets[0]!;
+    sock.open();
+    sock.deliver({ kind: "auth_ok" });
+
+    sock.close();
+    expect(onDisconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not report a socket it closed itself after the last handler left", async () => {
+    const onDisconnect = vi.fn();
+    const { mux, sockets } = setup("ws://x", onDisconnect);
+    const off = mux.subscribe("pipeline:p1", vi.fn());
+    await flush();
+    sockets[0]!.open();
+    sockets[0]!.deliver({ kind: "auth_ok" });
+
+    off();
+    expect(onDisconnect).not.toHaveBeenCalled();
   });
 
   it("never connects when the url is empty (realtime disabled / jsdom)", async () => {
