@@ -17,11 +17,12 @@ export default async function UsersPage(): Promise<ReactNode> {
   if (actor === null || (actor.type !== "admin" && !actor.flags.has(PERMISSION_FLAGS.MANAGE))) {
     return <p className="text-sm text-red-600">{STRINGS.settings.requiresAdmin}</p>;
   }
+  const viewerIsAdmin = actor.type === "admin";
   const signal = AbortSignal.timeout(5000);
   const [rows, sets, tokens] = await Promise.all([
     listUsers(db, signal),
     listPermissionSets(db, signal),
-    listAllApiTokens(db, signal),
+    viewerIsAdmin ? listAllApiTokens(db, signal) : Promise.resolve([]),
   ]);
   const serializable = rows.map((u) => ({
     id: u.id,
@@ -50,15 +51,13 @@ export default async function UsersPage(): Promise<ReactNode> {
         title={STRINGS.settings.users}
         description={STRINGS.settings.usersDescription}
       />
-      <UsersClient
-        rows={serializable}
-        permissionSets={setOptions}
-        viewerIsAdmin={actor.type === "admin"}
-      />
-      <AdminApiTokensCard
-        tokens={tokenRows}
-        users={rows.map((u) => ({ id: u.id, name: u.name }))}
-      />
+      <UsersClient rows={serializable} permissionSets={setOptions} viewerIsAdmin={viewerIsAdmin} />
+      {viewerIsAdmin ? (
+        <AdminApiTokensCard
+          tokens={tokenRows}
+          users={rows.map((u) => ({ id: u.id, name: u.name }))}
+        />
+      ) : null}
     </SettingsPage>
   );
 }

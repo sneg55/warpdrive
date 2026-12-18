@@ -31,6 +31,7 @@ vi.mock("@/server/trpc/context", () => ({
   createContext: vi.fn(() => Promise.resolve({ actor: ctxActor.current })),
 }));
 
+import { PERMISSION_FLAGS } from "@/constants/permissionFlags";
 import { seedUser } from "@/db/testing/factories";
 import { makeTestDb } from "@/test/db";
 import {
@@ -45,16 +46,17 @@ const SIG = (): AbortSignal => AbortSignal.timeout(10_000);
 
 async function signIn(
   db: TestDb["db"],
-  overrides?: { isAdmin?: boolean; name?: string },
+  overrides?: { isAdmin?: boolean; name?: string; flags?: string[] },
 ): Promise<TestActor> {
-  const user = await seedUser(db, overrides);
+  const { flags, ...userOverrides } = overrides ?? {};
+  const user = await seedUser(db, userOverrides);
   const actor: TestActor = {
     id: user.id,
     type: user.isAdmin === true ? "admin" : "user",
     isActive: true,
     groupIds: new Set(),
     managedUserIds: new Set(),
-    flags: new Set(),
+    flags: new Set(flags ?? []),
   };
   ctxActor.current = actor;
   return actor;
@@ -194,9 +196,74 @@ describe("API token server actions", () => {
     });
     expect(r).toEqual({
       ok: false,
-      error: { id: "E_PERM_001", denial: { kind: "flag", flag: "permissions.manage" } },
+      error: { id: "E_PERM_001", denial: { kind: "reason", reason: "admin_only" } },
     });
     expect(await tokenCount(db)).toBe(0);
+  });
+
+  test("a non-admin manager cannot mint a token for an admin", async () => {
+    const db = testDbHolder.db!.db;
+    const admin = await seedUser(db, { isAdmin: true, name: "Root admin" });
+    await signIn(db, { flags: [PERMISSION_FLAGS.MANAGE] });
+
+    const r = await adminCreateApiTokenAction({
+      userId: admin.id,
+      name: "Escalation",
+      scopes: ["read", "write"],
+    });
+    expect(r).toEqual({
+      ok: false,
+      error: { id: "E_PERM_001", denial: { kind: "reason", reason: "admin_only" } },
+    });
+    expect(await tokenCount(db)).toBe(0);
+  });
+
+  test("a non-admin manager cannot mint a token for a regular user", async () => {
+    const db = testDbHolder.db!.db;
+    const other = await seedUser(db, { name: "Other" });
+    await signIn(db, { flags: [PERMISSION_FLAGS.MANAGE] });
+
+    const r = await adminCreateApiTokenAction({
+      userId: other.id,
+      name: "Delegated mint",
+      scopes: ["read"],
+    });
+    expect(r).toEqual({
+      ok: false,
+      error: { id: "E_PERM_001", denial: { kind: "reason", reason: "admin_only" } },
+    });
+    expect(await tokenCount(db)).toBe(0);
+  });
+
+  test("a non-admin manager cannot revoke an admin's token", async () => {
+    const db = testDbHolder.db!.db;
+    const admin = await signIn(db, { isAdmin: true, name: "Root admin" });
+    const adminToken = await createApiTokenAction({ name: "Admin's", scopes: ["read"] });
+    expect(adminToken.ok).toBe(true);
+    if (!adminToken.ok) return;
+
+    await signIn(db, { name: "Manager", flags: [PERMISSION_FLAGS.MANAGE] });
+    const r = await adminRevokeApiTokenAction({ id: adminToken.value.id });
+    expect(r).toEqual({
+      ok: false,
+      error: { id: "E_PERM_001", denial: { kind: "reason", reason: "admin_only" } },
+    });
+
+    const [row] = await db.select().from(apiTokens).where(eq(apiTokens.userId, admin.id));
+    expect(row?.revokedAt).toBeNull();
+  });
+
+  test("an admin can mint a token for another admin", async () => {
+    const db = testDbHolder.db!.db;
+    const peer = await seedUser(db, { isAdmin: true, name: "Peer admin" });
+    await signIn(db, { isAdmin: true });
+
+    const r = await adminCreateApiTokenAction({
+      userId: peer.id,
+      name: "Peer integration",
+      scopes: ["read"],
+    });
+    expect(r.ok).toBe(true);
   });
 
   test("an admin revokes any token and unknown ids answer E_API_007", async () => {

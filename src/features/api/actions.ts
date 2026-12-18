@@ -5,7 +5,7 @@ import { ERROR_IDS } from "@/constants/errorIds";
 import { db } from "@/db/client";
 import { guardCsrf } from "@/features/identity/actions/shared";
 import { SIG } from "@/features/identity/actions/sig";
-import { requireManage } from "@/features/settings/adminGate";
+import { requireAdmin } from "@/features/settings/adminGate";
 import type { HydratedActor } from "@/server/hydrateActor";
 import { createContext } from "@/server/trpc/context";
 import { type ActionResult, type ClientError, clientErr } from "@/types/actionResult";
@@ -102,7 +102,7 @@ export async function adminCreateApiTokenAction(
 ): Promise<ApiTokenActionResult<ApiTokenView>> {
   const g = await gateActor(csrfToken);
   if (!g.ok) return g;
-  const allowed = requireManage(g.actor);
+  const allowed = requireAdmin(g.actor);
   if (!allowed.ok) return clientErr(allowed.error);
   const parsed = createForUserInput.safeParse(input);
   if (!parsed.success) return inputError();
@@ -135,7 +135,7 @@ export async function adminRevokeApiTokenAction(
 ): Promise<ApiTokenActionResult<null>> {
   const g = await gateActor(csrfToken);
   if (!g.ok) return g;
-  const allowed = requireManage(g.actor);
+  const allowed = requireAdmin(g.actor);
   if (!allowed.ok) return clientErr(allowed.error);
   const parsed = idInput.safeParse(input);
   if (!parsed.success) return inputError();
