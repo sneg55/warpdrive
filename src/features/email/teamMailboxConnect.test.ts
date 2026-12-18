@@ -92,6 +92,7 @@ it("consumes team intent only in the initiating session and only once", async ()
   expect(await consumeTeamMailboxIntent(ctx.db, intent.value, second, signal)).toBeNull();
   expect(await consumeTeamMailboxIntent(ctx.db, intent.value, first, signal)).toEqual({
     backfillDays: 90,
+    reconnectAccountId: null,
   });
   expect(await consumeTeamMailboxIntent(ctx.db, intent.value, first, signal)).toBeNull();
 });

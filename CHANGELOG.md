@@ -2,6 +2,12 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.32.1 - 2026-12-18
+
+### Fixed
+
+- **email**: surface a failed initial sync enqueue and bind team Reconnect to the same Google account
+
 ## 2.32.0 - 2026-12-18
 
 ### Added

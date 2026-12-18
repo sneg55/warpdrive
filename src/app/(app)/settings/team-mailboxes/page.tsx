@@ -1,4 +1,5 @@
 import { env } from "@/config/env";
+import { ConnectNotice } from "@/features/email/ConnectNotice";
 import { TeamMailboxSettings } from "@/features/email/TeamMailboxSettings";
 import { listTeamMailboxSettings } from "@/features/email/teamMailboxAdmin";
 import { listAssignableUsers } from "@/features/identity/users.service";
@@ -14,9 +15,9 @@ export const metadata = { title: "Team mailboxes" };
 export default async function TeamMailboxesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ x?: string }>;
+  searchParams: Promise<{ x?: string; connect?: string }>;
 }): Promise<React.ReactNode> {
-  const { x } = await searchParams;
+  const { x, connect } = await searchParams;
   const ctx = await createContext();
   if (ctx.actor?.type !== "admin") return <p>Administrator access required.</p>;
   const signal = new AbortController().signal;
@@ -38,6 +39,7 @@ export default async function TeamMailboxesPage({
       />
       {x === "ok" && <p role="status">X account connected.</p>}
       {x === "error" && <p role="alert">Connecting the X account failed. Try again.</p>}
+      <ConnectNotice status={connect} />
       <TeamMailboxSettings
         mailboxes={mailboxes.value}
         users={assignable}

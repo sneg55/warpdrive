@@ -44,8 +44,10 @@ vi.mock("./InboxListClient", () => ({
 
 import InboxPage from "./page";
 
-function renderPage(): Promise<unknown> {
-  return InboxPage({ searchParams: Promise.resolve({}) }).then((page) => render(page));
+function renderPage(
+  searchParams: Record<string, string | string[] | undefined> = {},
+): Promise<unknown> {
+  return InboxPage({ searchParams: Promise.resolve(searchParams) }).then((page) => render(page));
 }
 
 afterEach(cleanup);
@@ -108,4 +110,27 @@ it.each([
   await renderPage();
   expect(screen.queryByText("No mailboxes are connected")).toBeNull();
   expect(screen.getByTestId("inbox-client")).toBeInTheDocument();
+});
+
+it("says when the mailbox just connected but its first sync was not queued", async () => {
+  state.mailboxes = [
+    {
+      id: "a",
+      emailAddress: "me@example.com",
+      displayName: "Me",
+      kind: "personal",
+      provider: "gmail",
+      status: "connected",
+      unread: 0,
+    },
+  ];
+  await renderPage({ connect: "sync_not_queued" });
+  expect(screen.getByRole("alert")).toHaveTextContent(/sync could not be queued/);
+  expect(screen.getByTestId("inbox-client")).toBeInTheDocument();
+});
+
+it("says a first connect failed even while no mailbox exists yet", async () => {
+  await renderPage({ connect: "error" });
+  expect(screen.getByRole("alert")).toHaveTextContent(/Connecting the mailbox failed/);
+  expect(screen.getByText("No mailboxes are connected")).toBeInTheDocument();
 });

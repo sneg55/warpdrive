@@ -72,6 +72,7 @@ export function TeamMailboxSettingsCard({
       const failure = await redirectToTeamMailboxConsent({
         backfillDays: TEAM_MAILBOX_DEFAULT_BACKFILL,
         loginHint: mailbox.email_address,
+        reconnectAccountId: mailbox.id,
       });
       setError(failure === null ? null : { id: failure });
     } finally {

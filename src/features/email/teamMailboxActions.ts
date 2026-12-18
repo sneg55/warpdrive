@@ -18,6 +18,7 @@ const membersSchema = z.object({ accountId: z.uuid(), userIds: z.array(z.uuid())
 const connectSchema = z.object({
   backfillDays: z.union([z.literal(30), z.literal(90), z.literal(180)]),
   loginHint: z.email().optional(),
+  reconnectAccountId: z.uuid().optional(),
 });
 const settingsSchema = z.object({
   accountId: z.uuid(),
@@ -52,6 +53,7 @@ export async function connectTeamMailboxStart(
       actorId: ctx.session.userId,
       sessionId: ctx.session.sessionId,
       backfillDays: input.data.backfillDays,
+      reconnectAccountId: input.data.reconnectAccountId,
     },
     signal,
   );

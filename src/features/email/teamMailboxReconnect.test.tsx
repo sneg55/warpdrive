@@ -61,7 +61,10 @@ it("offers a reconnect for a disconnected team mailbox, signed in as that mailbo
   render(<TeamMailboxSettings users={[]} mailboxes={[{ ...mailbox, status: "disconnected" }]} />);
   expect(screen.getByText(/Google disconnected this mailbox/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Reconnect" }));
-  expect(connect).toHaveBeenCalledWith({ backfillDays: 90, loginHint: "sales@example.com" }, null);
+  expect(connect).toHaveBeenCalledWith(
+    { backfillDays: 90, loginHint: "sales@example.com", reconnectAccountId: "team" },
+    null,
+  );
 });
 
 it("tells admins a paused team mailbox needs reconnecting and keeps Disconnect", async () => {
@@ -71,7 +74,10 @@ it("tells admins a paused team mailbox needs reconnecting and keeps Disconnect",
   expect(screen.getByText(EMAIL_SYNC_STRINGS.pausedHint)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Disconnect" })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Reconnect" }));
-  expect(connect).toHaveBeenCalledWith({ backfillDays: 90, loginHint: "sales@example.com" }, null);
+  expect(connect).toHaveBeenCalledWith(
+    { backfillDays: 90, loginHint: "sales@example.com", reconnectAccountId: "team" },
+    null,
+  );
 });
 
 it("hides the reconnect for a disconnected Gmail mailbox when Google is not configured", () => {

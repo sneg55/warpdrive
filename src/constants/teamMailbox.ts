@@ -4,6 +4,7 @@ export const TEAM_MAILBOX_OVERDUE_HOURS = 24;
 export const TEAM_MAILBOX_BACKFILL_CHOICES = [30, 90, 180] as const;
 export const TEAM_MAILBOX_DEFAULT_BACKFILL = 90;
 export const TEAM_MAILBOX_INTENT_PREFIX = "team.";
+export const TEAM_MAILBOX_RECONNECT_INTENT_SEGMENT = "reconnect.";
 export const TEAM_MAILBOX_INTENT_MAX_AGE = 600;
 export const GMAIL_THREADS_URL = "https://gmail.googleapis.com/gmail/v1/users/me/threads";
 export const TEAM_MAILBOX_BACKFILL_QUEUE = "email.team.backfill";

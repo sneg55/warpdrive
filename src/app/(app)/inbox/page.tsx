@@ -1,7 +1,9 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
+import { EMAIL_CONNECT_PARAM } from "@/constants/emailConnect";
 import { STRINGS } from "@/constants/strings";
 import { listActorMailboxes } from "@/features/email/actorMailboxes";
+import { ConnectNotice } from "@/features/email/ConnectNotice";
 import { EmailNotConfiguredNotice } from "@/features/email/EmailNotConfiguredNotice";
 import { parseFolder } from "@/features/email/inboxFolders";
 import { isMailboxConnected } from "@/features/email/inboxZero";
@@ -31,7 +33,16 @@ export default async function InboxPage({
   const choices = await timed("inbox.mailboxes", () =>
     listActorMailboxes(ctx.db, actorId, new AbortController().signal),
   );
-  if (choices.length === 0) return <EmailNotConfiguredNotice />;
+  const notice = (
+    <ConnectNotice status={sp[EMAIL_CONNECT_PARAM]} className="shrink-0 border-b px-4 py-2" />
+  );
+  if (choices.length === 0)
+    return (
+      <>
+        {notice}
+        <EmailNotConfiguredNotice />
+      </>
+    );
   if (mailbox !== undefined) {
     if (!choices.some((choice) => choice.id === mailbox && choice.kind === "team")) notFound();
   }
@@ -40,12 +51,15 @@ export default async function InboxPage({
   );
   const folder = parseFolder(typeof sp.folder === "string" ? sp.folder : undefined);
   return (
-    <InboxListClient
-      selfActorId={ctx.actor.id}
-      folder={folder}
-      mailbox={mailbox}
-      mailboxConnected={isMailboxConnected(choices, mailbox)}
-      initialSyncPhase={initialSyncPhase}
-    />
+    <>
+      {notice}
+      <InboxListClient
+        selfActorId={ctx.actor.id}
+        folder={folder}
+        mailbox={mailbox}
+        mailboxConnected={isMailboxConnected(choices, mailbox)}
+        initialSyncPhase={initialSyncPhase}
+      />
+    </>
   );
 }
