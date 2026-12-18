@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SETTINGS_STRINGS } from "@/constants/settingsStrings";
@@ -26,6 +26,7 @@ vi.mock("@/features/api/actions", () => ({
   revokeApiTokenAction: vi.fn(() => Promise.resolve(revokeResult.value)),
 }));
 
+import { createApiTokenAction, revokeApiTokenAction } from "@/features/api/actions";
 import { ApiTokensCard } from "./ApiTokensCard";
 
 afterEach(cleanup);
@@ -156,6 +157,51 @@ describe("ApiTokensCard", () => {
       "wd_ABCDEFGH2345_secret",
     );
     fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensDone }));
+  });
+
+  it("shows a create failure inside the open dialog instead of behind it", async () => {
+    vi.mocked(createApiTokenAction).mockResolvedValueOnce({
+      ok: false,
+      error: { id: "E_API_008" },
+    });
+    render(<ApiTokensCard tokens={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensCreate }));
+    await screen.findByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensSubmit }));
+    const dialog = screen.getByRole("dialog");
+    expect(await within(dialog).findByText(SETTINGS_STRINGS.apiTokensCreateError)).not.toBeNull();
+    expect(screen.getAllByText(SETTINGS_STRINGS.apiTokensCreateError)).toHaveLength(1);
+  });
+
+  it("clears a create failure when the dialog is closed and reopened", async () => {
+    vi.mocked(createApiTokenAction).mockResolvedValueOnce({
+      ok: false,
+      error: { id: "E_API_008" },
+    });
+    render(<ApiTokensCard tokens={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensCreate }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensSubmit }));
+    await within(dialog).findByText(SETTINGS_STRINGS.apiTokensCreateError);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensCreate }));
+    const reopened = await screen.findByRole("dialog");
+    expect(within(reopened).queryByText(SETTINGS_STRINGS.apiTokensCreateError)).toBeNull();
+  });
+
+  it("keeps a revoke failure on the card and out of the create dialog", async () => {
+    vi.mocked(revokeApiTokenAction).mockResolvedValueOnce({
+      ok: false,
+      error: { id: "E_API_008" },
+    });
+    render(<ApiTokensCard tokens={TOKENS} />);
+    fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensRevoke }));
+    await screen.findByText(SETTINGS_STRINGS.apiTokensRevokeError);
+    fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensCreate }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByText(SETTINGS_STRINGS.apiTokensRevokeError)).toBeNull();
+    expect(within(dialog).queryByText(SETTINGS_STRINGS.apiTokensCreateError)).toBeNull();
   });
 
   it("labels both scope checkboxes visibly and toggles them from the label", async () => {

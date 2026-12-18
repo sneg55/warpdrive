@@ -62,7 +62,8 @@ export function ApiTokensCard({
     (token) => !revokedAt.has(token.id),
   );
   const [pendingId, setPendingId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [revokeError, setRevokeError] = useState<string | null>(null);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -81,11 +82,11 @@ export function ApiTokensCard({
     if (read) scopes.push("read");
     if (write) scopes.push("write");
     setCreating(true);
-    setError(null);
+    setCreateError(null);
     try {
       const result = await createApiTokenAction({ name, scopes }, readCsrfToken());
       if (!result.ok) {
-        setError(S.apiTokensCreateError);
+        setCreateError(S.apiTokensCreateError);
         return;
       }
       setCreated(result.value);
@@ -105,7 +106,7 @@ export function ApiTokensCard({
       ]);
       router.refresh();
     } catch {
-      setError(S.apiTokensCreateError);
+      setCreateError(S.apiTokensCreateError);
     } finally {
       setCreating(false);
     }
@@ -113,20 +114,25 @@ export function ApiTokensCard({
 
   async function revoke(id: string): Promise<void> {
     setPendingId(id);
-    setError(null);
+    setRevokeError(null);
     try {
       const result = await revokeApiTokenAction({ id }, readCsrfToken());
       if (!result.ok) {
-        setError(S.apiTokensRevokeError);
+        setRevokeError(S.apiTokensRevokeError);
         return;
       }
       setRevokedAt((current) => new Map(current).set(id, new Date().toISOString()));
       router.refresh();
     } catch {
-      setError(S.apiTokensRevokeError);
+      setRevokeError(S.apiTokensRevokeError);
     } finally {
       setPendingId(null);
     }
+  }
+
+  function setCreateDialogOpen(open: boolean): void {
+    setCreateOpen(open);
+    setCreateError(null);
   }
 
   return (
@@ -136,7 +142,7 @@ export function ApiTokensCard({
         title={S.apiTokensList}
         description={S.apiTokensListDescription}
         actions={
-          <Button type="button" onClick={() => setCreateOpen(true)}>
+          <Button type="button" onClick={() => setCreateDialogOpen(true)}>
             {S.apiTokensCreate}
           </Button>
         }
@@ -178,14 +184,14 @@ export function ApiTokensCard({
             ))}
           </ul>
         )}
-        {error !== null ? (
+        {revokeError !== null ? (
           <p className="border-t px-5 py-3 text-sm text-red-600" aria-live="polite">
-            {error}
+            {revokeError}
           </p>
         ) : null}
       </SettingsCardBody>
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+      <Dialog open={createOpen} onOpenChange={setCreateDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{S.apiTokensCreateTitle}</DialogTitle>
@@ -233,6 +239,11 @@ export function ApiTokensCard({
                 </label>
               </div>
             </div>
+            {createError !== null ? (
+              <p className="text-sm text-red-600" role="alert">
+                {createError}
+              </p>
+            ) : null}
             <DialogFooter>
               <Button type="submit" disabled={creating}>
                 {creating ? S.apiTokensCreating : S.apiTokensSubmit}
