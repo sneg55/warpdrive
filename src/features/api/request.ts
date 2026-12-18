@@ -25,6 +25,28 @@ export function firstIssueMessage(error: {
   return path.length > 0 ? `${path}: ${issue.message}` : issue.message;
 }
 
+async function readBodyText(request: Request, signal: AbortSignal): Promise<string> {
+  if (request.body === null) return "";
+  const reader = request.body.getReader();
+  const cancel = (): void => {
+    reader.cancel(signal.reason).catch(() => undefined);
+  };
+  signal.addEventListener("abort", cancel, { once: true });
+  const decoder = new TextDecoder();
+  let text = "";
+  try {
+    let chunk = await reader.read();
+    while (!chunk.done) {
+      text += decoder.decode(chunk.value, { stream: true });
+      chunk = await reader.read();
+    }
+    signal.throwIfAborted();
+    return text + decoder.decode();
+  } finally {
+    signal.removeEventListener("abort", cancel);
+  }
+}
+
 export async function readJsonBody(
   request: Request,
   signal: AbortSignal,
@@ -35,8 +57,9 @@ export async function readJsonBody(
   }
   let text: string;
   try {
-    text = await request.text();
+    text = await readBodyText(request, signal);
   } catch (cause) {
+    if (signal.aborted) throw cause;
     return err(
       new AppError(ERROR_IDS.API_BODY_MALFORMED, "request body could not be read", {
         cause: String(cause),
