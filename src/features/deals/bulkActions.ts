@@ -130,7 +130,11 @@ export async function bulkUpdateStage(
     try {
       const updated = await db
         .update(deals)
-        .set({ stageId: input.toStageId, stageEnteredAt: new Date(), updatedAt: new Date() })
+        .set({
+          stageId: input.toStageId,
+          stageEnteredAt: sql`case when ${deals.stageId} = ${input.toStageId} then ${deals.stageEnteredAt} else now() end`,
+          updatedAt: new Date(),
+        })
         .where(
           and(
             eq(deals.id, dealId),
