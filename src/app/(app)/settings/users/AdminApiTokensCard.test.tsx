@@ -16,8 +16,8 @@ const mintResult = vi.hoisted(() => ({
     ok: true as const,
     value: {
       id: "t1",
-      token: "wd_ABCDEFGH2345_secret",
-      tokenId: "ABCDEFGH2345",
+      token: "wd_AAAAAAAAAAAA_secret",
+      tokenId: "AAAAAAAAAAAA",
       name: "Integration",
       scopes: ["write"],
     },
@@ -171,7 +171,7 @@ describe("AdminApiTokensCard", () => {
     expect(await screen.findByText(SETTINGS_STRINGS.apiTokensCreatedTitle)).not.toBeNull();
     expect(screen.getByLabelText(SETTINGS_STRINGS.apiTokensTokenLabel)).toHaveProperty(
       "value",
-      "wd_ABCDEFGH2345_secret",
+      "wd_AAAAAAAAAAAA_secret",
     );
   });
 

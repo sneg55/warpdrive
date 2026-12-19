@@ -9,12 +9,12 @@ Requests authenticate with an **API token**: a revocable credential that one use
 A token is presented in either of two headers:
 
 ```sh
-curl -H "x-api-token: wd_abc12...xyz" \
+curl -H "x-api-token: $WARPDRIVE_API_TOKEN" \
      -H "Content-Type: application/json" \
      -d '{"name":"Jane Doe","emails":[{"label":"work","value":"jane@example.com"}]}' \
      https://crm.example.com/api/v1/persons
 
-curl -H "Authorization: Bearer wd_abc12...xyz" \
+curl -H "Authorization: Bearer $WARPDRIVE_API_TOKEN" \
      https://crm.example.com/api/v1/persons?email=jane@example.com
 ```
 
