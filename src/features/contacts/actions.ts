@@ -62,8 +62,6 @@ export async function createPersonAction(
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
-  if (!can(actor, "contact.create")) return clientErr(permDenied(actor, "contact.create"));
-
   const parsed = personCreateInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: { id: ERROR_IDS.CONTACT_CREATE_INPUT_INVALID } };
 

@@ -10,15 +10,15 @@ import {
   toAuthUser,
 } from "./actorContext";
 
-test("adapts a hydrated actor to MCP domain contexts", async () => {
+test("adapts a hydrated actor to request contexts", async () => {
   await withTestDb(async (db) => {
     const [permissionSet] = await db
       .insert(permissionSets)
-      .values({ name: "MCP deal creator", flags: { "deal.create": true } })
+      .values({ name: "Server deal creator", flags: { "deal.create": true } })
       .returning();
     const [group] = await db
       .insert(visibilityGroups)
-      .values({ name: "MCP primary group" })
+      .values({ name: "Server primary group" })
       .returning();
     expect(permissionSet).toBeDefined();
     expect(group).toBeDefined();
@@ -37,9 +37,13 @@ test("adapts a hydrated actor to MCP domain contexts", async () => {
     expect(session.flags["deal.create"]).toBe(true);
     expect(session.primaryVisibilityGroupId).toBe(group.id);
 
-    const appContext = buildAppContext(db, actor);
-    expect(appContext.actor?.id).toBe(user.id);
-    expect(appContext.session?.sessionId).toBe(`mcp:${user.id}`);
+    const mcpContext = buildAppContext(db, actor, `mcp:${user.id}`);
+    expect(mcpContext.actor?.id).toBe(user.id);
+    expect(mcpContext.session?.sessionId).toBe(`mcp:${user.id}`);
+
+    const apiContext = buildAppContext(db, actor, "api:t1");
+    expect(apiContext.session?.sessionId).toBe("api:t1");
+    expect(apiContext.session?.userId).toBe(user.id);
 
     const contactActor = await buildContactActor(db, actor, signal);
     expect(contactActor.primaryVisibilityGroupId).toBe(group.id);

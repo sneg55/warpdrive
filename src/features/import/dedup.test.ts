@@ -10,7 +10,7 @@ function actorFor(id: string): ContactActor {
     type: "regular",
     isActive: true,
     groupIds: new Set<string>(),
-    flags: new Set(),
+    flags: new Set(["contact.create"]),
     primaryVisibilityGroupId: null,
   };
 }

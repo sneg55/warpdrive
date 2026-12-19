@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { expect, test } from "vitest";
 import { withTestDb } from "@/db/testing";
 import { seedPipelineWithStages, seedUser } from "@/db/testing/factories";
-import { buildAppContext } from "@/features/mcp/actorContext";
+import { buildAppContext } from "@/server/actorContext";
 import { hydrateActor } from "@/server/hydrateActor";
 import { registerReadTools } from "./reads";
 import { registerWriteTools } from "./writes";
@@ -43,7 +43,7 @@ test("list_email_drafts returns the drafts written for one deal", async () => {
     const dealId = await seedDeal(db, user.id);
     const actor = await hydrateActor(db, user.id, AbortSignal.timeout(5_000));
     if (actor === null) throw new Error("actor missing");
-    const ctx = () => buildAppContext(db, actor);
+    const ctx = () => buildAppContext(db, actor, `mcp:`);
 
     const server = new McpServer({ name: "email-reads-test", version: "1.0.0" });
     const writes = registerWriteTools(server, ctx, db);
@@ -89,7 +89,7 @@ test("list_emails returns the messages linked to a deal", async () => {
     if (actor === null) throw new Error("actor missing");
 
     const server = new McpServer({ name: "email-reads-test", version: "1.0.0" });
-    const reads = registerReadTools(server, () => buildAppContext(db, actor));
+    const reads = registerReadTools(server, () => buildAppContext(db, actor, `mcp:`));
     const rows = payload(await reads.invoke("list_emails", { dealId })) as Array<{
       subject: string;
       messageId: string;
@@ -111,7 +111,7 @@ test("list_emails rejects a call that names neither a deal nor a person", async 
     if (actor === null) throw new Error("actor missing");
 
     const server = new McpServer({ name: "email-reads-test", version: "1.0.0" });
-    const reads = registerReadTools(server, () => buildAppContext(db, actor));
+    const reads = registerReadTools(server, () => buildAppContext(db, actor, `mcp:`));
 
     expect((await reads.invoke("list_emails", {})).isError).toBe(true);
   });

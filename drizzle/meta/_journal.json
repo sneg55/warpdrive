@@ -680,6 +680,13 @@
       "when": 1797555046757,
       "tag": "0096_email_account_reconnected_at",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1797602419353,
+      "tag": "0097_api_tokens",
+      "breakpoints": true
     }
   ]
 }

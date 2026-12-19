@@ -4,6 +4,8 @@ Warpdrive exposes an OAuth-authenticated Model Context Protocol server for CRM r
 
 The server does not expose delete, remove, archive, or destroy tools.
 
+Scripts and website form handlers use the separate HTTP API under `/api/v1` with self-service API tokens instead of OAuth; see [the API documentation](./api.md). API tokens are not accepted by the MCP server.
+
 ## Enable the server
 
 Generate a 32-byte signing key encoded as base64:

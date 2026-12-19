@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 import { expect, test } from "vitest";
 import { withTestDb } from "@/db/testing";
 import { seedUser } from "@/db/testing/factories";
-import { buildAppContext } from "@/features/mcp/actorContext";
+import { buildAppContext } from "@/server/actorContext";
 import { buildMcpServer } from "../server";
 import {
   actorOf,
@@ -24,7 +24,7 @@ type ThreadPage = { threads: Array<{ id: string; subject: string }>; nextCursor:
 async function readTools(db: TestDb, userId: string) {
   const actor = await actorOf(db, userId);
   const server = new McpServer({ name: "t", version: "1.0.0" });
-  return registerReadTools(server, () => buildAppContext(db, actor));
+  return registerReadTools(server, () => buildAppContext(db, actor, `mcp:`));
 }
 
 test("list_mailbox_threads reads a team agentic inbox by address and defaults to the personal one", async () => {
@@ -163,7 +163,7 @@ test("create_email_draft without a personal mailbox points the caller at list_ma
     await seedTeam(db, "media@example.com", [user.id]);
     const actor = await actorOf(db, user.id);
     const server = new McpServer({ name: "t", version: "1.0.0" });
-    const writes = registerWriteTools(server, () => buildAppContext(db, actor), db);
+    const writes = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
 
     const result = await writes.invoke("create_email_draft", {
       to: ["poc@example.com"],
@@ -179,7 +179,7 @@ test("the tool list includes the mailbox browsing tools", async () => {
   await withTestDb(async (db) => {
     const user = await seedUser(db, {});
     const actor = await actorOf(db, user.id);
-    const server = buildMcpServer(() => buildAppContext(db, actor), db);
+    const server = buildMcpServer(() => buildAppContext(db, actor, `mcp:`), db);
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);
     const client = new Client({ name: "test", version: "0.0.0" });

@@ -29,7 +29,7 @@ async function createPersonAbortingOn(
       type: "regular",
       isActive: true,
       groupIds: new Set(),
-      flags: new Set(),
+      flags: new Set(["contact.create"]),
       primaryVisibilityGroupId: null,
     };
     const outcome = await createPerson(

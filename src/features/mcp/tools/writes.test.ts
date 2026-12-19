@@ -5,7 +5,7 @@ import { ERROR_IDS } from "@/constants/errorIds";
 import { deals, leads } from "@/db/schema";
 import { withTestDb } from "@/db/testing";
 import { seedPipelineWithStages, seedUser } from "@/db/testing/factories";
-import { buildAppContext } from "@/features/mcp/actorContext";
+import { buildAppContext } from "@/server/actorContext";
 import { hydrateActor } from "@/server/hydrateActor";
 import { registerWriteTools } from "./writes";
 
@@ -18,7 +18,7 @@ test("create_deal writes a deal for an admin actor", async () => {
     if (actor === null) return;
 
     const server = new McpServer({ name: "write-tools-test", version: "1.0.0" });
-    const tools = registerWriteTools(server, () => buildAppContext(db, actor), db);
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
     const result = await tools.invoke("create_deal", {
       title: "MCP Created Deal",
       pipelineId: seeded.pipeline.id,
@@ -40,7 +40,7 @@ test("create_deal returns the permission error for a regular actor", async () =>
     if (actor === null) return;
 
     const server = new McpServer({ name: "write-tools-test", version: "1.0.0" });
-    const tools = registerWriteTools(server, () => buildAppContext(db, actor), db);
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
     const result = await tools.invoke("create_deal", {
       title: "Denied MCP Deal",
       pipelineId: seeded.pipeline.id,
@@ -70,7 +70,7 @@ test("archive_lead moves a visible lead out of the inbox and back", async () => 
     if (lead === undefined) return;
 
     const server = new McpServer({ name: "write-tools-test", version: "1.0.0" });
-    const tools = registerWriteTools(server, () => buildAppContext(db, actor), db);
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
 
     const archived = await tools.invoke("archive_lead", { leadId: lead.id });
     expect(archived.isError).not.toBe(true);
@@ -99,7 +99,7 @@ test("archive_lead returns not-found for a lead the actor cannot see", async () 
     if (lead === undefined) return;
 
     const server = new McpServer({ name: "write-tools-test", version: "1.0.0" });
-    const tools = registerWriteTools(server, () => buildAppContext(db, actor), db);
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
 
     const result = await tools.invoke("archive_lead", { leadId: lead.id });
     expect(result.isError).toBe(true);

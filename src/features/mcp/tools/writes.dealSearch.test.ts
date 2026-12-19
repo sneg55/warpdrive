@@ -8,8 +8,8 @@ import {
   captureDealSearchQueue,
   linkedDeal,
 } from "@/features/intercom/dealSearch/dealSearch.test-helpers";
-import { buildAppContext } from "@/features/mcp/actorContext";
 import { seedWorld } from "@/features/search/search.test-helpers";
+import { buildAppContext } from "@/server/actorContext";
 import { hydrateActor } from "@/server/hydrateActor";
 import { registerWriteTools } from "./writes";
 
@@ -22,7 +22,7 @@ async function toolsFor(db: Parameters<Parameters<typeof withTestDb>[0]>[0], use
   const actor = await hydrateActor(db, userId, AbortSignal.timeout(5_000));
   if (actor === null) throw new Error("actor");
   const server = new McpServer({ name: "t", version: "1.0.0" });
-  return registerWriteTools(server, () => buildAppContext(db, actor), db);
+  return registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
 }
 
 describe("MCP write tools queue a deal search refresh", () => {
