@@ -48,7 +48,7 @@ export async function moveDeal(
       .set({
         stageId: input.toStageId,
         boardPosition: position,
-        stageEnteredAt: new Date(),
+        stageEnteredAt: input.toStageId === deal.stageId ? deal.stageEnteredAt : new Date(),
         updatedAt: new Date(),
       })
       .where(
