@@ -136,6 +136,10 @@ export function buildOpenApiDocument() {
         description: "Input invalid, malformed JSON body, or wrong media type",
         content: jsonContent(errorRef),
       },
+      "404": {
+        description: "The referenced organization is not visible to the bound user",
+        content: jsonContent(errorRef),
+      },
       "415": {
         description: "Content-Type must be application/json",
         content: jsonContent(errorRef),

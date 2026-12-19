@@ -576,6 +576,16 @@
               }
             }
           },
+          "404": {
+            "description": "The referenced organization is not visible to the bound user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "415": {
             "description": "Content-Type must be application/json",
             "content": {

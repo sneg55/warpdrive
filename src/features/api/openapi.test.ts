@@ -20,6 +20,12 @@ describe("OpenAPI document", () => {
     expect(paths["/api/v1/leads"]?.post).toBeDefined();
   });
 
+  test("person create declares the 404 it returns for an invisible organization", () => {
+    const doc = buildOpenApiDocument();
+    const responses = doc.paths?.["/api/v1/persons"]?.post?.responses ?? {};
+    expect(Object.keys(responses)).toContain("404");
+  });
+
   test("the shared error body component is registered", () => {
     const doc = buildOpenApiDocument();
     expect(doc.components?.schemas?.ErrorBody).toBeDefined();
