@@ -57,7 +57,7 @@ export async function changeStage(
       .set({
         stageId: input.toStageId,
         boardPosition: position,
-        stageEnteredAt: new Date(),
+        stageEnteredAt: input.toStageId === deal.stageId ? deal.stageEnteredAt : new Date(),
         updatedAt: new Date(),
       })
       .where(
@@ -84,18 +84,20 @@ export async function changeStage(
       );
     }
 
-    await recordChange(
-      tx,
-      {
-        entityType: "deal",
-        entityId: input.dealId,
-        field: "stageId",
-        oldValue: deal.stageId,
-        newValue: row.stageId,
-        actorId: actor.id,
-      },
-      signal,
-    );
+    if (row.stageId !== deal.stageId) {
+      await recordChange(
+        tx,
+        {
+          entityType: "deal",
+          entityId: input.dealId,
+          field: "stageId",
+          oldValue: deal.stageId,
+          newValue: row.stageId,
+          actorId: actor.id,
+        },
+        signal,
+      );
+    }
 
     await publishBoardEvent(
       tx,
