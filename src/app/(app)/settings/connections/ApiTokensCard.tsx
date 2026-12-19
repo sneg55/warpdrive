@@ -23,7 +23,11 @@ import {
   createApiTokenAction,
   revokeApiTokenAction,
 } from "@/features/api/actions";
-import { mergePendingCreates, type PendingRevocations } from "@/features/api/tokenListOverlay";
+import {
+  mergePendingCreates,
+  type PendingRevocations,
+  unconfirmedCreates,
+} from "@/features/api/tokenListOverlay";
 import { useCopyToClipboard } from "@/lib/clipboard/useCopyToClipboard";
 import { formatDateTime } from "@/lib/formatDateTime";
 import { useViewerZone } from "@/lib/useViewerZone";
@@ -57,6 +61,11 @@ export function ApiTokensCard({
   const writeId = useId();
   const { status, copy } = useCopyToClipboard();
   const [createdTokens, setCreatedTokens] = useState<ApiTokenListItem[]>([]);
+  const [seenServerTokens, setSeenServerTokens] = useState(serverTokens);
+  if (seenServerTokens !== serverTokens) {
+    setSeenServerTokens(serverTokens);
+    setCreatedTokens((current) => unconfirmedCreates(serverTokens, current));
+  }
   const [revokedAt, setRevokedAt] = useState<PendingRevocations>(() => new Map());
   const tokens = mergePendingCreates(serverTokens, createdTokens).filter(
     (token) => !revokedAt.has(token.id),

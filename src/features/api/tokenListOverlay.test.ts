@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { applyPendingRevocations, mergePendingCreates } from "./tokenListOverlay";
+import {
+  applyPendingRevocations,
+  mergePendingCreates,
+  unconfirmedCreates,
+} from "./tokenListOverlay";
 
 interface Row {
   id: string;
@@ -27,6 +31,19 @@ describe("mergePendingCreates", () => {
   it("returns the server rows unchanged when nothing is pending", () => {
     const rows: Row[] = [{ id: "a", name: "server" }];
     expect(mergePendingCreates(rows, [])).toEqual(rows);
+  });
+});
+
+describe("unconfirmedCreates", () => {
+  it("keeps only the pending creates the server rows do not list yet", () => {
+    const pending = unconfirmedCreates(
+      [{ id: "a", name: "server" }],
+      [
+        { id: "a", name: "confirmed" },
+        { id: "b", name: "new" },
+      ],
+    );
+    expect(pending.map((row) => row.id)).toEqual(["b"]);
   });
 });
 

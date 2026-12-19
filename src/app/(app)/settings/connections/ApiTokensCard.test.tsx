@@ -109,6 +109,32 @@ describe("ApiTokensCard", () => {
     expect(screen.getAllByText("Contact form")).toHaveLength(1);
   });
 
+  it("drops a created token once a later refresh no longer lists it", async () => {
+    const { rerender } = render(<ApiTokensCard tokens={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensCreate }));
+    const nameField = await screen.findByLabelText(SETTINGS_STRINGS.apiTokensNameLabel);
+    fireEvent.change(nameField, { target: { value: "Contact form" } });
+    fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensSubmit }));
+    await screen.findByText(SETTINGS_STRINGS.apiTokensCreatedTitle);
+    fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensDone }));
+    rerender(
+      <ApiTokensCard
+        tokens={[
+          {
+            id: "t1",
+            name: "Contact form",
+            scopes: ["read", "write"],
+            createdAtIso: "2026-01-01T00:00:00.000Z",
+            lastUsedAtIso: null,
+          },
+        ]}
+      />,
+    );
+    rerender(<ApiTokensCard tokens={[]} />);
+    expect(screen.queryByText("Contact form")).toBeNull();
+    expect(screen.getByText(EMPTY)).not.toBeNull();
+  });
+
   it("hides a token as soon as it is revoked, before the refresh lands", async () => {
     render(<ApiTokensCard tokens={TOKENS} />);
     fireEvent.click(screen.getByRole("button", { name: SETTINGS_STRINGS.apiTokensRevoke }));
