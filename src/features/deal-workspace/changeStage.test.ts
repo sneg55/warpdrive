@@ -117,3 +117,28 @@ it("returns E_DEAL_002 and leaves the deal unchanged when expectedUpdatedAt is s
   const [row] = await h.db.select().from(deals).where(eq(deals.id, deal.id));
   expect(row?.stageId).toBe(s0.id);
 });
+
+it("keeps stageEnteredAt and writes no changelog row when the stage does not change", async () => {
+  const u = await seedUser(h.db);
+  const p = await seedPipelineWithStages(h.db, ["A", "B"]);
+  const s0 = p.stages[0]!;
+  const deal = await seedDeal(p.pipeline.id, s0.id, u.id);
+  await new Promise((r) => setTimeout(r, 10));
+
+  const r = await changeStage(
+    h.db,
+    makeActor(u.id),
+    { dealId: deal.id, toStageId: s0.id, expectedUpdatedAt: deal.updatedAt.toISOString() },
+    new AbortController().signal,
+  );
+
+  expect(r.ok).toBe(true);
+  if (r.ok === false) return;
+  expect(r.value.stageEnteredAt.getTime()).toBe(deal.stageEnteredAt.getTime());
+  const logs = await h.db
+    .select()
+    .from(changeLogs)
+    .where(and(eq(changeLogs.entityId, deal.id), eq(changeLogs.field, "stageId")));
+  expect(logs.length).toBe(0);
+});
+
