@@ -16,7 +16,7 @@ import { validateDealCustomFieldsPartial } from "./dealCustomFieldsValidation";
 import { logDealUpdateChanges } from "./dealUpdateChangeLog";
 import { resolveLostReason } from "./lostReasonPolicy";
 import { type DealUpdateInput, dealUpdateInput } from "./schemas";
-import { applyStatusTransition, type DealPatch } from "./statusTransition";
+import { applyStatusTransition, type DealPatch, type DealStatusState } from "./statusTransition";
 
 function toRefActor(actor: PermSetUser): DealVisibilitySession {
   return {
@@ -57,12 +57,14 @@ async function assertContactTargetsVisible(
   return ok(undefined);
 }
 
-function buildPatch(input: DealUpdateInput, now: Date): DealPatch {
+function buildPatch(input: DealUpdateInput, current: DealStatusState, now: Date): DealPatch {
   const patch: DealPatch = { updatedAt: now };
   if (input.title !== undefined) patch.title = input.title;
   if (input.value !== undefined) patch.value = input.value === null ? null : input.value.toFixed(2);
   if (input.expectedCloseDate !== undefined) patch.expectedCloseDate = input.expectedCloseDate;
-  if (input.status !== undefined) applyStatusTransition(patch, input.status, input.lostReason, now);
+  if (input.status !== undefined) {
+    applyStatusTransition(patch, input.status, input.lostReason, now, current);
+  }
   if (input.labels !== undefined) patch.labels = input.labels;
   if (input.sourceChannel !== undefined) patch.sourceChannel = input.sourceChannel;
   if (input.sourceChannelId !== undefined) patch.sourceChannelId = input.sourceChannelId;
@@ -93,7 +95,7 @@ export async function updateDeal(
   if (editable.ok === false) return editable;
   const before = editable.value.deal;
 
-  const patch = buildPatch(input, new Date());
+  const patch = buildPatch(input, before, new Date());
   if (input.customFields !== undefined) {
     const validated = await validateDealCustomFieldsPartial(db, input.customFields, signal);
     if (validated.ok === false) return validated;
@@ -107,11 +109,16 @@ export async function updateDeal(
     const targetsVisible = await assertContactTargetsVisible(tx, session, input, signal);
     if (targetsVisible.ok === false) return targetsVisible;
 
-    if (input.status === "lost") {
+    if (
+      input.status === "lost" &&
+      (before.status !== "lost" ||
+        input.lostReasonId !== undefined ||
+        input.lostReasonName !== undefined)
+    ) {
       const reason = await resolveLostReason(tx, input, signal);
       if (reason.ok === false) return reason;
       patch.lostReasonId = reason.value?.id ?? null;
-    } else if (input.status !== undefined) {
+    } else if (input.status !== undefined && input.status !== "lost") {
       patch.lostReasonId = null;
     }
 
