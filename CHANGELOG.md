@@ -2,6 +2,12 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.33.0 - 2026-12-19
+
+### Added
+
+- **api**: REST API v1 with API tokens, OpenAPI document and Swagger UI
+
 ## 2.32.2 - 2026-12-18
 
 ### Fixed
