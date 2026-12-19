@@ -70,6 +70,8 @@ describe("moveDeal: CAS + stage validation", () => {
         new AbortController().signal,
       );
       if (created.ok === false) throw new Error("createDeal failed");
+      const before = created.value.stageEnteredAt;
+      await new Promise((r) => setTimeout(r, 10));
 
       const r = await moveDeal(
         db,
@@ -84,6 +86,8 @@ describe("moveDeal: CAS + stage validation", () => {
         new AbortController().signal,
       );
       expect(r.ok).toBe(true);
+      if (r.ok === false) return;
+      expect(r.value.stageEnteredAt.getTime()).toBe(before.getTime());
       const logs = await db
         .select()
         .from(changeLogs)
