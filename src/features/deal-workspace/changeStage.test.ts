@@ -37,6 +37,7 @@ it("appends the deal to the bottom of a stage that already holds two deals", asy
   await seedDeal(p.pipeline.id, s1.id, u.id, "1");
   await seedDeal(p.pipeline.id, s1.id, u.id, "2");
   const deal = await seedDeal(p.pipeline.id, s0.id, u.id, "5");
+  await new Promise((r) => setTimeout(r, 10));
 
   const r = await changeStage(
     h.db,
