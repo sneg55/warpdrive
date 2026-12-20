@@ -240,4 +240,36 @@ describe("bulkUpdateStage", () => {
       expect(after?.pipelineId).toBe(p1.pipeline.id);
     });
   });
+
+  it("keeps stageEnteredAt when bulk-moving a deal to its current stage", async () => {
+    await withTestDb(async (db) => {
+      await seedAllVisible(db);
+      const u = await seedUser(db);
+      const p = await seedPipelineWithStages(db, ["A", "B"]);
+      const stageA = p.stages[0];
+      if (!stageA) throw new Error("setup: missing stage");
+
+      const created = await createDeal(
+        db,
+        admin(u.id),
+        { title: "same-stage", pipelineId: p.pipeline.id, stageId: stageA.id },
+        new AbortController().signal,
+      );
+      if (!created.ok) throw new Error(`createDeal failed: ${created.error.message}`);
+
+      await new Promise((r) => setTimeout(r, 10));
+      const r = await bulkUpdateStage(
+        db,
+        adminActor(u.id),
+        { dealIds: [created.value.id], toStageId: stageA.id },
+        new AbortController().signal,
+      );
+      expect(r.ok).toBe(true);
+      if (r.ok === false) return;
+      expect(r.value[0]?.outcome).toBe("applied");
+
+      const [after] = await db.select().from(deals).where(eq(deals.id, created.value.id));
+      expect(after?.stageEnteredAt.getTime()).toBe(created.value.stageEnteredAt.getTime());
+    });
+  });
 });

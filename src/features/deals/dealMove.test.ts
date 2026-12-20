@@ -44,7 +44,7 @@ describe("moveDeal: CAS + stage validation", () => {
       expect(r.ok).toBe(true);
       if (r.ok === false) return;
       expect(r.value.stageId).toBe(stage1.id);
-      expect(r.value.stageEnteredAt.getTime()).toBeGreaterThanOrEqual(before.getTime());
+      expect(r.value.stageEnteredAt.getTime()).toBeGreaterThan(before.getTime());
 
       const logs = await db
         .select()
@@ -71,6 +71,9 @@ describe("moveDeal: CAS + stage validation", () => {
       );
       if (created.ok === false) throw new Error("createDeal failed");
 
+      await new Promise((r) => setTimeout(r, 10));
+      const before = created.value.stageEnteredAt;
+
       const r = await moveDeal(
         db,
         adminSession(u.id),
@@ -84,6 +87,8 @@ describe("moveDeal: CAS + stage validation", () => {
         new AbortController().signal,
       );
       expect(r.ok).toBe(true);
+      if (r.ok === false) return;
+      expect(r.value.stageEnteredAt.getTime()).toBe(before.getTime());
       const logs = await db
         .select()
         .from(changeLogs)

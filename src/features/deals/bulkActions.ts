@@ -36,11 +36,37 @@ function toVisibilitySession(session: PermSetUser): DealVisibilitySession {
 interface Stage1Row {
   id: string;
   pipelineId: string;
+  stageId: string;
   ownerId: string;
   visibilityLevel: "owner" | "group" | "all";
   visibilityGroupId: string | null;
   visibleToUserIds: string[];
   pipelineVisibilityGroupId: string | null;
+}
+
+async function applyStageToDeal(
+  db: DbOrTx,
+  dealId: string,
+  pipelineId: string,
+  currentStageId: string,
+  toStageId: string,
+): Promise<BulkRowResult["outcome"]> {
+  try {
+    const stageChanged = currentStageId !== toStageId;
+    const updated = await db
+      .update(deals)
+      .set({
+        stageId: toStageId,
+        ...(stageChanged ? { stageEnteredAt: new Date() } : {}),
+        updatedAt: new Date(),
+      })
+      .where(and(eq(deals.id, dealId), isNull(deals.deletedAt), eq(deals.pipelineId, pipelineId)))
+      .returning({ id: deals.id });
+
+    return updated.length === 0 ? "errored" : "applied";
+  } catch {
+    return "errored";
+  }
 }
 
 export async function bulkUpdateStage(
@@ -81,6 +107,7 @@ export async function bulkUpdateStage(
     SELECT
       d.id,
       d.pipeline_id          AS "pipelineId",
+      d.stage_id             AS "stageId",
       d.owner_id             AS "ownerId",
       d.visibility_level     AS "visibilityLevel",
       d.visibility_group_id  AS "visibilityGroupId",
@@ -127,23 +154,16 @@ export async function bulkUpdateStage(
       continue;
     }
 
-    try {
-      const updated = await db
-        .update(deals)
-        .set({ stageId: input.toStageId, stageEnteredAt: new Date(), updatedAt: new Date() })
-        .where(
-          and(
-            eq(deals.id, dealId),
-            isNull(deals.deletedAt),
-            eq(deals.pipelineId, targetStage.pipelineId),
-          ),
-        )
-        .returning({ id: deals.id });
-
-      results.push({ dealId, outcome: updated.length === 0 ? "errored" : "applied" });
-    } catch {
-      results.push({ dealId, outcome: "errored" });
-    }
+    results.push({
+      dealId,
+      outcome: await applyStageToDeal(
+        db,
+        dealId,
+        targetStage.pipelineId,
+        row.stageId,
+        input.toStageId,
+      ),
+    });
 
     signal.throwIfAborted();
   }

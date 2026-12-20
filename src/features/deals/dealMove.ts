@@ -41,6 +41,7 @@ export async function moveDeal(
 
   const position = midpoint(input.beforePosition, input.afterPosition);
   const expectedIso = input.expectedUpdatedAt;
+  const stageChanged = input.toStageId !== deal.stageId;
 
   return db.transaction(async (tx) => {
     const updated = await tx
@@ -48,7 +49,7 @@ export async function moveDeal(
       .set({
         stageId: input.toStageId,
         boardPosition: position,
-        stageEnteredAt: new Date(),
+        ...(stageChanged ? { stageEnteredAt: new Date() } : {}),
         updatedAt: new Date(),
       })
       .where(
@@ -72,7 +73,7 @@ export async function moveDeal(
       throw new AppError(ERROR_IDS.DB_INVARIANT, "moveDeal: UPDATE RETURNING produced undefined");
     }
 
-    if (row.stageId !== deal.stageId) {
+    if (stageChanged) {
       await recordChange(
         tx,
         {
