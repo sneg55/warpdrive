@@ -37,6 +37,7 @@ it("appends the deal to the bottom of a stage that already holds two deals", asy
   await seedDeal(p.pipeline.id, s1.id, u.id, "1");
   await seedDeal(p.pipeline.id, s1.id, u.id, "2");
   const deal = await seedDeal(p.pipeline.id, s0.id, u.id, "5");
+  await new Promise((r) => setTimeout(r, 10));
 
   const r = await changeStage(
     h.db,
@@ -49,7 +50,31 @@ it("appends the deal to the bottom of a stage that already holds two deals", asy
   if (r.ok === false) return;
   expect(r.value.stageId).toBe(s1.id);
   expect(Number(r.value.boardPosition)).toBeGreaterThan(2);
-  expect(r.value.stageEnteredAt.getTime()).toBeGreaterThanOrEqual(deal.stageEnteredAt.getTime());
+  expect(r.value.stageEnteredAt.getTime()).toBeGreaterThan(deal.stageEnteredAt.getTime());
+});
+
+it("keeps stageEnteredAt when changing to the current stage", async () => {
+  const u = await seedUser(h.db);
+  const p = await seedPipelineWithStages(h.db, ["A"]);
+  const s0 = p.stages[0]!;
+  const deal = await seedDeal(p.pipeline.id, s0.id, u.id, "5");
+
+  await new Promise((r) => setTimeout(r, 10));
+  const r = await changeStage(
+    h.db,
+    makeActor(u.id),
+    { dealId: deal.id, toStageId: s0.id, expectedUpdatedAt: deal.updatedAt.toISOString() },
+    new AbortController().signal,
+  );
+
+  expect(r.ok).toBe(true);
+  if (r.ok === false) return;
+  expect(r.value.stageEnteredAt.getTime()).toBe(deal.stageEnteredAt.getTime());
+  const logs = await h.db
+    .select()
+    .from(changeLogs)
+    .where(and(eq(changeLogs.entityId, deal.id), eq(changeLogs.field, "stageId")));
+  expect(logs.length).toBe(0);
 });
 
 it("writes a stageId changelog row on a stage change", async () => {
