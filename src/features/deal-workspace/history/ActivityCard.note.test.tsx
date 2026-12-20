@@ -107,3 +107,16 @@ it("opens a note's email link in a new tab when the interface preference is on",
   );
   expect(screen.getByRole("link", { name: "ann@example.com" })).toHaveAttribute("target", "_blank");
 });
+
+it("makes inline text colors in a note follow the theme so light-mode pastes stay readable in dark mode", () => {
+  render(
+    <ActivityCard
+      activity={makeActivity({
+        note: '<p><span style="color: rgb(10, 10, 10)">Shared offer with him</span></p>',
+      })}
+      at={AT}
+    />,
+  );
+  const band = screen.getByTestId("activity-note");
+  expect(band.className).toContain("[&_[style]:not(a)]:text-inherit!");
+});

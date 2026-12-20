@@ -24,10 +24,20 @@ const { createActivityAction } = vi.hoisted(() => ({
 }));
 vi.mock("@/features/activities/actions", () => ({ createActivityAction }));
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
+const { richTextProps } = vi.hoisted(() => ({
+  richTextProps: { transformPastedHTML: undefined as ((html: string) => string) | undefined },
+}));
 vi.mock("@/features/email/composer/RichTextBody", () => ({
-  RichTextBody: ({ onChange }: { onChange: (h: string) => void }) => (
-    <textarea aria-label="Note" onChange={(e) => onChange(e.target.value)} />
-  ),
+  RichTextBody: ({
+    onChange,
+    transformPastedHTML,
+  }: {
+    onChange: (h: string) => void;
+    transformPastedHTML?: (html: string) => string;
+  }) => {
+    richTextProps.transformPastedHTML = transformPastedHTML;
+    return <textarea aria-label="Note" onChange={(e) => onChange(e.target.value)} />;
+  },
 }));
 vi.mock("@/lib/trpc-client", () => ({
   trpc: {
@@ -201,4 +211,14 @@ it("Duplicate keeps the current field values but clears done for a fresh draft",
 
   expect(screen.getByLabelText<HTMLInputElement>("Subject").value).toBe("Kickoff");
   expect(screen.getByRole("checkbox", { name: "Mark as done" })).not.toBeChecked();
+});
+
+it("drops theme-bound inline styles from HTML pasted into the note", async () => {
+  render(<ActivityComposerInline dealId="d1" personId={null} orgId="o1" onCreated={vi.fn()} />);
+  await screen.findByLabelText("Note");
+  const transform = richTextProps.transformPastedHTML;
+  expect(transform).toBeDefined();
+  expect(
+    transform?.('<span style="color: rgb(10, 10, 10); font-size: 12px">Shared offer</span>'),
+  ).toBe("<span>Shared offer</span>");
 });

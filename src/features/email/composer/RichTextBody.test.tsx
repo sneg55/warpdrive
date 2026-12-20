@@ -179,3 +179,44 @@ describe("RichTextBody – editor frame", () => {
     expect(container.querySelector("div.flex-1")).toBeNull();
   });
 });
+
+function pasteHtml(target: Element, html: string): void {
+  const event = new Event("paste", { bubbles: true, cancelable: true });
+  Object.defineProperty(event, "clipboardData", {
+    value: {
+      types: ["text/html", "text/plain"],
+      getData: (type: string) => (type === "text/html" ? html : ""),
+    },
+  });
+  target.dispatchEvent(event);
+}
+
+describe("RichTextBody – transformPastedHTML", () => {
+  const PASTED = '<p><span style="color: rgb(10, 10, 10)">Shared offer</span></p>';
+
+  it("runs pasted HTML through the given transform before it lands in the body", async () => {
+    const { RichTextBody } = await import("./RichTextBody");
+    const { stripPastedStyles } = await import("./stripPastedStyles");
+    const onChange = vi.fn();
+    render(<RichTextBody html="" onChange={onChange} transformPastedHTML={stripPastedStyles} />);
+    await waitFor(() => expect(document.querySelector("[contenteditable]")).toBeInTheDocument());
+    pasteHtml(document.querySelector("[contenteditable]")!, PASTED);
+    await waitFor(() => {
+      const last = onChange.mock.calls[onChange.mock.calls.length - 1]![0] as string;
+      expect(last).toContain("Shared offer");
+      expect(last).not.toContain("color");
+    });
+  });
+
+  it("keeps pasted inline color when no transform is given (email composer)", async () => {
+    const { RichTextBody } = await import("./RichTextBody");
+    const onChange = vi.fn();
+    render(<RichTextBody html="" onChange={onChange} />);
+    await waitFor(() => expect(document.querySelector("[contenteditable]")).toBeInTheDocument());
+    pasteHtml(document.querySelector("[contenteditable]")!, PASTED);
+    await waitFor(() => {
+      const last = onChange.mock.calls[onChange.mock.calls.length - 1]![0] as string;
+      expect(last).toContain("color");
+    });
+  });
+});

@@ -15,6 +15,7 @@ interface RichTextBodyProps {
   contentClassName?: string;
   frameClassName?: string;
   grow?: boolean;
+  transformPastedHTML?: (html: string) => string;
 }
 
 export function RichTextBody({
@@ -24,6 +25,7 @@ export function RichTextBody({
   contentClassName,
   frameClassName,
   grow = false,
+  transformPastedHTML,
 }: RichTextBodyProps): React.ReactNode {
   const lastEmittedRef = useRef<string>("");
 
@@ -31,6 +33,7 @@ export function RichTextBody({
     immediatelyRender: false,
     extensions: richTextExtensions,
     content: html,
+    editorProps: transformPastedHTML === undefined ? {} : { transformPastedHTML },
     onUpdate({ editor: e }) {
       const raw = e.getHTML();
       const sanitized = sanitizeAuthorHtml(raw);

@@ -202,7 +202,7 @@ export function ActivityCard({
       {activity.note != null && activity.note !== "" && (
         <div
           data-testid="activity-note"
-          className="border-t bg-warning/10 px-3 py-2 text-pretty text-xs text-foreground/80 [&_a]:text-link [&_a]:underline [&_p]:m-0"
+          className="border-t bg-warning/10 px-3 py-2 text-pretty text-xs text-foreground/80 [&_a]:text-link [&_a]:underline [&_p]:m-0 [&_[style]:not(a)]:text-inherit!"
           // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized server-side before storage
           dangerouslySetInnerHTML={{
             __html: linkifyHtml(activity.note, { emailNewTab: emailLinksNewTab }),

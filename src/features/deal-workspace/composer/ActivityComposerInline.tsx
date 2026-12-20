@@ -7,6 +7,7 @@ import { ACTIVITY_PRIORITIES, ACTIVITY_PRIORITY_KEYS } from "@/constants/activit
 import { FIELD_INPUT as FIELD } from "@/constants/formStyles";
 import { useComposeInitialFocus } from "@/features/compose/useComposeInitialFocus";
 import { RichTextBody } from "@/features/email/composer/RichTextBodyLazy";
+import { stripPastedStyles } from "@/features/email/composer/stripPastedStyles";
 import { ComposerDisclosureField } from "./ComposerDisclosureField";
 import { ComposerFieldRow } from "./ComposerFieldRow";
 import { ComposerFooter } from "./ComposerFooter";
@@ -148,7 +149,12 @@ export function ActivityComposerInline(props: Props): React.ReactNode {
 
       <ComposerFieldRow icon={<StickyNote className={ICON} />} iconAlign="top">
         <div data-testid="note-surface" className="overflow-hidden rounded-md border bg-warning/10">
-          <RichTextBody html={note} onChange={setNote} contentClassName="bg-transparent" />
+          <RichTextBody
+            html={note}
+            onChange={setNote}
+            contentClassName="bg-transparent"
+            transformPastedHTML={stripPastedStyles}
+          />
         </div>
       </ComposerFieldRow>
 

@@ -2,6 +2,12 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.33.2 - 2026-12-20
+
+### Fixed
+
+- **activities**: keep pasted activity notes readable in dark mode
+
 ## 2.33.1 - 2026-12-20
 
 ### Fixed
