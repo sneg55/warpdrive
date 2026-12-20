@@ -59,13 +59,17 @@ export async function resolveAndStoreMentions(
     authorId: string;
     entityType: string;
     entityId: string;
+    excludeUserIds?: readonly string[];
     signal: AbortSignal;
   },
 ): Promise<Result<{ created: number }, AppError>> {
   try {
     args.signal.throwIfAborted();
 
-    const tokens = parseMentions(args.body).filter((t) => t.userId !== args.authorId);
+    const excludedUserIds = new Set(args.excludeUserIds ?? []);
+    const tokens = parseMentions(args.body).filter(
+      (t) => t.userId !== args.authorId && !excludedUserIds.has(t.userId),
+    );
     if (tokens.length === 0) return ok({ created: 0 });
 
     const userIds = tokens.map((t) => t.userId);

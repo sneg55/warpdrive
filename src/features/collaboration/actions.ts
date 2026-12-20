@@ -6,9 +6,9 @@ import { guardCsrf } from "@/features/identity/actions/shared";
 import { SIG } from "@/features/identity/actions/sig";
 import { createContext } from "@/server/trpc/context";
 import { type ClientError, clientErr } from "@/types/actionResult";
-import { softDeleteNote, togglePin, updateNote } from "./notesRepo";
+import { softDeleteNote, togglePin } from "./notesRepo";
 import { type NoteCreateInput, noteUpdateInput } from "./notesSchemas";
-import { createNoteWithMentions } from "./noteWithMentions";
+import { createNoteWithMentions, updateNoteWithMentions } from "./noteWithMentions";
 
 type ActionResult = { ok: true; value: { id: string } } | { ok: false; error: ClientError };
 
@@ -55,7 +55,13 @@ export async function updateNoteAction(
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
-  const result = await updateNote(db, actor, parsed.data.noteId, parsed.data.body, SIG());
+  const result = await updateNoteWithMentions(
+    db,
+    actor,
+    parsed.data.noteId,
+    parsed.data.body,
+    SIG(),
+  );
   if (!result.ok) return clientErr(result.error);
   return { ok: true, value: { id: result.value.id } };
 }
