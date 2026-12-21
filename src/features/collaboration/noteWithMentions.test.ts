@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
-import { mentions, notifications } from "@/db/schema";
+import { describe, expect, it, vi } from "vitest";
+import { mentions, notes, notifications } from "@/db/schema";
 import { withTestDb } from "@/db/testing";
 import { seedPipelineWithStages, seedUser } from "@/db/testing/factories";
 import type { AuthUser } from "@/features/permissions/types";
@@ -230,6 +230,48 @@ describe("createNoteWithMentions", () => {
 
       const mentionRows = await db.select().from(mentions);
       expect(mentionRows).toHaveLength(2);
+    });
+  });
+
+  it("keeps the saved note and notifies nobody when the existing mention lookup fails", async () => {
+    await withTestDb(async (db) => {
+      const author = await seedUser(db);
+      const mentioned = await seedUser(db);
+      const dealId = await seedDeal(db, author.id, "all");
+      const signal = new AbortController().signal;
+
+      const created = await createNoteWithMentions(
+        db,
+        actorFor(author.id),
+        { entityType: "deal", entityId: dealId, body: "before", pinned: false },
+        signal,
+      );
+      if (!created.ok) throw new Error("setup failed");
+
+      const body = `after @[${mentioned.name}](${mentioned.id})`;
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const lookup = vi.spyOn(db, "selectDistinct").mockImplementationOnce(() => {
+        throw new Error("connection lost");
+      });
+      try {
+        const r = await updateNoteWithMentions(
+          db,
+          actorFor(author.id),
+          created.value.id,
+          body,
+          signal,
+        );
+        expect(r).toEqual({ ok: true, value: { id: created.value.id } });
+        expect(lookup).toHaveBeenCalledTimes(1);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining("connection lost"));
+      } finally {
+        lookup.mockRestore();
+        warn.mockRestore();
+      }
+
+      const noteRows = await db.select().from(notes);
+      expect(noteRows.map((n) => n.body)).toEqual([body]);
+      expect(await db.select().from(notifications)).toHaveLength(0);
     });
   });
 });

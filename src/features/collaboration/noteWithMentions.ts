@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import type { AppError } from "@/constants/errorIds";
+import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { MENTION_SOURCES } from "@/constants/mentions";
 import type { Db } from "@/db/client";
 import { mentions } from "@/db/schema";
@@ -15,13 +15,21 @@ async function existingMentionedUserIds(
   db: Db,
   noteId: string,
   signal: AbortSignal,
-): Promise<string[]> {
-  signal.throwIfAborted();
-  const rows = await db
-    .selectDistinct({ mentionedUserId: mentions.mentionedUserId })
-    .from(mentions)
-    .where(and(eq(mentions.source, NOTE_SOURCE), eq(mentions.sourceId, noteId)));
-  return rows.map((row) => row.mentionedUserId);
+): Promise<Result<string[], AppError>> {
+  try {
+    signal.throwIfAborted();
+    const rows = await db
+      .selectDistinct({ mentionedUserId: mentions.mentionedUserId })
+      .from(mentions)
+      .where(and(eq(mentions.source, NOTE_SOURCE), eq(mentions.sourceId, noteId)));
+    return ok(rows.map((row) => row.mentionedUserId));
+  } catch (e) {
+    if (e instanceof Error && e.name === "AbortError") throw e;
+    const msg = e instanceof Error ? e.message : String(e);
+    return err(
+      new AppError(ERROR_IDS.NOTIF_PRODUCE_FAILED, `existingMentionedUserIds failed: ${msg}`),
+    );
+  }
 }
 
 export async function createNoteWithMentions(
@@ -64,7 +72,13 @@ export async function updateNoteWithMentions(
   const noteResult = await updateNote(db, actor, noteId, body, signal);
   if (!noteResult.ok) return err(noteResult.error);
 
-  const excludedUserIds = await existingMentionedUserIds(db, noteId, signal);
+  const existing = await existingMentionedUserIds(db, noteId, signal);
+  if (!existing.ok) {
+    console.warn(
+      `updateNoteWithMentions: mention lookup failed [${existing.error.id}]: ${existing.error.message}`,
+    );
+    return ok({ id: noteResult.value.id });
+  }
 
   const mentionResult = await resolveAndStoreMentions(db, {
     source: NOTE_SOURCE,
@@ -73,7 +87,7 @@ export async function updateNoteWithMentions(
     authorId: actor.id,
     entityType: noteResult.value.entityType,
     entityId: noteResult.value.entityId,
-    excludeUserIds: excludedUserIds,
+    excludeUserIds: existing.value,
     signal,
   });
 
