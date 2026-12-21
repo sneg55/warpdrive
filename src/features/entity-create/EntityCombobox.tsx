@@ -1,6 +1,7 @@
 "use client";
 import type React from "react";
 import { useMemo, useState } from "react";
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/Popover";
 import { FIELD_INPUT as FIELD } from "@/constants/formStyles";
 import type { Option } from "./modalState";
 import { findSimilarOptions } from "./similarMatch";
@@ -21,18 +22,19 @@ export interface EntityComboboxProps {
   similarWarning?: string;
   hideLabel?: boolean;
   initialValue?: Option;
+  defaultOpen?: boolean;
 }
 
-const MENU =
-  "absolute left-0 right-0 top-full z-10 mt-1 max-h-56 overflow-auto rounded-md border bg-popover shadow-md";
+const MENU = "max-h-56 w-(--radix-popover-trigger-width) overflow-auto p-0";
 const ROW = "block w-full px-2.5 py-1.5 text-left text-sm hover:bg-accent";
 
 export function EntityCombobox(props: EntityComboboxProps): React.ReactNode {
   const { label, options, createLabel, onSelectExisting, onCreateNew, onClear, placeholder } =
     props;
   const { similarWarning, hideLabel, onPick, excludeIds, defaultOptions, initialValue } = props;
+  const { defaultOpen = false } = props;
   const [query, setQuery] = useState(initialValue?.name ?? "");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [chosen, setChosen] = useState<"existing" | "new" | null>(
     initialValue === undefined ? null : "existing",
   );
@@ -41,7 +43,9 @@ export function EntityCombobox(props: EntityComboboxProps): React.ReactNode {
     selected !== undefined && text === selected.name.trim();
 
   const q = query.trim().toLowerCase();
+  const browsing = q === "" || (initialValue !== undefined && selected?.id === initialValue.id);
   const inReview = chosen === "new";
+  const isNew = inReview && q !== "";
   const listed = useMemo(
     () => (excludeIds === undefined ? options : options.filter((o) => !excludeIds.has(o.id))),
     [options, excludeIds],
@@ -60,11 +64,13 @@ export function EntityCombobox(props: EntityComboboxProps): React.ReactNode {
   );
   const { exact, menuOptions } = useMemo(() => {
     const isExact = options.some((o) => o.name.trim().toLowerCase() === q);
-    const filtered =
-      q === "" ? emptyQueryListed : listed.filter((o) => o.name.toLowerCase().includes(q));
+    const filtered = browsing
+      ? emptyQueryListed
+      : listed.filter((o) => o.name.toLowerCase().includes(q));
     return { exact: isExact, menuOptions: inReview ? similar : filtered };
-  }, [options, listed, emptyQueryListed, q, inReview, similar]);
-  const showCreate = q !== "" && !exact;
+  }, [options, listed, emptyQueryListed, q, browsing, inReview, similar]);
+  const showCreate = !browsing && !exact;
+  const showMenu = open && (menuOptions.length > 0 || (showCreate && !inReview));
   const showWarning = inReview && similarWarning !== undefined && similar.length > 0;
 
   function handleChange(value: string): void {
@@ -131,50 +137,61 @@ export function EntityCombobox(props: EntityComboboxProps): React.ReactNode {
   }
 
   return (
-    <label className="relative block text-sm">
-      <span className={hideLabel === true ? "sr-only" : "mb-1 block font-medium"}>{label}</span>
-      <input
-        aria-label={label}
-        type="text"
-        autoComplete="off"
-        value={query}
-        placeholder={placeholder}
-        onChange={(e) => handleChange(e.target.value)}
-        onClick={() => setOpen(true)}
-        onKeyDown={(e) => {
-          if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
-          e.preventDefault();
-          commitFromKeyboard();
-        }}
-        onBlur={() => {
-          setOpen(false);
-          reconcile();
-        }}
-        className={FIELD}
-      />
-      {chosen === "new" && query.trim() !== "" && (
-        <span className="pointer-events-none absolute right-2.5 top-8 rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
-          NEW
-        </span>
-      )}
-      {showWarning && (
-        <p className="mt-1 flex items-center gap-1 text-xs text-amber-600">
-          <span aria-hidden="true">&#9888;</span>
-          <span>{similarWarning}</span>
-          <button
-            type="button"
-            onMouseDown={(e) => {
-              e.preventDefault();
-              setOpen(true);
-            }}
-            className="font-medium text-primary underline"
-          >
-            Review
-          </button>
-        </p>
-      )}
-      {open && (menuOptions.length > 0 || (showCreate && !inReview)) && (
-        <div className={MENU}>
+    <Popover open={showMenu} onOpenChange={setOpen}>
+      <label className="block text-sm">
+        <span className={hideLabel === true ? "sr-only" : "mb-1 block font-medium"}>{label}</span>
+        <PopoverAnchor asChild>
+          <span className="relative block">
+            <input
+              aria-label={label}
+              type="text"
+              autoComplete="off"
+              value={query}
+              placeholder={placeholder}
+              onChange={(e) => handleChange(e.target.value)}
+              onClick={() => setOpen(true)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                commitFromKeyboard();
+              }}
+              onBlur={() => {
+                setOpen(false);
+                reconcile();
+              }}
+              className={isNew ? `${FIELD} pr-12` : FIELD}
+            />
+            {isNew && (
+              <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
+                NEW
+              </span>
+            )}
+          </span>
+        </PopoverAnchor>
+        {showWarning && (
+          <p className="mt-1 flex items-center gap-1 text-xs text-amber-600">
+            <span aria-hidden="true">&#9888;</span>
+            <span>{similarWarning}</span>
+            <button
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                setOpen(true);
+              }}
+              className="font-medium text-primary underline"
+            >
+              Review
+            </button>
+          </p>
+        )}
+        <PopoverContent
+          className={MENU}
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          onCloseAutoFocus={(e) => e.preventDefault()}
+          onInteractOutside={(e) => e.preventDefault()}
+          onWheel={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
+        >
           {menuOptions.map((o) => (
             <div key={o.id}>
               <button
@@ -203,8 +220,8 @@ export function EntityCombobox(props: EntityComboboxProps): React.ReactNode {
               </button>
             </div>
           )}
-        </div>
-      )}
-    </label>
+        </PopoverContent>
+      </label>
+    </Popover>
   );
 }

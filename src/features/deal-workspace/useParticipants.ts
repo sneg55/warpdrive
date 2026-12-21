@@ -16,7 +16,7 @@ function failureText(error: ClientError, fallback: (id: string) => string): stri
   return fallback(error.id);
 }
 
-function createFailureMessage(error: ClientError): string {
+export function createPersonFailureMessage(error: ClientError): string {
   if (error.id === ERROR_IDS.CF_VALUE_INVALID) {
     return "This workspace requires more person fields; add the person under Contacts first.";
   }
@@ -72,7 +72,7 @@ export function useParticipants(
       { name, orgId, emails: [], phones: [], customFields: {} },
       readCsrfToken(),
     );
-    if (!r.ok) return createFailureMessage(r.error);
+    if (!r.ok) return createPersonFailureMessage(r.error);
     await Promise.all([
       utils.contacts.personOptions.invalidate(),
       orgId !== null ? utils.contacts.listPeopleForOrg.invalidate({ orgId }) : undefined,

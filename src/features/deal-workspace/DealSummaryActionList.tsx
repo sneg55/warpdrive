@@ -1,6 +1,5 @@
 "use client";
 import { Building2, Flag, Tag, User, Wallet } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type React from "react";
 import { useState } from "react";
@@ -16,6 +15,7 @@ import { readCsrfToken } from "@/utils/csrfCookie";
 import { LabelRow } from "./LabelRow";
 import { ParticipantsControl } from "./ParticipantsControl";
 import { InlineOrgField } from "./sidebar/InlineOrgField";
+import { InlinePersonField } from "./sidebar/InlinePersonField";
 
 interface SummaryDeal {
   id: string;
@@ -48,12 +48,14 @@ function ActionRow({
 export function DealSummaryActionList({
   deal,
   person,
+  personHidden = false,
   org,
   orgOptions = [],
   baseCurrency,
 }: {
   deal: SummaryDeal;
   person: { id: string; name: string } | null;
+  personHidden?: boolean;
   org: { id: string; name: string } | null;
   orgOptions?: Array<{ id: string; name: string }>;
   baseCurrency: string;
@@ -136,25 +138,26 @@ export function DealSummaryActionList({
         />
       </ActionRow>
 
-      {person !== null && (
-        <ActionRow
-          icon={<User aria-hidden="true" className={ICON} />}
-          right={
+      <ActionRow
+        icon={<User aria-hidden="true" className={ICON} />}
+        right={
+          person === null ? undefined : (
             <ParticipantsControl
               dealId={deal.id}
               orgId={org?.id ?? null}
               orgName={org?.name ?? null}
             />
-          }
-        >
-          <Link
-            href={`/contacts/people/${person.id}`}
-            className="font-semibold text-primary hover:underline"
-          >
-            {person.name}
-          </Link>
-        </ActionRow>
-      )}
+          )
+        }
+      >
+        <InlinePersonField
+          dealId={deal.id}
+          expectedUpdatedAt={expectedUpdatedAt}
+          person={person}
+          personHidden={personHidden}
+          orgId={org?.id ?? null}
+        />
+      </ActionRow>
 
       <ActionRow icon={<Tag aria-hidden="true" className={ICON} />}>
         <LabelRow dealId={deal.id} expectedUpdatedAt={expectedUpdatedAt} labels={deal.labels} />

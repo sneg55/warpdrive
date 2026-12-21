@@ -62,6 +62,7 @@ vi.mock("@/lib/trpc-client", () => ({
       deal: { participants: { invalidate: invalidateParticipants } },
       intercom: { list: { invalidate: invalidateSupport } },
       brevo: { list: { invalidate: invalidateBrevo } },
+      collaboration: { listChangeLog: { invalidate: vi.fn() } },
       xDms: { dealConversations: { invalidate: invalidateX } },
       contacts: {
         dealsForPerson: { invalidate: invalidateDealsForPerson },

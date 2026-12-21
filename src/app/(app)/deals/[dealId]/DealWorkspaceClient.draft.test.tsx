@@ -101,6 +101,7 @@ vi.mock("@/lib/trpc-client", () => ({
       assignableUsers: { useQuery: () => ({ data: [] }) },
     },
     contacts: {
+      personOptions: { useQuery: () => ({ data: [], isError: false }) },
       listPeopleForOrg: { useQuery: () => ({ data: [] }) },
     },
     deal: {

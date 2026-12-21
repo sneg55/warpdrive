@@ -308,7 +308,7 @@ describe("PersonDetailClient composer + inline person section", () => {
     );
     fireEvent.click(section.getByRole("button", { name: "Edit Organization" }));
     fireEvent.change(section.getByLabelText("Organization"), { target: { value: "Union" } });
-    fireEvent.mouseDown(section.getByRole("button", { name: "Union Dynamics" }));
+    fireEvent.mouseDown(screen.getByRole("button", { name: "Union Dynamics" }));
     fireEvent.click(section.getByRole("button", { name: "Save" }));
     await vi.waitFor(() =>
       expect(updatePersonAction).toHaveBeenCalledWith({ id: "pe1", orgId: "o2" }, "tok"),

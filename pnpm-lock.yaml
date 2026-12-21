@@ -195,6 +195,7 @@ overrides:
   eslint-plugin-sonarjs>minimatch: ^11.0.9
   archiver-utils>glob: ^14.0.2
   parse5@>=8 <8.1.1: ^8.1.1
+  cron-parser@>=5 <5.10.1: ^5.10.1
   semver@>=6 <6.3.2: ^6.3.2
   semver@>=7 <7.8.6: ^7.8.6
 
@@ -3375,8 +3376,8 @@ packages:
     resolution: {integrity: sha512-piICUB6ei4IlTv1+653yq5+KoqfBYmj9bw6LqXoOneTMDXk5nM1qt12mFW1caG3LlJXEKW1Bp0WggEmIfQB34g==}
     engines: {node: '>= 14'}
 
-  cron-parser@5.6.1:
-    resolution: {integrity: sha512-QBm4o1PwZiuY7KFbVvW7FLC8bozy7YWzv+Fz6KRS7sQghzcbDZCGxr/Bc5b6TQreAoSwuWVP491dIcK0THCX6A==}
+  cron-parser@5.10.1:
+    resolution: {integrity: sha512-pKRrRagItwk9rGIStcUyMxFX34x56zoX3KDf9HJ4ttwkXIK1qxK63EvXvEDmlxI9AdPJ+Y7TEKRftRlW5eSS7A==}
     engines: {node: '>=18'}
 
   cross-spawn@7.1.2:
@@ -8510,7 +8511,7 @@ snapshots:
       crc-32: 1.2.2
       readable-stream: 4.7.0
 
-  cron-parser@5.6.1:
+  cron-parser@5.10.1:
     dependencies:
       luxon: 3.7.2
 
@@ -9949,7 +9950,7 @@ snapshots:
 
   pg-boss@12.23.1:
     dependencies:
-      cron-parser: 5.6.1
+      cron-parser: 5.10.1
       pg: 8.22.0
       serialize-error: 13.0.1
     transitivePeerDependencies:

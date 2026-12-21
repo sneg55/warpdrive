@@ -162,6 +162,7 @@ export function DealSidebar({
             labels: deal.labels,
           }}
           person={person !== null ? { id: person.id, name: person.name } : null}
+          personHidden={person === null && deal.personId !== null}
           org={org !== null ? { id: org.id, name: org.name } : null}
           orgOptions={orgOptions}
           baseCurrency={baseCurrency}

@@ -266,4 +266,51 @@ describe("EntityCombobox", () => {
     fireEvent.keyDown(screen.getByLabelText("Organization"), { key: "Enter" });
     expect(onPick).toHaveBeenCalledWith({ kind: "existing", id: "or1" });
   });
+
+  it("keeps the NEW badge inside the box when the label is hidden and a warning shows", () => {
+    renderCombobox({ hideLabel: true, similarWarning: "Similar organization already exists." });
+    const input = screen.getByLabelText("Organization");
+    fireEvent.change(input, { target: { value: "Acme" } });
+    fireEvent.blur(input);
+    const box = screen.getByText("NEW").parentElement;
+    expect(box).toBe(input.parentElement);
+    expect(box).toHaveClass("relative");
+    expect(box).not.toContainElement(screen.getByText("Similar organization already exists."));
+  });
+
+  it("draws the list outside its container so a card edge cannot cut it off", () => {
+    renderCombobox();
+    const input = screen.getByLabelText("Organization");
+    fireEvent.click(input);
+    const container = input.closest("label")?.parentElement;
+    expect(container).not.toContainElement(screen.getByRole("button", { name: "Acme Inc" }));
+  });
+
+  it("keeps wheel scrolling in the list away from a dialog's scroll lock", () => {
+    const scrollLock = vi.fn();
+    document.addEventListener("wheel", scrollLock);
+    renderCombobox();
+    fireEvent.click(screen.getByLabelText("Organization"));
+    fireEvent.wheel(screen.getByRole("button", { name: "Acme Inc" }));
+    document.removeEventListener("wheel", scrollLock);
+    expect(scrollLock).not.toHaveBeenCalled();
+  });
+
+  it("keeps showing the starting list when the parent re-renders with an equal selection", () => {
+    const box = (
+      <EntityCombobox
+        label="Organization"
+        options={ORGS}
+        createLabel={(q) => q}
+        onSelectExisting={vi.fn()}
+        onCreateNew={vi.fn()}
+        onClear={vi.fn()}
+        initialValue={{ id: "or1", name: "Acme Inc" }}
+        defaultOpen
+      />
+    );
+    const { rerender } = render(box);
+    rerender(<EntityCombobox {...box.props} initialValue={{ id: "or1", name: "Acme Inc" }} />);
+    expect(screen.getByRole("button", { name: "Beta LLC" })).toBeInTheDocument();
+  });
 });

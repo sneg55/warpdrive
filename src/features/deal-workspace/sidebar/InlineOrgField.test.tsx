@@ -11,6 +11,11 @@ vi.mock("@/features/deals/updateAction", () => ({ updateDealAction }));
 vi.mock("@/features/contacts/actions", () => ({ createOrgAction }));
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
 
+const reportError = vi.hoisted(() => vi.fn());
+vi.mock("@/features/deal-workspace/DealActionErrorProvider", () => ({
+  useDealActionError: () => reportError,
+}));
+
 import { InlineOrgField } from "./InlineOrgField";
 
 afterEach(() => {
@@ -85,5 +90,16 @@ describe("InlineOrgField", () => {
     expect(updateDealAction).not.toHaveBeenCalled();
     expect(createOrgAction).not.toHaveBeenCalled();
     expect(screen.getByRole("link", { name: "North Labs" })).toBeInTheDocument();
+  });
+
+  it("hands a concurrent-edit conflict to the deal error dialog, which reloads the deal", async () => {
+    const conflict = { id: "E_DEAL_002" };
+    updateDealAction.mockResolvedValueOnce({ ok: false, error: conflict } as never);
+    render(<InlineOrgField {...baseProps} org={{ id: "o1", name: "North Labs" }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit Organization" }));
+    fireEvent.change(screen.getByLabelText("Organization"), { target: { value: "Union" } });
+    fireEvent.mouseDown(screen.getByRole("button", { name: "Union Dynamics" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(reportError).toHaveBeenCalledWith(conflict));
   });
 });

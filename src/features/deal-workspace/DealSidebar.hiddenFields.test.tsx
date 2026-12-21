@@ -34,7 +34,10 @@ vi.mock("@/lib/trpc-client", () => ({
     }),
     enrichment: { status: { useQuery: () => ({ data: { ready: false, providers: [] } }) } },
     deal: { participants: { useQuery: () => ({ data: [] }) } },
-    contacts: { listPeopleForOrg: { useQuery: () => ({ data: [] }) } },
+    contacts: {
+      personOptions: { useQuery: () => ({ data: [], isError: false }) },
+      listPeopleForOrg: { useQuery: () => ({ data: [] }) },
+    },
     labels: { listByTarget: { useQuery: () => ({ data: [] }) } },
   },
 }));

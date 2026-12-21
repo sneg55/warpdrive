@@ -2,6 +2,16 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.36.0 - 2026-12-21
+
+### Added
+
+- **deals**: edit the person from the deal summary
+
+### Fixed
+
+- **entity-create**: keep the NEW badge inside the picker when its label is hidden
+
 ## 2.35.0 - 2026-12-21
 
 ### Added

@@ -28,7 +28,10 @@ vi.mock("@/lib/trpc-client", () => ({
     }),
     labels: { listByTarget: { useQuery: () => ({ data: [] }) } },
     deal: { participants: { useQuery: () => ({ data: [] }) } },
-    contacts: { listPeopleForOrg: { useQuery: () => ({ data: [] }) } },
+    contacts: {
+      personOptions: { useQuery: () => ({ data: [], isError: false }) },
+      listPeopleForOrg: { useQuery: () => ({ data: [] }) },
+    },
   },
 }));
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
