@@ -121,6 +121,7 @@ export async function updateNote(
   noteId: string,
   body: string,
   signal: AbortSignal,
+  options: { pinned?: boolean } = {},
 ): Promise<Result<Note, AppError>> {
   signal.throwIfAborted();
 
@@ -144,7 +145,7 @@ export async function updateNote(
 
     const [row] = await tx
       .update(notes)
-      .set({ body })
+      .set({ body, ...(options.pinned === undefined ? {} : { pinned: options.pinned }) })
       .where(and(eq(notes.id, noteId), isNull(notes.deletedAt)))
       .returning();
 
@@ -153,6 +154,60 @@ export async function updateNote(
     }
     return ok(row);
   });
+}
+
+export async function getNoteForViewer(
+  db: Db,
+  actor: AuthUser,
+  noteId: string,
+  signal: AbortSignal,
+): Promise<Result<Note, AppError>> {
+  signal.throwIfAborted();
+
+  const [current] = await db
+    .select()
+    .from(notes)
+    .where(and(eq(notes.id, noteId), isNull(notes.deletedAt)));
+  signal.throwIfAborted();
+  if (current === undefined) {
+    return err(new AppError(ERROR_IDS.NOTE_NOT_FOUND, "note not found", { noteId }));
+  }
+
+  const v = await assertReferenceVisible(
+    db,
+    toRefActor(actor),
+    refFor(current.entityType, current.entityId),
+    signal,
+  );
+  if (v.ok === false) {
+    return err(
+      new AppError(ERROR_IDS.NOTE_NOT_FOUND, "note not found", {
+        noteId,
+        parentErrorId: v.error.id,
+      }),
+    );
+  }
+  return ok(current);
+}
+
+export async function listNotesPage(
+  db: Db,
+  entityType: string,
+  entityId: string,
+  start: number,
+  limit: number,
+  signal: AbortSignal,
+): Promise<Note[]> {
+  signal.throwIfAborted();
+  return db
+    .select(getTableColumns(notes))
+    .from(notes)
+    .where(
+      and(eq(notes.entityType, entityType), eq(notes.entityId, entityId), isNull(notes.deletedAt)),
+    )
+    .orderBy(desc(notes.pinned), desc(notes.createdAt))
+    .limit(limit)
+    .offset(start);
 }
 
 export async function softDeleteNote(

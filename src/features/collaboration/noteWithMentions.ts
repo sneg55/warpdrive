@@ -1,6 +1,7 @@
 import type { AppError } from "@/constants/errorIds";
 import { MENTION_SOURCES } from "@/constants/mentions";
 import type { Db } from "@/db/client";
+import type { Note } from "@/db/schema";
 import { resolveAndStoreMentions } from "@/features/mentions/resolve";
 import { resolveNewMentions } from "@/features/mentions/resolveNew";
 import type { AuthUser } from "@/features/permissions/types";
@@ -15,7 +16,7 @@ export async function createNoteWithMentions(
   actor: AuthUser,
   input: NoteCreateInput,
   signal: AbortSignal,
-): Promise<Result<{ id: string }, AppError>> {
+): Promise<Result<Note, AppError>> {
   const noteResult = await createNote(db, actor, input, signal);
   if (!noteResult.ok) return err(noteResult.error);
 
@@ -37,7 +38,7 @@ export async function createNoteWithMentions(
     );
   }
 
-  return ok({ id: row.id });
+  return ok(row);
 }
 
 export async function updateNoteWithMentions(
@@ -46,8 +47,9 @@ export async function updateNoteWithMentions(
   noteId: string,
   body: string,
   signal: AbortSignal,
-): Promise<Result<{ id: string }, AppError>> {
-  const noteResult = await updateNote(db, actor, noteId, body, signal);
+  options: { pinned?: boolean } = {},
+): Promise<Result<Note, AppError>> {
+  const noteResult = await updateNote(db, actor, noteId, body, signal, options);
   if (!noteResult.ok) return err(noteResult.error);
 
   const mentionResult = await resolveNewMentions(db, {
@@ -66,5 +68,5 @@ export async function updateNoteWithMentions(
     );
   }
 
-  return ok({ id: noteResult.value.id });
+  return ok(noteResult.value);
 }

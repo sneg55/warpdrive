@@ -20,6 +20,15 @@ describe("API error to status mapping", () => {
     expect(apiErrorStatus(ERROR_IDS.LEAD_NOT_FOUND)).toBe(404);
   });
 
+  test("note ids map to their statuses", () => {
+    expect(apiErrorStatus(ERROR_IDS.NOTE_NOT_FOUND)).toBe(404);
+    expect(apiErrorStatus(ERROR_IDS.NOTE_INPUT_INVALID)).toBe(400);
+  });
+
+  test("a deal parent answers 404 like the other parent kinds", () => {
+    expect(apiErrorStatus(ERROR_IDS.DEAL_NOT_FOUND)).toBe(404);
+  });
+
   test("input validation maps to 400 and anything else falls back to 500", () => {
     expect(apiErrorStatus(ERROR_IDS.CONTACT_CREATE_INPUT_INVALID)).toBe(400);
     expect(apiErrorStatus(ERROR_IDS.CF_VALUE_INVALID)).toBe(400);
