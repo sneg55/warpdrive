@@ -6,7 +6,7 @@ import { guardCsrf } from "@/features/identity/actions/shared";
 import { SIG } from "@/features/identity/actions/sig";
 import { createContext } from "@/server/trpc/context";
 import { type ClientError, clientErr } from "@/types/actionResult";
-import { deleteComment, updateComment } from "./commentsRepo";
+import { deleteComment } from "./commentsRepo";
 import {
   type CommentCreateInput,
   type CommentDeleteInput,
@@ -15,7 +15,7 @@ import {
   commentDeleteInput,
   commentUpdateInput,
 } from "./commentsSchemas";
-import { createCommentWithMentions } from "./commentWithMentions";
+import { createCommentWithMentions, updateCommentWithMentions } from "./commentWithMentions";
 
 type ActionResult = { ok: true; value: { id: string } } | { ok: false; error: ClientError };
 
@@ -50,7 +50,13 @@ export async function updateCommentAction(
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
-  const result = await updateComment(db, actor, parsed.data.commentId, parsed.data.body, SIG());
+  const result = await updateCommentWithMentions(
+    db,
+    actor,
+    parsed.data.commentId,
+    parsed.data.body,
+    SIG(),
+  );
   if (!result.ok) return clientErr(result.error);
   return { ok: true, value: { id: result.value.id } };
 }

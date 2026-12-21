@@ -52,6 +52,7 @@ export async function PersonDetailView({
     visibleToUserIds: person.visibleToUserIds,
   };
   const canMerge = can(actor, "contact.merge", record);
+  const canEdit = can(actor, "contact.edit", record);
   const canDelete = can(actor, "contact.delete", record);
 
   const refLabels = await resolveCustomFieldRefLabels(
@@ -70,6 +71,7 @@ export async function PersonDetailView({
         defs={defs}
         hiddenBuiltins={hidden.person}
         canMerge={canMerge}
+        canEdit={canEdit}
         canDelete={canDelete}
         baseCurrency={baseCurrency}
         followers={followers}

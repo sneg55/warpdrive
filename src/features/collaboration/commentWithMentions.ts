@@ -4,12 +4,13 @@ import type { Db } from "@/db/client";
 import { comments, notes } from "@/db/schema";
 import { parseMentions } from "@/features/mentions/parse";
 import { resolveAndStoreMentions } from "@/features/mentions/resolve";
+import { resolveNewMentions } from "@/features/mentions/resolveNew";
 import { enqueueEmailNotification } from "@/features/notifications/emailDispatch";
 import { fanOut } from "@/features/notifications/produce";
 import type { AuthUser } from "@/features/permissions/types";
 import type { CreateNotificationInput } from "@/types/notification";
 import { err, ok, type Result } from "@/types/result";
-import { createComment } from "./commentsRepo";
+import { createComment, updateComment } from "./commentsRepo";
 import type { CommentCreateInput } from "./commentsSchemas";
 
 type NoteContext = { authorId: string; entityType: string; entityId: string };
@@ -139,4 +140,38 @@ export async function createCommentWithMentions(
   }
 
   return ok({ id: comment.id });
+}
+
+export async function updateCommentWithMentions(
+  db: Db,
+  actor: AuthUser,
+  commentId: string,
+  body: string,
+  signal: AbortSignal,
+): Promise<Result<{ id: string }, AppError>> {
+  const updated = await updateComment(db, actor, commentId, body, signal);
+  if (!updated.ok) return err(updated.error);
+  if (parseMentions(body).length === 0) return ok({ id: commentId });
+
+  try {
+    const note = await noteContextFor(db, updated.value.noteId, signal);
+    if (note === undefined) return ok({ id: commentId });
+    const mentionResult = await resolveNewMentions(db, {
+      source: "comment",
+      sourceId: commentId,
+      body,
+      authorId: actor.id,
+      entityType: note.entityType,
+      entityId: note.entityId,
+      signal,
+    });
+    if (!mentionResult.ok) throw mentionResult.error;
+  } catch (e) {
+    if (e instanceof Error && e.name === "AbortError") throw e;
+    console.warn(
+      `updateCommentWithMentions: mention resolution failed: ${e instanceof Error ? e.message : String(e)}`,
+    );
+  }
+
+  return ok({ id: commentId });
 }

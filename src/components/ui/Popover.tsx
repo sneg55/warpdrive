@@ -4,6 +4,7 @@ import { forwardRef } from "react";
 import { cn } from "@/lib/utils";
 
 export const Popover = RadixPopover.Root;
+export const PopoverAnchor = RadixPopover.Anchor;
 export const PopoverTrigger = RadixPopover.Trigger;
 
 export const PopoverContent = forwardRef<

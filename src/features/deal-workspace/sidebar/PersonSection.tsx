@@ -22,6 +22,7 @@ export function PersonSection({
   currency,
   showLabels = false,
   onSaved,
+  organizationRow,
 }: {
   person: Person;
   menuItems: SectionHeaderMenuItem[];
@@ -33,6 +34,7 @@ export function PersonSection({
   currency: string;
   showLabels?: boolean;
   onSaved?: () => void;
+  organizationRow?: React.ReactNode;
 }): React.ReactNode {
   return (
     <CollapsibleSection
@@ -63,6 +65,7 @@ export function PersonSection({
         customFieldDefs={customFieldDefs}
         currency={currency}
         onSaved={onSaved}
+        organizationRow={organizationRow}
       />
       {showLabels && !bulkEditing ? (
         <ContactLabelsControl entityType="person" entityId={person.id} labels={person.labels} />

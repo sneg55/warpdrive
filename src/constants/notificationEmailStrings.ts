@@ -8,6 +8,7 @@ export const NOTIFICATION_EMAIL = {
     deal: "Deal",
     person: "Person",
     organization: "Organization",
+    lead: "Lead",
     activity: "Activity",
     due: "Due",
     location: "Location",

@@ -10,9 +10,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Textarea } from "@/components/ui/Textarea";
 import { deleteCommentAction, updateCommentAction } from "@/features/collaboration/commentActions";
 import { LinkifiedText } from "@/features/collaboration/LinkifiedText";
+import { MentionTextarea } from "@/features/mentions/MentionTextarea";
 import type { ReportedError } from "@/types/reportedError";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { AttributionLine } from "./AttributionLine";
@@ -76,10 +76,10 @@ export function CommentCard({
   if (editing) {
     return (
       <div className="py-1">
-        <Textarea
+        <MentionTextarea
           aria-label="Comment"
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onValueChange={setDraft}
           rows={2}
           className="resize-y bg-card"
         />

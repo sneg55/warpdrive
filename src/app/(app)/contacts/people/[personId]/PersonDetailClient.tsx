@@ -27,6 +27,7 @@ interface PersonDetailClientProps {
   defs: CustomFieldDef[];
   hiddenBuiltins?: ReadonlySet<string>;
   canMerge: boolean;
+  canEdit?: boolean;
   canDelete?: boolean;
   baseCurrency: string;
   followers?: FollowerRef[];
@@ -39,6 +40,7 @@ export function PersonDetailClient({
   defs,
   hiddenBuiltins,
   canMerge,
+  canEdit = true,
   canDelete = false,
   baseCurrency,
   followers = [],
@@ -85,6 +87,7 @@ export function PersonDetailClient({
           defs={defs}
           hiddenBuiltins={hiddenBuiltins}
           baseCurrency={baseCurrency}
+          canEdit={canEdit}
         />
 
         <div className="min-w-0">

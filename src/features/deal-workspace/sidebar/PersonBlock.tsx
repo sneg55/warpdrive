@@ -35,11 +35,13 @@ export function PersonBlock({
   customFieldDefs = [],
   currency,
   onSaved,
+  organizationRow,
 }: {
   person: Person;
   bulkEditing?: boolean;
   onExitBulk?: () => void;
   onSaved?: () => void;
+  organizationRow?: React.ReactNode;
   hidden?: ReadonlySet<string>;
   hideNameParts?: boolean;
   labels?: ResolvedLabelChip[];
@@ -163,6 +165,7 @@ export function PersonBlock({
           onSave={(draft) => save({ emails: committedPoints(parsePoints(draft)) })}
         />
       )}
+      {organizationRow}
       <ContactCustomFieldRows
         contact={{
           kind: "person",

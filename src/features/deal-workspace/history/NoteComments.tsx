@@ -3,9 +3,9 @@ import { MessageSquare } from "lucide-react";
 import type React from "react";
 import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Textarea } from "@/components/ui/Textarea";
 import type { CommentableEntityType } from "@/constants/comments";
 import { createCommentAction } from "@/features/collaboration/commentActions";
+import { MentionTextarea } from "@/features/mentions/MentionTextarea";
 import { trpc } from "@/lib/trpc-client";
 import type { ReportedError } from "@/types/reportedError";
 import { readCsrfToken } from "@/utils/csrfCookie";
@@ -68,10 +68,10 @@ export function NoteComments({ noteId, entityType, entityId, onError }: Props): 
 
       {composing ? (
         <div>
-          <Textarea
+          <MentionTextarea
             aria-label="Comment"
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onValueChange={setDraft}
             rows={2}
             placeholder="Write a comment..."
             className="resize-y bg-card"

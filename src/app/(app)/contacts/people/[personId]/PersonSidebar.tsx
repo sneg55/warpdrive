@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type React from "react";
 import { useState } from "react";
@@ -7,6 +6,7 @@ import { CONTACT_SIDEBAR_STRINGS } from "@/constants/contactSidebarStrings";
 import { STRINGS } from "@/constants/strings";
 import type { PersonDetail } from "@/features/contacts/personsRepo";
 import { CollapsibleSection } from "@/features/deal-workspace/CollapsibleSection";
+import { PersonOrgField } from "@/features/deal-workspace/sidebar/PersonOrgField";
 import { PersonSection } from "@/features/deal-workspace/sidebar/PersonSection";
 import { useRefreshSupportConversations } from "@/features/intercom/useRefreshSupportConversations";
 import { trpc } from "@/lib/trpc-client";
@@ -24,21 +24,30 @@ export function PersonSidebar({
   defs,
   hiddenBuiltins = new Set(),
   baseCurrency,
+  canEdit = true,
 }: {
   person: PersonDetail;
   orgName: string | null;
   defs: CustomFieldDef[];
   hiddenBuiltins?: ReadonlySet<string>;
   baseCurrency: string;
+  canEdit?: boolean;
 }): React.ReactNode {
   const router = useRouter();
   const [personBulkEditing, setPersonBulkEditing] = useState(false);
   const deals = trpc.contacts.dealsForPerson.useQuery({ personId: person.id }).data ?? [];
+  const orgOptions = trpc.contacts.orgOptions.useQuery().data;
   const refreshSupport = useRefreshSupportConversations();
   const utils = trpc.useUtils();
   const onSaved = (): void => {
     refreshSupport();
     void utils.email.listMessagesForContact.invalidate({ personId: person.id });
+  };
+
+  const onOrgSaved = (): void => {
+    void utils.contacts.orgOptions.invalidate();
+    void utils.contacts.listPeopleForOrg.invalidate();
+    router.refresh();
   };
 
   return (
@@ -59,16 +68,19 @@ export function PersonSidebar({
         customFieldDefs={defs}
         currency={baseCurrency}
         onSaved={onSaved}
+        organizationRow={
+          hiddenBuiltins.has("org") ? null : (
+            <PersonOrgField
+              personId={person.id}
+              orgId={person.orgId}
+              orgName={orgName}
+              orgOptions={orgOptions}
+              canEdit={canEdit}
+              onSaved={onOrgSaved}
+            />
+          )
+        }
       />
-
-      {orgName !== null && person.orgId !== null && (
-        <Link
-          href={`/contacts/orgs/${person.orgId}`}
-          className="block rounded px-1 py-1 text-sm text-primary transition-colors duration-150 hover:bg-accent hover:underline motion-reduce:transition-none"
-        >
-          View {orgName}
-        </Link>
-      )}
 
       <ContactOverviewSection entityType="person" entityId={person.id} />
 

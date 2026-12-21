@@ -4,6 +4,7 @@ import {
   comments,
   deals,
   emailMessages,
+  leads,
   notes,
   organizations,
   persons,
@@ -24,7 +25,7 @@ function idOf(v: unknown): string | null {
 }
 
 function isRecordKind(v: string | null): v is EmailRecordKind {
-  return v === "deal" || v === "person" || v === "organization";
+  return v === "deal" || v === "person" || v === "organization" || v === "lead";
 }
 
 async function actorName(db: Db, actorId: string | null, signal: AbortSignal) {
@@ -63,6 +64,11 @@ async function recordFacts(
       record: { kind, name: d.title },
       dealValue: d.value === null || currency === null ? null : { amount: d.value, currency },
     };
+  }
+  if (kind === "lead") {
+    const [l] = await db.select({ title: leads.title }).from(leads).where(eq(leads.id, id));
+    signal.throwIfAborted();
+    return { record: l === undefined ? null : { kind, name: l.title }, dealValue: null };
   }
   const table = kind === "person" ? persons : organizations;
   const [r] = await db.select({ name: table.name }).from(table).where(eq(table.id, id));

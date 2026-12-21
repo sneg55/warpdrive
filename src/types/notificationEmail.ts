@@ -1,4 +1,4 @@
-export type EmailRecordKind = "deal" | "person" | "organization";
+export type EmailRecordKind = "deal" | "person" | "organization" | "lead";
 
 export interface EmailActivityFacts {
   typeName: string | null;

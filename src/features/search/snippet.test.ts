@@ -37,3 +37,9 @@ describe("buildSnippet", () => {
     expect(s).toBe(`${"x".repeat(10)}…`);
   });
 });
+
+it("shows a mention by name instead of its token", () => {
+  expect(
+    buildSnippet("ask @[Jane Roe](11111111-1111-1111-1111-111111111111) today", "today", 120),
+  ).toBe("ask @Jane Roe today");
+});

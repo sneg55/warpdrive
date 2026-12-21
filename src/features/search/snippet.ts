@@ -1,7 +1,8 @@
 import { SEARCH_SNIPPET_ELLIPSIS } from "@/constants/search";
+import { mentionsAsPlainText } from "@/features/mentions/token";
 
 export function buildSnippet(text: string, queryLower: string, maxChars: number): string {
-  const flat = text.replace(/\s+/g, " ").trim();
+  const flat = mentionsAsPlainText(text).replace(/\s+/g, " ").trim();
   if (flat.length <= maxChars) return flat;
 
   const hit = flat.toLowerCase().indexOf(queryLower);

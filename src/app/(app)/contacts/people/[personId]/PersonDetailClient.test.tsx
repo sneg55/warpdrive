@@ -24,6 +24,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {}, push:
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "tok" }));
 vi.mock("@/features/contacts/actions", () => ({
   updatePersonAction: vi.fn(() => Promise.resolve({ ok: true, value: { id: "pe1" } })),
+  createOrgAction: vi.fn(() => Promise.resolve({ ok: true, value: { id: "o9" } })),
   updateOrgAction: vi.fn(() => Promise.resolve({ ok: true, value: { id: "o1" } })),
   deletePersonAction: vi.fn(() => Promise.resolve({ ok: true, value: { id: "pe1" } })),
   deleteOrgAction: vi.fn(() => Promise.resolve({ ok: true, value: { id: "o1" } })),
@@ -35,7 +36,8 @@ const { createActivityAction } = vi.hoisted(() => ({
   createActivityAction: vi.fn(() => Promise.resolve({ ok: true as const })),
 }));
 vi.mock("@/features/activities/actions", () => ({ createActivityAction }));
-const { invalidateContactEmails } = vi.hoisted(() => ({
+const { invalidateContactEmails, invalidateOrgPeople } = vi.hoisted(() => ({
+  invalidateOrgPeople: vi.fn(() => Promise.resolve()),
   invalidateContactEmails: vi.fn(() => Promise.resolve()),
 }));
 vi.mock("@/features/email/composer/RichTextBody", () => ({
@@ -70,6 +72,8 @@ vi.mock("@/lib/trpc-client", () => ({
       contacts: {
         contactTimeline: { invalidate: () => {} },
         activityStats: { invalidate: () => {} },
+        orgOptions: { invalidate: () => Promise.resolve() },
+        listPeopleForOrg: { invalidate: invalidateOrgPeople },
       },
     }),
     contacts: {
@@ -86,7 +90,7 @@ vi.mock("@/lib/trpc-client", () => ({
           ],
         }),
       },
-      orgOptions: { useQuery: () => ({ data: [{ id: "o1", name: "Acme Inc" }] }) },
+      orgOptions: { useQuery: () => ({ data: orgOptions }) },
       personOptions: { useQuery: () => ({ data: [] }) },
       listPeopleForOrg: { useQuery: () => ({ data: [] }) },
       contactTimeline: { useQuery: () => ({ data: { items: [] } }) },
@@ -119,6 +123,11 @@ vi.mock("@/lib/trpc-client", () => ({
     },
   },
 }));
+
+const orgOptions = [
+  { id: "o1", name: "Acme Inc" },
+  { id: "o2", name: "Union Dynamics" },
+];
 
 const person = {
   id: "pe1",
@@ -279,6 +288,47 @@ describe("PersonDetailClient composer + inline person section", () => {
 
     await vi.waitFor(() => expect(updatePersonAction).toHaveBeenCalled());
     expect(updatePersonAction).toHaveBeenCalledWith({ id: "pe1", firstName: "Janet" }, "tok");
+  });
+
+  it("changes the person's organization from the Person section", async () => {
+    const { updatePersonAction } = await import("@/features/contacts/actions");
+    render(
+      <PersonDetailClient
+        person={person as never}
+        orgName="Acme Inc"
+        defs={[]}
+        canMerge={true}
+        baseCurrency="USD"
+      />,
+    );
+    const section = within(screen.getByRole("region", { name: "Person" }));
+    expect(section.getByRole("link", { name: "Acme Inc" })).toHaveAttribute(
+      "href",
+      "/contacts/orgs/o1",
+    );
+    fireEvent.click(section.getByRole("button", { name: "Edit Organization" }));
+    fireEvent.change(section.getByLabelText("Organization"), { target: { value: "Union" } });
+    fireEvent.mouseDown(section.getByRole("button", { name: "Union Dynamics" }));
+    fireEvent.click(section.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() =>
+      expect(updatePersonAction).toHaveBeenCalledWith({ id: "pe1", orgId: "o2" }, "tok"),
+    );
+    await vi.waitFor(() => expect(invalidateOrgPeople).toHaveBeenCalled());
+  });
+
+  it("leaves out the Organization row when an admin has hidden that field", () => {
+    render(
+      <PersonDetailClient
+        person={person as never}
+        orgName="Acme Inc"
+        defs={[]}
+        hiddenBuiltins={new Set(["org"])}
+        canMerge={true}
+        baseCurrency="USD"
+      />,
+    );
+    const section = within(screen.getByRole("region", { name: "Person" }));
+    expect(section.queryByText("Organization")).not.toBeInTheDocument();
   });
 
   it("refetches the person's emails after a sidebar save, since a new address links older threads", async () => {

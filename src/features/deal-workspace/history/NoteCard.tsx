@@ -25,6 +25,7 @@ import {
 } from "@/features/collaboration/actions";
 import { LinkifiedText } from "@/features/collaboration/LinkifiedText";
 import { useDealActionError } from "@/features/deal-workspace/DealActionErrorProvider";
+import { MentionTextarea } from "@/features/mentions/MentionTextarea";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { AttributionLine } from "./AttributionLine";
 import { NoteComments } from "./NoteComments";
@@ -103,12 +104,12 @@ export function NoteCard({
     <div className="rounded-md border bg-warning/10 px-3 py-2 transition-colors hover:border-ring/40">
       {editing ? (
         <div>
-          <textarea
+          <MentionTextarea
             aria-label="Note"
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onValueChange={setDraft}
             rows={3}
-            className="w-full resize-y rounded-md border bg-card px-3 py-2 text-sm outline-none focus:border-ring/50"
+            className="resize-y bg-card"
           />
           <div className="mt-2 flex justify-end gap-2">
             <button

@@ -1,9 +1,9 @@
 import { NOTIFICATION_EMAIL } from "@/constants/notificationEmailStrings";
+import { mentionsAsPlainText } from "@/features/mentions/token";
 
 const FALLBACK_TIME_ZONE = "UTC";
 const EXCERPT_MAX_CHARS = 280;
 const ELLIPSIS = "…";
-const MENTION_TOKEN_RE = /@\[([^\]]{1,80})\]\([0-9a-fA-F-]{36}\)/g;
 
 function resolveTimeZone(timeZone: string | null): string {
   if (timeZone === null || timeZone.trim() === "") return FALLBACK_TIME_ZONE;
@@ -52,7 +52,7 @@ export function oneLine(value: string, maxChars: number): string {
 }
 
 export function excerptOf(body: string): string {
-  return oneLine(body.replace(MENTION_TOKEN_RE, "@$1"), EXCERPT_MAX_CHARS);
+  return oneLine(mentionsAsPlainText(body), EXCERPT_MAX_CHARS);
 }
 
 export function escapeHtml(s: string): string {

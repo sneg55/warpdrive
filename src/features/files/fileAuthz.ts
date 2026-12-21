@@ -13,6 +13,7 @@ import { resolveActivityVisibility } from "@/features/activities/visibility";
 import { toVisibleDeal } from "@/features/deals/dealAuth";
 import { canSeeEmail } from "@/features/email/emailVisibility";
 import { canSee } from "@/features/permissions/canSee";
+import { assertReferenceVisible } from "@/features/permissions/referenceCheck";
 import type { AuthUser, VisiblePersonOrOrg } from "@/features/permissions/types";
 
 export async function canActorAccessParent(
@@ -30,6 +31,8 @@ export async function canActorAccessParent(
       return canSeePersonOrOrg(db, actor, "person", entityId, signal);
     case "organization":
       return canSeePersonOrOrg(db, actor, "organization", entityId, signal);
+    case "lead":
+      return canSeeLeadParent(db, actor, entityId, signal);
     case "activity":
       return canSeeActivityParent(db, actor, entityId, signal);
     case "email_message":
@@ -53,6 +56,28 @@ async function canSeeDealParent(
   signal.throwIfAborted();
   if (row === undefined) return false;
   return canSee(actor, toVisibleDeal(row.deal, row.pipelineVg));
+}
+
+async function canSeeLeadParent(
+  db: Db,
+  actor: AuthUser,
+  leadId: string,
+  signal: AbortSignal,
+): Promise<boolean> {
+  const visible = await assertReferenceVisible(
+    db,
+    {
+      userId: actor.id,
+      isActive: actor.isActive,
+      sessionLive: true,
+      isAdmin: actor.type === "admin",
+      visibilityGroupIds: Array.from(actor.groupIds),
+      managedUserIds: Array.from(actor.managedUserIds ?? []),
+    },
+    { kind: "lead", id: leadId },
+    signal,
+  );
+  return visible.ok;
 }
 
 async function canSeePersonOrOrg(

@@ -2,8 +2,8 @@
 import type React from "react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Textarea } from "@/components/ui/Textarea";
 import { createNoteAction } from "@/features/collaboration/actions";
+import { MentionTextarea } from "@/features/mentions/MentionTextarea";
 import type { EntityType } from "@/types/entityRef";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { useComposeInitialFocus } from "./useComposeInitialFocus";
@@ -42,12 +42,12 @@ export function ComposeNoteTab({
 
   return (
     <div className="p-1.5">
-      <Textarea
+      <MentionTextarea
         ref={noteRef}
         data-compose-primary="notes"
         aria-label="Note"
         value={body}
-        onChange={(e) => setBody(e.target.value)}
+        onValueChange={setBody}
         rows={3}
         placeholder="Take a note..."
         className="resize-y bg-warning/10 focus-visible:border-ring/50"
