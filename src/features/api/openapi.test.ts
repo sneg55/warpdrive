@@ -41,6 +41,16 @@ describe("OpenAPI document", () => {
     expect(Object.keys(putResponses)).toContain("400");
   });
 
+  test("every operation that reads a body declares the 413 for an oversized one", () => {
+    const paths = buildOpenApiDocument().paths ?? {};
+    const withBody = Object.values(paths)
+      .flatMap((path) => [path.post, path.put])
+      .filter((operation) => operation !== undefined);
+    expect(withBody).toHaveLength(4);
+    for (const operation of withBody)
+      expect(Object.keys(operation.responses ?? {})).toContain("413");
+  });
+
   test("person create declares the 404 it returns for an invisible organization", () => {
     const doc = buildOpenApiDocument();
     const responses = doc.paths?.["/api/v1/persons"]?.post?.responses ?? {};

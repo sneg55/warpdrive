@@ -720,6 +720,16 @@
               }
             }
           },
+          "413": {
+            "description": "The request body is over the size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "415": {
             "description": "Content-Type must be application/json",
             "content": {
@@ -902,6 +912,16 @@
           },
           "404": {
             "description": "A referenced person or organization is not visible to the bound user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body is over the size limit",
             "content": {
               "application/json": {
                 "schema": {
@@ -1152,6 +1172,16 @@
               }
             }
           },
+          "413": {
+            "description": "The request body is over the size limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
           "415": {
             "description": "Content-Type must be application/json",
             "content": {
@@ -1334,6 +1364,16 @@
           },
           "404": {
             "description": "The note does not exist, is deleted, or its parent is not visible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body is over the size limit",
             "content": {
               "application/json": {
                 "schema": {

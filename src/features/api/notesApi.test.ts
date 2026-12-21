@@ -698,6 +698,44 @@ describe("PUT /api/v1/notes/{id}", () => {
   });
 });
 
+describe("notes API edge cases", () => {
+  test("a malformed note id answers the same 404 as a missing note", async () => {
+    await withTestDb(async (db) => {
+      const { token } = await seedToken(db, ["read", "write"]);
+      const read = await getNote(db, noteRequest({ method: "GET", token }), SIG(), "nope");
+      const write = await putNote(
+        db,
+        noteRequest({ method: "PUT", token, body: JSON.stringify({ body: "x" }) }),
+        SIG(),
+        "nope",
+      );
+      for (const res of [read, write]) {
+        expect(res.status).toBe(404);
+        expect((await errorBody(res)).error.id).toBe("E_NOTE_001");
+      }
+    });
+  });
+
+  test("paging returns every note once when many share a creation time", async () => {
+    await withTestDb(async (db) => {
+      const { userId, token } = await seedToken(db, ["read"]);
+      const personId = await seedParent(db, "person", userId, "all");
+      await db.execute(sql`
+        insert into notes (entity_type, entity_id, body, author_id, created_at)
+        select 'person', ${personId}, 'n' || g, ${userId}, '2026-01-01' from generate_series(1, 300) g
+      `);
+      const ids: string[] = [];
+      for (let start = 0; start < 300; start += 20) {
+        const url = `http://localhost/api/v1/notes?personId=${personId}&start=${start}&limit=20`;
+        const res = await getNotes(db, noteRequest({ method: "GET", url, token }), SIG());
+        for (const note of (await res.json()) as Array<{ id: string }>) ids.push(note.id);
+      }
+      expect(ids).toHaveLength(300);
+      expect(new Set(ids).size).toBe(300);
+    });
+  });
+});
+
 describe("mentions through the notes API", () => {
   test("a create with a mention notifies the mentioned user", async () => {
     await withTestDb(async (db) => {

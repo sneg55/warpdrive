@@ -153,6 +153,7 @@ Every failure returns a JSON body in one shape, carrying a stable error id and a
 | Status | Meaning | Error ids |
 | --- | --- | --- |
 | 400 | Request body or query invalid | the input-validation id of the target entity, e.g. `E_CONTACT_010` or `E_LEAD_010`; invalid custom field values are `E_CF_003`; malformed JSON body is `E_API_006`; missing or invalid query parameter is `E_API_005` |
+| 413 | Request body is over 1 MiB (1,048,576 bytes) | `E_API_012` |
 | 415 | Request `Content-Type` is not `application/json` | `E_API_004` |
 | 401 | Token missing, unknown, or malformed | `E_API_001` |
 | 401 | Token revoked, or its user disabled | `E_API_002` |

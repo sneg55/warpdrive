@@ -205,7 +205,7 @@ export async function listNotesPage(
     .where(
       and(eq(notes.entityType, entityType), eq(notes.entityId, entityId), isNull(notes.deletedAt)),
     )
-    .orderBy(desc(notes.pinned), desc(notes.createdAt))
+    .orderBy(desc(notes.pinned), desc(notes.createdAt), desc(notes.id))
     .limit(limit)
     .offset(start);
 }

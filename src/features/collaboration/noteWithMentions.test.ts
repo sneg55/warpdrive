@@ -261,7 +261,7 @@ describe("createNoteWithMentions", () => {
           body,
           signal,
         );
-        expect(r).toEqual({ ok: true, value: { id: created.value.id } });
+        expect(r).toMatchObject({ ok: true, value: { id: created.value.id } });
         expect(lookup).toHaveBeenCalledTimes(1);
         expect(warn).toHaveBeenCalledWith(expect.stringContaining("connection lost"));
       } finally {

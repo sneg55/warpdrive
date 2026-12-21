@@ -189,6 +189,10 @@ export function buildOpenApiDocument() {
         description: "The referenced organization is not visible to the bound user",
         content: jsonContent(errorRef),
       },
+      "413": {
+        description: "The request body is over the size limit",
+        content: jsonContent(errorRef),
+      },
       "415": {
         description: "Content-Type must be application/json",
         content: jsonContent(errorRef),
@@ -241,6 +245,10 @@ export function buildOpenApiDocument() {
       },
       "404": {
         description: "A referenced person or organization is not visible to the bound user",
+        content: jsonContent(errorRef),
+      },
+      "413": {
+        description: "The request body is over the size limit",
         content: jsonContent(errorRef),
       },
       "415": {
@@ -307,6 +315,10 @@ export function buildOpenApiDocument() {
         description: "The parent record is not visible to the bound user",
         content: jsonContent(errorRef),
       },
+      "413": {
+        description: "The request body is over the size limit",
+        content: jsonContent(errorRef),
+      },
       "415": {
         description: "Content-Type must be application/json",
         content: jsonContent(errorRef),
@@ -362,6 +374,10 @@ export function buildOpenApiDocument() {
       },
       "404": {
         description: "The note does not exist, is deleted, or its parent is not visible",
+        content: jsonContent(errorRef),
+      },
+      "413": {
+        description: "The request body is over the size limit",
         content: jsonContent(errorRef),
       },
       "415": {

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { getNoteForViewer, listNotesPage } from "@/features/collaboration/notesRepo";
@@ -16,6 +17,14 @@ import { apiNoteCreateInput, apiNoteUpdateInput, parseNoteListQuery } from "./no
 import { firstIssueMessage, headersOf, readJsonBody } from "./request";
 
 type ApiActor = Result<{ userId: string; actor: ReturnType<typeof toAuthUser> }, AppError>;
+
+function isNoteId(value: string): boolean {
+  return z.string().uuid().safeParse(value).success;
+}
+
+function noteNotFound(noteId: string): AppError {
+  return new AppError(ERROR_IDS.NOTE_NOT_FOUND, "note not found", { noteId });
+}
 
 async function authenticate(
   db: Db,
@@ -84,6 +93,7 @@ async function getNoteRequest(
 ): Promise<Response> {
   const auth = await authenticate(db, request, signal, "read");
   if (!auth.ok) return apiErrorResponse(auth.error);
+  if (!isNoteId(noteId)) return apiErrorResponse(noteNotFound(noteId));
   const found = await getNoteForViewer(db, auth.value.actor, noteId, signal);
   if (!found.ok) return apiErrorResponse(found.error);
   return apiJsonResponse(found.value, 200);
@@ -105,6 +115,7 @@ async function putNoteRequest(
       new AppError(ERROR_IDS.NOTE_INPUT_INVALID, firstIssueMessage(parsed.error)),
     );
   }
+  if (!isNoteId(noteId)) return apiErrorResponse(noteNotFound(noteId));
   const guarded = await guardWrite("putNotes", auth.value.userId, async () => {
     const found = await getNoteForViewer(db, auth.value.actor, noteId, signal);
     if (!found.ok) return found;
