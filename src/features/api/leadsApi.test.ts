@@ -3,6 +3,8 @@ import { describe, expect, test } from "vitest";
 import { leads, permissionSets } from "@/db/schema";
 import { withTestDb } from "@/db/testing";
 import { seedUser } from "@/db/testing/factories";
+import { withLoggedTestDb } from "@/db/testing/queryLog";
+import { makeTestDb } from "@/test/db";
 import { postLeads } from "./leadsApi";
 import { getPersons, postPersons } from "./personsApi";
 import { createApiToken } from "./tokensRepo";
@@ -284,6 +286,90 @@ describe("POST /api/v1/leads", () => {
       );
       expect(res.status).toBe(201);
       expect(await res.json()).toEqual({ created: true });
+    });
+  });
+
+  test("a failed visibility read after the insert leaves no lead behind", async () => {
+    const h = await makeTestDb();
+    try {
+      const creator = await seedLeadCreator(h.db, { "deal.create": true });
+      const textOf = (arg: unknown): string | null => {
+        if (typeof arg === "string") return arg;
+        if (
+          arg !== null &&
+          typeof arg === "object" &&
+          typeof (arg as { text?: unknown }).text === "string"
+        ) {
+          return (arg as { text: string }).text;
+        }
+        return null;
+      };
+      const probe = (arg: unknown, insertSeen: { value: boolean }): boolean => {
+        const text = textOf(arg);
+        if (text === null) return false;
+        if (text.includes("insert into") && text.includes('"leads"')) {
+          insertSeen.value = true;
+          return false;
+        }
+        return insertSeen.value && text.includes('from "leads"');
+      };
+      const state = { value: false };
+      const rejectProbe = (): Promise<never> =>
+        Promise.reject(new Error("probe: visibility read failed"));
+      const originalPoolQuery = h.pool.query.bind(h.pool);
+      const originalConnect = h.pool.connect.bind(h.pool);
+      const wrapQuery = (client: { query: unknown }): void => {
+        const original = (client.query as (...args: unknown[]) => unknown).bind(client);
+        client.query = (...args: unknown[]) => {
+          if (probe(args[0], state)) return rejectProbe();
+          return original(...args);
+        };
+      };
+      wrapQuery(h.pool);
+      h.pool.connect = ((...args: unknown[]) => {
+        const result = (originalConnect as (...a: unknown[]) => unknown)(...args);
+        if (
+          result !== null &&
+          typeof result === "object" &&
+          typeof (result as Promise<unknown>).then === "function"
+        ) {
+          return (result as Promise<unknown>).then((client) => {
+            wrapQuery(client as { query: unknown });
+            return client;
+          });
+        }
+        return result;
+      }) as unknown as typeof h.pool.connect;
+      const res = await postLeads(
+        h.db,
+        leadRequest({ token: creator.token, body: JSON.stringify({ title: "Orphan probe" }) }),
+        SIG(),
+      );
+      expect(res.status).toBe(500);
+      const counted = await originalPoolQuery("select count(*)::int as n from leads");
+      expect(counted.rows[0]).toEqual({ n: 0 });
+    } finally {
+      await h.close();
+    }
+  });
+
+  test("the visibility check commits in the same transaction as the insert", async () => {
+    await withLoggedTestDb(async (db, _params, queries) => {
+      const creator = await seedLeadCreator(db, { "deal.create": true });
+      const res = await postLeads(
+        db,
+        leadRequest({ token: creator.token, body: JSON.stringify({ title: "Contact form" }) }),
+        SIG(),
+      );
+      expect(res.status).toBe(201);
+      const insertIdx = queries.findIndex(
+        (q) => q.includes("insert into") && q.includes('"leads"'),
+      );
+      const checkIdx = queries.findIndex((q, i) => i > insertIdx && q.includes('from "leads"'));
+      const commitIdx = queries.findIndex((q, i) => i > checkIdx && q.startsWith("commit"));
+      expect(insertIdx).toBeGreaterThanOrEqual(0);
+      expect(checkIdx).toBeGreaterThan(insertIdx);
+      expect(commitIdx).toBeGreaterThan(checkIdx);
     });
   });
 
