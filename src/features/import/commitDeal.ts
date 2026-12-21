@@ -1,4 +1,4 @@
-import { createDeal } from "@/features/deals/dealActions";
+import { createDealFromParsed } from "@/features/deals/dealActions";
 import { applyImportedDealHistory } from "@/features/deals/importedHistory";
 import { dealCreateInput } from "@/features/deals/schemas";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
@@ -46,7 +46,12 @@ export async function applyCreateDeal(
   const finalParsed = dealCreateInput.safeParse(candidate);
   if (finalParsed.success === false) return err(issuesOf(finalParsed.error));
 
-  const result = await createDeal(tx, toEntityCreateSession(actor), finalParsed.data, signal);
+  const result = await createDealFromParsed(
+    tx,
+    toEntityCreateSession(actor),
+    finalParsed.data,
+    signal,
+  );
   if (result.ok === false) return err(authorityError(result.error));
   const warnings =
     ctx.source === "pipedrive"

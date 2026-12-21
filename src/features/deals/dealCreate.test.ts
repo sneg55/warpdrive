@@ -6,7 +6,7 @@ import { settings } from "@/db/schema/system";
 import { withTestDb } from "@/db/testing";
 import { seedPipelineWithStages, seedUser } from "@/db/testing/factories";
 import { createDef, setDefFlags } from "@/features/custom-fields/defsRepo";
-import { createDeal } from "./dealActions";
+import { createDeal, createDealFromParsed } from "./dealActions";
 
 function regular(userId: string) {
   return {
@@ -284,6 +284,52 @@ describe("createDeal", () => {
       if (created.ok === true) {
         expect(created.value.customFields).toEqual({ account_tier: "Enterprise" });
       }
+    });
+  });
+});
+
+describe("createDealFromParsed", () => {
+  it("creates the same deal as the raw path without re-parsing", async () => {
+    await withTestDb(async (db) => {
+      await db.insert(settings).values({
+        id: true,
+        baseCurrency: "USD",
+        defaultVisibilityLevels: { deal: "all", person: "all", organization: "all" },
+      });
+      const signal = new AbortController().signal;
+      const u = await seedUser(db);
+      const p = await seedPipelineWithStages(db, ["Qualified"]);
+      const stageId = firstStageId(p);
+      const viaRaw = await createDeal(
+        db,
+        regular(u.id),
+        { title: "Parsed entry", pipelineId: p.pipeline.id, stageId },
+        signal,
+      );
+      expect(viaRaw.ok).toBe(true);
+      if (!viaRaw.ok) return;
+
+      const parsed = {
+        title: "Parsed entry",
+        value: null,
+        pipelineId: p.pipeline.id,
+        stageId,
+        personId: null,
+        orgId: null,
+        expectedCloseDate: null,
+        labels: [],
+        sourceChannel: null,
+        sourceChannelId: null,
+      };
+      const viaParsed = await createDealFromParsed(db, regular(u.id), parsed, signal);
+      expect(viaParsed.ok).toBe(true);
+      if (!viaParsed.ok) return;
+      expect(viaParsed.value.title).toBe(viaRaw.value.title);
+      expect(viaParsed.value.value).toBe(viaRaw.value.value);
+      expect(viaParsed.value.labels).toEqual([]);
+      expect(viaParsed.value.status).toBe(viaRaw.value.status);
+      expect(viaParsed.value.ownerId).toBe(u.id);
+      expect(viaParsed.value.visibilityLevel).toBe(viaRaw.value.visibilityLevel);
     });
   });
 });

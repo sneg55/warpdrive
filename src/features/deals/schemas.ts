@@ -94,6 +94,7 @@ export const deleteDealInput = z.object({
 });
 
 export type DealCreateInput = z.infer<typeof dealCreateInput>;
+export type DealCreateParsed = z.output<typeof dealCreateInput>;
 export type DealUpdateInput = z.infer<typeof dealUpdateInput>;
 export type DealMoveInput = z.infer<typeof dealMoveInput>;
 export type BulkStageInput = z.infer<typeof bulkStageInput>;

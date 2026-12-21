@@ -5,7 +5,8 @@ import type { deals } from "@/db/schema";
 import type { EntityCreateSession } from "@/features/permissions/entityCreate";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { ok, type Result } from "@/types/result";
-import { createDeal } from "./dealActions";
+import { createDealFromParsed } from "./dealActions";
+import { type DealCreateParsed, dealCreateInput } from "./schemas";
 import { dealVisibilityClause } from "./visibility";
 
 export type CreatedDeal = {
@@ -16,11 +17,20 @@ export type CreatedDeal = {
 export async function createDealWithVisibility(
   db: Db,
   session: EntityCreateSession,
-  input: unknown,
+  raw: unknown,
+  signal: AbortSignal,
+): Promise<Result<CreatedDeal, AppError>> {
+  return createDealWithVisibilityFromParsed(db, session, dealCreateInput.parse(raw), signal);
+}
+
+export async function createDealWithVisibilityFromParsed(
+  db: Db,
+  session: EntityCreateSession,
+  input: DealCreateParsed,
   signal: AbortSignal,
 ): Promise<Result<CreatedDeal, AppError>> {
   return db.transaction(async (tx) => {
-    const created = await createDeal(tx, session, input, signal);
+    const created = await createDealFromParsed(tx, session, input, signal);
     if (!created.ok) return created;
     const visible = await isDealVisibleToSession(tx, session, created.value.id, signal);
     return ok({ deal: created.value, visible });
