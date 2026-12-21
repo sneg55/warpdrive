@@ -6,7 +6,7 @@ import { settings } from "@/db/schema/system";
 import { withTestDb } from "@/db/testing";
 import { seedUser } from "@/db/testing/factories";
 import { createDef, setDefFlags } from "@/features/custom-fields/defsRepo";
-import { archiveLead, createLead, type LeadSession } from "./leadActions";
+import { archiveLead, createLead, createLeadFromParsed, type LeadSession } from "./leadActions";
 import { listLeads } from "./leadRepo";
 
 function session(userId: string, extra: Partial<LeadSession> = {}): LeadSession {
@@ -157,6 +157,44 @@ describe("createLead", () => {
       if (!r.ok) return;
       const [row] = await db.select().from(leads).where(eq(leads.id, r.value.id));
       expect(row?.customFields).toEqual({ grade: "A" });
+    });
+  });
+});
+
+describe("createLeadFromParsed", () => {
+  it("creates the same lead as the raw path without re-parsing", async () => {
+    await withTestDb(async (db) => {
+      await seedSettings(db);
+      const u = await seedUser(db);
+      const raw = {
+        title: "Parsed entry",
+        value: 1234.5,
+        labels: ["inbound"],
+        sourceOrigin: "contact_form",
+      };
+      const viaRaw = await createLead(db, session(u.id), raw, sig());
+      expect(viaRaw.ok).toBe(true);
+      if (!viaRaw.ok) return;
+
+      const parsed = {
+        title: "Parsed entry",
+        value: 1234.5,
+        personId: null,
+        orgId: null,
+        expectedCloseDate: null,
+        labels: ["inbound"],
+        sourceChannel: null,
+        sourceChannelId: null,
+        sourceOrigin: "contact_form",
+      };
+      const viaParsed = await createLeadFromParsed(db, session(u.id), parsed, sig());
+      expect(viaParsed.ok).toBe(true);
+      if (!viaParsed.ok) return;
+      expect(viaParsed.value.ownerId).toBe(u.id);
+      expect(viaParsed.value.value).toBe(viaRaw.value.value);
+      expect(viaParsed.value.labels).toEqual(["inbound"]);
+      expect(viaParsed.value.sourceOrigin).toBe("contact_form");
+      expect(viaParsed.value.visibilityLevel).toBe(viaRaw.value.visibilityLevel);
     });
   });
 });

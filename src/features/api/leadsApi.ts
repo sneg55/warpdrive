@@ -1,6 +1,6 @@
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
-import { createLeadWithVisibility } from "@/features/leads/createdVisibility";
+import { createLeadWithVisibilityFromParsed } from "@/features/leads/createdVisibility";
 import { leadCreateInput } from "@/features/leads/schemas";
 import { buildEntityCreateSession } from "@/server/actorContext";
 import { guardWrite } from "@/server/guardWrite";
@@ -34,7 +34,7 @@ async function postLeadsRequest(db: Db, request: Request, signal: AbortSignal): 
   }
   const guarded = await guardWrite("postLeads", auth.value.actor.id, async () => {
     const session = await buildEntityCreateSession(db, auth.value.actor, signal);
-    const created = await createLeadWithVisibility(db, session, parsed.data, signal);
+    const created = await createLeadWithVisibilityFromParsed(db, session, parsed.data, signal);
     if (!created.ok) return created;
     if (created.value.visible !== true) return ok(apiJsonResponse({ created: true }, 201));
     return ok(apiJsonResponse(created.value.lead, 201));

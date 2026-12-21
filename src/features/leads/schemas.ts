@@ -24,6 +24,7 @@ export const leadCreateInput = z.object({
   customFields: z.record(z.string(), z.unknown()).optional(),
 });
 export type LeadCreateInput = z.input<typeof leadCreateInput>;
+export type LeadCreateParsed = z.output<typeof leadCreateInput>;
 
 export const leadArchiveInput = z.object({
   leadId: z.string().uuid(),

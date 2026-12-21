@@ -3,7 +3,7 @@ import type { Db } from "@/db/client";
 import { createDealWithVisibility } from "@/features/deals/createdVisibility";
 import { moveDeal, updateDeal } from "@/features/deals/dealActions";
 import { dealCreateInput, dealMoveInput, dealUpdateInput } from "@/features/deals/schemas";
-import { createLeadWithVisibility } from "@/features/leads/createdVisibility";
+import { createLeadWithVisibilityFromParsed } from "@/features/leads/createdVisibility";
 import { archiveLead } from "@/features/leads/leadActions";
 import { convertLead } from "@/features/leads/leadConvert";
 import { updateLead } from "@/features/leads/leadUpdate";
@@ -73,7 +73,7 @@ export function registerDealWriteTools(
       const actor = getToolActor(getCtx);
       if (!actor.ok) return toolError(actor.error);
       const session = await buildEntityCreateSession(db, actor.value, signal);
-      const created = await createLeadWithVisibility(db, session, input, signal);
+      const created = await createLeadWithVisibilityFromParsed(db, session, input, signal);
       if (!created.ok) return resultToTool(created);
       if (created.value.visible !== true) return toolResult({ created: true });
       return toolResult(created.value.lead);

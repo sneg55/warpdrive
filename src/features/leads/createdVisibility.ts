@@ -5,8 +5,8 @@ import { leads } from "@/db/schema";
 import type { EntityCreateSession } from "@/features/permissions/entityCreate";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { ok, type Result } from "@/types/result";
-import { createLead } from "./leadActions";
-import type { LeadCreateInput } from "./schemas";
+import { createLeadFromParsed } from "./leadActions";
+import { type LeadCreateInput, type LeadCreateParsed, leadCreateInput } from "./schemas";
 import { leadVisibilityClause } from "./visibility";
 
 export type CreatedLead = {
@@ -17,11 +17,20 @@ export type CreatedLead = {
 export async function createLeadWithVisibility(
   db: Db,
   session: EntityCreateSession,
-  input: LeadCreateInput,
+  raw: LeadCreateInput,
+  signal: AbortSignal,
+): Promise<Result<CreatedLead, AppError>> {
+  return createLeadWithVisibilityFromParsed(db, session, leadCreateInput.parse(raw), signal);
+}
+
+export async function createLeadWithVisibilityFromParsed(
+  db: Db,
+  session: EntityCreateSession,
+  input: LeadCreateParsed,
   signal: AbortSignal,
 ): Promise<Result<CreatedLead, AppError>> {
   return db.transaction(async (tx) => {
-    const created = await createLead(tx, session, input, signal);
+    const created = await createLeadFromParsed(tx, session, input, signal);
     if (!created.ok) return created;
     const visible = await isLeadVisibleToSession(tx, session, created.value.id, signal);
     return ok({ lead: created.value, visible });

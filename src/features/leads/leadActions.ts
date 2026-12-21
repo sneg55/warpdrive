@@ -17,6 +17,7 @@ import { err, ok, type Result } from "@/types/result";
 import {
   type LeadArchiveInput,
   type LeadCreateInput,
+  type LeadCreateParsed,
   leadArchiveInput,
   leadCreateInput,
 } from "./schemas";
@@ -59,7 +60,15 @@ export async function createLead(
   raw: LeadCreateInput,
   signal: AbortSignal,
 ): Promise<Result<typeof leads.$inferSelect, AppError>> {
-  const input = leadCreateInput.parse(raw);
+  return createLeadFromParsed(db, session, leadCreateInput.parse(raw), signal);
+}
+
+export async function createLeadFromParsed(
+  db: Db,
+  session: LeadSession,
+  input: LeadCreateParsed,
+  signal: AbortSignal,
+): Promise<Result<typeof leads.$inferSelect, AppError>> {
   signal.throwIfAborted();
 
   if (session.isAdmin !== true && session.flags["deal.create"] !== true) {
