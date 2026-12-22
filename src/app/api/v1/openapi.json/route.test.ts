@@ -15,6 +15,8 @@ describe("GET /api/v1/openapi.json", () => {
       "/api/v1/lost-reasons",
       "/api/v1/notes",
       "/api/v1/notes/{id}",
+      "/api/v1/organizations",
+      "/api/v1/organizations/{id}",
       "/api/v1/persons",
       "/api/v1/pipelines",
       "/api/v1/pipelines/{id}/stages",

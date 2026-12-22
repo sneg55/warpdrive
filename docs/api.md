@@ -39,9 +39,52 @@ When in local development (either `pnpm dev` as per [quickstart](../README.md#qu
 
 ## Endpoints
 
-The API covers persons, leads, notes and deals. Persons, leads and notes together support the contact-form flow: look the person up by email, create the person when the array is empty, create the lead carrying the person's `id`, then attach the form message as a note on the person. Deals support automations such as moving a deal when an offer is sent and closing it when the ERP receives the order. Every endpoint validates input with the same schema and calls the same create action as the app UI and the corresponding MCP tool, so behavior cannot drift between surfaces. The full machine-readable contract is served at `GET /api/v1/openapi.json` (OpenAPI 3.1, public, generated from those same schemas).
+The API covers organizations, persons, leads, notes and deals. Organizations, persons, leads and notes together support the contact-form flow: create or look the organization up by name, look the person up by email, create the person when the array is empty, create the lead carrying the person's `id`, then attach the form message as a note on the person. Deals support automations such as moving a deal when an offer is sent and closing it when the ERP receives the order. Every endpoint validates input with the same schema and calls the same create action as the app UI and the corresponding MCP tool, so behavior cannot drift between surfaces. The full machine-readable contract is served at `GET /api/v1/openapi.json` (OpenAPI 3.1, public, generated from those same schemas).
 
-### Create a person
+### Organizations
+
+Organizations follow the same rules as persons: every operation validates with the same schema and calls the same create, update, and lookup actions as the app UI and the MCP tools, so behavior cannot drift between surfaces. Unlike persons, organizations also have an update endpoint, and their lookup is a name search rather than an exact key match, because organization names are not unique identifiers and callers usually hold only the name a visitor typed.
+
+#### Create an organization
+
+`POST /api/v1/organizations`
+
+Creates an organization exactly as the app UI and the MCP `create_organization` tool do. The token's user is the owner.
+
+Request body (JSON, `Content-Type: application/json` required):
+
+```json
+{
+  "name": "Acme GmbH",
+  "address": null,
+  "labels": ["inbound"],
+  "customFields": {}
+}
+```
+
+All fields except `name` are optional and default as shown. `lat` and `lng` in the address must be given together or not at all, otherwise `400 E_CONTACT_002`. Custom field values follow the app's rules: unknown keys are stripped, and an invalid value or an empty required important field answers `400 E_CF_003`. Duplicates are never rejected: dedupe is the caller's job, using the lookup below. Returns `201` with the created record, including its `id` (UUID).
+
+#### Find organizations by name
+
+`GET /api/v1/organizations?name=acme`
+
+The query matches case-insensitively as a substring of the name; `%` and `_` are literal characters, not patterns. Returns `200` with an array ordered exact matches first, then names starting with the query, then all other substring matches, alphabetical within each tier. Optional `start` (default 0) and `limit` (default 100, max 500) paginate after the ordering, so page one always starts with the exact matches. Missing or empty `name`, an unknown parameter, or bad pagination answers `400 E_API_005`; unknown parameters are never ignored. No match is `200` with `[]`, not an error. Only organizations visible to the token's user are returned.
+
+The integration recipe differs from the persons flow: attach to the first returned record when it is an exact match, otherwise create, because the matches are merely similar names. A strict caller compares `record.name` with its query case-insensitively instead of relying on position.
+
+#### Update an organization
+
+`PATCH /api/v1/organizations/{id}`
+
+```json
+{ "domain": "acme.example", "industry": "manufacturing", "labels": ["inbound", "retail"] }
+```
+
+Every field is optional and only the fields sent are written: `name`, `address`, `domain`, `industry`, `linkedinUrl`, `employeeCount`, `annualRevenue`, `labels`, `customFields`, `ownerId`. A sent field replaces its whole value: `customFields` is the entire map, so `{}` clears every custom field; `labels` is the entire set; the nullable fields (`address`, `domain`) clear with `null`. `ownerId` transfers ownership: the bound user needs the owner-transfer capability, without it the field is silently ignored, and an unknown or inactive target answers `404 E_USER_001`. There is no version stamp: last write wins, and an update that changes nothing still bumps `updatedAt`. Missing, deleted, and invisible organizations all answer the same `404 E_CONTACT_001`; without the edit capability the answer is `403` (`E_PERM_*`). Returns `200` with the updated record.
+
+### Persons
+
+#### Create a person
 
 `POST /api/v1/persons`
 
@@ -64,13 +107,15 @@ Request body (JSON, `Content-Type: application/json` required):
 
 All fields except `name` are optional and default as shown. Returns `201` with the created person record, including its `id` (UUID).
 
-### Find persons by email
+#### Find persons by email
 
 `GET /api/v1/persons?email=jane@example.com`
 
 Returns `200` with a JSON array of person records matching the address. Matching is case-insensitive and ignores surrounding whitespace: the lookup lowercases and trims the address, the same normalization applied to stored person emails, so `Jane@Example.com` finds `jane@example.com`, and leading or trailing spaces are ignored. The response is an array because a person can hold several emails and several persons can share one address; no match is `200` with `[]`, not an error. This is the dedupe step of the form flow: search first, create the person only when the array is empty, then create the lead with the returned `id` as `personId`.
 
-### Create a lead
+### Leads
+
+#### Create a lead
 
 `POST /api/v1/leads`
 
@@ -234,7 +279,7 @@ Every failure returns a JSON body in one shape, carrying a stable error id and a
 
 | Status | Meaning | Error ids |
 | --- | --- | --- |
-| 400 | Request body or query invalid | the input-validation id of the target entity, e.g. `E_CONTACT_010` or `E_LEAD_010`; invalid custom field values are `E_CF_003`; malformed JSON body is `E_API_006`; a NUL character in any text of the body is `E_API_013`; missing or invalid query parameter is `E_API_005` |
+| 400 | Request body or query invalid | the input-validation id of the target entity, e.g. `E_CONTACT_010` or `E_LEAD_010`; invalid custom field values are `E_CF_003`; a broken address coordinate pair is `E_CONTACT_002`; malformed JSON body is `E_API_006`; a NUL character in any text of the body is `E_API_013`; missing or invalid query parameter is `E_API_005` |
 | 413 | Request body is over 1 MiB (1,048,576 bytes) | `E_API_012` |
 | 415 | Request `Content-Type` is not `application/json` | `E_API_004` |
 | 401 | Token missing, unknown, or malformed | `E_API_001` |
@@ -261,7 +306,7 @@ Each request resolves the token by its public id, compares the secret hash in co
 
 ## What is deliberately not implemented
 
-- **No version check on updates.** Notes and deals can be updated, and persons and leads cannot yet. An update does not take the optimistic-concurrency timestamp the UI sends: the last write wins.
+- **No version check on updates.** Organizations, Notes and deals can be updated, and persons and leads cannot yet. An update does not take the optimistic-concurrency timestamp the UI sends: the last write wins.
 - **No deletes.** None of the planned integrations needs one.
 - **No rate limiting, no CORS.** The API sends no CORS response headers, so browser code on another origin can neither read responses nor pass the preflight a request with the token header needs. Tokens are server-side credentials; revocation and `last_used_at` are the controls.
 - **No second authentication surface for MCP.** The MCP server keeps its own OAuth flow; API tokens are accepted only under `/api/v1`.
