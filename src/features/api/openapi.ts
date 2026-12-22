@@ -52,6 +52,51 @@ const leadRead = z.object({
 
 const leadCreatedInvisible = z.object({ created: z.literal(true) });
 
+const noteRead = z.object({
+  id: z.string().uuid(),
+  entityType: z.enum(["deal", "person", "organization", "lead"]),
+  entityId: z.string().uuid(),
+  body: z.string(),
+  pinned: z.boolean(),
+  authorId: z.string().uuid(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
+});
+
+const noteParentFields = {
+  personId: z.string().uuid().optional(),
+  dealId: z.string().uuid().optional(),
+  orgId: z.string().uuid().optional(),
+  leadId: z.string().uuid().optional(),
+};
+
+const noteCreateBody = z
+  .strictObject({
+    ...noteParentFields,
+    body: z.string().min(1).max(50_000),
+    pinned: z.boolean().optional(),
+  })
+  .superRefine((v, ctx) => {
+    const given = [v.personId, v.dealId, v.orgId, v.leadId].filter((x) => x !== undefined);
+    if (given.length !== 1) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "exactly one of personId, dealId, orgId or leadId is required",
+      });
+    }
+  });
+
+const noteUpdateBody = z.strictObject({
+  body: z.string().min(1).max(50_000),
+  pinned: z.boolean().optional(),
+});
+
+const notesListQuery = z.strictObject({
+  ...noteParentFields,
+  start: z.coerce.number().int().min(0).optional(),
+  limit: z.coerce.number().int().min(1).max(500).optional(),
+});
+
 const errorBody = z.object({
   ok: z.literal(false),
   error: z.object({
@@ -82,6 +127,10 @@ export function buildOpenApiDocument() {
   const createPersonRef = registry.register("PersonCreate", personCreateInput);
   const createLeadRef = registry.register("LeadCreate", leadCreateBody);
   const emailQueryRef = registry.register("EmailQuery", emailQuery);
+  const noteRef = registry.register("Note", noteRead);
+  const createNoteRef = registry.register("NoteCreate", noteCreateBody);
+  const updateNoteRef = registry.register("NoteUpdate", noteUpdateBody);
+  const notesListQueryRef = registry.register("NotesListQuery", notesListQuery);
 
   registry.registerComponent("securitySchemes", "ApiTokenHeader", {
     type: "apiKey",
@@ -140,6 +189,10 @@ export function buildOpenApiDocument() {
         description: "The referenced organization is not visible to the bound user",
         content: jsonContent(errorRef),
       },
+      "413": {
+        description: "The request body is over the size limit",
+        content: jsonContent(errorRef),
+      },
       "415": {
         description: "Content-Type must be application/json",
         content: jsonContent(errorRef),
@@ -192,6 +245,139 @@ export function buildOpenApiDocument() {
       },
       "404": {
         description: "A referenced person or organization is not visible to the bound user",
+        content: jsonContent(errorRef),
+      },
+      "413": {
+        description: "The request body is over the size limit",
+        content: jsonContent(errorRef),
+      },
+      "415": {
+        description: "Content-Type must be application/json",
+        content: jsonContent(errorRef),
+      },
+      ...authErrors,
+      ...serverErrors,
+    },
+  });
+
+  registry.registerPath({
+    method: "get",
+    path: "/api/v1/notes",
+    summary: "List notes on one parent record",
+    description:
+      "Exactly one parent query (personId, dealId, orgId or leadId) is required. Pinned notes come first, then newest first. The parent must be visible to the bound user.",
+    request: { query: notesListQueryRef },
+    responses: {
+      "200": {
+        description: "Notes on the parent record",
+        content: jsonContent(z.array(noteRef)),
+      },
+      "400": {
+        description: "Missing or multiple parent query parameters, or invalid start or limit",
+        content: jsonContent(errorRef),
+      },
+      "404": {
+        description: "The parent record is not visible to the bound user",
+        content: jsonContent(errorRef),
+      },
+      ...authErrors,
+      ...serverErrors,
+    },
+  });
+
+  registry.registerPath({
+    method: "post",
+    path: "/api/v1/notes",
+    summary: "Create a note",
+    description:
+      "Creates a plain-text note on exactly one parent record as the bound user. Mentions in the body notify the mentioned users like the UI does.",
+    request: {
+      body: {
+        required: true,
+        content: jsonContent(createNoteRef, {
+          personId: "b15f0e64-8d1c-4f3a-9e2b-6a7c5d4e3f21",
+          body: "Contact form\nemail: jane@example.com\nmessage: Please contact me.",
+          pinned: false,
+        }),
+      },
+    },
+    responses: {
+      "201": {
+        description: "The created note",
+        content: jsonContent(noteRef),
+      },
+      "400": {
+        description:
+          "Input invalid (no or several parents, empty or too long body), malformed JSON body, or wrong media type",
+        content: jsonContent(errorRef),
+      },
+      "404": {
+        description: "The parent record is not visible to the bound user",
+        content: jsonContent(errorRef),
+      },
+      "413": {
+        description: "The request body is over the size limit",
+        content: jsonContent(errorRef),
+      },
+      "415": {
+        description: "Content-Type must be application/json",
+        content: jsonContent(errorRef),
+      },
+      ...authErrors,
+      ...serverErrors,
+    },
+  });
+
+  registry.registerPath({
+    method: "get",
+    path: "/api/v1/notes/{id}",
+    summary: "Read one note",
+    description:
+      "A missing, deleted, or invisible note all answer the same 404 so tokens cannot probe for note ids.",
+    request: { params: z.object({ id: z.string().uuid() }) },
+    responses: {
+      "200": {
+        description: "The note",
+        content: jsonContent(noteRef),
+      },
+      "404": {
+        description: "The note does not exist, is deleted, or its parent is not visible",
+        content: jsonContent(errorRef),
+      },
+      ...authErrors,
+      ...serverErrors,
+    },
+  });
+
+  registry.registerPath({
+    method: "put",
+    path: "/api/v1/notes/{id}",
+    summary: "Update a note",
+    description:
+      "Writes body and pinned in one update. Omitting pinned leaves the pin unchanged. The parent cannot be changed; sending a parent field answers 400. Mentions added by the edit notify only newly mentioned users.",
+    request: {
+      params: z.object({ id: z.string().uuid() }),
+      body: {
+        required: true,
+        content: jsonContent(updateNoteRef, { body: "Corrected text", pinned: true }),
+      },
+    },
+    responses: {
+      "200": {
+        description: "The updated note",
+        content: jsonContent(noteRef),
+      },
+      "400": {
+        description:
+          "Input invalid (empty or too long body, or a parent field sent on PUT), malformed JSON body, or wrong media type",
+        content: jsonContent(errorRef),
+      },
+      "404": {
+        description: "The note does not exist, is deleted, or its parent is not visible",
+        content: jsonContent(errorRef),
+      },
+      "413": {
+        description: "The request body is over the size limit",
         content: jsonContent(errorRef),
       },
       "415": {

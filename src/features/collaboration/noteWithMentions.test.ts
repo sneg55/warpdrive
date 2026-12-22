@@ -261,7 +261,7 @@ describe("createNoteWithMentions", () => {
           body,
           signal,
         );
-        expect(r).toEqual({ ok: true, value: { id: created.value.id } });
+        expect(r).toMatchObject({ ok: true, value: { id: created.value.id } });
         expect(lookup).toHaveBeenCalledTimes(1);
         expect(warn).toHaveBeenCalledWith(expect.stringContaining("connection lost"));
       } finally {
@@ -272,6 +272,87 @@ describe("createNoteWithMentions", () => {
       const noteRows = await db.select().from(notes);
       expect(noteRows.map((n) => n.body)).toEqual([body]);
       expect(await db.select().from(notifications)).toHaveLength(0);
+    });
+  });
+});
+
+describe("note rows returned to callers", () => {
+  it("createNoteWithMentions returns the created note row", async () => {
+    await withTestDb(async (db) => {
+      const author = await seedUser(db);
+      const dealId = await seedDeal(db, author.id, "all");
+      const signal = new AbortController().signal;
+
+      const r = await createNoteWithMentions(
+        db,
+        actorFor(author.id),
+        { entityType: "deal", entityId: dealId, body: "row please", pinned: true },
+        signal,
+      );
+
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      expect(r.value.id).toBeTruthy();
+      expect(r.value.body).toBe("row please");
+      expect(r.value.pinned).toBe(true);
+      expect(r.value.entityType).toBe("deal");
+      expect(r.value.createdAt).toBeInstanceOf(Date);
+    });
+  });
+
+  it("updateNoteWithMentions writes body and pinned together and returns the updated row", async () => {
+    await withTestDb(async (db) => {
+      const author = await seedUser(db);
+      const dealId = await seedDeal(db, author.id, "all");
+      const signal = new AbortController().signal;
+      const created = await createNoteWithMentions(
+        db,
+        actorFor(author.id),
+        { entityType: "deal", entityId: dealId, body: "before", pinned: false },
+        signal,
+      );
+      if (!created.ok) throw new Error("setup failed");
+
+      const r = await updateNoteWithMentions(
+        db,
+        actorFor(author.id),
+        created.value.id,
+        "after",
+        signal,
+        { pinned: true },
+      );
+
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      expect(r.value.body).toBe("after");
+      expect(r.value.pinned).toBe(true);
+    });
+  });
+
+  it("updateNoteWithMentions leaves the pin unchanged when pinned is omitted", async () => {
+    await withTestDb(async (db) => {
+      const author = await seedUser(db);
+      const dealId = await seedDeal(db, author.id, "all");
+      const signal = new AbortController().signal;
+      const created = await createNoteWithMentions(
+        db,
+        actorFor(author.id),
+        { entityType: "deal", entityId: dealId, body: "before", pinned: true },
+        signal,
+      );
+      if (!created.ok) throw new Error("setup failed");
+
+      const r = await updateNoteWithMentions(
+        db,
+        actorFor(author.id),
+        created.value.id,
+        "after",
+        signal,
+      );
+
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      expect(r.value.pinned).toBe(true);
     });
   });
 });

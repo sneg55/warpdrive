@@ -1,5 +1,5 @@
 import { applyImportedLeadHistory } from "@/features/leads/importedHistory";
-import { createLead } from "@/features/leads/leadActions";
+import { createLeadFromParsed } from "@/features/leads/leadActions";
 import { leadCreateInput } from "@/features/leads/schemas";
 import { err, ok, type Result } from "@/types/result";
 import type { ImportActor, RowError } from "./commitHelpers";
@@ -36,7 +36,12 @@ export async function applyCreateLead(
   const finalParsed = leadCreateInput.safeParse(candidate);
   if (finalParsed.success === false) return err(issuesOf(finalParsed.error));
 
-  const result = await createLead(tx, toEntityCreateSession(actor), finalParsed.data, signal);
+  const result = await createLeadFromParsed(
+    tx,
+    toEntityCreateSession(actor),
+    finalParsed.data,
+    signal,
+  );
   if (result.ok === false) return err(authorityError(result.error));
   if (ctx.source === "pipedrive") {
     await applyImportedLeadHistory(tx, result.value.id, data, signal);

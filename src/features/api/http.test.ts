@@ -10,6 +10,7 @@ describe("API error to status mapping", () => {
     expect(apiErrorStatus(ERROR_IDS.API_MEDIA_TYPE)).toBe(415);
     expect(apiErrorStatus(ERROR_IDS.API_QUERY_INVALID)).toBe(400);
     expect(apiErrorStatus(ERROR_IDS.API_BODY_MALFORMED)).toBe(400);
+    expect(apiErrorStatus(ERROR_IDS.API_BODY_TOO_LARGE)).toBe(413);
   });
 
   test("permission denials map to 403 and missing records to 404", () => {
@@ -17,6 +18,15 @@ describe("API error to status mapping", () => {
     expect(apiErrorStatus(ERROR_IDS.PERM_SEND_AUTHOR_REQUIRED)).toBe(403);
     expect(apiErrorStatus(ERROR_IDS.CONTACT_NOT_FOUND)).toBe(404);
     expect(apiErrorStatus(ERROR_IDS.LEAD_NOT_FOUND)).toBe(404);
+  });
+
+  test("note ids map to their statuses", () => {
+    expect(apiErrorStatus(ERROR_IDS.NOTE_NOT_FOUND)).toBe(404);
+    expect(apiErrorStatus(ERROR_IDS.NOTE_INPUT_INVALID)).toBe(400);
+  });
+
+  test("a deal parent answers 404 like the other parent kinds", () => {
+    expect(apiErrorStatus(ERROR_IDS.DEAL_NOT_FOUND)).toBe(404);
   });
 
   test("input validation maps to 400 and anything else falls back to 500", () => {

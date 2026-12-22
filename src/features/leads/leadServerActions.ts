@@ -9,8 +9,8 @@ import { SIG } from "@/features/identity/actions/sig";
 import { guardWrite } from "@/server/guardWrite";
 import { createContext } from "@/server/trpc/context";
 import { type ClientError, clientErr } from "@/types/actionResult";
-import { isLeadVisibleToSession } from "./createdVisibility";
-import { archiveLead, createLead, type LeadSession } from "./leadActions";
+import { createLeadWithVisibility } from "./createdVisibility";
+import { archiveLead, type LeadSession } from "./leadActions";
 import { bulkUpdateLeads } from "./leadBulk";
 import { type BulkConvertSummary, bulkConvertLeads } from "./leadBulkConvert";
 import { convertLead } from "./leadConvert";
@@ -65,13 +65,11 @@ export async function createLeadAction(
   const auth = await authorize(csrfToken);
   if (!auth.ok) return auth;
   const r = await guardWrite("createLeadAction", auth.session.userId, () =>
-    createLead(db, auth.session, input, SIG()),
+    createLeadWithVisibility(db, auth.session, input, SIG()),
   );
   if (!r.ok) return clientErr(r.error);
-  if (!(await isLeadVisibleToSession(db, auth.session, r.value.id, SIG()))) {
-    return { ok: true, value: null };
-  }
-  return { ok: true, value: { id: r.value.id } };
+  if (r.value.visible !== true) return { ok: true, value: null };
+  return { ok: true, value: { id: r.value.lead.id } };
 }
 
 export async function archiveLeadAction(

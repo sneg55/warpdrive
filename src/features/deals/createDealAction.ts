@@ -9,8 +9,7 @@ import { SIG } from "@/features/identity/actions/sig";
 import { guardWrite } from "@/server/guardWrite";
 import { createContext } from "@/server/trpc/context";
 import { type ClientError, clientErr } from "@/types/actionResult";
-import { isDealVisibleToSession } from "./createdVisibility";
-import { createDeal } from "./dealActions";
+import { createDealWithVisibility } from "./createdVisibility";
 import type { DealCreateInput } from "./schemas";
 
 export type CreateDealResult =
@@ -47,16 +46,13 @@ export async function createDealAction(
   };
 
   const result = await guardWrite("createDealAction", actor.id, () =>
-    createDeal(db, session, input, SIG()),
+    createDealWithVisibility(db, session, input, SIG()),
   );
   if (!result.ok) return clientErr(result.error);
-
-  if (!(await isDealVisibleToSession(db, session, result.value.id, SIG()))) {
-    return { ok: true, deal: null };
-  }
+  if (result.value.visible !== true) return { ok: true, deal: null };
 
   return {
     ok: true,
-    deal: { id: result.value.id, updatedAt: result.value.updatedAt.toISOString() },
+    deal: { id: result.value.deal.id, updatedAt: result.value.deal.updatedAt.toISOString() },
   };
 }

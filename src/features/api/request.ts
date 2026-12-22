@@ -1,3 +1,4 @@
+import { API_MAX_BODY_BYTES } from "@/constants/apiLimits";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { err, ok, type Result } from "@/types/result";
 import type { ApiTokenHeaders } from "./auth";
@@ -25,8 +26,25 @@ export function firstIssueMessage(error: {
   return path.length > 0 ? `${path}: ${issue.message}` : issue.message;
 }
 
-async function readBodyText(request: Request, signal: AbortSignal): Promise<string> {
-  if (request.body === null) return "";
+function bodyTooLargeError(): AppError {
+  return new AppError(
+    ERROR_IDS.API_BODY_TOO_LARGE,
+    `request body exceeds ${API_MAX_BODY_BYTES} bytes`,
+  );
+}
+
+function declaredContentLength(value: string | null): number | null {
+  if (value === null) return null;
+  const parsed = Number.parseInt(value, 10);
+  if (Number.isNaN(parsed) || parsed < 0) return null;
+  return parsed;
+}
+
+async function readBodyText(
+  request: Request,
+  signal: AbortSignal,
+): Promise<Result<string, AppError>> {
+  if (request.body === null) return ok("");
   const reader = request.body.getReader();
   const cancel = (): void => {
     reader.cancel(signal.reason).catch(() => undefined);
@@ -34,14 +52,27 @@ async function readBodyText(request: Request, signal: AbortSignal): Promise<stri
   signal.addEventListener("abort", cancel, { once: true });
   const decoder = new TextDecoder();
   let text = "";
+  let totalBytes = 0;
   try {
     let chunk = await reader.read();
     while (!chunk.done) {
+      totalBytes += chunk.value.byteLength;
+      if (totalBytes > API_MAX_BODY_BYTES) {
+        reader.cancel().catch(() => undefined);
+        return err(bodyTooLargeError());
+      }
       text += decoder.decode(chunk.value, { stream: true });
       chunk = await reader.read();
     }
     signal.throwIfAborted();
-    return text + decoder.decode();
+    return ok(text + decoder.decode());
+  } catch (cause) {
+    if (signal.aborted) throw cause;
+    return err(
+      new AppError(ERROR_IDS.API_BODY_MALFORMED, "request body could not be read", {
+        cause: String(cause),
+      }),
+    );
   } finally {
     signal.removeEventListener("abort", cancel);
   }
@@ -55,20 +86,13 @@ export async function readJsonBody(
   if (isJsonContentType(request.headers.get("content-type")) !== true) {
     return err(new AppError(ERROR_IDS.API_MEDIA_TYPE, "Content-Type must be application/json"));
   }
-  let text: string;
-  try {
-    text = await readBodyText(request, signal);
-  } catch (cause) {
-    if (signal.aborted) throw cause;
-    return err(
-      new AppError(ERROR_IDS.API_BODY_MALFORMED, "request body could not be read", {
-        cause: String(cause),
-      }),
-    );
-  }
+  const declared = declaredContentLength(request.headers.get("content-length"));
+  if (declared !== null && declared > API_MAX_BODY_BYTES) return err(bodyTooLargeError());
+  const text = await readBodyText(request, signal);
+  if (!text.ok) return text;
   signal.throwIfAborted();
   try {
-    return ok(JSON.parse(text));
+    return ok(JSON.parse(text.value));
   } catch {
     return err(new AppError(ERROR_IDS.API_BODY_MALFORMED, "request body is not valid JSON"));
   }

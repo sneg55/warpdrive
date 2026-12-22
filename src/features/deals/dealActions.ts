@@ -23,7 +23,7 @@ import { publishBoardEvent } from "@/server/realtime/events";
 import { err, ok, type Result } from "@/types/result";
 import { midpoint } from "./boardPosition";
 import { validateDealCustomFieldsForCreate } from "./dealCustomFieldsValidation";
-import { dealCreateInput } from "./schemas";
+import { type DealCreateParsed, dealCreateInput } from "./schemas";
 
 export type CreateDealSession = EntityCreateSession;
 
@@ -33,7 +33,15 @@ export async function createDeal(
   raw: unknown,
   signal: AbortSignal,
 ): Promise<Result<typeof deals.$inferSelect, AppError>> {
-  const input = dealCreateInput.parse(raw);
+  return createDealFromParsed(db, session, dealCreateInput.parse(raw), signal);
+}
+
+export async function createDealFromParsed(
+  db: DbOrTx,
+  session: CreateDealSession,
+  input: DealCreateParsed,
+  signal: AbortSignal,
+): Promise<Result<typeof deals.$inferSelect, AppError>> {
   signal.throwIfAborted();
 
   if (session.isAdmin !== true && session.flags["deal.create"] !== true) {

@@ -39,7 +39,7 @@ When in local development (either `pnpm dev` as per [quickstart](../README.md#qu
 
 ## Endpoints
 
-The API at the moment ships three endpoints, which together support the contact-form flow: look the person up by email, create the person when the array is empty, then create the lead carrying the person's `id`. Every endpoint validates input with the same schema and calls the same create action as the app UI and the corresponding MCP tool, so behavior cannot drift between surfaces. The full machine-readable contract is served at `GET /api/v1/openapi.json` (OpenAPI 3.1, public, generated from those same schemas).
+The API at the moment ships five endpoints across three resources, which together support the contact-form flow: look the person up by email, create the person when the array is empty, create the lead carrying the person's `id`, then attach the form message as a note on the person. Every endpoint validates input with the same schema and calls the same create action as the app UI and the corresponding MCP tool, so behavior cannot drift between surfaces. The full machine-readable contract is served at `GET /api/v1/openapi.json` (OpenAPI 3.1, public, generated from those same schemas).
 
 ### Create a person
 
@@ -100,6 +100,48 @@ Only `title` is required. Three points worth knowing:
 
 Returns `201` with the created lead record. In the rare case where the created lead is not visible to the bound user (a restrictive default visibility combined with an owner other than the bound user), the response is `201` with `{ "created": true }` and no record, matching what the MCP tool returns in the same situation.
 
+### Notes
+
+Notes are free-text records attached to exactly one parent (`personId`, `dealId`, `orgId` or `leadId`). Bodies are plain text: the API stores what it receives without sanitizing, and the app renders bodies as text, so HTML tags show up literally. The author is always the token's user; `createdAt` and `updatedAt` are server-set. Notes understand `@mentions`: the same resolution the UI uses runs on create and update, so a mentioned user is notified once per note.
+
+#### List notes on a parent
+
+`GET /api/v1/notes?personId=<uuid>`
+
+Exactly one of `personId`, `dealId`, `orgId`, `leadId` is required; passing none or several returns `400 E_API_005`. Optional `start` (default 0) and `limit` (default 100, max 500) paginate. Returns `200` with an array of note records, pinned notes first, then newest first. The parent must be visible to the token's user, or the request fails with the same visibility error the write paths return.
+
+#### Read one note
+
+`GET /api/v1/notes/{id}`
+
+Returns `200` with the note record. A missing, deleted, or invisible note all answer the same `404 E_NOTE_001`, so a token cannot probe for note ids.
+
+#### Create a note
+
+`POST /api/v1/notes`
+
+```json
+{
+  "personId": "b15f0e64-8d1c-4f3a-9e2b-6a7c5d4e3f21",
+  "body": "Contact form\nemail: jane@example.com\npage: https://simevo.com/partner/\nmessage: Please contact me.",
+  "pinned": false
+}
+```
+
+Exactly one parent field is required. `body` is required, 1 to 50,000 characters of plain text. `pinned` is optional and defaults to `false`; pinned notes sort first in lists. The parent must be visible to the token's user, or the request fails before anything is written. Returns `201` with the created note record. Mentions in the body notify the mentioned users exactly as they do in the UI.
+
+#### Update a note
+
+`PUT /api/v1/notes/{id}`
+
+```json
+{ "body": "Corrected text", "pinned": true }
+```
+
+`body` follows the same rules as on create. `pinned` is an ordinary field written in the same update; omitting it leaves the pin unchanged. The parent cannot be changed: sending `personId`, `dealId`, `orgId`, or `leadId` returns `400 E_NOTE_002`. Returns `200` with the updated record; an update that changes nothing still bumps `updatedAt`. An edit notifies only users newly mentioned by it. Missing, deleted, and invisible notes answer the same `404 E_NOTE_001` as the read.
+
+There is no delete operation for notes; notes deleted in the app disappear from every read.
+
 ## Errors
 
 Every failure returns a JSON body in one shape, carrying a stable error id and a matching HTTP status:
@@ -111,12 +153,14 @@ Every failure returns a JSON body in one shape, carrying a stable error id and a
 | Status | Meaning | Error ids |
 | --- | --- | --- |
 | 400 | Request body or query invalid | the input-validation id of the target entity, e.g. `E_CONTACT_010` or `E_LEAD_010`; invalid custom field values are `E_CF_003`; malformed JSON body is `E_API_006`; missing or invalid query parameter is `E_API_005` |
+| 413 | Request body is over 1 MiB (1,048,576 bytes) | `E_API_012` |
 | 415 | Request `Content-Type` is not `application/json` | `E_API_004` |
 | 401 | Token missing, unknown, or malformed | `E_API_001` |
 | 401 | Token revoked, or its user disabled | `E_API_002` |
 | 403 | Token lacks the route's scope | `E_API_003` |
 | 403 | The bound user may not perform the action | `E_PERM_*` |
-| 404 | Record does not exist or is not visible to the bound user | the entity's not-found id, e.g. `E_CONTACT_001` for a person, `E_USER_001` for an owner |
+| 404 | Record does not exist or is not visible to the bound user | the entity's not-found id, e.g. `E_CONTACT_001` for a person, `E_DEAL_001` for a deal, `E_NOTE_001` for a note in any state, `E_USER_001` for an owner |
+| 400 | Note input invalid | `E_NOTE_002` |
 
 Not-visible resources answer `404`, never `403`, so the API does not leak the existence of records outside the caller's visibility.
 
