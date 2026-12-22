@@ -114,6 +114,8 @@ describe("PATCH /api/v1/deals/{id} status", () => {
       });
       expect(lost.status).toBe(200);
       expect(await lost.json()).toMatchObject({ lostReasonId: reason.id, lostReason: "Price" });
+      const uppercase = await patch({ status: "lost", lostReasonId: reason.id.toUpperCase() });
+      expect(uppercase.status).toBe(200);
     });
   });
 
@@ -168,14 +170,16 @@ describe("PATCH /api/v1/deals/{id} stage and fields", () => {
     });
   });
 
-  test("the current stage keeps the card position and the time in stage", async () => {
+  test("the current stage keeps the card position and the time in stage, also for an uppercase id", async () => {
     await withTestDb(async (db) => {
       const { board, deal, patch } = await setup(db, {
         stageEnteredAt: CLOSED_AT,
         boardPosition: "3",
       });
-      expect((await patch({ stageId: board.first })).status).toBe(200);
-      expect(await reload(db, deal.id)).toEqual(deal);
+      for (const stageId of [board.first, board.first.toUpperCase()]) {
+        expect((await patch({ stageId })).status).toBe(200);
+        expect(await reload(db, deal.id)).toEqual(deal);
+      }
     });
   });
 

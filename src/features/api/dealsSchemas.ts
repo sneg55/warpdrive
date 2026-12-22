@@ -34,7 +34,16 @@ export const apiDealPatchInput = dealUpdateInput
     lostReasonName: true,
     customFields: true,
   })
-  .extend({ stageId: z.string().uuid().optional() })
+  .extend({
+    stageId: z.string().uuid().toLowerCase().optional(),
+    lostReasonId: z
+      .string()
+      .uuid()
+      .toLowerCase()
+      .nullable()
+      .optional()
+      .describe(dealUpdateInput.shape.lostReasonId.description ?? ""),
+  })
   .strict()
   .refine(
     (v) =>
