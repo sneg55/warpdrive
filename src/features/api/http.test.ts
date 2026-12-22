@@ -20,6 +20,16 @@ describe("API error to status mapping", () => {
     expect(apiErrorStatus(ERROR_IDS.LEAD_NOT_FOUND)).toBe(404);
   });
 
+  test("deal and pipeline ids map to their statuses", () => {
+    expect(apiErrorStatus(ERROR_IDS.DEAL_NOT_FOUND)).toBe(404);
+    expect(apiErrorStatus(ERROR_IDS.PIPELINE_NOT_FOUND)).toBe(404);
+    expect(apiErrorStatus(ERROR_IDS.DEAL_STAGE_MISMATCH)).toBe(400);
+    expect(apiErrorStatus(ERROR_IDS.DEAL_LOST_REASON_INVALID)).toBe(400);
+    expect(apiErrorStatus(ERROR_IDS.DEAL_LOST_REASON_MISSING)).toBe(400);
+    expect(apiErrorStatus(ERROR_IDS.DEAL_INPUT_INVALID)).toBe(400);
+    expect(apiErrorStatus(ERROR_IDS.DEAL_STATUS_TRANSITION_INVALID)).toBe(409);
+  });
+
   test("note ids map to their statuses", () => {
     expect(apiErrorStatus(ERROR_IDS.NOTE_NOT_FOUND)).toBe(404);
     expect(apiErrorStatus(ERROR_IDS.NOTE_INPUT_INVALID)).toBe(400);

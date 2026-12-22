@@ -24,7 +24,7 @@ Properties of a token:
 - **Storage**: only the SHA-256 hash of the secret is stored, compared in constant time. The full token is displayed exactly once, at creation, and is never retrievable again.
 - **Lifetime**: a token never expires. Disabling it is revocation, which is immediate and final; there is no un-revoke. Rotation means creating a new token and revoking the old one. Disabling the owning user disables their tokens.
 - **Naming**: every token carries a required name, so the management list stays readable. There is no per-user limit on token count.
-- **Scopes**: `read` and `write`, both granted by default, enforced per route: `GET` requires `read`, `POST` requires `write`.
+- **Scopes**: `read` and `write`, both granted by default, enforced per route: `GET` requires `read`, `POST`, `PUT` and `PATCH` require `write`.
 - **Usage tracking**: `last_used_at` is updated at most once per minute per token, so the hot path stays one indexed lookup plus one conditional write.
 
 A token acts as the user it is bound to: the same permissions, the same visibility groups, the same change log entries. The history shows that user as the actor, so point integrations at a dedicated integration user when machine actions should be attributable to the machine rather than to a person. Tokens are for server-side use only. The API sends no CORS response headers, so browser code on another origin can neither read an API response nor complete the preflight that a request carrying the token header requires: the browser blocks the request before it is sent, which keeps other websites from driving the API through a visitor's browser. That is a browser-enforced convenience, not the security boundary: CORS applies only to browsers, and a token visible in a public page can simply be copied and replayed from a server. There is no rate limiting; revocation is the kill switch, and abuse is observable through `last_used_at`.
@@ -39,7 +39,7 @@ When in local development (either `pnpm dev` as per [quickstart](../README.md#qu
 
 ## Endpoints
 
-The API at the moment ships five endpoints across three resources, which together support the contact-form flow: look the person up by email, create the person when the array is empty, create the lead carrying the person's `id`, then attach the form message as a note on the person. Every endpoint validates input with the same schema and calls the same create action as the app UI and the corresponding MCP tool, so behavior cannot drift between surfaces. The full machine-readable contract is served at `GET /api/v1/openapi.json` (OpenAPI 3.1, public, generated from those same schemas).
+The API covers persons, leads, notes and deals. Persons, leads and notes together support the contact-form flow: look the person up by email, create the person when the array is empty, create the lead carrying the person's `id`, then attach the form message as a note on the person. Deals support automations such as moving a deal when an offer is sent and closing it when the ERP receives the order. Every endpoint validates input with the same schema and calls the same create action as the app UI and the corresponding MCP tool, so behavior cannot drift between surfaces. The full machine-readable contract is served at `GET /api/v1/openapi.json` (OpenAPI 3.1, public, generated from those same schemas).
 
 ### Create a person
 
@@ -142,6 +142,88 @@ Exactly one parent field is required. `body` is required, 1 to 50,000 characters
 
 There is no delete operation for notes; notes deleted in the app disappear from every read.
 
+### Deals
+
+A deal record holds `id`, `title`, `value`, `status` (`open`, `won` or `lost`), `pipelineId`, `stageId`, `personId`, `orgId`, `ownerId`, `expectedCloseDate`, `wonTime`, `lostTime`, `lostReasonId`, `lostReason`, `customFields`, `archivedAt`, `createdAt` and `updatedAt`. `value` is sent as a number and returned as a decimal string, such as `"11850.00"`. There is no currency field.
+
+#### List pipelines and stages
+
+`GET /api/v1/pipelines` returns `200` with the active pipelines the token's user can see: `[{ "id", "name" }]`.
+
+`GET /api/v1/pipelines/{id}/stages` returns `200` with the stages in board order: `[{ "id", "name", "position" }]`. An unknown, archived or invisible pipeline answers `404 E_PIPELINE_001`.
+
+#### List lost reasons
+
+`GET /api/v1/lost-reasons` returns `200` with the active lost reasons and one workspace-wide flag:
+
+```json
+{
+  "requiresLostReason": true,
+  "lostReasons": [{ "id": "5a1f7c2e-3b64-4c0d-8f1e-9d2b6a7c4e10", "name": "Price" }]
+}
+```
+
+#### List deals
+
+`GET /api/v1/deals?status=open&customFields.odoo_order_id=SO-2026-00417`
+
+Returns `200` with an array of deals, newest first. Archived deals are left out, as in the app's lists; reading one by id still works. Every parameter is optional, and filters combine with AND:
+
+- `personId`, `orgId`: UUIDs.
+- `status`: `open`, `won` or `lost`. Without it, deals of every status are returned.
+- `customFields.<key>`: an exact, case-sensitive match on an active custom field of type text. The key is generated from the field name in lowercase with underscores, so "Odoo order ID" becomes `odoo_order_id`. The prefix keeps a field named "Status" apart from the `status` parameter.
+- `start` (default 0) and `limit` (default 100, max 500).
+
+A filter is never ignored. An unknown parameter, an unknown or archived custom field, a field of another type, an empty value, or a parameter given twice answers `400 E_API_005`. Several deals may share one order number, and all of them are returned.
+
+#### Read one deal
+
+`GET /api/v1/deals/{id}`
+
+Returns `200` with the deal. A missing, deleted, or invisible deal answers `404 E_DEAL_001`.
+
+#### Create a deal
+
+`POST /api/v1/deals`
+
+```json
+{
+  "title": "Acme retrofit",
+  "pipelineId": "3f0c7d7e-6f1a-4a51-9d52-0b8f2a1c9e10",
+  "stageId": "7d4b2a9e-1c3f-4e8a-8b7d-2f6e5a4c3b21",
+  "personId": "b15f0e64-8d1c-4f3a-9e2b-6a7c5d4e3f21",
+  "orgId": null,
+  "value": 12000,
+  "expectedCloseDate": "2027-01-31",
+  "customFields": { "odoo_order_id": "SO-2026-00417" }
+}
+```
+
+`title`, `pipelineId` and `stageId` are required, and the stage must belong to the pipeline (`400 E_DEAL_003`). The deal starts `open` and belongs to the token's user. Custom fields marked required or important in the app are required here too, and an unknown custom field key answers `400 E_CF_003`. Returns `201` with the created deal, or `{ "created": true }` when the token's user cannot see it.
+
+#### Update, move or close a deal
+
+`PATCH /api/v1/deals/{id}`
+
+```json
+{
+  "stageId": "a1e2c3d4-0000-4000-8000-000000000001",
+  "status": "won",
+  "value": 11850,
+  "customFields": { "odoo_order_id": "SO-2026-00417" }
+}
+```
+
+Only the fields sent are changed: `title`, `value`, `expectedCloseDate`, `personId`, `orgId`, `stageId`, `status`, `lostReasonId`, `lostReasonName`, `lostReason` and `customFields`. Custom fields that are not sent keep their values. The request is all or nothing: when any part is refused, nothing is written. There is no version check, so the last write wins. Returns `200` with the updated deal.
+
+- `stageId` must belong to the deal's own pipeline (`400 E_DEAL_003`). The deal goes to the bottom of the new stage. Sending the current stage leaves the card and its time in stage alone.
+- `status` moves an open deal to `won` or `lost`. Repeating the current status is safe and keeps the original close time, so a retry with the same body only refreshes `updatedAt`. Switching between `won` and `lost`, or going back to `open`, answers `409 E_DEAL_021`.
+- `lostReasonId` or `lostReasonName` picks an active lost reason, and `lostReason` is a free-text comment. They are only accepted together with `status` `lost`. A missing reason answers `400 E_DEAL_018` when the workspace requires one, and an unknown reason answers `400 E_DEAL_005`.
+
+Followers and the won or lost audience are notified as they are in the app. A retry that changes nothing notifies nobody.
+
+Not covered: archiving, deleting, labels, participants, products, changing the owner, and moving a deal to another pipeline.
+
 ## Errors
 
 Every failure returns a JSON body in one shape, carrying a stable error id and a matching HTTP status:
@@ -161,6 +243,9 @@ Every failure returns a JSON body in one shape, carrying a stable error id and a
 | 403 | The bound user may not perform the action | `E_PERM_*` |
 | 404 | Record does not exist or is not visible to the bound user | the entity's not-found id, e.g. `E_CONTACT_001` for a person, `E_DEAL_001` for a deal, `E_NOTE_001` for a note in any state, `E_USER_001` for an owner |
 | 400 | Note input invalid | `E_NOTE_002` |
+| 400 | Deal input invalid | `E_DEAL_022`; a stage outside the pipeline is `E_DEAL_003`, an unknown lost reason `E_DEAL_005`, a missing required one `E_DEAL_018` |
+| 404 | Pipeline does not exist or is not visible to the bound user | `E_PIPELINE_001` |
+| 409 | A closed deal cannot be reopened or switched to the other outcome | `E_DEAL_021` |
 
 Not-visible resources answer `404`, never `403`, so the API does not leak the existence of records outside the caller's visibility.
 
@@ -176,7 +261,7 @@ Each request resolves the token by its public id, compares the secret hash in co
 
 ## What is deliberately not implemented
 
-- **No updates.** When update endpoints arrive, the optimistic-concurrency timestamp the UI sends will be optional on this API: enforced when the caller provides it, last write wins when it does not.
+- **No version check on updates.** Notes and deals can be updated, and persons and leads cannot yet. An update does not take the optimistic-concurrency timestamp the UI sends: the last write wins.
 - **No deletes.** None of the planned integrations needs one.
 - **No rate limiting, no CORS.** The API sends no CORS response headers, so browser code on another origin can neither read responses nor pass the preflight a request with the token header needs. Tokens are server-side credentials; revocation and `last_used_at` are the controls.
 - **No second authentication surface for MCP.** The MCP server keeps its own OAuth flow; API tokens are accepted only under `/api/v1`.

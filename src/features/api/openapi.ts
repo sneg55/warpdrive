@@ -1,12 +1,10 @@
 import "./zodOpenApi";
-import {
-  OpenAPIRegistry,
-  OpenApiGeneratorV31,
-  type ZodContentObject,
-} from "@asteasolutions/zod-to-openapi";
+import { OpenAPIRegistry, OpenApiGeneratorV31 } from "@asteasolutions/zod-to-openapi";
 import { z } from "zod";
 import { personCreateInput } from "@/features/contacts/schemas";
 import { leadCreateInput } from "@/features/leads/schemas";
+import { registerDealPaths } from "./openapiDeals";
+import { jsonContent } from "./openapiShared";
 
 const contactPoint = z.object({
   label: z.string(),
@@ -112,11 +110,6 @@ const emailQuery = z.object({
 const leadCreateBody = leadCreateInput.extend({
   sourceOrigin: z.string().max(60).default("api"),
 });
-
-function jsonContent(schema: z.ZodType, example?: unknown): ZodContentObject {
-  if (example === undefined) return { "application/json": { schema } };
-  return { "application/json": { schema, example } };
-}
 
 export function buildOpenApiDocument() {
   const registry = new OpenAPIRegistry();
@@ -388,6 +381,8 @@ export function buildOpenApiDocument() {
       ...serverErrors,
     },
   });
+
+  registerDealPaths(registry, errorRef, { ...authErrors, ...serverErrors });
 
   const generator = new OpenApiGeneratorV31(registry.definitions);
   return generator.generateDocument({
