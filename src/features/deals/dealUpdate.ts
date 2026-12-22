@@ -109,6 +109,7 @@ export async function updateDeal(
     const targetsVisible = await assertContactTargetsVisible(tx, session, input, signal);
     if (targetsVisible.ok === false) return targetsVisible;
 
+    let lostReasonName: string | null = null;
     if (
       input.status === "lost" &&
       (before.status !== "lost" ||
@@ -118,6 +119,7 @@ export async function updateDeal(
       const reason = await resolveLostReason(tx, input, signal);
       if (reason.ok === false) return reason;
       patch.lostReasonId = reason.value?.id ?? null;
+      lostReasonName = reason.value?.name ?? null;
     } else if (input.status !== undefined && input.status !== "lost") {
       patch.lostReasonId = null;
     }
@@ -149,7 +151,11 @@ export async function updateDeal(
       throw new AppError(ERROR_IDS.DB_INVARIANT, "updateDeal: UPDATE RETURNING produced undefined");
     }
 
-    await logDealUpdateChanges(tx, { input, before, after: row, actorId: session.id }, signal);
+    await logDealUpdateChanges(
+      tx,
+      { input, before, after: row, lostReasonName, actorId: session.id },
+      signal,
+    );
 
     if (input.labels !== undefined) {
       await syncEntityLabelNames(tx, "deal", row.id, row.labels, signal);

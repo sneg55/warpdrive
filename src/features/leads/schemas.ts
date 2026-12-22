@@ -4,11 +4,12 @@ import type { CustomFieldSortKey } from "@/features/custom-fields/sortKey";
 import { customFieldSortKeySchema } from "@/features/custom-fields/sortKeySchema";
 import { labelNameArray } from "@/features/labels/labelsSchema";
 import { buildFilterSchema } from "@/schemas/filterCondition";
+import { moneyAmount } from "@/schemas/moneyAmount";
 import { LEAD_CONDITION_CONFIG } from "./leadFilterFields";
 
 export const leadCreateInput = z.object({
   title: z.string().min(1).max(255),
-  value: z.number().nonnegative().multipleOf(0.01).nullable().default(null),
+  value: moneyAmount.nullable().default(null),
   personId: z.string().uuid().nullable().default(null),
   orgId: z.string().uuid().nullable().default(null),
   expectedCloseDate: z.string().date().nullable().default(null),
@@ -117,7 +118,7 @@ export const leadUpdateInput = z.object({
   leadId: z.string().uuid(),
   expectedUpdatedAt: z.string().datetime(),
   title: z.string().trim().min(1).max(255).optional(),
-  value: z.number().nonnegative().multipleOf(0.01).nullable().optional(),
+  value: moneyAmount.nullable().optional(),
   ownerId: z.string().uuid().optional(),
   expectedCloseDate: z.string().date().nullable().optional(),
   labels: labelNameArray.optional(),

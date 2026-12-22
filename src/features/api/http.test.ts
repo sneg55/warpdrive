@@ -10,6 +10,7 @@ describe("API error to status mapping", () => {
     expect(apiErrorStatus(ERROR_IDS.API_MEDIA_TYPE)).toBe(415);
     expect(apiErrorStatus(ERROR_IDS.API_QUERY_INVALID)).toBe(400);
     expect(apiErrorStatus(ERROR_IDS.API_BODY_MALFORMED)).toBe(400);
+    expect(apiErrorStatus(ERROR_IDS.API_BODY_NUL_CHARACTER)).toBe(400);
     expect(apiErrorStatus(ERROR_IDS.API_BODY_TOO_LARGE)).toBe(413);
   });
 

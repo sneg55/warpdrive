@@ -2,13 +2,14 @@ import { z } from "zod";
 import { DEAL_STATUS } from "@/constants/dealStatus";
 import { SOURCE_CHANNEL_KEYS } from "@/constants/sourceChannels";
 import { labelNameArray } from "@/features/labels/labelsSchema";
+import { moneyAmount } from "@/schemas/moneyAmount";
 
 const labelsArray = labelNameArray;
 const labelsField = labelsArray.default([]);
 
 export const dealCreateInput = z.object({
   title: z.string().min(1).max(255),
-  value: z.number().nonnegative().multipleOf(0.01).nullable().default(null),
+  value: moneyAmount.nullable().default(null),
   pipelineId: z.string().uuid(),
   stageId: z.string().uuid(),
   personId: z.string().uuid().nullable().default(null),
@@ -29,7 +30,7 @@ export const dealUpdateInput = z.object({
   dealId: z.string().uuid(),
   expectedUpdatedAt: z.string().datetime(),
   title: z.string().min(1).max(255).optional(),
-  value: z.number().nonnegative().multipleOf(0.01).nullable().optional(),
+  value: moneyAmount.nullable().optional(),
   expectedCloseDate: z.string().date().nullable().optional(),
   status: z.enum(DEAL_STATUS).optional(),
   lostReason: z

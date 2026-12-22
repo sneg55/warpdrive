@@ -144,7 +144,7 @@ There is no delete operation for notes; notes deleted in the app disappear from 
 
 ### Deals
 
-A deal record holds `id`, `title`, `value`, `status` (`open`, `won` or `lost`), `pipelineId`, `stageId`, `personId`, `orgId`, `ownerId`, `expectedCloseDate`, `wonTime`, `lostTime`, `lostReasonId`, `lostReason`, `customFields`, `archivedAt`, `createdAt` and `updatedAt`. `value` is sent as a number and returned as a decimal string, such as `"11850.00"`. There is no currency field.
+A deal record holds `id`, `title`, `value`, `status` (`open`, `won` or `lost`), `pipelineId`, `stageId`, `personId`, `orgId`, `ownerId`, `expectedCloseDate`, `wonTime`, `lostTime`, `lostReasonId`, `lostReason`, `customFields`, `archivedAt`, `createdAt` and `updatedAt`. `value` is sent as a number up to 999,999,999,999.99 and returned as a decimal string, such as `"11850.00"`. There is no currency field.
 
 #### List pipelines and stages
 
@@ -234,7 +234,7 @@ Every failure returns a JSON body in one shape, carrying a stable error id and a
 
 | Status | Meaning | Error ids |
 | --- | --- | --- |
-| 400 | Request body or query invalid | the input-validation id of the target entity, e.g. `E_CONTACT_010` or `E_LEAD_010`; invalid custom field values are `E_CF_003`; malformed JSON body is `E_API_006`; missing or invalid query parameter is `E_API_005` |
+| 400 | Request body or query invalid | the input-validation id of the target entity, e.g. `E_CONTACT_010` or `E_LEAD_010`; invalid custom field values are `E_CF_003`; malformed JSON body is `E_API_006`; a NUL character in any text of the body is `E_API_013`; missing or invalid query parameter is `E_API_005` |
 | 413 | Request body is over 1 MiB (1,048,576 bytes) | `E_API_012` |
 | 415 | Request `Content-Type` is not `application/json` | `E_API_004` |
 | 401 | Token missing, unknown, or malformed | `E_API_001` |

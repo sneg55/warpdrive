@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { dealCreateInput } from "./schemas";
+import { dealCreateInput, dealUpdateInput } from "./schemas";
 
 const base = {
   title: "Deal",
@@ -24,4 +24,13 @@ it("sourceChannel accepts a known key, rejects unknown, defaults null", () => {
   );
   expect(dealCreateInput.safeParse({ ...base, sourceChannel: "nope" }).success).toBe(false);
   expect(dealCreateInput.parse(base).sourceChannel).toBeNull();
+});
+
+it("update refuses a value the column cannot hold", () => {
+  const update = {
+    dealId: "11111111-1111-4111-8111-111111111111",
+    expectedUpdatedAt: "2026-01-01T00:00:00.000Z",
+  };
+  expect(dealUpdateInput.safeParse({ ...update, value: 999_999_999_999.99 }).success).toBe(true);
+  expect(dealUpdateInput.safeParse({ ...update, value: 1_000_000_000_000 }).success).toBe(false);
 });

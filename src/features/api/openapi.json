@@ -409,6 +409,7 @@
               "null"
             ],
             "minimum": 0,
+            "maximum": 999999999999.99,
             "default": null
           },
           "personId": {
@@ -869,6 +870,7 @@
               "null"
             ],
             "minimum": 0,
+            "maximum": 999999999999.99,
             "default": null
           },
           "personId": {
@@ -920,7 +922,8 @@
               "number",
               "null"
             ],
-            "minimum": 0
+            "minimum": 0,
+            "maximum": 999999999999.99
           },
           "expectedCloseDate": {
             "type": [

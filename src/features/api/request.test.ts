@@ -37,6 +37,14 @@ function chunkedJsonRequest(chunks: readonly string[]): Request {
   return new Request("http://localhost/api/v1/leads", init);
 }
 
+function jsonRequest(body: string): Request {
+  return new Request("http://localhost/api/v1/leads", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body,
+  });
+}
+
 describe("readJsonBody", () => {
   test("parses a complete JSON body", async () => {
     const request = new Request("http://localhost/api/v1/leads", {
@@ -46,6 +54,31 @@ describe("readJsonBody", () => {
     });
     const result = await readJsonBody(request, AbortSignal.timeout(1000));
     expect(result).toEqual({ ok: true, value: { title: "Contact form" } });
+  });
+
+  test.each([
+    ["a value", '{"title":"a\\u0000b"}'],
+    ["a nested value", '{"customFields":{"notes":["ok","\\u0000"]}}'],
+    ["a value after an escaped backslash", '{"title":"\\\\\\u0000"}'],
+    ["a key", '{"customFields":{"a\\u0000b":1}}'],
+  ])("refuses a NUL character in %s", async (_name, body) => {
+    const result = await readJsonBody(jsonRequest(body), AbortSignal.timeout(1000));
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.id).toBe(ERROR_IDS.API_BODY_NUL_CHARACTER);
+  });
+
+  test("accepts text that spells out the NUL escape", async () => {
+    const body = JSON.stringify({ title: "\\u0000" });
+    const result = await readJsonBody(jsonRequest(body), AbortSignal.timeout(1000));
+    expect(result).toEqual({ ok: true, value: { title: "\\u0000" } });
+  });
+
+  test("accepts a deeply nested body", async () => {
+    const depth = 100_000;
+    const body = `{"extra":${"[".repeat(depth)}${"]".repeat(depth)}}`;
+    const result = await readJsonBody(jsonRequest(body), AbortSignal.timeout(5000));
+    expect(result.ok).toBe(true);
   });
 
   test("stops reading a stalled body when the request signal aborts", async () => {

@@ -3,12 +3,14 @@ import {
   CHANGE_FIELD_ORG,
   CHANGE_FIELD_PERSON,
   CHANGE_FIELD_SOURCE_CHANNEL_ID,
+  CHANGE_FIELD_STATUS,
   CHANGE_FIELD_TITLE,
   CHANGE_FIELD_VALUE,
   customFieldChangeField,
 } from "@/constants/changeLogFields";
 import type { deals } from "@/db/schema/deals";
 import { recordChange } from "@/features/collaboration/changeLog";
+import { lostStatusValue } from "@/features/deal-workspace/lostStatusValue";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
 import type { DealUpdateInput } from "./schemas";
 
@@ -85,11 +87,27 @@ function customFieldChanges(
 
 export async function logDealUpdateChanges(
   tx: DbOrTx,
-  args: { input: DealUpdateInput; before: DealRow; after: DealRow; actorId: string },
+  args: {
+    input: DealUpdateInput;
+    before: DealRow;
+    after: DealRow;
+    lostReasonName: string | null;
+    actorId: string;
+  },
   signal: AbortSignal,
 ): Promise<void> {
   const changes: { field: string; oldValue: unknown; newValue: unknown }[] = [];
 
+  if (args.before.status !== args.after.status) {
+    changes.push({
+      field: CHANGE_FIELD_STATUS,
+      oldValue: args.before.status,
+      newValue:
+        args.after.status === "lost"
+          ? lostStatusValue(args.lostReasonName, args.after.lostReason)
+          : args.after.status,
+    });
+  }
   if (args.input.labels !== undefined && !arraysEqual(args.before.labels, args.after.labels)) {
     changes.push({ field: "labels", oldValue: args.before.labels, newValue: args.after.labels });
   }

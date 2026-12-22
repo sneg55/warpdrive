@@ -4,6 +4,7 @@ import { err, ok, type Result } from "@/types/result";
 import type { ApiTokenHeaders } from "./auth";
 
 const JSON_MEDIA_TYPE = "application/json";
+const ESCAPED_NUL = /(?<!\\)(?:\\\\)*\\u0000/;
 
 export function headersOf(request: Request): ApiTokenHeaders {
   return {
@@ -92,7 +93,11 @@ export async function readJsonBody(
   if (!text.ok) return text;
   signal.throwIfAborted();
   try {
-    return ok(JSON.parse(text.value));
+    const value: unknown = JSON.parse(text.value);
+    if (!ESCAPED_NUL.test(text.value)) return ok(value);
+    return err(
+      new AppError(ERROR_IDS.API_BODY_NUL_CHARACTER, "request body contains a NUL character"),
+    );
   } catch {
     return err(new AppError(ERROR_IDS.API_BODY_MALFORMED, "request body is not valid JSON"));
   }

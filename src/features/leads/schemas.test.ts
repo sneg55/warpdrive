@@ -214,3 +214,14 @@ describe("leadListInput sort field", () => {
     expect(leadListInput.safeParse({ sort: { field: "score", dir: "asc" } }).success).toBe(false);
   });
 });
+
+describe("leadUpdateInput value", () => {
+  it("refuses a value the column cannot hold", () => {
+    const update = {
+      leadId: "11111111-1111-4111-8111-111111111111",
+      expectedUpdatedAt: "2026-01-01T00:00:00.000Z",
+    };
+    expect(leadUpdateInput.safeParse({ ...update, value: 999_999_999_999.99 }).success).toBe(true);
+    expect(leadUpdateInput.safeParse({ ...update, value: 1_000_000_000_000 }).success).toBe(false);
+  });
+});
