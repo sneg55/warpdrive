@@ -26,24 +26,34 @@ export async function createApiToken(
   input: CreateApiTokenInput,
   signal: AbortSignal,
 ): Promise<Result<CreatedApiToken, AppError>> {
-  signal.throwIfAborted();
   const generated = generateApiToken();
-  const [row] = await db
-    .insert(apiTokens)
-    .values({
-      tokenId: generated.tokenId,
-      secretHash: generated.secretHash,
-      userId: input.userId,
-      name: input.name,
-      scopes: input.scopes ?? DEFAULT_API_TOKEN_SCOPES,
-      createdBy: input.createdBy,
-    })
-    .returning();
-  signal.throwIfAborted();
-  if (row === undefined) {
-    return err(new AppError(ERROR_IDS.DB_INSERT_FAILED, "api token insert returned no rows"));
+  try {
+    signal.throwIfAborted();
+    return await db.transaction(async (tx) => {
+      signal.throwIfAborted();
+      const [row] = await tx
+        .insert(apiTokens)
+        .values({
+          tokenId: generated.tokenId,
+          secretHash: generated.secretHash,
+          userId: input.userId,
+          name: input.name,
+          scopes: input.scopes ?? DEFAULT_API_TOKEN_SCOPES,
+          createdBy: input.createdBy,
+        })
+        .returning();
+      signal.throwIfAborted();
+      if (row === undefined) {
+        return err(new AppError(ERROR_IDS.DB_INSERT_FAILED, "api token insert returned no rows"));
+      }
+      return ok({ token: generated.token, tokenId: generated.tokenId, row });
+    });
+  } catch (e) {
+    if (!signal.aborted || e !== signal.reason) throw e;
+    return err(
+      new AppError(ERROR_IDS.API_REQUEST_TIMEOUT, "api token was not created: request timed out"),
+    );
   }
-  return ok({ token: generated.token, tokenId: generated.tokenId, row });
 }
 
 export async function isActiveTokenSubject(
@@ -105,7 +115,6 @@ export async function revokeApiToken(
     .set({ revokedAt: new Date() })
     .where(and(eq(apiTokens.id, id), isNull(apiTokens.revokedAt)))
     .returning();
-  signal.throwIfAborted();
   return row ?? null;
 }
 
@@ -126,7 +135,6 @@ export async function revokeApiTokenForUser(
       ),
     )
     .returning();
-  signal.throwIfAborted();
   return row ?? null;
 }
 
