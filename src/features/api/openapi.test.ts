@@ -12,15 +12,22 @@ describe("OpenAPI document", () => {
     expect(generated).toBe(committed);
   });
 
-  test("the three v1 resources are documented with their methods", () => {
+  test("the v1 resources are documented with their methods", () => {
     const doc = buildOpenApiDocument();
     const paths = doc.paths ?? {};
     expect(Object.keys(paths).sort()).toEqual([
+      "/api/v1/deals",
+      "/api/v1/deals/{id}",
       "/api/v1/leads",
+      "/api/v1/lost-reasons",
       "/api/v1/notes",
       "/api/v1/notes/{id}",
       "/api/v1/persons",
+      "/api/v1/pipelines",
+      "/api/v1/pipelines/{id}/stages",
     ]);
+    expect(Object.keys(paths["/api/v1/deals"] ?? {}).sort()).toEqual(["get", "post"]);
+    expect(Object.keys(paths["/api/v1/deals/{id}"] ?? {}).sort()).toEqual(["get", "patch"]);
     expect(Object.keys(paths["/api/v1/persons"] ?? {}).sort()).toEqual(["get", "post"]);
     expect(paths["/api/v1/leads"]?.post).toBeDefined();
     expect(Object.keys(paths["/api/v1/notes"] ?? {}).sort()).toEqual(["get", "post"]);
@@ -44,11 +51,31 @@ describe("OpenAPI document", () => {
   test("every operation that reads a body declares the 413 for an oversized one", () => {
     const paths = buildOpenApiDocument().paths ?? {};
     const withBody = Object.values(paths)
-      .flatMap((path) => [path.post, path.put])
+      .flatMap((path) => [path.post, path.put, path.patch])
       .filter((operation) => operation !== undefined);
-    expect(withBody).toHaveLength(4);
+    expect(withBody).toHaveLength(6);
     for (const operation of withBody)
       expect(Object.keys(operation.responses ?? {})).toContain("413");
+  });
+
+  test("the deal list describes the custom field filter as prefixed query parameters", () => {
+    const parameters = buildOpenApiDocument().paths?.["/api/v1/deals"]?.get?.parameters ?? [];
+    expect(parameters).toContainEqual(
+      expect.objectContaining({
+        name: "customFields",
+        in: "query",
+        style: "form",
+        explode: true,
+        schema: expect.objectContaining({
+          example: { "customFields.odoo_order_id": "SO-2026-00417" },
+        }),
+      }),
+    );
+  });
+
+  test("deal update declares the 409 for a refused status change", () => {
+    const responses = buildOpenApiDocument().paths?.["/api/v1/deals/{id}"]?.patch?.responses ?? {};
+    expect(Object.keys(responses)).toEqual(expect.arrayContaining(["400", "404", "409"]));
   });
 
   test("person create declares the 404 it returns for an invisible organization", () => {
