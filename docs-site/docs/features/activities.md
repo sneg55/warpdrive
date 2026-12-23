@@ -41,6 +41,13 @@ midnight. Overlapping activities render side by side; past two lanes they collap
 into a counted "+N more" popover. The week shown is your local week, computed in
 your timezone rather than the server's.
 
+On a desktop, drag an activity on the week calendar to another hour or day to reschedule
+it, or drag its bottom edge to change how long it lasts. Both snap to the hour. All-day
+activities move between days. With the keyboard, press Space on an activity or its bottom
+edge, move with the arrow keys, and press Space again to drop. Saving needs the same
+permission as editing the activity; if it fails, the activity goes back and an error
+says why.
+
 ## Scheduling
 
 An activity can be created from the activities views, or directly on a deal, person,

@@ -30,6 +30,7 @@ function allDay(id: string): CalendarActivity {
 function renderLane(items: CalendarActivity[], rows: number, onOpenActivity = vi.fn()) {
   render(
     <AllDayLane
+      iso="2026-07-15"
       dayLabel="Wednesday 15 July 2026"
       items={items}
       rows={rows}
