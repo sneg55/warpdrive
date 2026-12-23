@@ -2,6 +2,7 @@ import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { listDefs } from "@/features/custom-fields/defsRepo";
 import { buildCustomFieldsSchema } from "@/features/custom-fields/validate";
+import { validateCustomFieldsPartial } from "@/features/custom-fields/validateForTarget";
 import { err, ok, type Result } from "@/types/result";
 
 export async function validateContactCustomFields(
@@ -21,4 +22,19 @@ export async function validateContactCustomFields(
     );
   }
   return ok(parsed.data);
+}
+
+export type CustomFieldsUpdateMode = "replace" | "merge";
+
+export async function resolveOrgCustomFields(
+  db: Db,
+  current: Record<string, unknown>,
+  sent: Record<string, unknown> | undefined,
+  mode: CustomFieldsUpdateMode,
+  signal: AbortSignal,
+): Promise<Result<Record<string, unknown>, AppError>> {
+  if (sent === undefined) return ok(current);
+  if (mode === "replace") return validateContactCustomFields(db, "organization", sent, signal);
+  const validated = await validateCustomFieldsPartial(db, "organization", sent, signal);
+  return validated.ok ? ok({ ...current, ...validated.value }) : validated;
 }

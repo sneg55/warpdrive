@@ -403,23 +403,6 @@ describe("PATCH /api/v1/organizations/{id}", () => {
     });
   });
 
-  test("sending customFields replaces the whole map, an empty object clears it", async () => {
-    await withTestDb(async (db) => {
-      const { userId, token } = await seedTokenUser(db, { isAdmin: true });
-      const id = await seedOrg(db, userId, "Acme", { customFields: { vat: "DE123", a: "b" } });
-
-      const cleared = await patchOrganization(
-        db,
-        patchRequest({ id, token, body: JSON.stringify({ customFields: {} }) }),
-        SIG(),
-        id,
-      );
-      expect(cleared.status).toBe(200);
-      const row = (await cleared.json()) as { customFields: Record<string, unknown> };
-      expect(row.customFields).toStrictEqual({});
-    });
-  });
-
   test("sending labels replaces the whole set", async () => {
     await withTestDb(async (db) => {
       const { userId, token } = await seedTokenUser(db, { isAdmin: true });

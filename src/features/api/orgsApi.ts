@@ -133,7 +133,9 @@ async function patchOrganizationsRequest(
   }
   const guarded = await guardWrite("patchOrganizations", auth.value.userId, async () => {
     const contactActor = await buildContactActor(db, auth.value.actor, signal);
-    const updated = await updateOrg(db, contactActor, { ...parsed.data, id: orgId }, signal);
+    const updated = await updateOrg(db, contactActor, { ...parsed.data, id: orgId }, signal, {
+      customFields: "merge",
+    });
     if (!updated.ok) return updated;
     return ok(apiJsonResponse(updated.value, 200));
   });

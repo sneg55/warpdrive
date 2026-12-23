@@ -19,7 +19,11 @@ import {
   ORG_COLUMN_SQL,
   ORG_FILTER_CONFIG,
 } from "./contactFilter";
-import { validateContactCustomFields } from "./customFieldsValidation";
+import {
+  type CustomFieldsUpdateMode,
+  resolveOrgCustomFields,
+  validateContactCustomFields,
+} from "./customFieldsValidation";
 import { orgCounts } from "./orgCounts";
 import { orgOrderBy } from "./orgSort";
 import type { ContactActor } from "./personsRepo";
@@ -154,6 +158,7 @@ export async function updateOrg(
   actor: ContactActor,
   input: OrgUpdateInput,
   signal: AbortSignal,
+  mode: { customFields?: CustomFieldsUpdateMode } = {},
 ): Promise<Result<Organization, AppError>> {
   signal.throwIfAborted();
 
@@ -176,20 +181,14 @@ export async function updateOrg(
     const addressError = rejectInvalidAddress(input.address);
     if (addressError !== null) return err(addressError);
 
-    let resolvedCustomFields: Record<string, unknown> = current.customFields as Record<
-      string,
-      unknown
-    >;
-    if (input.customFields !== undefined) {
-      const cfResult = await validateContactCustomFields(
-        tx,
-        "organization",
-        input.customFields,
-        signal,
-      );
-      if (cfResult.ok === false) return cfResult;
-      resolvedCustomFields = cfResult.value;
-    }
+    const customFields = await resolveOrgCustomFields(
+      tx,
+      current.customFields as Record<string, unknown>,
+      input.customFields,
+      mode.customFields ?? "replace",
+      signal,
+    );
+    if (customFields.ok === false) return customFields;
 
     const ownerResult = await resolveOwnerUpdate(tx, actor, input.ownerId, current.ownerId, signal);
     if (ownerResult.ok === false) return ownerResult;
@@ -200,7 +199,7 @@ export async function updateOrg(
         name: input.name ?? current.name,
         ownerId: ownerResult.value,
         address: input.address === undefined ? current.address : input.address,
-        customFields: resolvedCustomFields,
+        customFields: customFields.value,
         domain: input.domain === undefined ? current.domain : input.domain,
         industry: input.industry === undefined ? current.industry : input.industry,
         employeeCount:
