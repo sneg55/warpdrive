@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { organizations } from "@/db/schema";
 import { withTestDb } from "@/db/testing";
 import { seedUser } from "@/db/testing/factories";
-import { findOrgsByName } from "./orgsRepo";
+import { findOrgsByName } from "./findOrgsByName";
 import type { ContactActor } from "./personsRepo";
 
 function regularActor(id: string): ContactActor {
