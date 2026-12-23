@@ -64,6 +64,11 @@ function pressAndRelease(target: HTMLElement): void {
 }
 
 describe("Dialog", () => {
+  it("caps its column at the dialog width so long content cannot push the buttons out", () => {
+    render(<DialogWithSelect onClose={vi.fn()} />);
+    expect(screen.getByRole("dialog")).toHaveClass("grid-cols-1");
+  });
+
   it("stays open when a press that dismisses a nested Select lands on the overlay", async () => {
     const onClose = vi.fn();
     render(<DialogWithSelect onClose={onClose} />);
