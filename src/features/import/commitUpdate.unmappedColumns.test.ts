@@ -162,3 +162,19 @@ it("keeps a person's emails when a row matched by Pipedrive ID has no email", as
     expect(person?.primaryEmail).toBe(WORK_EMAIL.value);
   });
 });
+
+it("keeps the address parts the file has no value for", async () => {
+  await withTestDb(async (db) => {
+    const user = await seedUser(db);
+    const orgId = await seedOrg(db, user.id);
+    await db
+      .update(organizations)
+      .set({ address: { street: "Main St", city: "Boston", country: "US" } })
+      .where(eq(organizations.id, orgId));
+
+    await importUpdate(db, user.id, "organization", { name: "Acme", address: { city: "Salem" } });
+
+    const [org] = await db.select().from(organizations).where(eq(organizations.id, orgId));
+    expect(org?.address).toEqual({ street: "Main St", city: "Salem", country: "US" });
+  });
+});

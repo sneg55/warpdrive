@@ -2,6 +2,12 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.40.2 - 2026-12-23
+
+### Fixed
+
+- **import**: map plain Email and Phone columns and keep unmapped address parts
+
 ## 2.40.1 - 2026-12-23
 
 ### Fixed

@@ -24,6 +24,7 @@ import {
   resolveContactCustomFields,
   validateContactCustomFields,
 } from "./customFieldsValidation";
+import { mergeAddress } from "./mergeAddress";
 import { orgCounts } from "./orgCounts";
 import { orgOrderBy } from "./orgSort";
 import type { ContactActor } from "./personsRepo";
@@ -115,12 +116,21 @@ export async function createOrg(
   });
 }
 
+function resolveAddress(
+  stored: Organization["address"],
+  sent: AddressInput | null | undefined,
+  mode: "replace" | "merge",
+): Organization["address"] {
+  if (sent === undefined) return stored;
+  return mode === "merge" && sent !== null ? mergeAddress(stored, sent) : sent;
+}
+
 export async function updateOrg(
   db: Db,
   actor: ContactActor,
   input: OrgUpdateInput,
   signal: AbortSignal,
-  mode: { customFields?: CustomFieldsUpdateMode } = {},
+  mode: { customFields?: CustomFieldsUpdateMode; address?: "replace" | "merge" } = {},
 ): Promise<Result<Organization, AppError>> {
   signal.throwIfAborted();
 
@@ -161,7 +171,7 @@ export async function updateOrg(
       .set({
         name: input.name ?? current.name,
         ownerId: ownerResult.value,
-        address: input.address === undefined ? current.address : input.address,
+        address: resolveAddress(current.address, input.address, mode.address ?? "replace"),
         customFields: customFields.value,
         domain: input.domain === undefined ? current.domain : input.domain,
         industry: input.industry === undefined ? current.industry : input.industry,

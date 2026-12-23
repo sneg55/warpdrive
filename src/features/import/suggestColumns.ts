@@ -5,6 +5,15 @@ import { type MappableEntity, primaryEntityOf, qualifiedFieldLabel } from "./imp
 import { PIPEDRIVE_HEADER_PREFIX_ENTITIES, PIPEDRIVE_SYNONYMS } from "./pipedriveSynonyms";
 import type { ColumnChoice, ImportTarget } from "./wizardState";
 
+const PERSON_HEADER_ALIASES: ReadonlyMap<string, string> = new Map([
+  ["email", "emails.work"],
+  ["e-mail", "emails.work"],
+  ["email address", "emails.work"],
+  ["e-mail address", "emails.work"],
+  ["phone", "phones.work"],
+  ["phone number", "phones.work"],
+]);
+
 const PREFIX_PATTERN = /^([a-z]+)\s*-\s*(.+)$/;
 
 function normalize(value: string): string {
@@ -88,13 +97,19 @@ export function suggestColumns(
     };
   }
 
+  function fromPersonAlias({ text }: ParsedHeader): Match | null {
+    const field = primary === "person" ? PERSON_HEADER_ALIASES.get(text) : undefined;
+    if (field === undefined || !offered.has(`person:${field}`)) return null;
+    return { slot: `person:${field}`, choice: standardChoice("person", field), fallback: true };
+  }
+
   type Computed = { match: Match } | null;
 
   function computeMatch(parsed: ParsedHeader): Computed {
     if (parsed.prefix === null) return null;
     const synonym = fromSynonym(parsed);
     if (synonym === "hidden") return null;
-    const match = synonym ?? fromLabel(parsed) ?? fromCustom(parsed);
+    const match = synonym ?? fromLabel(parsed) ?? fromCustom(parsed) ?? fromPersonAlias(parsed);
     return match === null ? null : { match };
   }
 

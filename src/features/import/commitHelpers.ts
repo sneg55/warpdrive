@@ -124,7 +124,10 @@ export async function applyUpdate(
   }
   const parsed = orgUpdateInput.safeParse({ ...mapped, id: candidateId });
   if (parsed.success === false) return err(issuesOf(parsed.error));
-  const result = await updateOrg(tx, actor, parsed.data, signal, { customFields: "merge" });
+  const result = await updateOrg(tx, actor, parsed.data, signal, {
+    customFields: "merge",
+    address: "merge",
+  });
   if (result.ok === false) return err(authorityError(result.error));
   return ok(result.value.id);
 }

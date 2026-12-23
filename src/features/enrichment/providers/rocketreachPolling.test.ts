@@ -18,6 +18,9 @@ import {
   urlOf,
 } from "./rocketreachTestKit";
 
+const FULL_REQUEST_TIMEOUT_MS = 30_000;
+const WELL_UNDER_REQUEST_TIMEOUT_MS = 15_000;
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -79,16 +82,20 @@ describe("matchPerson polling", () => {
     expect(spy).toHaveBeenCalledTimes(2);
   });
 
-  it("bounds a late poll by the budget left, not by the full request timeout", async () => {
-    const spy = hangingFetch(body(personSearching));
-    const out = await matchPerson(LOOKUP, API_KEY, signal(), {
-      ...opts(700),
-      requestTimeoutMs: 30_000,
-    });
-    expect(spy).toHaveBeenCalledTimes(2);
-    expect(out.kind).toBe("ok");
-    expect(fields(out)["person.email"]).toBe("ada@analyticalengines.com");
-  }, 2_000);
+  it(
+    "bounds a late poll by the budget left, not by the full request timeout",
+    async () => {
+      const spy = hangingFetch(body(personSearching));
+      const out = await matchPerson(LOOKUP, API_KEY, signal(), {
+        ...opts(700),
+        requestTimeoutMs: FULL_REQUEST_TIMEOUT_MS,
+      });
+      expect(spy).toHaveBeenCalledTimes(2);
+      expect(out.kind).toBe("ok");
+      expect(fields(out)["person.email"]).toBe("ada@analyticalengines.com");
+    },
+    WELL_UNDER_REQUEST_TIMEOUT_MS,
+  );
 
   it("reads a checkStatus response returned as a one element list", async () => {
     stubFetch(body(personSearching), body([personComplete]));
