@@ -106,7 +106,7 @@ it("refuses a move by a viewer who may see the activity but not edit it", async 
   if (moved === null) throw new Error("expected a move");
   const result = await updateActivity(ctx.db, viewer, reschedulePatch(before, moved), SIG());
 
-  expect(result.ok ? null : result.error.id).toBe(ERROR_IDS.ACTIVITY_FORBIDDEN);
+  expect(result.ok ? null : result.error.id).toBe(ERROR_IDS.PERM_DENIED);
   const [row] = await ctx.db.select().from(activities).where(eq(activities.id, id));
   expect(row?.dueAt).toEqual(DUE);
 });
