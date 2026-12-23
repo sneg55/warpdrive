@@ -18,7 +18,11 @@ import type { VisiblePersonOrOrg } from "@/features/permissions/types";
 import { isUuidParam } from "@/lib/isUuidParam";
 import { err, ok, type Result } from "@/types/result";
 import type { DealVisibilitySession } from "@/types/session";
-import { validateContactCustomFields } from "./customFieldsValidation";
+import {
+  type CustomFieldsUpdateMode,
+  resolveContactCustomFields,
+  validateContactCustomFields,
+} from "./customFieldsValidation";
 import { resolvePersonName, splitName } from "./personName";
 import { derivePrimaryEmail } from "./primaryEmail";
 import { resolveOwnerUpdate } from "./resolveOwnerUpdate";
@@ -145,6 +149,7 @@ export async function updatePerson(
   input: PersonUpdateInput,
   signal: AbortSignal,
   authority: PersonEditAuthority = "requires-contact-edit",
+  mode: { customFields?: CustomFieldsUpdateMode } = {},
 ): Promise<Result<Person, AppError>> {
   signal.throwIfAborted();
 
@@ -154,7 +159,8 @@ export async function updatePerson(
     const [current] = await tx
       .select()
       .from(persons)
-      .where(and(eq(persons.id, input.id), isNull(persons.deletedAt)));
+      .where(and(eq(persons.id, input.id), isNull(persons.deletedAt)))
+      .for("no key update");
 
     if (current === undefined || canSee(actor, toVisibleRecord(current)) === false) {
       return err(new AppError(ERROR_IDS.CONTACT_NOT_FOUND, "not found", { id: input.id }));
@@ -171,15 +177,15 @@ export async function updatePerson(
       primary: e.primary === true,
     }));
 
-    let resolvedCustomFields: Record<string, unknown> = current.customFields as Record<
-      string,
-      unknown
-    >;
-    if (input.customFields !== undefined) {
-      const cfResult = await validateContactCustomFields(db, "person", input.customFields, signal);
-      if (cfResult.ok === false) return cfResult;
-      resolvedCustomFields = cfResult.value;
-    }
+    const customFields = await resolveContactCustomFields(
+      tx,
+      "person",
+      current.customFields as Record<string, unknown>,
+      input.customFields,
+      mode.customFields ?? "replace",
+      signal,
+    );
+    if (customFields.ok === false) return customFields;
 
     const resolvedOrgId = input.orgId === undefined ? current.orgId : input.orgId;
 
@@ -209,7 +215,7 @@ export async function updatePerson(
         orgId: resolvedOrgId,
         ownerId: ownerResult.value,
         primaryEmail: derivePrimaryEmail(resolvedEmails),
-        customFields: resolvedCustomFields,
+        customFields: customFields.value,
         labels: input.labels ?? current.labels,
       })
       .where(and(eq(persons.id, input.id), isNull(persons.deletedAt)))

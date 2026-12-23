@@ -59,6 +59,10 @@ matching contact already exists: **Skip the row** or **Update the existing conta
 This choice appears only for those two targets. Leads have no matching key and are
 always created.
 
+Updating a contact changes only the fields the row has a value for. Columns you did not
+map, and empty cells, leave the existing value alone, custom fields included. An
+organization's address counts as one field: mapping any part of it replaces all of it.
+
 Person and organization links are resolved find-or-create, so importing leads for a
 company that already exists attaches them to that company instead of creating a
 second one.

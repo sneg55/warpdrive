@@ -21,7 +21,7 @@ import {
 } from "./contactFilter";
 import {
   type CustomFieldsUpdateMode,
-  resolveOrgCustomFields,
+  resolveContactCustomFields,
   validateContactCustomFields,
 } from "./customFieldsValidation";
 import { orgCounts } from "./orgCounts";
@@ -143,8 +143,9 @@ export async function updateOrg(
     const addressError = rejectInvalidAddress(input.address);
     if (addressError !== null) return err(addressError);
 
-    const customFields = await resolveOrgCustomFields(
+    const customFields = await resolveContactCustomFields(
       tx,
+      "organization",
       current.customFields as Record<string, unknown>,
       input.customFields,
       mode.customFields ?? "replace",

@@ -26,15 +26,16 @@ export async function validateContactCustomFields(
 
 export type CustomFieldsUpdateMode = "replace" | "merge";
 
-export async function resolveOrgCustomFields(
+export async function resolveContactCustomFields(
   db: Db,
+  entity: "person" | "organization",
   current: Record<string, unknown>,
   sent: Record<string, unknown> | undefined,
   mode: CustomFieldsUpdateMode,
   signal: AbortSignal,
 ): Promise<Result<Record<string, unknown>, AppError>> {
   if (sent === undefined) return ok(current);
-  if (mode === "replace") return validateContactCustomFields(db, "organization", sent, signal);
-  const validated = await validateCustomFieldsPartial(db, "organization", sent, signal);
+  if (mode === "replace") return validateContactCustomFields(db, entity, sent, signal);
+  const validated = await validateCustomFieldsPartial(db, entity, sent, signal);
   return validated.ok ? ok({ ...current, ...validated.value }) : validated;
 }

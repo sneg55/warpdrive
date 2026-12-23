@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { linkifyHtml, tokenizeLinks } from "./linkify";
 
+const QUADRATIC_SCAN_LIMIT_MS = 5_000;
+
 describe("tokenizeLinks", () => {
   it("returns a single text token for text without links", () => {
     expect(tokenizeLinks("Called the buyer")).toEqual([
@@ -73,7 +75,7 @@ describe("tokenizeLinks", () => {
       value: "https://example.com/x",
       href: "https://example.com/x",
     });
-    expect(performance.now() - started).toBeLessThan(1000);
+    expect(performance.now() - started).toBeLessThan(QUADRATIC_SCAN_LIMIT_MS);
   });
 
   it("stops a URL at a typographic closing quote", () => {

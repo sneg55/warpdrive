@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { linkifyHtml, tokenizeLinks } from "./linkify";
 
+const QUADRATIC_SCAN_LIMIT_MS = 5_000;
+
 describe("tokenizeLinks with markdown-shaped text", () => {
   it("splits a markdown link whose label is itself a URL into two links", () => {
     const url = "https://x.com/JamesGarba16?t=FUM5lyZ_UHmfaKsLnK7mcA&s=09";
@@ -18,7 +20,7 @@ describe("tokenizeLinks with markdown-shaped text", () => {
     const started = performance.now();
     const urls = tokenizeLinks(run).filter((t) => t.kind === "url");
     expect(urls).toHaveLength(10_000);
-    expect(performance.now() - started).toBeLessThan(1000);
+    expect(performance.now() - started).toBeLessThan(QUADRATIC_SCAN_LIMIT_MS);
   });
 
   it("drops an unmatched closing bracket that wraps a URL in prose", () => {

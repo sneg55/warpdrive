@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { COPY_STATUS_RESET_MS } from "@/constants/clipboard";
 import { McpConnectCard } from "./McpConnectCard";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const ENDPOINT = "https://crm.example.com/api/mcp";
 
@@ -46,12 +49,17 @@ describe("McpConnectCard", () => {
   });
 
   it("returns the label to Copy after the confirmation window", async () => {
+    vi.useFakeTimers();
     Object.assign(navigator, { clipboard: { writeText: () => Promise.resolve() } });
     render(<McpConnectCard endpointUrl={ENDPOINT} />);
-    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
-    await screen.findByRole("button", { name: "Copied" });
-    expect(
-      await screen.findByRole("button", { name: "Copy" }, { timeout: COPY_STATUS_RESET_MS + 1500 }),
-    ).not.toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+      await Promise.resolve();
+    });
+    expect(screen.getByRole("button", { name: "Copied" })).not.toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(COPY_STATUS_RESET_MS);
+    });
+    expect(screen.getByRole("button", { name: "Copy" })).not.toBeNull();
   });
 });

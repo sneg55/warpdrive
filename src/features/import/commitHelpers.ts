@@ -92,6 +92,16 @@ export async function applyCreate(
   return ok(result.value.id);
 }
 
+function withoutUnmappedPersonFields(mapped: Record<string, unknown>): Record<string, unknown> {
+  const supplied = { ...mapped };
+  for (const field of ["emails", "phones"]) {
+    const points = supplied[field];
+    if (Array.isArray(points) && points.length === 0) delete supplied[field];
+  }
+  if (supplied.orgId === null) delete supplied.orgId;
+  return supplied;
+}
+
 export async function applyUpdate(
   tx: Tx,
   actor: ImportActor,
@@ -101,15 +111,20 @@ export async function applyUpdate(
   signal: AbortSignal,
 ): Promise<Result<string, RowError[]>> {
   if (target === "person") {
-    const parsed = personUpdateInput.safeParse({ ...mapped, id: candidateId });
+    const parsed = personUpdateInput.safeParse({
+      ...withoutUnmappedPersonFields(mapped),
+      id: candidateId,
+    });
     if (parsed.success === false) return err(issuesOf(parsed.error));
-    const result = await updatePerson(tx, actor, parsed.data, signal);
+    const result = await updatePerson(tx, actor, parsed.data, signal, "requires-contact-edit", {
+      customFields: "merge",
+    });
     if (result.ok === false) return err(authorityError(result.error));
     return ok(result.value.id);
   }
   const parsed = orgUpdateInput.safeParse({ ...mapped, id: candidateId });
   if (parsed.success === false) return err(issuesOf(parsed.error));
-  const result = await updateOrg(tx, actor, parsed.data, signal);
+  const result = await updateOrg(tx, actor, parsed.data, signal, { customFields: "merge" });
   if (result.ok === false) return err(authorityError(result.error));
   return ok(result.value.id);
 }
