@@ -4,6 +4,7 @@ import type { Db } from "@/db/client";
 import { activities } from "@/db/schema";
 import { can } from "@/features/permissions/can";
 import { canSee } from "@/features/permissions/canSee";
+import { permDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { err, ok, type Result } from "@/types/result";
 import { recomputeDealActivityDates } from "./nextActivity";
@@ -32,7 +33,7 @@ export async function deleteActivity(
     }
 
     if (!can(actor, "activity.delete", vis)) {
-      return err(new AppError(ERROR_IDS.ACTIVITY_FORBIDDEN, "forbidden", { id }));
+      return err(permDenied(actor, "activity.delete", vis, { id }));
     }
 
     const [row] = await tx

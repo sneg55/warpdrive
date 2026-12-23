@@ -140,7 +140,7 @@ it("deleteActivity returns 404-on-invisible for a stranger", async () => {
   if (!result.ok) expect(result.error.id).toBe("E_ACTIVITY_001");
 });
 
-it("deleteActivity returns ACTIVITY_FORBIDDEN for a visible actor without delete rights", async () => {
+it("deleteActivity names the missing flag for a visible actor without delete rights", async () => {
   const owner = await seedUser(ctx.db);
   const ownerActor = makeActor(owner, ["activity.delete_own"]);
   const { activity } = await seedCallActivity(
@@ -161,8 +161,10 @@ it("deleteActivity returns ACTIVITY_FORBIDDEN for a visible actor without delete
     new AbortController().signal,
   );
 
-  expect(result.ok).toBe(false);
-  if (!result.ok) expect(result.error.id).toBe("E_ACTIVITY_002");
+  expect(result).toMatchObject({
+    ok: false,
+    error: { id: "E_PERM_001", denial: { kind: "flag", flag: "activity.delete_any" } },
+  });
 });
 
 it("deleteActivity returns ACTIVITY_NOT_FOUND when the row is already deleted", async () => {

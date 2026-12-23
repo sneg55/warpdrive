@@ -217,7 +217,7 @@ it("updateActivity returns USER_NOT_FOUND when the patched assigneeId is inactiv
   if (!result.ok) expect(result.error.id).toBe("E_USER_001");
 });
 
-it("updateActivity returns ACTIVITY_FORBIDDEN for a visible actor without edit rights", async () => {
+it("updateActivity names the missing flag for a visible actor without edit rights", async () => {
   const owner = await seedUser(ctx.db);
   const ownerActor = makeActor(owner);
   const { activity } = await seedCallActivity(ctx.db, ownerActor, owner.id);
@@ -232,8 +232,10 @@ it("updateActivity returns ACTIVITY_FORBIDDEN for a visible actor without edit r
     new AbortController().signal,
   );
 
-  expect(result.ok).toBe(false);
-  if (!result.ok) expect(result.error.id).toBe("E_ACTIVITY_002");
+  expect(result).toMatchObject({
+    ok: false,
+    error: { id: "E_PERM_001", denial: { kind: "flag", flag: "activity.edit_any" } },
+  });
 });
 
 it("updateActivity patching only subject leaves note/dueAt/priority unchanged", async () => {
