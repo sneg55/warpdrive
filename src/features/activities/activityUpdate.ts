@@ -19,6 +19,7 @@ import { assertReferenceVisible } from "@/features/permissions/referenceCheck";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { err, ok, type Result } from "@/types/result";
 import { recomputeDealsActivityDates } from "./nextActivity";
+import { rescheduleReminderAfterEdit } from "./rescheduleReminder";
 import { type ActivityUpdateInput, activityUpdateInput } from "./schemas";
 import { resolveActivityVisibility } from "./visibility";
 
@@ -157,7 +158,7 @@ export async function updateActivity(
   }
   const input = parsed.data;
 
-  return db.transaction(async (tx) => {
+  const saved = await db.transaction(async (tx) => {
     const [current] = await tx
       .select()
       .from(activities)
@@ -213,8 +214,13 @@ export async function updateActivity(
     if (current.dealId !== null && current.dealId !== row.dealId) affectedDeals.add(current.dealId);
     await recomputeDealsActivityDates(tx, affectedDeals, signal);
 
-    return ok(row);
+    return ok({ before: current, after: row });
   });
+  if (!saved.ok) return saved;
+
+  const { before, after } = saved.value;
+  await rescheduleReminderAfterEdit(actor.id, before, after, signal);
+  return ok(after);
 }
 
 async function assertRelinkDealNotArchived(

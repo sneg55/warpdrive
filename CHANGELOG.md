@@ -2,6 +2,17 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.40.0 - 2026-12-23
+
+### Added
+
+- **activities**: drag to reschedule and resize on the week calendar
+- **api**: organizations resource with create, name lookup and update
+
+### Fixed
+
+- **activities**: move an activity's reminder when its due time changes
+
 ## 2.39.0 - 2026-12-23
 
 ### Added
