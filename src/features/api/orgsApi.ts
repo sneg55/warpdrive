@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
+import type { Organization } from "@/db/schema";
 import { createOrg, findOrgsByName, updateOrg } from "@/features/contacts/orgsRepo";
-import { orgCreateInput, orgUpdateInput } from "@/features/contacts/schemas";
 import { can } from "@/features/permissions/can";
 import { permDenied } from "@/features/permissions/denial";
 import { buildContactActor } from "@/server/actorContext";
@@ -12,32 +12,28 @@ import { err, ok, type Result } from "@/types/result";
 import { authenticateApiToken } from "./auth";
 import { withApiBoundary } from "./boundary";
 import { type ApiScope, apiErrorResponse, apiJsonResponse, scopeDenied } from "./http";
+import { apiOrgCreateInput, apiOrgPatchInput, parseOrgListQuery } from "./orgsSchemas";
 import { firstIssueMessage, headersOf, readJsonBody } from "./request";
 
-const orgListQuery = z.strictObject({
-  name: z.string().trim().min(1).max(255),
-  start: z.coerce.number().int().min(0).optional(),
-  limit: z.coerce.number().int().min(1).max(500).optional(),
-});
-
-interface OrgListPage {
-  name: string;
-  start: number;
-  limit: number;
-}
-
-function parseOrgListQuery(params: URLSearchParams): Result<OrgListPage, AppError> {
-  const raw: Record<string, string> = {};
-  for (const [key, value] of params.entries()) raw[key] = value;
-  const parsed = orgListQuery.safeParse(raw);
-  if (!parsed.success) {
-    return err(new AppError(ERROR_IDS.API_QUERY_INVALID, firstIssueMessage(parsed.error)));
-  }
-  return ok({
-    name: parsed.data.name,
-    start: parsed.data.start ?? 0,
-    limit: parsed.data.limit ?? 100,
-  });
+function toOrgRecord(org: Organization) {
+  return {
+    id: org.id,
+    name: org.name,
+    address: org.address,
+    domain: org.domain,
+    industry: org.industry,
+    employeeCount: org.employeeCount,
+    annualRevenue: org.annualRevenue,
+    linkedinUrl: org.linkedinUrl,
+    ownerId: org.ownerId,
+    visibilityLevel: org.visibilityLevel,
+    visibilityGroupId: org.visibilityGroupId,
+    visibleToUserIds: org.visibleToUserIds,
+    labels: org.labels,
+    customFields: org.customFields,
+    createdAt: org.createdAt,
+    updatedAt: org.updatedAt,
+  };
 }
 
 type ApiActor = Result<{ userId: string; actor: HydratedActor }, AppError>;
@@ -63,8 +59,6 @@ function isOrgId(value: string): boolean {
   return z.string().uuid().safeParse(value).success;
 }
 
-const orgPatchBody = orgUpdateInput.omit({ id: true });
-
 async function getOrganizationsRequest(
   db: Db,
   request: Request,
@@ -84,7 +78,7 @@ async function getOrganizationsRequest(
     { start: parsed.value.start, limit: parsed.value.limit },
     signal,
   );
-  return apiJsonResponse(rows, 200);
+  return apiJsonResponse(rows.map(toOrgRecord), 200);
 }
 
 async function postOrganizationsRequest(
@@ -96,7 +90,7 @@ async function postOrganizationsRequest(
   if (!auth.ok) return apiErrorResponse(auth.error);
   const body = await readJsonBody(request, signal);
   if (!body.ok) return apiErrorResponse(body.error);
-  const parsed = orgCreateInput.safeParse(body.value);
+  const parsed = apiOrgCreateInput.safeParse(body.value);
   if (!parsed.success) {
     return apiErrorResponse(
       new AppError(ERROR_IDS.CONTACT_CREATE_INPUT_INVALID, firstIssueMessage(parsed.error)),
@@ -109,7 +103,7 @@ async function postOrganizationsRequest(
     }
     const created = await createOrg(db, contactActor, parsed.data, signal);
     if (!created.ok) return created;
-    return ok(apiJsonResponse(created.value, 201));
+    return ok(apiJsonResponse(toOrgRecord(created.value), 201));
   });
   return guarded.ok ? guarded.value : apiErrorResponse(guarded.error);
 }
@@ -125,7 +119,7 @@ async function patchOrganizationsRequest(
   if (!isOrgId(orgId)) return apiErrorResponse(orgNotFound(orgId));
   const body = await readJsonBody(request, signal);
   if (!body.ok) return apiErrorResponse(body.error);
-  const parsed = orgPatchBody.safeParse(body.value);
+  const parsed = apiOrgPatchInput.safeParse(body.value);
   if (!parsed.success) {
     return apiErrorResponse(
       new AppError(ERROR_IDS.CONTACT_UPDATE_INPUT_INVALID, firstIssueMessage(parsed.error)),
@@ -137,7 +131,7 @@ async function patchOrganizationsRequest(
       customFields: "merge",
     });
     if (!updated.ok) return updated;
-    return ok(apiJsonResponse(updated.value, 200));
+    return ok(apiJsonResponse(toOrgRecord(updated.value), 200));
   });
   return guarded.ok ? guarded.value : apiErrorResponse(guarded.error);
 }

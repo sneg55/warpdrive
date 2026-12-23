@@ -1,6 +1,7 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
 import { API_RESPONSE_CACHE_CONTROL } from "@/constants/apiResponse";
-import { customFieldDefs, organizations } from "@/db/schema";
+import { customFieldDefs, organizations, permissionSets } from "@/db/schema";
 import { withTestDb } from "@/db/testing";
 import { seedUser } from "@/db/testing/factories";
 import { getOrganizations, patchOrganization, postOrganizations } from "./orgsApi";
@@ -61,7 +62,7 @@ async function seedTokenUser(
   let permissionSetId: string | undefined;
   if (overrides?.flags !== undefined) {
     const [set] = await db
-      .insert((await import("@/db/schema")).permissionSets)
+      .insert(permissionSets)
       .values({ name: "Org tester", flags: overrides.flags })
       .returning();
     permissionSetId = set?.id;
@@ -368,7 +369,9 @@ describe("PATCH /api/v1/organizations/{id}", () => {
       const { userId, token } = await seedTokenUser(db, { isAdmin: true });
       const id = await seedOrg(db, userId, "Acme GmbH", { customFields: { vat: "DE123" } });
 
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      const before = new Date("2026-01-01T00:00:00.000Z");
+      await db.update(organizations).set({ updatedAt: before }).where(eq(organizations.id, id));
+
       const res = await patchOrganization(
         db,
         patchRequest({ id, token, body: JSON.stringify({ name: "Acme GmbH AG" }) }),
@@ -383,6 +386,7 @@ describe("PATCH /api/v1/organizations/{id}", () => {
       };
       expect(row.name).toBe("Acme GmbH AG");
       expect(row.customFields).toStrictEqual({ vat: "DE123" });
+      expect(new Date(row.updatedAt).getTime()).toBeGreaterThan(before.getTime());
     });
   });
 
@@ -410,7 +414,7 @@ describe("PATCH /api/v1/organizations/{id}", () => {
       await db
         .update(organizations)
         .set({ labels: ["inbound"] })
-        .where((await import("drizzle-orm")).eq(organizations.id, id));
+        .where(eq(organizations.id, id));
 
       const res = await patchOrganization(
         db,
