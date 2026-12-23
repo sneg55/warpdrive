@@ -57,4 +57,6 @@ export const REASON_TEXT: Record<DenialReason, string> = {
   mailbox_manager: "Only the mailbox owner can change its settings.",
   file_uploader: "Only the person who uploaded this file can finish the upload.",
   linked_record: "You can't see the record this belongs to. Ask its owner to share it with you.",
+  activity_completer:
+    "Only the person assigned to this activity, the owner of the deal or contact it belongs to, or an admin can mark it done or reopen it.",
 };

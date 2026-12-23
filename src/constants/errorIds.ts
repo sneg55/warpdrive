@@ -280,6 +280,10 @@ export const RETIRED_ERROR_IDS: ReadonlyMap<ErrorId, string> = new Map<ErrorId, 
     ERROR_IDS.STATS_NO_PIPELINE,
     "Retired with STATS-08: a null pipelineId aggregates All pipelines instead of erroring.",
   ],
+  [
+    ERROR_IDS.ACTIVITY_FORBIDDEN,
+    "Retired 2026-12-23: a refused activity edit, delete or completion answers E_PERM_001 with its denial reason.",
+  ],
 ]);
 
 export class AppError extends Error {

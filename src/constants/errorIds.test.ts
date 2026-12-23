@@ -55,6 +55,7 @@ describe("error IDs", () => {
   test("retired ids stay registered, searchable and explained so they are never reused", () => {
     expect(RETIRED_ERROR_IDS.get(ERROR_IDS.DEAL_LOST_REASON_REQUIRED)).toMatch(/lost reason/i);
     expect(RETIRED_ERROR_IDS.get(ERROR_IDS.STATS_NO_PIPELINE)).toMatch(/all pipelines/i);
+    expect(RETIRED_ERROR_IDS.get(ERROR_IDS.ACTIVITY_FORBIDDEN)).toMatch(/E_PERM_001/);
     const live = new Set<string>(Object.values(ERROR_IDS));
     for (const [id, reason] of RETIRED_ERROR_IDS) {
       expect(live.has(id)).toBe(true);

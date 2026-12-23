@@ -128,7 +128,10 @@ describe("completeActivity on an activity created by and assigned to someone els
 
     expect(await completeActivity(ctx.db, personOwner, id, true, signal)).toMatchObject({
       ok: false,
-      error: { id: ERROR_IDS.ACTIVITY_FORBIDDEN },
+      error: {
+        id: ERROR_IDS.PERM_DENIED,
+        denial: { kind: "reason", reason: "activity_completer" },
+      },
     });
   });
 
@@ -138,7 +141,10 @@ describe("completeActivity on an activity created by and assigned to someone els
 
     expect(await completeActivity(ctx.db, viewer, id, true, signal)).toMatchObject({
       ok: false,
-      error: { id: ERROR_IDS.ACTIVITY_FORBIDDEN },
+      error: {
+        id: ERROR_IDS.PERM_DENIED,
+        denial: { kind: "reason", reason: "activity_completer" },
+      },
     });
   });
 });

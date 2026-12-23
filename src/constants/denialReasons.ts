@@ -6,6 +6,7 @@ export const DENIAL_REASONS = [
   "mailbox_manager",
   "file_uploader",
   "linked_record",
+  "activity_completer",
 ] as const;
 
 export type DenialReason = (typeof DENIAL_REASONS)[number];

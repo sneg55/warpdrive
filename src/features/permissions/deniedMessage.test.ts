@@ -16,6 +16,12 @@ describe("deniedContent", () => {
     );
   });
 
+  test("a refused activity completion says who can complete it", () => {
+    expect(deniedContent({ kind: "reason", reason: "activity_completer" }).body).toBe(
+      "Only the person assigned to this activity, the owner of the deal or contact it belongs to, or an admin can mark it done or reopen it.",
+    );
+  });
+
   test("a missing denial falls back to the generic text with the admin line", () => {
     expect(deniedContent(undefined).body).toBe(
       "You don't have permission to do this. Check with your organization admin, who can change your permission set.",

@@ -2,6 +2,16 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.39.0 - 2026-12-23
+
+### Added
+
+- **contacts**: list a person's leads on the person page, and keep long content inside dialogs
+
+### Fixed
+
+- **activities**: say why an activity can't be edited, deleted or completed
+
 ## 2.38.2 - 2026-12-23
 
 ### Fixed

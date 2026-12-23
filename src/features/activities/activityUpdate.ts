@@ -13,6 +13,7 @@ import {
 import { sanitizeAuthorHtml } from "@/features/email/sanitizeHtml";
 import { can } from "@/features/permissions/can";
 import { canSee } from "@/features/permissions/canSee";
+import { permDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { assertReferenceVisible } from "@/features/permissions/referenceCheck";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
@@ -177,7 +178,7 @@ export async function updateActivity(
     }
 
     if (!can(actor, "activity.edit", vis)) {
-      return err(new AppError(ERROR_IDS.ACTIVITY_FORBIDDEN, "forbidden", { id: input.id }));
+      return err(permDenied(actor, "activity.edit", vis, { id: input.id }));
     }
 
     const refsOk = await assertPatchRefsVisible(tx, actor, input, signal);
