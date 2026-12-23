@@ -46,6 +46,10 @@ export function can(user: PermSetUser, action: Action, record?: VisibleRecord): 
     return true;
   }
 
+  if (action === "activity.complete" && record?.kind === "activity" && record.ownerId === user.id) {
+    return true;
+  }
+
   const perms = effectivePermissions(user);
 
   if (isOwnershipScoped(action)) {

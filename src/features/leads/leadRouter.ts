@@ -2,8 +2,9 @@ import { attachRefLabels } from "@/features/custom-fields/refLabels";
 import { protectedProcedure, router } from "@/server/trpc/trpc";
 import type { DealVisibilitySession } from "@/types/session";
 import { getLeadById, listLeads } from "./leadRepo";
+import { leadsForPerson } from "./leadsForPerson";
 import { leadTimeline as loadLeadTimeline } from "./leadTimeline";
-import { leadByIdInput, leadListInput, leadTimelineInput } from "./schemas";
+import { leadByIdInput, leadListInput, leadsForPersonInput, leadTimelineInput } from "./schemas";
 
 function actorToSession(actor: {
   id: string;
@@ -32,6 +33,16 @@ export const leadRouter = router({
     .input(leadByIdInput)
     .query(({ ctx, input }) =>
       getLeadById(ctx.db, actorToSession(ctx.actor), input.id, AbortSignal.timeout(10_000)),
+    ),
+  forPerson: protectedProcedure
+    .input(leadsForPersonInput)
+    .query(({ ctx, input }) =>
+      leadsForPerson(
+        ctx.db,
+        actorToSession(ctx.actor),
+        input.personId,
+        AbortSignal.timeout(10_000),
+      ),
     ),
   leadTimeline: protectedProcedure
     .input(leadTimelineInput)

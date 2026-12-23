@@ -15,6 +15,7 @@ import { ContactOverviewSection } from "../../ContactOverviewSection";
 import { ListPanel } from "../../contactDetail.shared";
 import { customizeFieldsItem } from "../../contactSectionMenu";
 import { LinkedDealRow } from "../../LinkedDealRow";
+import { LinkedLeadRow } from "../../LinkedLeadRow";
 
 const sections = CONTACT_SIDEBAR_STRINGS.sections;
 
@@ -36,6 +37,7 @@ export function PersonSidebar({
   const router = useRouter();
   const [personBulkEditing, setPersonBulkEditing] = useState(false);
   const deals = trpc.contacts.dealsForPerson.useQuery({ personId: person.id }).data ?? [];
+  const leads = trpc.lead.forPerson.useQuery({ personId: person.id }).data ?? [];
   const orgOptions = trpc.contacts.orgOptions.useQuery().data;
   const refreshSupport = useRefreshSupportConversations();
   const utils = trpc.useUtils();
@@ -89,6 +91,14 @@ export function PersonSidebar({
           items={deals}
           empty="No deals yet."
           render={(deal) => <LinkedDealRow key={deal.id} deal={deal} />}
+        />
+      </CollapsibleSection>
+
+      <CollapsibleSection title={sections.leads}>
+        <ListPanel
+          items={leads}
+          empty={CONTACT_SIDEBAR_STRINGS.leads.empty}
+          render={(lead) => <LinkedLeadRow key={lead.id} lead={lead} />}
         />
       </CollapsibleSection>
     </aside>
