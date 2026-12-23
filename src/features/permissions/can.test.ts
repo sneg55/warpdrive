@@ -34,11 +34,14 @@ function invisibleDeal(): VisibleDeal {
     pipelineVisibilityGroupId: null,
   };
 }
-function visibleActivity(assigneeId: string = VIEWER): VisibleActivity {
+function visibleActivity(
+  assigneeId: string = VIEWER,
+  ownerId: string | null = OWNER,
+): VisibleActivity {
   return {
     kind: "activity",
     assigneeId,
-    ownerId: OWNER,
+    ownerId,
     visibilityLevel: "all",
     visibilityGroupId: null,
     visibleToUserIds: [],
@@ -81,6 +84,14 @@ describe("can matrix (permissions spec 8)", () => {
   });
   test("activity delete is NOT covered by the assignee exception", () => {
     expect(can(u("regular", []), "activity.delete", visibleActivity(VIEWER))).toBe(false);
+  });
+  test("parent record owner may complete another assignee's activity without flags", () => {
+    expect(can(u("regular", []), "activity.complete", visibleActivity(OWNER, VIEWER))).toBe(true);
+  });
+  test("parent record ownership alone grants neither activity edit nor delete", () => {
+    const activity = visibleActivity(OWNER, VIEWER);
+    expect(can(u("regular", []), "activity.edit", activity)).toBe(false);
+    expect(can(u("regular", []), "activity.delete", activity)).toBe(false);
   });
   test("non-assignee regular user is denied activity.complete without flags", () => {
     expect(can(u("regular", []), "activity.complete", visibleActivity(OWNER))).toBe(false);

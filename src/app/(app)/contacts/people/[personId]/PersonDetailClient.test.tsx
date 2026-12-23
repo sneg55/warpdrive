@@ -107,6 +107,27 @@ vi.mock("@/lib/trpc-client", () => ({
         }),
       },
     },
+    lead: {
+      forPerson: {
+        useQuery: () => ({
+          data: [
+            { id: "l1", title: "Acme intro", archivedAt: null, convertedDealId: null },
+            {
+              id: "l2",
+              title: "Acme upsell",
+              archivedAt: new Date("2026-07-01T10:00:00Z"),
+              convertedDealId: null,
+            },
+            {
+              id: "l3",
+              title: "Acme pilot",
+              archivedAt: new Date("2026-07-01T10:00:00Z"),
+              convertedDealId: "d1",
+            },
+          ],
+        }),
+      },
+    },
     collaboration: {
       listNotes: { useQuery: () => ({ data: [] }) },
       listChangeLog: { useQuery: () => ({ data: [] }) },
@@ -173,6 +194,31 @@ describe("PersonDetailClient", () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: /contact actions/i }));
     expect(screen.getByRole("menuitem", { name: /merge duplicates/i })).toBeInTheDocument();
+  });
+
+  it("links the person's leads from the sidebar and marks archived and converted ones", () => {
+    render(
+      <PersonDetailClient
+        person={person as never}
+        orgName="Acme Inc"
+        defs={[]}
+        canMerge={true}
+        baseCurrency="USD"
+      />,
+    );
+    const leadsSection = within(screen.getByRole("region", { name: "Leads" }));
+    expect(leadsSection.getByRole("link", { name: "Acme intro" })).toHaveAttribute(
+      "href",
+      "/leads/l1",
+    );
+    expect(leadsSection.getByRole("link", { name: "Acme upsell, Archived" })).toHaveAttribute(
+      "href",
+      "/leads/l2",
+    );
+    expect(leadsSection.getByRole("link", { name: "Acme pilot, Converted" })).toHaveAttribute(
+      "href",
+      "/leads/l3",
+    );
   });
 
   it("renders the same complete Person section and bulk-edit action as the deal workspace", () => {
