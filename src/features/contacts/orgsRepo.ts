@@ -158,7 +158,8 @@ export async function updateOrg(
     const [current] = await tx
       .select()
       .from(organizations)
-      .where(and(eq(organizations.id, input.id), isNull(organizations.deletedAt)));
+      .where(and(eq(organizations.id, input.id), isNull(organizations.deletedAt)))
+      .for("no key update");
 
     if (current === undefined || canSee(actor, toVisibleRecord(current)) === false) {
       return err(new AppError(ERROR_IDS.CONTACT_NOT_FOUND, "not found", { id: input.id }));
@@ -176,7 +177,7 @@ export async function updateOrg(
     >;
     if (input.customFields !== undefined) {
       const cfResult = await validateContactCustomFields(
-        db,
+        tx,
         "organization",
         input.customFields,
         signal,
