@@ -1,4 +1,5 @@
 "use client";
+import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ActivityEditModal, type EditableActivity } from "@/features/activities/ActivityEditModal";
@@ -23,8 +24,10 @@ import { useIsomorphicLayoutEffect } from "@/lib/useIsomorphicLayoutEffect";
 import { AgendaDayColumn } from "./AgendaDayColumn";
 import { AgendaDayHeader } from "./AgendaDayHeader";
 import { AllDayLane } from "./AllDayLane";
+import { ActivityChip } from "./calendarChip";
 import { NowLine } from "./NowLine";
 import { TimeGutter } from "./TimeGutter";
+import { useCalendarDrag } from "./useCalendarDrag";
 
 interface CreateSlot {
   date: string;
@@ -70,8 +73,9 @@ export function WeekAgendaGrid({
   const hoursRef = useRef<HTMLDivElement>(null);
   const now = useLocalNow();
 
-  const grouped = useMemo(() => groupByLocalDay(activities, dayIsos, true), [activities, dayIsos]);
-  const selected = activities.find((a) => a.id === selectedId) ?? null;
+  const { shown, dragged, target, contextProps } = useCalendarDrag(activities, refresh);
+  const grouped = useMemo(() => groupByLocalDay(shown, dayIsos, true), [shown, dayIsos]);
+  const selected = shown.find((a) => a.id === selectedId) ?? null;
   const allDayRows = useMemo(() => allDayRowCount(grouped.values()), [grouped]);
   const todayIso = now === null ? null : localDayIso(now);
   const showNowLine = todayIso !== null && dayIsos.includes(todayIso);
@@ -110,60 +114,71 @@ export function WeekAgendaGrid({
 
   return (
     <div>
-      <div className="overflow-hidden rounded-md border border-border bg-card">
-        <div ref={scrollRef} data-agenda-scroll className="relative max-h-[60vh] overflow-y-auto">
-          <div className="sticky top-0 z-30 bg-card">
-            <div
-              className="grid border-b border-border"
-              style={{ gridTemplateColumns: AGENDA_GRID_COLS }}
-            >
-              <div className="bg-muted/40" />
-              {dayIsos.map((iso) => (
-                <AgendaDayHeader key={iso} iso={iso} today={iso === todayIso} />
-              ))}
-            </div>
-
-            {allDayRows > 0 && (
+      <div aria-live="assertive" className="sr-only">
+        {target}
+      </div>
+      <DndContext id="calendar" {...contextProps}>
+        <div className="overflow-hidden rounded-md border border-border bg-card">
+          <div ref={scrollRef} data-agenda-scroll className="relative max-h-[60vh] overflow-y-auto">
+            <div className="sticky top-0 z-30 bg-card">
               <div
                 className="grid border-b border-border"
                 style={{ gridTemplateColumns: AGENDA_GRID_COLS }}
               >
-                <div className="bg-muted/40 px-1.5 py-1 text-right text-[10px] text-muted-foreground">
-                  All day
-                </div>
+                <div className="bg-muted/40" />
                 {dayIsos.map((iso) => (
-                  <AllDayLane
-                    key={iso}
-                    dayLabel={isoToDayLabel(iso)}
-                    items={grouped.get(iso) ?? NO_ITEMS}
-                    rows={allDayRows}
-                    onOpenActivity={openActivity}
-                  />
+                  <AgendaDayHeader key={iso} iso={iso} today={iso === todayIso} />
                 ))}
               </div>
-            )}
-          </div>
 
-          <div
-            ref={hoursRef}
-            className="relative grid"
-            style={{ gridTemplateColumns: AGENDA_GRID_COLS }}
-          >
-            <TimeGutter />
-            {dayIsos.map((iso) => (
-              <AgendaDayColumn
-                key={iso}
-                iso={iso}
-                dayLabel={isoToDayLabel(iso)}
-                items={grouped.get(iso) ?? NO_ITEMS}
-                onOpenActivity={openActivity}
-                onOpenSlot={openSlot}
-              />
-            ))}
-            {showNowLine && now !== null && <NowLine now={now} />}
+              {allDayRows > 0 && (
+                <div
+                  className="grid border-b border-border"
+                  style={{ gridTemplateColumns: AGENDA_GRID_COLS }}
+                >
+                  <div className="bg-muted/40 px-1.5 py-1 text-right text-[10px] text-muted-foreground">
+                    All day
+                  </div>
+                  {dayIsos.map((iso) => (
+                    <AllDayLane
+                      key={iso}
+                      iso={iso}
+                      dayLabel={isoToDayLabel(iso)}
+                      items={grouped.get(iso) ?? NO_ITEMS}
+                      rows={allDayRows}
+                      onOpenActivity={openActivity}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div
+              ref={hoursRef}
+              className="relative grid"
+              style={{ gridTemplateColumns: AGENDA_GRID_COLS }}
+            >
+              <TimeGutter />
+              {dayIsos.map((iso) => (
+                <AgendaDayColumn
+                  key={iso}
+                  iso={iso}
+                  dayLabel={isoToDayLabel(iso)}
+                  items={grouped.get(iso) ?? NO_ITEMS}
+                  onOpenActivity={openActivity}
+                  onOpenSlot={openSlot}
+                />
+              ))}
+              {showNowLine && now !== null && <NowLine now={now} />}
+            </div>
           </div>
         </div>
-      </div>
+        <DragOverlay>
+          {dragged !== null && (
+            <ActivityChip a={dragged} onOpen={openActivity} className="h-full" />
+          )}
+        </DragOverlay>
+      </DndContext>
 
       {createSlot !== null && (
         <AddActivityModal

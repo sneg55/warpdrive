@@ -200,7 +200,7 @@ describe("WeekAgendaGrid", () => {
       dealTitle: "Acme renewal",
     };
     render(<WeekAgendaGrid dayIsos={dayIsos} activities={[onDeal]} />);
-    fireEvent.click(screen.getByRole("button", { name: /Call a1/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Call a1/ }));
     expect(push).toHaveBeenCalledWith("/deals/d1");
     expect(screen.queryByTestId("edit-modal")).toBeNull();
   });
@@ -210,7 +210,7 @@ describe("WeekAgendaGrid", () => {
       <WeekAgendaGrid dayIsos={dayIsos} activities={[mk("a1", "2026-07-15T09:30:00.000Z")]} />,
     );
     expect(screen.queryByTestId("edit-modal")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Call a1/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Call a1/ }));
     expect(push).not.toHaveBeenCalled();
     expect(screen.getByTestId("edit-modal-id")).toHaveTextContent("a1");
     fireEvent.click(screen.getByRole("button", { name: "Close edit" }));
@@ -265,7 +265,7 @@ describe("WeekAgendaGrid", () => {
         </FollowUpPromptProvider>
       </InterfacePrefsProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: /Call a1/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Call a1/ }));
     fireEvent.click(screen.getByRole("button", { name: "Mark as done" }));
     expect(screen.queryByTestId("edit-modal")).toBeNull();
     expect(await screen.findByTestId("add-modal-links")).toHaveTextContent("-,-,-,-");
@@ -275,7 +275,7 @@ describe("WeekAgendaGrid", () => {
     render(
       <WeekAgendaGrid dayIsos={dayIsos} activities={[mk("a1", "2026-07-15T09:30:00.000Z")]} />,
     );
-    fireEvent.click(screen.getByRole("button", { name: /Call a1/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Call a1/ }));
     fireEvent.click(screen.getByRole("button", { name: "Mark as done" }));
     expect(screen.getByTestId("edit-modal")).toBeInTheDocument();
     expect(screen.queryByTestId("add-modal")).toBeNull();

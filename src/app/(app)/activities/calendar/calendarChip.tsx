@@ -5,6 +5,7 @@ interface ActivityChipProps {
   a: CalendarActivity;
   onOpen?: (activity: CalendarActivity) => void;
   className?: string;
+  dragProps?: React.ComponentPropsWithRef<"button">;
 }
 
 function ChipLabel({ a, parent }: { a: CalendarActivity; parent: string | null }): React.ReactNode {
@@ -18,7 +19,12 @@ function ChipLabel({ a, parent }: { a: CalendarActivity; parent: string | null }
   );
 }
 
-export function ActivityChip({ a, onOpen, className = "" }: ActivityChipProps): React.ReactNode {
+export function ActivityChip({
+  a,
+  onOpen,
+  className = "",
+  dragProps,
+}: ActivityChipProps): React.ReactNode {
   const tone = a.overdue
     ? "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-200"
     : "bg-muted text-foreground";
@@ -29,6 +35,7 @@ export function ActivityChip({ a, onOpen, className = "" }: ActivityChipProps): 
   if (onOpen !== undefined) {
     return (
       <button
+        {...dragProps}
         type="button"
         data-type={a.typeKey}
         onClick={() => onOpen(a)}

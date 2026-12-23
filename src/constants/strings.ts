@@ -278,6 +278,10 @@ export const STRINGS = {
     emptyFilteredTitle: (view: string) => `No activities match these filters this ${view}`,
     emptyFilteredBody: "This window does have activities. The filters above exclude all of them.",
     emptyFilteredAction: "Clear filters",
+    dragInstructions:
+      "To reschedule, press Space, move with the arrow keys, then press Space to drop or Escape to cancel.",
+    dropped: "Dropped",
+    resize: (subject: string): string => `Change duration of ${subject}`,
   },
   titles: {
     calendar: "Calendar",

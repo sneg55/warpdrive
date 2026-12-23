@@ -1,11 +1,12 @@
 "use client";
+import { useDroppable } from "@dnd-kit/core";
 import { memo, useCallback, useRef, useState } from "react";
 import { layoutTimed, splitAllDay } from "@/features/activities/agendaLayout";
 import { DEFAULT_START_HOUR } from "@/features/activities/agendaScroll";
 import type { CalendarActivity } from "@/features/activities/calendar";
 import { HOUR_HEIGHT_PX, HOURS, hourLabel } from "@/features/activities/weekAgenda";
 import { cn } from "@/lib/utils";
-import { ActivityChip } from "./calendarChip";
+import { DraggableChip } from "./DraggableChip";
 import { MoreActivitiesChip } from "./MoreActivitiesChip";
 
 const COLUMN_HEIGHT_PX = HOURS.length * HOUR_HEIGHT_PX;
@@ -31,6 +32,7 @@ export const AgendaDayColumn = memo(function AgendaDayColumn({
   const { timed } = splitAllDay(items);
   const { placements, overflows } = layoutTimed(timed);
   const ref = useRef<HTMLDivElement>(null);
+  const { setNodeRef, isOver } = useDroppable({ id: `day:${iso}`, data: { iso, allDay: false } });
   const [focusHour, setFocusHour] = useState(DEFAULT_START_HOUR);
 
   const onKeyDown = useCallback((e: React.KeyboardEvent<HTMLButtonElement>, hour: number) => {
@@ -45,15 +47,22 @@ export const AgendaDayColumn = memo(function AgendaDayColumn({
   return (
     // biome-ignore lint/a11y/useSemanticElements: a calendar day column is not a form <fieldset>
     <div
-      ref={ref}
+      ref={(node) => {
+        ref.current = node;
+        setNodeRef(node);
+      }}
       role="group"
       aria-label={dayLabel}
-      className="relative border-l border-border"
+      className={cn("relative border-l border-border", isOver && "bg-accent/60")}
       style={{ height: COLUMN_HEIGHT_PX }}
     >
       {placements.map(({ activity, topPx, heightPx, leftPct, widthPct, overflowing }) => (
-        <div
+        <DraggableChip
           key={activity.id}
+          activity={activity}
+          iso={iso}
+          onOpen={onOpenActivity}
+          chipClassName="h-full"
           className={cn(
             "absolute z-10 overflow-hidden px-px",
             overflowing && CHIP_BESIDE_MORE_CLASS,
@@ -64,9 +73,7 @@ export const AgendaDayColumn = memo(function AgendaDayColumn({
             left: overflowing ? 0 : `${leftPct}%`,
             width: overflowing ? undefined : `${widthPct}%`,
           }}
-        >
-          <ActivityChip a={activity} onOpen={onOpenActivity} className="h-full" />
-        </div>
+        />
       ))}
       {overflows.map(({ activities, topPx, heightPx }) => (
         <div
