@@ -3,8 +3,12 @@ import type { CustomFieldSortKey } from "@/features/custom-fields/sortKey";
 import { customFieldSortKeySchema } from "@/features/custom-fields/sortKeySchema";
 import { labelNameArray } from "@/features/labels/labelsSchema";
 import {
+  ANNUAL_REVENUE_MESSAGE,
+  ANNUAL_REVENUE_PATTERN,
+  EMPLOYEE_COUNT_MESSAGE,
   MAX_DOMAIN_LEN,
   MAX_EMAIL_LEN,
+  MAX_EMPLOYEE_COUNT,
   MAX_INDUSTRY_LEN,
   MAX_LINKEDIN_URL_LEN,
   MAX_PHONE_LEN,
@@ -14,7 +18,6 @@ export { MAX_DOMAIN_LEN, MAX_EMAIL_LEN, MAX_INDUSTRY_LEN, MAX_LINKEDIN_URL_LEN }
 
 const contactLabelsArray = labelNameArray;
 
-const ANNUAL_REVENUE_PATTERN = /^\d+(\.\d{1,2})?$/;
 const PHONE_PATTERN = /^(?=.*[0-9])[0-9+().\-\s]+$/;
 
 export const contactPointSchema = z.object({
@@ -100,8 +103,18 @@ export const orgUpdateInput = orgCreateInput.partial().extend({
   domain: z.string().max(MAX_DOMAIN_LEN).nullable().optional(),
   industry: z.string().max(MAX_INDUSTRY_LEN).nullable().optional(),
   linkedinUrl: z.string().max(MAX_LINKEDIN_URL_LEN).nullable().optional(),
-  employeeCount: z.number().int().nonnegative().nullable().optional(),
-  annualRevenue: z.string().regex(ANNUAL_REVENUE_PATTERN).nullable().optional(),
+  employeeCount: z
+    .number()
+    .int()
+    .nonnegative()
+    .max(MAX_EMPLOYEE_COUNT, EMPLOYEE_COUNT_MESSAGE)
+    .nullable()
+    .optional(),
+  annualRevenue: z
+    .string()
+    .regex(ANNUAL_REVENUE_PATTERN, ANNUAL_REVENUE_MESSAGE)
+    .nullable()
+    .optional(),
   labels: contactLabelsArray.optional(),
 });
 export type OrgUpdateInput = z.infer<typeof orgUpdateInput>;

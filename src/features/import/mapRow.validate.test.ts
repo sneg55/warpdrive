@@ -237,3 +237,28 @@ it("rejects a zero or unparseable activity duration", () => {
       ).toBe(true);
   }
 });
+
+it("rejects organization numbers the database cannot store, naming the column and the limit", () => {
+  const result = validateMappedRow(
+    "organization",
+    {
+      primary: {
+        name: "Acme",
+        employeeCount: "2147483648",
+        annualRevenue: "1000000000000",
+        customFields: {},
+      },
+    },
+    [],
+  );
+  expect(result.ok).toBe(false);
+  if (result.ok === false) {
+    expect(result.errors).toEqual([
+      { field: "employeeCount", message: "must be at most 2147483647" },
+      {
+        field: "annualRevenue",
+        message: "must be a plain number up to 999999999999.99, with at most 2 decimals",
+      },
+    ]);
+  }
+});
