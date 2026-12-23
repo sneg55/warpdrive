@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { withTestDb } from "@/db/testing";
 import { patchDeal, postDeals } from "./dealsApi";
 import {
+  apiGet,
   apiSend,
   errorId,
   ORDER_KEY,
@@ -13,6 +14,7 @@ import {
 } from "./dealsApi.test-helpers";
 import { postLeads } from "./leadsApi";
 import { postNotes } from "./notesApi";
+import { getOrganizations, patchOrganization, postOrganizations } from "./orgsApi";
 import { postPersons } from "./personsApi";
 
 type Db = Parameters<Parameters<typeof withTestDb>[0]>[0];
@@ -20,6 +22,8 @@ type Db = Parameters<Parameters<typeof withTestDb>[0]>[0];
 const NUL_TEXT = "a\u0000b";
 const LARGEST_VALUE = 999_999_999_999.99;
 const TOO_LARGE_VALUE = 1_000_000_000_000;
+const LARGEST_EMPLOYEE_COUNT = 2_147_483_647;
+const ORGS_URL = "http://localhost/api/v1/organizations";
 
 async function setup(db: Db) {
   const { userId, token } = await seedCaller(db);
@@ -28,6 +32,8 @@ async function setup(db: Db) {
   const deal = await seedDeal(db, { pipelineId, stageId, ownerId: userId });
   const person = await postPersons(db, apiSend(token, "POST", { name: "Jane" }), SIG());
   const { id: personId } = (await person.json()) as { id: string };
+  const org = await postOrganizations(db, apiSend(token, "POST", { name: "Acme" }), SIG());
+  const { id: orgId } = (await org.json()) as { id: string };
   return {
     deal: (body: object) =>
       postDeals(db, apiSend(token, "POST", { title: "A", pipelineId, stageId, ...body }), SIG()),
@@ -37,6 +43,10 @@ async function setup(db: Db) {
     note: (body: object) =>
       postNotes(db, apiSend(token, "POST", { dealId: deal.id, ...body }), SIG()),
     person: (body: object) => postPersons(db, apiSend(token, "POST", body), SIG()),
+    org: (body: object) => postOrganizations(db, apiSend(token, "POST", body), SIG()),
+    orgPatch: (body: object) => patchOrganization(db, apiSend(token, "PATCH", body), SIG(), orgId),
+    orgLookup: (name: string) =>
+      getOrganizations(db, apiGet(token, `${ORGS_URL}?name=${encodeURIComponent(name)}`), SIG()),
   };
 }
 
@@ -50,6 +60,8 @@ describe("API bodies the database cannot store", () => {
         await send.lead({ title: NUL_TEXT }),
         await send.note({ body: NUL_TEXT }),
         await send.person({ name: NUL_TEXT }),
+        await send.org({ name: NUL_TEXT }),
+        await send.orgPatch({ industry: NUL_TEXT }),
       ];
       for (const res of responses) {
         expect(res.status).toBe(400);
@@ -77,6 +89,33 @@ describe("API bodies the database cannot store", () => {
         expect(res.status).toBe(201);
         expect(await res.json()).toMatchObject({ value: "999999999999.99" });
       }
+    });
+  });
+
+  test("an organization number over the column limit answers 400, and the largest is stored", async () => {
+    await withTestDb(async (db) => {
+      const send = await setup(db);
+      for (const body of [
+        { employeeCount: LARGEST_EMPLOYEE_COUNT + 1 },
+        { annualRevenue: String(TOO_LARGE_VALUE) },
+      ]) {
+        const res = await send.orgPatch(body);
+        expect(res.status).toBe(400);
+        expect(await errorId(res)).toBe("E_CONTACT_008");
+      }
+      const largest = { employeeCount: LARGEST_EMPLOYEE_COUNT, annualRevenue: "999999999999.99" };
+      const stored = await send.orgPatch(largest);
+      expect(stored.status).toBe(200);
+      expect(await stored.json()).toMatchObject(largest);
+    });
+  });
+
+  test("a NUL character in the organization name query answers 400 E_API_005", async () => {
+    await withTestDb(async (db) => {
+      const send = await setup(db);
+      const res = await send.orgLookup(NUL_TEXT);
+      expect(res.status).toBe(400);
+      expect(await errorId(res)).toBe("E_API_005");
     });
   });
 });

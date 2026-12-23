@@ -71,6 +71,20 @@ describe("updateOrgAction validation boundary", () => {
     expect(updateOrg).not.toHaveBeenCalled();
   });
 
+  test.each([
+    { employeeCount: 2_147_483_648 },
+    { annualRevenue: "1000000000000" },
+  ])("rejects %o, which the column cannot store, without calling updateOrg", async (change) => {
+    setSameOrigin();
+    const r = await updateOrgAction(
+      { id: "11111111-1111-4111-8111-111111111111", ...change },
+      VALID_TOKEN,
+    );
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error.id).toBe("E_CONTACT_008");
+    expect(updateOrg).not.toHaveBeenCalled();
+  });
+
   test("passes valid firmographic input through to updateOrg", async () => {
     setSameOrigin();
     const r = await updateOrgAction(

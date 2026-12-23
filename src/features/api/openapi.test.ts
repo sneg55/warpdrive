@@ -22,6 +22,8 @@ describe("OpenAPI document", () => {
       "/api/v1/lost-reasons",
       "/api/v1/notes",
       "/api/v1/notes/{id}",
+      "/api/v1/organizations",
+      "/api/v1/organizations/{id}",
       "/api/v1/persons",
       "/api/v1/pipelines",
       "/api/v1/pipelines/{id}/stages",
@@ -32,6 +34,8 @@ describe("OpenAPI document", () => {
     expect(paths["/api/v1/leads"]?.post).toBeDefined();
     expect(Object.keys(paths["/api/v1/notes"] ?? {}).sort()).toEqual(["get", "post"]);
     expect(Object.keys(paths["/api/v1/notes/{id}"] ?? {}).sort()).toEqual(["get", "put"]);
+    expect(Object.keys(paths["/api/v1/organizations"] ?? {}).sort()).toEqual(["get", "post"]);
+    expect(Object.keys(paths["/api/v1/organizations/{id}"] ?? {}).sort()).toEqual(["patch"]);
   });
 
   test("note operations declare their parent visibility and not-found responses", () => {
@@ -53,7 +57,7 @@ describe("OpenAPI document", () => {
     const withBody = Object.values(paths)
       .flatMap((path) => [path.post, path.put, path.patch])
       .filter((operation) => operation !== undefined);
-    expect(withBody).toHaveLength(6);
+    expect(withBody).toHaveLength(8);
     for (const operation of withBody)
       expect(Object.keys(operation.responses ?? {})).toContain("413");
   });
@@ -76,6 +80,18 @@ describe("OpenAPI document", () => {
   test("deal update declares the 409 for a refused status change", () => {
     const responses = buildOpenApiDocument().paths?.["/api/v1/deals/{id}"]?.patch?.responses ?? {};
     expect(Object.keys(responses)).toEqual(expect.arrayContaining(["400", "404", "409"]));
+  });
+
+  test("organization operations declare their visibility, not-found, and ordering responses", () => {
+    const doc = buildOpenApiDocument();
+    const getResponses = doc.paths?.["/api/v1/organizations"]?.get?.responses ?? {};
+    expect(Object.keys(getResponses)).toContain("400");
+    const postResponses = doc.paths?.["/api/v1/organizations"]?.post?.responses ?? {};
+    expect(Object.keys(postResponses)).toContain("201");
+    expect(Object.keys(postResponses)).toContain("413");
+    const patchResponses = doc.paths?.["/api/v1/organizations/{id}"]?.patch?.responses ?? {};
+    expect(Object.keys(patchResponses)).toContain("404");
+    expect(Object.keys(patchResponses)).toContain("413");
   });
 
   test("person create declares the 404 it returns for an invisible organization", () => {

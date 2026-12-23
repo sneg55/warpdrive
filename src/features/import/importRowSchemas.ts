@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { SOURCE_CHANNEL_KEYS } from "@/constants/sourceChannels";
 import {
+  ANNUAL_REVENUE_MESSAGE,
+  ANNUAL_REVENUE_PATTERN,
+  EMPLOYEE_COUNT_MESSAGE,
+  MAX_EMPLOYEE_COUNT,
+} from "@/features/contacts/fieldBounds";
+import {
   MAX_DOMAIN_LEN,
   MAX_INDUSTRY_LEN,
   MAX_LINKEDIN_URL_LEN,
@@ -40,12 +46,13 @@ export const orgImportBaseSchema = z.object({
   domain: z.string().trim().max(MAX_DOMAIN_LEN).optional(),
   industry: z.string().trim().max(MAX_INDUSTRY_LEN).optional(),
   linkedinUrl: z.string().trim().max(MAX_LINKEDIN_URL_LEN).optional(),
-  employeeCount: z.coerce.number().int().nonnegative().optional(),
-  annualRevenue: z
-    .string()
-    .trim()
-    .regex(/^\d+(\.\d{1,2})?$/)
+  employeeCount: z.coerce
+    .number()
+    .int()
+    .nonnegative()
+    .max(MAX_EMPLOYEE_COUNT, EMPLOYEE_COUNT_MESSAGE)
     .optional(),
+  annualRevenue: z.string().trim().regex(ANNUAL_REVENUE_PATTERN, ANNUAL_REVENUE_MESSAGE).optional(),
   address: z
     .object({
       houseNumber: z.string().trim().optional(),

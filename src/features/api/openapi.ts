@@ -4,6 +4,7 @@ import { z } from "zod";
 import { personCreateInput } from "@/features/contacts/schemas";
 import { leadCreateInput } from "@/features/leads/schemas";
 import { registerDealPaths } from "./openapiDeals";
+import { registerOrgPaths } from "./openapiOrgs";
 import { jsonContent } from "./openapiShared";
 
 const contactPoint = z.object({
@@ -383,6 +384,8 @@ export function buildOpenApiDocument() {
   });
 
   registerDealPaths(registry, errorRef, { ...authErrors, ...serverErrors });
+
+  registerOrgPaths(registry, errorRef, { ...authErrors, ...serverErrors });
 
   const generator = new OpenApiGeneratorV31(registry.definitions);
   return generator.generateDocument({
