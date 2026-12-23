@@ -8,5 +8,11 @@ export const CONTACT_SIDEBAR_STRINGS = {
     overview: "Overview",
     people: "People",
     deals: "Deals",
+    leads: "Leads",
+  },
+  leads: {
+    empty: "No leads yet.",
+    archived: "Archived",
+    converted: "Converted",
   },
 } as const;

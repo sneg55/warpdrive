@@ -79,6 +79,8 @@ export const leadByIdInput = z.object({ id: z.string().uuid() });
 
 export const leadTimelineInput = z.object({ leadId: z.string().uuid() });
 
+export const leadsForPersonInput = z.object({ personId: z.string().uuid() });
+
 export const convertLeadInput = z.object({
   leadId: z.string().uuid(),
   pipelineId: z.string().uuid().optional(),
