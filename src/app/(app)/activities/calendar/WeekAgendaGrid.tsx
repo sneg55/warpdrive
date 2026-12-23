@@ -1,5 +1,4 @@
 "use client";
-import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ActivityEditModal, type EditableActivity } from "@/features/activities/ActivityEditModal";
@@ -24,7 +23,7 @@ import { useIsomorphicLayoutEffect } from "@/lib/useIsomorphicLayoutEffect";
 import { AgendaDayColumn } from "./AgendaDayColumn";
 import { AgendaDayHeader } from "./AgendaDayHeader";
 import { AllDayLane } from "./AllDayLane";
-import { ActivityChip } from "./calendarChip";
+import { CalendarDragLayer } from "./CalendarDragLayer";
 import { NowLine } from "./NowLine";
 import { TimeGutter } from "./TimeGutter";
 import { useCalendarDrag } from "./useCalendarDrag";
@@ -73,7 +72,8 @@ export function WeekAgendaGrid({
   const hoursRef = useRef<HTMLDivElement>(null);
   const now = useLocalNow();
 
-  const { shown, dragged, target, contextProps } = useCalendarDrag(activities, refresh);
+  const drag = useCalendarDrag(activities, refresh);
+  const { shown } = drag;
   const grouped = useMemo(() => groupByLocalDay(shown, dayIsos, true), [shown, dayIsos]);
   const selected = shown.find((a) => a.id === selectedId) ?? null;
   const allDayRows = useMemo(() => allDayRowCount(grouped.values()), [grouped]);
@@ -114,10 +114,7 @@ export function WeekAgendaGrid({
 
   return (
     <div>
-      <div aria-live="assertive" className="sr-only">
-        {target}
-      </div>
-      <DndContext id="calendar" {...contextProps}>
+      <CalendarDragLayer drag={drag} onOpen={openActivity}>
         <div className="overflow-hidden rounded-md border border-border bg-card">
           <div ref={scrollRef} data-agenda-scroll className="relative max-h-[60vh] overflow-y-auto">
             <div className="sticky top-0 z-30 bg-card">
@@ -173,12 +170,7 @@ export function WeekAgendaGrid({
             </div>
           </div>
         </div>
-        <DragOverlay>
-          {dragged !== null && (
-            <ActivityChip a={dragged} onOpen={openActivity} className="h-full" />
-          )}
-        </DragOverlay>
-      </DndContext>
+      </CalendarDragLayer>
 
       {createSlot !== null && (
         <AddActivityModal

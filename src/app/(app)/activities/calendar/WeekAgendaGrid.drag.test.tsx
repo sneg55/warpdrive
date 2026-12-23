@@ -2,7 +2,6 @@
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { CalendarActivity } from "@/features/activities/calendar";
 import { HOUR_HEIGHT_PX } from "@/features/activities/weekAgenda";
 
 const { editActivityAction, refresh, push, reportError } = vi.hoisted(() => ({
@@ -29,43 +28,16 @@ vi.mock("@/lib/trpc-client", () => ({
   trpc: { activities: { listTypes: { useQuery: () => ({ data: [] }) } } },
 }));
 
+import {
+  DAY_WIDTH_PX,
+  dayIsos,
+  drag,
+  FRIDAY,
+  mk,
+  rectOf,
+  WEDNESDAY,
+} from "./calendarDragTestHelpers";
 import { WeekAgendaGrid } from "./WeekAgendaGrid";
-
-const DAY_WIDTH_PX = 100;
-const dayIsos = [13, 14, 15, 16, 17, 18, 19].map((d) => `2026-07-${d}`);
-const WEDNESDAY = "Wednesday 15 July 2026";
-const FRIDAY = "Friday 17 July 2026";
-
-function mk(over: Partial<CalendarActivity> = {}): CalendarActivity {
-  return {
-    id: "a1",
-    subject: "Call",
-    dueAt: new Date(2026, 6, 15, 9, 0),
-    allDay: false,
-    endAt: null,
-    durationMinutes: 60,
-    typeKey: "call",
-    done: false,
-    dealId: null,
-    personId: null,
-    orgId: null,
-    overdue: false,
-    ownerName: null,
-    ...over,
-  };
-}
-
-function rectOf(this: Element): DOMRect {
-  if (this.getAttribute("role") !== "group") {
-    return new DOMRect(2 * DAY_WIDTH_PX, 9 * HOUR_HEIGHT_PX, DAY_WIDTH_PX, HOUR_HEIGHT_PX);
-  }
-  const lane = this.hasAttribute("data-all-day-lane");
-  const siblings = Array.from(this.parentElement?.querySelectorAll('[role="group"]') ?? []);
-  const left = siblings.indexOf(this) * DAY_WIDTH_PX;
-  return lane
-    ? new DOMRect(left, 9 * HOUR_HEIGHT_PX, DAY_WIDTH_PX, HOUR_HEIGHT_PX)
-    : new DOMRect(left, 0, DAY_WIDTH_PX, 24 * HOUR_HEIGHT_PX);
-}
 
 beforeEach(() => {
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(rectOf);
@@ -77,29 +49,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.clearAllMocks();
 });
-
-async function drag(el: Element, dx: number, dy: number): Promise<void> {
-  const at = (clientX: number, clientY: number) => ({
-    clientX,
-    clientY,
-    button: 0,
-    isPrimary: true,
-  });
-  await act(async () => {
-    fireEvent.pointerDown(el, at(250, 450));
-    await Promise.resolve();
-  });
-  for (const share of [0.5, 1]) {
-    await act(async () => {
-      fireEvent.pointerMove(document, at(250 + dx * share, 450 + dy * share));
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-  }
-  await act(async () => {
-    fireEvent.pointerUp(document, at(250 + dx, 450 + dy));
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-}
 
 function chipIn(day: string): HTMLElement | null {
   return within(screen.getByRole("group", { name: day })).queryByRole("button", { name: "Call" });

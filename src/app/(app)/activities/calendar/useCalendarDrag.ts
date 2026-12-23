@@ -15,8 +15,13 @@ import { useActionError } from "@/components/shell/ActionErrorProvider";
 import { STRINGS } from "@/constants/strings";
 import { editActivityAction } from "@/features/activities/actions";
 import type { CalendarActivity } from "@/features/activities/calendar";
-import { moveActivity, reschedulePatch, resizeActivity } from "@/features/activities/calendarDrag";
-import { isoToDayLabel } from "@/features/activities/dayHeading";
+import {
+  type CalendarChipActivity,
+  moveActivity,
+  reschedulePatch,
+  resizeActivity,
+} from "@/features/activities/calendarDrag";
+import { isoToDayHeading, isoToDayLabel } from "@/features/activities/dayHeading";
 import { useInvalidateActivityLists } from "@/features/activities/useInvalidateActivityLists";
 import { localDayIso, startTimeLabel } from "@/features/activities/weekAgenda";
 import { settleAction } from "@/lib/actionFailure";
@@ -24,6 +29,14 @@ import { readCsrfToken } from "@/utils/csrfCookie";
 import type { CalendarDragData } from "./DraggableChip";
 
 type DragPosition = Pick<DragEndEvent, "active" | "over" | "delta">;
+
+export interface CalendarDrag {
+  shown: CalendarChipActivity[];
+  dragged: CalendarActivity | null;
+  targetLabel: string;
+  announcement: string;
+  contextProps: DndContextProps;
+}
 
 const A = STRINGS.board.announcements;
 const KEYBOARD_CODES = {
@@ -65,31 +78,24 @@ function rescheduled({ active, over, delta }: DragPosition): CalendarActivity | 
   return moveActivity(activity, { fromIso: iso, toIso, deltaPx: delta.y });
 }
 
-function targetLabel(a: CalendarActivity): string {
-  const day = isoToDayLabel(localDayIso(a.dueAt));
+function describeTarget(a: CalendarActivity, formatDay: (iso: string) => string): string {
+  const day = formatDay(localDayIso(a.dueAt));
   if (a.allDay) return day;
   const start = `${day}, ${startTimeLabel(a.dueAt)}`;
   if (a.durationMinutes === null) return start;
   return `${start} to ${startTimeLabel(new Date(a.dueAt.getTime() + a.durationMinutes * 60_000))}`;
 }
 
-export function useCalendarDrag(
-  activities: CalendarActivity[],
-  onSaved: () => void,
-): {
-  shown: CalendarActivity[];
-  dragged: CalendarActivity | null;
-  target: string;
-  contextProps: DndContextProps;
-} {
+export function useCalendarDrag(activities: CalendarActivity[], onSaved: () => void): CalendarDrag {
   const reportError = useActionError();
   const invalidateActivityLists = useInvalidateActivityLists();
   const [dragged, setDragged] = useState<CalendarActivity | null>(null);
-  const [target, setTarget] = useState("");
+  const [targetLabel, setTargetLabel] = useState("");
+  const [announcement, setAnnouncement] = useState("");
   const [shown, showRescheduled] = useOptimistic(
     activities,
-    (current: CalendarActivity[], next: CalendarActivity) =>
-      current.map((a) => (a.id === next.id ? next : a)),
+    (current: CalendarChipActivity[], next: CalendarActivity) =>
+      current.map((a) => (a.id === next.id ? { ...next, saving: true } : a)),
   );
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -111,15 +117,23 @@ export function useCalendarDrag(
     });
   }
 
+  function showTarget(position: DragPosition): void {
+    const target = rescheduled(position) ?? dragDataOf(position.active).activity;
+    setTargetLabel(describeTarget(target, isoToDayHeading));
+    setAnnouncement(describeTarget(target, isoToDayLabel));
+  }
+
   function endDrag(): void {
     setDragged(null);
-    setTarget("");
+    setTargetLabel("");
+    setAnnouncement("");
   }
 
   return {
     shown,
     dragged,
-    target,
+    targetLabel,
+    announcement,
     contextProps: {
       sensors,
       collisionDetection: matchingLane,
@@ -127,8 +141,10 @@ export function useCalendarDrag(
       onDragStart: ({ active }) => {
         const { activity, mode } = dragDataOf(active);
         if (mode === "move") setDragged(activity);
+        setTargetLabel(describeTarget(activity, isoToDayHeading));
       },
-      onDragMove: (e) => setTarget(targetLabel(rescheduled(e) ?? dragDataOf(e.active).activity)),
+      onDragMove: showTarget,
+      onDragOver: showTarget,
       onDragCancel: endDrag,
       onDragEnd: (e) => {
         endDrag();

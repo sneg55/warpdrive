@@ -8,6 +8,10 @@ const MS_PER_DAY = 86_400_000;
 const DAY_MINUTES = HOURS.length * MINUTES_PER_HOUR;
 const SLOT_MINUTES = MINUTES_PER_HOUR;
 
+export interface CalendarChipActivity extends CalendarActivity {
+  saving?: boolean;
+}
+
 export interface DragStep {
   fromIso: string;
   toIso: string;

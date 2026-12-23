@@ -1,10 +1,11 @@
 import { useDraggable } from "@dnd-kit/core";
 import { STRINGS } from "@/constants/strings";
 import type { CalendarActivity } from "@/features/activities/calendar";
-import { canResize } from "@/features/activities/calendarDrag";
+import { type CalendarChipActivity, canResize } from "@/features/activities/calendarDrag";
 import { localDayIso } from "@/features/activities/weekAgenda";
 import { cn } from "@/lib/utils";
 import { ActivityChip } from "./calendarChip";
+import { DragTargetLabel } from "./DragTargetLabel";
 
 export interface CalendarDragData {
   activity: CalendarActivity;
@@ -13,7 +14,7 @@ export interface CalendarDragData {
 }
 
 interface DraggableChipProps {
-  activity: CalendarActivity;
+  activity: CalendarChipActivity;
   iso: string;
   onOpen: (activity: CalendarActivity) => void;
   chipClassName?: string;
@@ -39,33 +40,39 @@ export function DraggableChip({
     listeners: edgeListeners,
     setNodeRef: setEdgeRef,
     transform,
+    isDragging: isResizing,
   } = useDraggable({
     id: `resize:${id}`,
     data: { activity, iso, mode: "resize" } satisfies CalendarDragData,
   });
   const stretch = transform?.y ?? 0;
+  const draggable = activity.saving !== true;
   return (
     <div
       ref={setNodeRef}
-      className={cn(className, isDragging && "opacity-40")}
+      className={cn(className, isDragging && "opacity-40", isResizing && "z-20 overflow-visible")}
       style={style && { ...style, height: style.height + stretch }}
     >
       <ActivityChip
         a={activity}
         onOpen={onOpen}
         className={chipClassName}
-        dragProps={{ ref: setActivatorNodeRef, ...attributes, ...listeners }}
+        dragProps={{ ref: setActivatorNodeRef, ...(draggable && { ...attributes, ...listeners }) }}
       />
       {canResize(activity) && (
         <button
           ref={setEdgeRef}
-          {...edgeAttributes}
-          {...edgeListeners}
+          {...(draggable && { ...edgeAttributes, ...edgeListeners })}
           type="button"
+          onClick={() => onOpen(activity)}
           aria-label={STRINGS.calendar.resize(activity.subject)}
-          className="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize hover:bg-foreground/20"
+          className={cn(
+            "absolute inset-x-0 bottom-0 h-1.5",
+            draggable && "cursor-ns-resize hover:bg-foreground/20",
+          )}
         />
       )}
+      {isResizing && <DragTargetLabel className="bottom-1.5" />}
     </div>
   );
 }
