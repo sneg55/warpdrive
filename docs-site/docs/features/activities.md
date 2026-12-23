@@ -62,6 +62,11 @@ only: a full day never blocks a save.
 ## Completion and overdue
 
 Activities are marked done from the list, the calendar, or the record they belong to.
+The assignee can mark an activity done or reopen it, and so can the owner of the deal
+it is on, even when someone else created it. For an activity with no deal, the owner
+of the linked person can, or of the linked organization when there is no person either.
+Admins can complete any activity.
+
 An incomplete activity past its due date is styled as overdue. An activity can be
 deleted from its card's overflow menu on the record.
 
