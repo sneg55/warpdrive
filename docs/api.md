@@ -43,7 +43,9 @@ The API covers organizations, persons, leads, notes and deals. Organizations, pe
 
 ### Organizations
 
-Organizations follow the same rules as persons: every operation validates with the same schema and calls the same create, update, and lookup actions as the app UI and the MCP tools, so behavior cannot drift between surfaces. Unlike persons, organizations also have an update endpoint, and their lookup is a name search rather than an exact key match, because organization names are not unique identifiers and callers usually hold only the name a visitor typed.
+Create and update call the same actions as the app UI and the MCP tools, except that an update here merges custom fields, while the MCP `update_organization` tool replaces them. Unlike persons, organizations also have an update endpoint, and their lookup is a name search rather than an exact key match, because organization names are not unique identifiers and callers usually hold only the name a visitor typed. The lookup exists only in this API.
+
+An organization record holds `id`, `name`, `address`, `domain`, `industry`, `employeeCount`, `annualRevenue`, `linkedinUrl`, `ownerId`, `visibilityLevel`, `visibilityGroupId`, `visibleToUserIds`, `labels`, `customFields`, `createdAt` and `updatedAt`. `annualRevenue` is a decimal string both ways, such as `"5000000.00"`.
 
 #### Create an organization
 
@@ -62,13 +64,13 @@ Request body (JSON, `Content-Type: application/json` required):
 }
 ```
 
-All fields except `name` are optional and default as shown. `lat` and `lng` in the address must be given together or not at all, otherwise `400 E_CONTACT_002`. Custom field values follow the app's rules: unknown keys are stripped, and an invalid value or an empty required important field answers `400 E_CF_003`. Duplicates are never rejected: dedupe is the caller's job, using the lookup below. Returns `201` with the created record, including its `id` (UUID).
+All fields except `name` are optional and default as shown. `lat` and `lng` in the address must be given together or not at all, otherwise `400 E_CONTACT_002`. Custom field values follow the app's rules: unknown custom field keys are stripped, and an invalid value or an empty required important field answers `400 E_CF_003`. Any other field in the body answers `400 E_CONTACT_010`, including `domain`, `industry`, `linkedinUrl`, `employeeCount`, `annualRevenue` and `ownerId`, which only the update accepts. Duplicates are never rejected: dedupe is the caller's job, using the lookup below. Returns `201` with the created record, including its `id` (UUID).
 
 #### Find organizations by name
 
 `GET /api/v1/organizations?name=acme`
 
-The query matches case-insensitively as a substring of the name; `%` and `_` are literal characters, not patterns. Returns `200` with an array ordered exact matches first, then names starting with the query, then all other substring matches, alphabetical within each tier. Optional `start` (default 0) and `limit` (default 100, max 500) paginate after the ordering, so page one always starts with the exact matches. Missing or empty `name`, an unknown parameter, or bad pagination answers `400 E_API_005`; unknown parameters are never ignored. No match is `200` with `[]`, not an error. Only organizations visible to the token's user are returned.
+The query matches case-insensitively as a substring of the name; `%` and `_` are literal characters, not patterns. Returns `200` with an array ordered exact matches first, then names starting with the query, then all other substring matches, alphabetical within each tier. Optional `start` (default 0) and `limit` (default 100, max 500) paginate after the ordering, so page one always starts with the exact matches. A missing or empty `name`, an unknown parameter, an empty value, a parameter given twice, or bad pagination answers `400 E_API_005`; a parameter is never ignored. No match is `200` with `[]`, not an error. Only organizations visible to the token's user are returned.
 
 The integration recipe differs from the persons flow: attach to the first returned record when it is an exact match, otherwise create, because the matches are merely similar names. A strict caller compares `record.name` with its query case-insensitively instead of relying on position.
 
@@ -80,7 +82,15 @@ The integration recipe differs from the persons flow: attach to the first return
 { "domain": "acme.example", "industry": "manufacturing", "labels": ["inbound", "retail"] }
 ```
 
-Every field is optional and only the fields sent are written: `name`, `address`, `domain`, `industry`, `linkedinUrl`, `employeeCount`, `annualRevenue`, `labels`, `customFields`, `ownerId`. A sent field replaces its whole value: `customFields` is the entire map, so `{}` clears every custom field; `labels` is the entire set; the nullable fields (`address`, `domain`) clear with `null`. `ownerId` transfers ownership: the bound user needs the owner-transfer capability, without it the field is silently ignored, and an unknown or inactive target answers `404 E_USER_001`. There is no version stamp: last write wins, and an update that changes nothing still bumps `updatedAt`. Missing, deleted, and invisible organizations all answer the same `404 E_CONTACT_001`; without the edit capability the answer is `403` (`E_PERM_*`). Returns `200` with the updated record.
+Every field is optional and only the fields sent are written: `name`, `address`, `domain`, `industry`, `linkedinUrl`, `employeeCount`, `annualRevenue`, `labels`, `customFields` and `ownerId`. Parallel requests that change different fields all persist. Any other field answers `400 E_CONTACT_008`. Returns `200` with the updated record.
+
+- `address` and `labels` are replaced as a whole.
+- `customFields` is merged by key: custom fields that are not sent keep their values, and `{}` changes nothing. An unknown or archived key, or an invalid value, answers `400 E_CF_003` and nothing is written. An empty string empties a text field; `null` is not accepted.
+- `address`, `domain`, `industry`, `linkedinUrl`, `employeeCount` and `annualRevenue` are cleared with `null`.
+- `employeeCount` is a whole number up to 2,147,483,647. `annualRevenue` is a string such as `"5000000"` or `"5000000.50"`, up to 999,999,999,999.99.
+- `ownerId` transfers ownership. The bound user needs the owner-transfer capability; without it the field is silently ignored. An unknown or inactive target answers `404 E_USER_001`.
+
+There is no version check: when two requests change the same field, the last write wins. An update that changes nothing still moves `updatedAt`. Missing, deleted, and invisible organizations all answer the same `404 E_CONTACT_001`; without the edit capability the answer is `403` (`E_PERM_*`).
 
 ### Persons
 
@@ -279,14 +289,14 @@ Every failure returns a JSON body in one shape, carrying a stable error id and a
 
 | Status | Meaning | Error ids |
 | --- | --- | --- |
-| 400 | Request body or query invalid | the input-validation id of the target entity, e.g. `E_CONTACT_010` or `E_LEAD_010`; invalid custom field values are `E_CF_003`; a broken address coordinate pair is `E_CONTACT_002`; malformed JSON body is `E_API_006`; a NUL character in any text of the body is `E_API_013`; missing or invalid query parameter is `E_API_005` |
+| 400 | Request body or query invalid | the input-validation id of the target entity, e.g. `E_CONTACT_010` or `E_LEAD_010`, and `E_CONTACT_008` for an organization update; invalid custom field values are `E_CF_003`; a broken address coordinate pair is `E_CONTACT_002`; malformed JSON body is `E_API_006`; a NUL character in any text of the body is `E_API_013`; missing or invalid query parameter is `E_API_005` |
 | 413 | Request body is over 1 MiB (1,048,576 bytes) | `E_API_012` |
 | 415 | Request `Content-Type` is not `application/json` | `E_API_004` |
 | 401 | Token missing, unknown, or malformed | `E_API_001` |
 | 401 | Token revoked, or its user disabled | `E_API_002` |
 | 403 | Token lacks the route's scope | `E_API_003` |
 | 403 | The bound user may not perform the action | `E_PERM_*` |
-| 404 | Record does not exist or is not visible to the bound user | the entity's not-found id, e.g. `E_CONTACT_001` for a person, `E_DEAL_001` for a deal, `E_NOTE_001` for a note in any state, `E_USER_001` for an owner |
+| 404 | Record does not exist or is not visible to the bound user | the entity's not-found id, e.g. `E_CONTACT_001` for a person or an organization, `E_DEAL_001` for a deal, `E_NOTE_001` for a note in any state, `E_USER_001` for an owner |
 | 400 | Note input invalid | `E_NOTE_002` |
 | 400 | Deal input invalid | `E_DEAL_022`; a stage outside the pipeline is `E_DEAL_003`, an unknown lost reason `E_DEAL_005`, a missing required one `E_DEAL_018` |
 | 404 | Pipeline does not exist or is not visible to the bound user | `E_PIPELINE_001` |
@@ -306,7 +316,7 @@ Each request resolves the token by its public id, compares the secret hash in co
 
 ## What is deliberately not implemented
 
-- **No version check on updates.** Organizations, Notes and deals can be updated, and persons and leads cannot yet. An update does not take the optimistic-concurrency timestamp the UI sends: the last write wins.
+- **No version check on updates.** Organizations, notes and deals can be updated, and persons and leads cannot yet. An update does not take the optimistic-concurrency timestamp the UI sends: the last write wins.
 - **No deletes.** None of the planned integrations needs one.
 - **No rate limiting, no CORS.** The API sends no CORS response headers, so browser code on another origin can neither read responses nor pass the preflight a request with the token header needs. Tokens are server-side credentials; revocation and `last_used_at` are the controls.
 - **No second authentication surface for MCP.** The MCP server keeps its own OAuth flow; API tokens are accepted only under `/api/v1`.

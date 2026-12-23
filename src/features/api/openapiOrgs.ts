@@ -38,7 +38,7 @@ export function registerOrgPaths(
     path: "/api/v1/organizations",
     summary: "Create an organization",
     description:
-      "Creates an organization as the bound user, using the same validation as the UI. Duplicates are never rejected; dedupe with the name lookup first.",
+      "Creates an organization owned by the bound user. Duplicates are never rejected; dedupe with the name lookup first. Unknown body fields answer 400.",
     request: {
       body: {
         required: true,
@@ -51,7 +51,8 @@ export function registerOrgPaths(
         content: jsonContent(orgRef),
       },
       "400": {
-        description: "Input invalid, malformed JSON body, or wrong media type",
+        description:
+          "Input invalid, unknown body field, invalid custom field, or malformed JSON body",
         content: jsonContent(errorRef),
       },
       "413": {
@@ -71,7 +72,7 @@ export function registerOrgPaths(
     path: "/api/v1/organizations",
     summary: "Find organizations by name",
     description:
-      "Case-insensitive substring lookup on the name: exact matches first, then prefixes, then other substrings, alphabetical within each tier. start and limit paginate after the ordering. Unknown query parameters are rejected.",
+      "Case-insensitive substring lookup on the name: exact matches first, then prefixes, then other substrings, alphabetical within each tier. start and limit paginate after the ordering. A query parameter that is unknown, empty or repeated answers 400.",
     request: { query: orgListQueryRef },
     responses: {
       "200": {
@@ -80,7 +81,7 @@ export function registerOrgPaths(
       },
       "400": {
         description:
-          "Missing or invalid name, or an unknown query parameter, or bad start or limit",
+          "Missing or invalid name, bad start or limit, or an unknown, empty or repeated query parameter",
         content: jsonContent(errorRef),
       },
       ...commonErrors,
@@ -92,7 +93,7 @@ export function registerOrgPaths(
     path: "/api/v1/organizations/{id}",
     summary: "Update an organization",
     description:
-      "Partial update: only the fields sent are written, each replacing its whole value. Sending customFields replaces the entire map, sending labels replaces the entire set. ownerId needs the owner-transfer capability and is silently ignored without it. A missing, deleted, or invisible organization answers the same 404.",
+      "Changes only the fields sent. customFields is merged by key, so custom fields that are not sent keep their values. Sending labels or address replaces it as a whole. ownerId needs the owner-transfer capability and is silently ignored without it. A missing, deleted, or invisible organization answers the same 404.",
     request: {
       params: z.object({ id: z.string().uuid() }),
       body: {
@@ -106,7 +107,8 @@ export function registerOrgPaths(
         content: jsonContent(orgRef),
       },
       "400": {
-        description: "Input invalid, malformed JSON body, or wrong media type",
+        description:
+          "Input invalid, unknown body field, unknown or invalid custom field, or malformed JSON body",
         content: jsonContent(errorRef),
       },
       "404": {

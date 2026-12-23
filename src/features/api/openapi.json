@@ -2776,7 +2776,7 @@
     "/api/v1/organizations": {
       "post": {
         "summary": "Create an organization",
-        "description": "Creates an organization as the bound user, using the same validation as the UI. Duplicates are never rejected; dedupe with the name lookup first.",
+        "description": "Creates an organization owned by the bound user. Duplicates are never rejected; dedupe with the name lookup first. Unknown body fields answer 400.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2802,7 +2802,7 @@
             }
           },
           "400": {
-            "description": "Input invalid, malformed JSON body, or wrong media type",
+            "description": "Input invalid, unknown body field, invalid custom field, or malformed JSON body",
             "content": {
               "application/json": {
                 "schema": {
@@ -2875,7 +2875,7 @@
       },
       "get": {
         "summary": "Find organizations by name",
-        "description": "Case-insensitive substring lookup on the name: exact matches first, then prefixes, then other substrings, alphabetical within each tier. start and limit paginate after the ordering. Unknown query parameters are rejected.",
+        "description": "Case-insensitive substring lookup on the name: exact matches first, then prefixes, then other substrings, alphabetical within each tier. start and limit paginate after the ordering. A query parameter that is unknown, empty or repeated answers 400.",
         "parameters": [
           {
             "schema": {
@@ -2927,7 +2927,7 @@
             }
           },
           "400": {
-            "description": "Missing or invalid name, or an unknown query parameter, or bad start or limit",
+            "description": "Missing or invalid name, bad start or limit, or an unknown, empty or repeated query parameter",
             "content": {
               "application/json": {
                 "schema": {
@@ -2982,7 +2982,7 @@
     "/api/v1/organizations/{id}": {
       "patch": {
         "summary": "Update an organization",
-        "description": "Partial update: only the fields sent are written, each replacing its whole value. Sending customFields replaces the entire map, sending labels replaces the entire set. ownerId needs the owner-transfer capability and is silently ignored without it. A missing, deleted, or invisible organization answers the same 404.",
+        "description": "Changes only the fields sent. customFields is merged by key, so custom fields that are not sent keep their values. Sending labels or address replaces it as a whole. ownerId needs the owner-transfer capability and is silently ignored without it. A missing, deleted, or invisible organization answers the same 404.",
         "parameters": [
           {
             "schema": {
@@ -3019,7 +3019,7 @@
             }
           },
           "400": {
-            "description": "Input invalid, malformed JSON body, or wrong media type",
+            "description": "Input invalid, unknown body field, unknown or invalid custom field, or malformed JSON body",
             "content": {
               "application/json": {
                 "schema": {
