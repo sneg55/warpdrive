@@ -159,4 +159,25 @@ describe("findOrgsByName", () => {
       expect(rows).toStrictEqual([]);
     });
   });
+
+  it.each([
+    "İstanbul AS",
+    "ΟΔΟΣ",
+    "Ärzte GmbH",
+  ])("finds %s by its own name, ahead of a longer name", async (name) => {
+    await withTestDb(async (db) => {
+      const me = await seedUser(db);
+      await seedOrg(db, me.id, `${name} Holding`);
+      await seedOrg(db, me.id, name);
+
+      const rows = await findOrgsByName(
+        db,
+        regularActor(me.id),
+        name,
+        { start: 0, limit: 100 },
+        AbortSignal.timeout(10_000),
+      );
+      expect(rows.map((row) => row.name)).toStrictEqual([name, `${name} Holding`]);
+    });
+  });
 });
