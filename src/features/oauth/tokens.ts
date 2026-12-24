@@ -147,7 +147,47 @@ export async function rotateRefreshToken(
       )
       .returning({ clientId: oauthRefreshTokens.clientId, userId: oauthRefreshTokens.userId });
     signal.throwIfAborted();
-    if (claimed === undefined) return undefined;
+    if (claimed === undefined) {
+      const [reused] = await tx
+        .select({
+          clientId: oauthRefreshTokens.clientId,
+          userId: oauthRefreshTokens.userId,
+          rotatedTo: oauthRefreshTokens.rotatedTo,
+        })
+        .from(oauthRefreshTokens)
+        .where(
+          and(
+            eq(oauthRefreshTokens.tokenHash, tokenHash),
+            expectedClientId === undefined
+              ? undefined
+              : eq(oauthRefreshTokens.clientId, expectedClientId),
+          ),
+        );
+      signal.throwIfAborted();
+      if (reused === undefined || reused.rotatedTo === null) return undefined;
+      const revokedAt = new Date();
+      await tx
+        .update(oauthAccessTokens)
+        .set({ revokedAt })
+        .where(
+          and(
+            eq(oauthAccessTokens.clientId, reused.clientId),
+            eq(oauthAccessTokens.userId, reused.userId),
+          ),
+        );
+      signal.throwIfAborted();
+      await tx
+        .update(oauthRefreshTokens)
+        .set({ revokedAt })
+        .where(
+          and(
+            eq(oauthRefreshTokens.clientId, reused.clientId),
+            eq(oauthRefreshTokens.userId, reused.userId),
+          ),
+        );
+      signal.throwIfAborted();
+      return undefined;
+    }
     await tx.insert(oauthRefreshTokens).values({
       tokenHash: successorHash,
       ...claimed,
