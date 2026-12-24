@@ -23,7 +23,7 @@ function makeActor(user: { id: string; isAdmin: boolean }, flags: string[] = [])
     type: user.isAdmin ? "admin" : "regular",
     isActive: true,
     groupIds: new Set(),
-    flags: new Set(flags) as PermSetUser["flags"],
+    flags: new Set(["activity.create", ...flags]) as PermSetUser["flags"],
   };
 }
 

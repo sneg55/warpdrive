@@ -13,7 +13,7 @@ import { buildCustomFieldsSchema } from "@/features/custom-fields/validate";
 import { sanitizeAuthorHtml } from "@/features/email/sanitizeHtml";
 import { can } from "@/features/permissions/can";
 import { canSee } from "@/features/permissions/canSee";
-import { reasonDenied } from "@/features/permissions/denial";
+import { permDenied, reasonDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { assertReferenceVisible } from "@/features/permissions/referenceCheck";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
@@ -121,6 +121,10 @@ export async function createActivity(
   signal: AbortSignal,
   options: CreateActivityOptions = {},
 ): Promise<Result<Activity, AppError>> {
+  if (!can(actor, "activity.create")) {
+    return err(permDenied(actor, "activity.create"));
+  }
+
   const input = activityCreateInput.parse(raw);
   const defs = await listDefs(db, "activity", {}, signal);
   const cf = buildCustomFieldsSchema(defs).safeParse(input.customFields);

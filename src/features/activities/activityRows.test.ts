@@ -14,7 +14,7 @@ function actor(id: string, isAdmin = false): PermSetUser {
     type: isAdmin ? "admin" : "regular",
     isActive: true,
     groupIds: new Set(),
-    flags: new Set(),
+    flags: new Set(["activity.create"]),
   };
 }
 

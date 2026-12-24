@@ -20,7 +20,7 @@ function makeActor(user: { id: string; isAdmin: boolean }): PermSetUser {
     type: user.isAdmin ? "admin" : "regular",
     isActive: true,
     groupIds: new Set(),
-    flags: new Set(),
+    flags: new Set(["activity.create"]),
   };
 }
 

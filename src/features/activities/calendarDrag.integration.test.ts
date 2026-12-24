@@ -24,7 +24,13 @@ const DUE = new Date(2026, 6, 15, 9, 0);
 const END = new Date(2026, 6, 15, 10, 0);
 
 function makeActor(user: { id: string }): PermSetUser {
-  return { id: user.id, type: "regular", isActive: true, groupIds: new Set(), flags: new Set() };
+  return {
+    id: user.id,
+    type: "regular",
+    isActive: true,
+    groupIds: new Set(),
+    flags: new Set(["activity.create"]),
+  };
 }
 
 async function onCalendar(actor: PermSetUser, id: string): Promise<CalendarActivity> {
