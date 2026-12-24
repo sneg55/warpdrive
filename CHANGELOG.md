@@ -2,6 +2,12 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.42.1 - 2026-12-24
+
+### Security
+
+- **docs**: move the docs site to domutils 4.1.2
+
 ## 2.42.0 - 2026-12-24
 
 ### Added

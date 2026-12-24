@@ -98,3 +98,11 @@ USER 1000:1000
 EXPOSE 3000 8080
 # App is the default; compose overrides command per service (ws/worker/migrate).
 CMD ["node_modules/.bin/next", "start"]
+
+FROM runtime AS smoke
+USER root
+RUN apk add --no-cache postgresql postgresql-contrib
+COPY scripts/image-smoke.sh /smoke/image-smoke.sh
+RUN sh /smoke/image-smoke.sh
+
+FROM runtime AS release

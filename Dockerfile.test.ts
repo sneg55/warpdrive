@@ -52,3 +52,28 @@ describe("runtime dependencies", () => {
     );
   });
 });
+
+describe("smoke stage", () => {
+  it("boots the runtime image itself, so a file missing from it fails the build", () => {
+    expect(dockerfile).toMatch(/^FROM runtime AS smoke$/m);
+    expect(stage("smoke")).toMatch(/^RUN sh \/smoke\/image-smoke\.sh$/m);
+  });
+
+  it("is not the default target, so nobody ships an image with Postgres in it", () => {
+    const targets = [...dockerfile.matchAll(/^FROM (.+) AS (\S+)$/gm)];
+    expect(targets.at(-1)?.slice(1)).toEqual(["runtime", "release"]);
+    expect(stage("release").trim()).toBe("release");
+  });
+
+  it("starts every command the compose files run", () => {
+    const script = readFileSync(new URL("./scripts/image-smoke.sh", import.meta.url), "utf8");
+    for (const command of [
+      "node dist/migrate.mjs",
+      "node dist/ws.mjs",
+      "node dist/worker.mjs",
+      "node_modules/.bin/next start",
+    ]) {
+      expect(script).toContain(command);
+    }
+  });
+});

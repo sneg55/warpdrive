@@ -35,6 +35,13 @@ describe.skipIf(!hasDeployWorkflow)("deploy workflow", () => {
     expect(deploy).toMatch(/workflow_dispatch/);
   });
 
+  it("boots the image before it pushes one, so a commit that cannot start has nothing to deploy", () => {
+    const build = job("build");
+    const boot = build.indexOf("--target smoke");
+    expect(boot).toBeGreaterThan(-1);
+    expect(boot).toBeLessThan(build.indexOf("build-push-action"));
+  });
+
   it("promotes the image main already built rather than rebuilding at tag time", () => {
     expect(job("deploy")).not.toMatch(/build-push-action/);
     expect(job("deploy")).toMatch(/github\.sha/);
