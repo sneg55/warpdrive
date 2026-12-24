@@ -11,7 +11,7 @@ it("lets a team manager link an activity to an owner-only person owned by a mana
     const signal = AbortSignal.timeout(5000);
     const [set] = await db
       .insert(permissionSets)
-      .values({ name: "manager", flags: { "team.viewMembers": true } })
+      .values({ name: "manager", flags: { "team.viewMembers": true, "activity.create": true } })
       .returning();
     const manager = await seedUser(db, { permissionSetId: set?.id });
     const member = await seedUser(db);

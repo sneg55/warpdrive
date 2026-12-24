@@ -23,7 +23,7 @@ async function seedOpenActivity(): Promise<{ actor: PermSetUser; id: string }> {
     type: "regular",
     isActive: true,
     groupIds: new Set(),
-    flags: new Set(),
+    flags: new Set(["activity.create"]),
   };
   const pipe = await seedPipelineWithStages(ctx.db, ["Lead"]);
   const [deal] = await ctx.db
