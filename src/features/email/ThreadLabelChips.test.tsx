@@ -58,13 +58,13 @@ it("renders each chip uppercase (A15)", () => {
 });
 
 describe("ThreadLabelChips editor behind a pencil (B5)", () => {
-  it("shows no pencil affordance when read-only (no onLabelsChange)", () => {
+  it("shows no pencil affordance when read-only (no onToggleLabel)", () => {
     render(<ThreadLabelChips labels={["important"]} />);
     expect(screen.queryByRole("button", { name: /edit labels/i })).not.toBeInTheDocument();
   });
 
   it("renders a pencil trigger that reveals the editor only after activation", async () => {
-    render(<ThreadLabelChips labels={["important"]} onLabelsChange={() => {}} />);
+    render(<ThreadLabelChips labels={["important"]} onToggleLabel={() => {}} />);
     expect(screen.queryByRole("button", { name: "+ Add label" })).not.toBeInTheDocument();
     const pencil = screen.getByRole("button", { name: /edit labels/i });
     fireEvent.click(pencil);

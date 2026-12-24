@@ -23,6 +23,8 @@ interface ConfirmDialogProps {
   destructive?: boolean;
   onConfirm: () => void;
   pending?: boolean;
+  confirmDisabled?: boolean;
+  keepOpenOnConfirm?: boolean;
 }
 
 export function ConfirmDialog({
@@ -35,6 +37,8 @@ export function ConfirmDialog({
   destructive = false,
   onConfirm,
   pending = false,
+  confirmDisabled = false,
+  keepOpenOnConfirm = false,
 }: ConfirmDialogProps): React.ReactNode {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -51,8 +55,11 @@ export function ConfirmDialog({
             {cancelLabel}
           </AlertDialogCancel>
           <AlertDialogAction
-            disabled={pending}
-            onClick={onConfirm}
+            disabled={pending || confirmDisabled}
+            onClick={(e) => {
+              if (keepOpenOnConfirm) e.preventDefault();
+              onConfirm();
+            }}
             className={cn(
               buttonVariants({ variant: destructive ? "destructive" : "default", size: "sm" }),
             )}

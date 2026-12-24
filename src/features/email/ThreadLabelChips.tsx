@@ -14,17 +14,17 @@ const EDIT_LABELS_LABEL = "Edit labels";
 
 interface ThreadLabelChipsProps {
   labels: string[];
-  onLabelsChange?: (keys: string[]) => void;
+  onToggleLabel?: (key: string, applied: boolean) => void;
 }
 
 export function ThreadLabelChips({
   labels,
-  onLabelsChange,
+  onToggleLabel,
 }: ThreadLabelChipsProps): React.ReactNode {
   const [editing, setEditing] = useState(false);
   const catalog = trpc.mailLabels.list.useQuery().data ?? [];
   const chips = resolveMailLabelChips(catalog, labels);
-  const editable = onLabelsChange !== undefined;
+  const editable = onToggleLabel !== undefined;
   if (chips.length === 0 && !editable) return null;
   return (
     <span className="flex shrink-0 items-center gap-1">
@@ -46,9 +46,7 @@ export function ThreadLabelChips({
           <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
         </button>
       )}
-      {editable && editing && (
-        <MailLabelPicker value={labels} onChange={(next) => onLabelsChange(next)} />
-      )}
+      {editable && editing && <MailLabelPicker value={labels} onToggle={onToggleLabel} />}
     </span>
   );
 }

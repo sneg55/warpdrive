@@ -3,6 +3,7 @@ import {
   type AttributeFilterState,
   filterByAttributes,
   NO_ATTRIBUTE_FILTER,
+  withoutDeletedLabel,
 } from "./threadAttributeFilter";
 
 type Row = {
@@ -93,5 +94,18 @@ describe("filterByAttributes", () => {
 
   it("ANDs the quick-filters together", () => {
     expect(ids({ ...NO_ATTRIBUTE_FILTER, unreadOnly: true, dateRange: "7d" })).toEqual(["a"]);
+  });
+});
+
+describe("withoutDeletedLabel", () => {
+  const byVip = { ...NO_ATTRIBUTE_FILTER, label: "label_9f", unreadOnly: true };
+
+  it("drops only the label once the catalog no longer has it", () => {
+    expect(withoutDeletedLabel(byVip, [{ key: "to_do" }])).toEqual({ ...byVip, label: "" });
+  });
+
+  it("keeps the label while it exists and while the catalog is still loading", () => {
+    expect(withoutDeletedLabel(byVip, [{ key: "label_9f" }])).toBe(byVip);
+    expect(withoutDeletedLabel(byVip, undefined)).toBe(byVip);
   });
 });

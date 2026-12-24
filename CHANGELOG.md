@@ -2,6 +2,12 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.42.0 - 2026-12-24
+
+### Added
+
+- **email**: rename, recolor and delete mail labels, and filter the inbox by any
+
 ## 2.41.0 - 2026-12-24
 
 ### Added

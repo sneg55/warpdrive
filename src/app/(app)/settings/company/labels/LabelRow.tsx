@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { LABEL_COLOR_CLASSES, type LabelColor } from "@/constants/labelColors";
 import { STRINGS } from "@/constants/strings";
+import { LabelColorSelect } from "@/features/labels/LabelColorSelect";
 import { ReorderControls } from "../ReorderControls";
-import { LabelColorSelect } from "./LabelColorSelect";
 
 const S = STRINGS.settings;
 const ROW_BUTTON =

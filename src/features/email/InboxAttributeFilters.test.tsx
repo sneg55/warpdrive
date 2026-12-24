@@ -3,6 +3,22 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/trpc-client", () => ({
+  trpc: {
+    mailLabels: {
+      list: {
+        useQuery: () => ({
+          data: [
+            { id: "l1", key: "to_do", name: "To do", color: "orange", order: 0 },
+            { id: "l2", key: "label_9f", name: "VIP", color: "red", order: 1 },
+          ],
+        }),
+      },
+    },
+  },
+}));
+
 import type { InboxFilter } from "./emailReads";
 import { InboxAttributeFilters } from "./InboxAttributeFilters";
 import { type AttributeFilterState, NO_ATTRIBUTE_FILTER } from "./threadAttributeFilter";
@@ -39,6 +55,15 @@ describe("InboxAttributeFilters", () => {
       <InboxAttributeFilters value={{ ...NO_ATTRIBUTE_FILTER, label: "to_do" }} onChange={noop} />,
     );
     expect(screen.getByLabelText("Label filter")).toHaveTextContent("To do");
+  });
+
+  it("filters by a label people created", async () => {
+    const onChange = vi.fn<(next: AttributeFilterState) => void>();
+    render(<InboxAttributeFilters value={NO_ATTRIBUTE_FILTER} onChange={onChange} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByLabelText("Label filter"));
+    await user.click(await screen.findByRole("option", { name: "VIP" }));
+    expect(onChange).toHaveBeenCalledWith({ ...NO_ATTRIBUTE_FILTER, label: "label_9f" });
   });
 
   it("renders the quick-filter controls", () => {

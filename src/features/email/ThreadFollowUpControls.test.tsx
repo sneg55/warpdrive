@@ -10,16 +10,16 @@ beforeAll(() => {
   Element.prototype.releasePointerCapture = vi.fn();
 });
 
-type Res = { ok: true; value: { threadId: string } } | { ok: false; error: string };
+type Res = { ok: true; value: { threadId: string } } | { ok: false; error: { id: string } };
 const setFollowUpStatusMock = vi.fn<() => Promise<Res>>(() =>
   Promise.resolve({ ok: true, value: { threadId: "t1" } }),
 );
-const setThreadLabelsMock = vi.fn<() => Promise<Res>>(() =>
+const setThreadLabelMock = vi.fn<() => Promise<Res>>(() =>
   Promise.resolve({ ok: true, value: { threadId: "t1" } }),
 );
 vi.mock("./threadAttributesActions", () => ({
   setFollowUpStatusAction: (...a: unknown[]) => setFollowUpStatusMock(...(a as [])),
-  setThreadLabelsAction: (...a: unknown[]) => setThreadLabelsMock(...(a as [])),
+  setThreadLabelAction: (...a: unknown[]) => setThreadLabelMock(...(a as [])),
 }));
 vi.mock("./mailLabelsActions", () => ({ createMailLabelAction: vi.fn() }));
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
@@ -28,10 +28,11 @@ const catalog = [
   { id: "l1", key: "important", name: "Important", color: "red", order: 0 },
   { id: "l2", key: "to_do", name: "To do", color: "orange", order: 1 },
 ];
+const invalidate = vi.fn();
 vi.mock("@/lib/trpc-client", () => ({
   trpc: {
     mailLabels: { list: { useQuery: () => ({ data: catalog }) } },
-    useUtils: () => ({ mailLabels: { list: { invalidate: vi.fn() } } }),
+    useUtils: () => ({ mailLabels: { list: { invalidate } } }),
   },
 }));
 
@@ -40,7 +41,7 @@ import { ThreadFollowUpControls } from "./ThreadFollowUpControls";
 afterEach(() => {
   cleanup();
   setFollowUpStatusMock.mockClear();
-  setThreadLabelsMock.mockClear();
+  setThreadLabelMock.mockClear();
 });
 
 const onChanged = vi.fn();
@@ -59,7 +60,7 @@ it("picking a follow-up status calls setFollowUpStatusAction with the picked val
   expect(setFollowUpStatusMock).toHaveBeenCalledWith("csrf", { threadId: "t1", status: "waiting" });
 });
 
-it("picking an inactive catalog label adds it via setThreadLabelsAction", async () => {
+it("picking an inactive catalog label adds it via setThreadLabelAction", async () => {
   render(
     <ThreadFollowUpControls
       threadId="t1"
@@ -71,13 +72,14 @@ it("picking an inactive catalog label adds it via setThreadLabelsAction", async 
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: /add label/i }));
   await user.click(screen.getByText("Important"));
-  expect(setThreadLabelsMock).toHaveBeenCalledWith("csrf", {
+  expect(setThreadLabelMock).toHaveBeenCalledWith("csrf", {
     threadId: "t1",
-    labels: ["important"],
+    key: "important",
+    applied: true,
   });
 });
 
-it("picking an active catalog label removes it via setThreadLabelsAction", async () => {
+it("picking an active catalog label removes it via setThreadLabelAction", async () => {
   render(
     <ThreadFollowUpControls
       threadId="t1"
@@ -89,5 +91,23 @@ it("picking an active catalog label removes it via setThreadLabelsAction", async
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: /add label/i }));
   await user.click(screen.getByRole("option", { name: /Important/ }));
-  expect(setThreadLabelsMock).toHaveBeenCalledWith("csrf", { threadId: "t1", labels: [] });
+  expect(setThreadLabelMock).toHaveBeenCalledWith("csrf", {
+    threadId: "t1",
+    key: "important",
+    applied: false,
+  });
+});
+
+it("refreshes the labels and the thread when the picked label was just deleted", async () => {
+  setThreadLabelMock.mockResolvedValueOnce({ ok: false, error: { id: "E_GMAIL_025" } });
+  const changed = vi.fn();
+  render(
+    <ThreadFollowUpControls threadId="t1" followUpStatus={null} labels={[]} onChanged={changed} />,
+  );
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: /add label/i }));
+  await user.click(screen.getByText("Important"));
+  expect(await screen.findByText(/someone deleted that label/i)).toBeInTheDocument();
+  expect(invalidate).toHaveBeenCalled();
+  expect(changed).toHaveBeenCalled();
 });

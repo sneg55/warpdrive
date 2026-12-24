@@ -19,7 +19,11 @@ import { markThreadReadAction, markThreadUnreadAction } from "./readActions";
 import { ThreadListToolbar } from "./ThreadListToolbar";
 import { type ThreadFolder, ThreadRow } from "./ThreadRow";
 import { ThreadSelectionControls } from "./ThreadSelectionControls";
-import { filterByAttributes, NO_ATTRIBUTE_FILTER } from "./threadAttributeFilter";
+import {
+  filterByAttributes,
+  NO_ATTRIBUTE_FILTER,
+  withoutDeletedLabel,
+} from "./threadAttributeFilter";
 import { BULK_ACTION_ERROR, runBulk } from "./threadBulkActions";
 import { useFolderRefresh } from "./useFolderRefresh";
 import { useThreadFeed } from "./useThreadFeed";
@@ -59,7 +63,8 @@ export function ThreadList({
   const [localFilter, setLocalFilter] = useState<InboxFilter>("all");
   const filter = quickFilter ?? localFilter;
   const setFilter = onQuickFilterChange ?? setLocalFilter;
-  const [attrFilter, setAttrFilter] = useState(NO_ATTRIBUTE_FILTER);
+  const [chosenFilter, setAttrFilter] = useState(NO_ATTRIBUTE_FILTER);
+  const attrFilter = withoutDeletedLabel(chosenFilter, trpc.mailLabels.list.useQuery().data);
   const [bulkError, setBulkError] = useState<string | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
   const feed = useThreadFeed(folder, filter, mailbox);

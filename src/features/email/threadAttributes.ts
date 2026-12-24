@@ -3,21 +3,20 @@ import type { MAIL_FOLLOW_UP_STATUS } from "@/constants/email";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import type { AuthUser } from "@/features/permissions/types";
+import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { err, ok, type Result } from "@/types/result";
 import { mailboxAccessPredicate } from "./mailboxAccess";
-import { findUnknownMailLabelKeys } from "./mailLabelsRepo";
+import {
+  findUnknownMailLabelKeys,
+  hasLabelKey,
+  lockMailLabelCatalog,
+  withoutLabelKey,
+} from "./mailLabelsRepo";
 
 export type MailFollowUpStatus = (typeof MAIL_FOLLOW_UP_STATUS)[number];
 
-function buildTextArray(values: string[]): ReturnType<typeof sql> {
-  if (values.length === 0) return sql`ARRAY[]::text[]`;
-  const parts = values.map((v) => sql`${v}::text`);
-  const joined = parts.reduce((acc, part) => sql`${acc}, ${part}`);
-  return sql`ARRAY[${joined}]`;
-}
-
 async function updateOwnedThread(
-  db: Db,
+  db: DbOrTx,
   actor: AuthUser,
   threadId: string,
   set: ReturnType<typeof sql>,
@@ -53,23 +52,36 @@ export function setFollowUpStatus(
   );
 }
 
-export async function setThreadLabels(
+export function setThreadLabel(
   db: Db,
-  args: { actor: AuthUser; threadId: string; labels: string[] },
+  args: { actor: AuthUser; threadId: string; key: string; applied: boolean },
   signal: AbortSignal,
 ): Promise<Result<{ threadId: string }, AppError>> {
-  const unknown = await findUnknownMailLabelKeys(db, args.labels, signal);
-  if (unknown.length > 0)
-    return err(
-      new AppError(ERROR_IDS.GMAIL_MAIL_LABEL_UNKNOWN, "unknown mail label key(s)", {
-        keys: unknown,
-      }),
+  const { actor, threadId, key } = args;
+  const current = sql`t.labels`;
+  if (!args.applied) {
+    return updateOwnedThread(
+      db,
+      actor,
+      threadId,
+      sql`labels = ${withoutLabelKey(current, key)}`,
+      signal,
     );
-  return updateOwnedThread(
-    db,
-    args.actor,
-    args.threadId,
-    sql`labels = ${buildTextArray(args.labels)}`,
-    signal,
-  );
+  }
+  return db.transaction(async (tx) => {
+    await lockMailLabelCatalog(tx, "shared", signal);
+    const unknown = await findUnknownMailLabelKeys(tx, [key], signal);
+    if (unknown.length > 0) {
+      return err(
+        new AppError(ERROR_IDS.GMAIL_MAIL_LABEL_UNKNOWN, "unknown mail label key", { key }),
+      );
+    }
+    return updateOwnedThread(
+      tx,
+      actor,
+      threadId,
+      sql`labels = CASE WHEN ${hasLabelKey(current, key)} THEN t.labels ELSE array_append(t.labels, ${key}) END`,
+      signal,
+    );
+  });
 }

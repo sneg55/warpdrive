@@ -12,8 +12,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Select, type SelectOption } from "@/components/ui/Select";
-import { MAIL_LABELS } from "@/constants/email";
 import { STRINGS } from "@/constants/strings";
+import { trpc } from "@/lib/trpc-client";
 import type { InboxFilter } from "./emailReads";
 import {
   type AttributeFilterState,
@@ -104,14 +104,14 @@ export function InboxAttributeFilters({
 }): React.ReactNode {
   const inbox = STRINGS.inbox;
   const statusNames = inbox.followUpStatusNames;
-  const labelNames = inbox.labelNames;
+  const labels = trpc.mailLabels.list.useQuery().data ?? [];
   const followUpOptions: SelectOption[] = [
     { value: "", label: "All follow-ups" },
     ...FOLLOW_UP_FILTER_STATES.map((s) => ({ value: s, label: statusNames[s] })),
   ];
   const labelOptions: SelectOption[] = [
     { value: "", label: "All labels" },
-    ...MAIL_LABELS.map((l) => ({ value: l, label: labelNames[l] })),
+    ...labels.map((l) => ({ value: l.key, label: l.name })),
   ];
   const dateRangeOptions: SelectOption[] = [
     { value: "any", label: inbox.dateRangeAny },

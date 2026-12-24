@@ -23,6 +23,7 @@ vi.mock("@/lib/trpc-client", () => {
   });
   return {
     trpc: {
+      mailLabels: { list: { useQuery: () => ({ data: [] }) } },
       email: {
         inbox: { list: { useInfiniteQuery: emptyInfinite } },
         folders: {

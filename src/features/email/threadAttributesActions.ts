@@ -10,18 +10,17 @@ import type { AuthUser } from "@/features/permissions/types";
 import { createContext } from "@/server/trpc/context";
 import { type ActionResult, clientErr, toClientResult } from "@/types/actionResult";
 import { err, ok, type Result } from "@/types/result";
-import { setFollowUpStatus, setThreadLabels } from "./threadAttributes";
+import { setFollowUpStatus, setThreadLabel } from "./threadAttributes";
 
 const followUpStatusInput = z.object({
   threadId: z.string().uuid(),
   status: z.enum(MAIL_FOLLOW_UP_STATUS),
 });
 
-const threadLabelsInput = z.object({
+const threadLabelInput = z.object({
   threadId: z.string().uuid(),
-  labels: z
-    .array(z.string().trim().min(1).max(120))
-    .transform((labels: string[]) => Array.from(new Set(labels))),
+  key: z.string().trim().min(1).max(120),
+  applied: z.boolean(),
 });
 
 async function actor(csrfToken: string | null): Promise<Result<AuthUser, AppError>> {
@@ -56,25 +55,19 @@ export async function setFollowUpStatusAction(
   );
 }
 
-export async function setThreadLabelsAction(
+export async function setThreadLabelAction(
   csrfToken: string | null,
   rawInput: unknown,
 ): Promise<ActionResult<{ threadId: string }>> {
   const who = await actor(csrfToken);
   if (!who.ok) return clientErr(who.error);
-  const parsed = threadLabelsInput.safeParse(rawInput);
+  const parsed = threadLabelInput.safeParse(rawInput);
   if (!parsed.success) {
     return clientErr(
-      new AppError(ERROR_IDS.GMAIL_ATTR_INPUT_INVALID, "invalid labels input", {
+      new AppError(ERROR_IDS.GMAIL_ATTR_INPUT_INVALID, "invalid label input", {
         issues: parsed.error.issues,
       }),
     );
   }
-  return toClientResult(
-    await setThreadLabels(
-      db,
-      { actor: who.value, threadId: parsed.data.threadId, labels: parsed.data.labels },
-      SIG(),
-    ),
-  );
+  return toClientResult(await setThreadLabel(db, { actor: who.value, ...parsed.data }, SIG()));
 }

@@ -12,7 +12,7 @@ vi.mock("./readActions", () => ({
 }));
 vi.mock("./threadAttributesActions", () => ({
   setFollowUpStatusAction: vi.fn(),
-  setThreadLabelsAction: vi.fn(),
+  setThreadLabelAction: vi.fn(),
 }));
 const setThreadVisibilityMock = vi.fn<() => Promise<Res>>(() =>
   Promise.resolve({ ok: true, value: { threadId: "t1" } }),

@@ -3,11 +3,14 @@
 import { useState } from "react";
 import { Select, type SelectOption } from "@/components/ui/Select";
 import { MAIL_FOLLOW_UP_STATUS } from "@/constants/email";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { STRINGS } from "@/constants/strings";
+import { settleAction } from "@/lib/actionFailure";
+import { trpc } from "@/lib/trpc-client";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { MailLabelPicker } from "./MailLabelPicker";
 import { ThreadLabelChips } from "./ThreadLabelChips";
-import { setFollowUpStatusAction, setThreadLabelsAction } from "./threadAttributesActions";
+import { setFollowUpStatusAction, setThreadLabelAction } from "./threadAttributesActions";
 
 interface ThreadFollowUpControlsProps {
   threadId: string;
@@ -28,6 +31,7 @@ export function ThreadFollowUpControls({
   onChanged,
 }: ThreadFollowUpControlsProps): React.ReactNode {
   const [error, setError] = useState<string | null>(null);
+  const utils = trpc.useUtils();
 
   async function handleStatusChange(status: string): Promise<void> {
     const res = await setFollowUpStatusAction(readCsrfToken(), { threadId, status });
@@ -39,8 +43,16 @@ export function ThreadFollowUpControls({
     onChanged();
   }
 
-  async function handleLabelsChange(next: string[]): Promise<void> {
-    const res = await setThreadLabelsAction(readCsrfToken(), { threadId, labels: next });
+  async function handleLabelToggle(key: string, applied: boolean): Promise<void> {
+    const res = await settleAction(() =>
+      setThreadLabelAction(readCsrfToken(), { threadId, key, applied }),
+    );
+    if (!res.ok && res.error.id === ERROR_IDS.GMAIL_MAIL_LABEL_UNKNOWN) {
+      setError(STRINGS.inbox.errorLabelGone);
+      void utils.mailLabels.list.invalidate();
+      onChanged();
+      return;
+    }
     if (!res.ok) {
       setError(STRINGS.inbox.errorSetLabels);
       return;
@@ -61,7 +73,10 @@ export function ThreadFollowUpControls({
       </div>
       <div className="flex flex-wrap items-center gap-1">
         <ThreadLabelChips labels={labels} />
-        <MailLabelPicker value={labels} onChange={(next) => void handleLabelsChange(next)} />
+        <MailLabelPicker
+          value={labels}
+          onToggle={(key, applied) => void handleLabelToggle(key, applied)}
+        />
       </div>
       {error !== null && <p className="text-xs text-destructive">{error}</p>}
     </div>

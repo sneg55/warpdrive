@@ -20,10 +20,10 @@ import {
   reorderLabelsAction,
   setLabelColorAction,
 } from "@/features/labels/actions";
+import { LabelColorSelect } from "@/features/labels/LabelColorSelect";
 import { moveInArray } from "@/features/settings/reorder";
 import { useSyncedState } from "@/lib/useSyncedState";
 import { readCsrfToken } from "@/utils/csrfCookie";
-import { LabelColorSelect } from "./LabelColorSelect";
 import { LabelRow, type LabelRowData } from "./LabelRow";
 
 interface Row extends LabelRowData {

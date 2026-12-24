@@ -76,6 +76,25 @@ export const INBOX_STRINGS = {
   errorSetFollowUpStatus: "Failed to set follow-up status. Please try again.",
   errorSetLabels: "Failed to update labels. Please try again.",
   errorCreateLabel: "Couldn't create the label. Please try again.",
+  errorUpdateLabel: "Couldn't save the label. Please try again.",
+  errorDeleteLabel: "Couldn't delete the label. Please try again.",
+  errorLabelNameTaken: "Another label already has this name.",
+  errorLabelGone: "Someone deleted that label. The list is up to date now.",
+  labelName: "Label name",
+  labelColor: "Label color",
+  saveLabel: "Save",
+  cancelLabelEdit: "Cancel",
+  editLabel: (name: string): string => `Edit ${name}`,
+  deleteLabel: (name: string): string => `Delete ${name}`,
+  deleteLabelTitle: (name: string): string => `Delete the label "${name}"?`,
+  deleteLabelBody: (threads: number): string =>
+    threads === 0
+      ? "No conversation has it. It goes away for everyone."
+      : `It will be removed from ${threads} ${threads === 1 ? "conversation" : "conversations"}, for everyone. This can't be undone.`,
+  deleteLabelCounting: "Checking which conversations have it...",
+  deleteLabelCountUnknown:
+    "It will be removed from every conversation that has it, for everyone. This can't be undone.",
+  deleteLabelConfirm: "Delete",
   addLabel: "+ Add label",
   searchOrCreateLabel: "Search or create a label",
   createLabel: (name: string): string => `Create "${name}"`,
@@ -84,11 +103,6 @@ export const INBOX_STRINGS = {
     waiting: "Waiting",
     replied: "Replied",
     closed: "Closed",
-  },
-  labelNames: {
-    important: "Important",
-    to_do: "To do",
-    later: "Later",
   },
   trackingOpened: (n: number): string => `Opened ${n} ${n === 1 ? "time" : "times"}`,
   trackingClicked: (n: number): string => `Clicked ${n} ${n === 1 ? "time" : "times"}`,

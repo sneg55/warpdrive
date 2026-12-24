@@ -18,12 +18,12 @@ vi.mock("./readActions", () => ({
 const setFollowUpStatusMock = vi.fn<() => Promise<Res>>(() =>
   Promise.resolve({ ok: true, value: { threadId: "t1" } }),
 );
-const setThreadLabelsMock = vi.fn<() => Promise<Res>>(() =>
+const setThreadLabelMock = vi.fn<() => Promise<Res>>(() =>
   Promise.resolve({ ok: true, value: { threadId: "t1" } }),
 );
 vi.mock("./threadAttributesActions", () => ({
   setFollowUpStatusAction: (...a: unknown[]) => setFollowUpStatusMock(...(a as [])),
-  setThreadLabelsAction: (...a: unknown[]) => setThreadLabelsMock(...(a as [])),
+  setThreadLabelAction: (...a: unknown[]) => setThreadLabelMock(...(a as [])),
 }));
 vi.mock("./threadVisibilityActions", () => ({ setThreadVisibilityAction: vi.fn() }));
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
@@ -90,7 +90,7 @@ afterEach(() => {
   markReadMock.mockClear();
   markUnreadMock.mockClear();
   setFollowUpStatusMock.mockClear();
-  setThreadLabelsMock.mockClear();
+  setThreadLabelMock.mockClear();
   invalidateInboxList.mockClear();
   invalidateUnreadCount.mockClear();
 });

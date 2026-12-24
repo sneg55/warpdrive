@@ -84,6 +84,17 @@ When the Inbox folder is empty, Warpdrive shows an inbox-zero state. It appears 
 on an unfiltered Inbox with no search active and a connected mailbox. An empty result
 from a filter or a search shows the usual empty list instead.
 
+### Labels
+
+Labels mark conversations in Warpdrive only; they are not connected to the labels in Gmail
+or any other mail client. **+ Add label** on a conversation applies one or creates it, and
+the **Label** filter above the Inbox lists them all.
+
+Hover a label in that menu to rename it, change its color or delete it. The list is shared:
+everyone sees every label, and any user can add, change or delete one. Deleting a label
+removes it from every conversation, in everyone's mailboxes, and the confirmation says how
+many that is.
+
 ## How sync works
 
 Connecting a mailbox records the **current** position of the mailbox and begins

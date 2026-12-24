@@ -48,3 +48,11 @@ export function filterByAttributes<
       withinRange(t.lastMessageAt, dateRange, now),
   );
 }
+
+export function withoutDeletedLabel(
+  filter: AttributeFilterState,
+  catalog: readonly { key: string }[] | undefined,
+): AttributeFilterState {
+  if (filter.label === "" || catalog === undefined) return filter;
+  return catalog.some((entry) => entry.key === filter.label) ? filter : { ...filter, label: "" };
+}
