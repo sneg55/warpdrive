@@ -36,6 +36,7 @@ export interface LeadsInboxProps {
   baseCurrency: string;
   initialView?: { columns: string[]; sort: LeadSort } | null;
   canImport?: boolean;
+  canExport?: boolean;
   customFieldDefs?: CustomFieldDef[];
 }
 
@@ -43,6 +44,7 @@ export function LeadsInbox({
   baseCurrency,
   initialView,
   canImport = false,
+  canExport = false,
   customFieldDefs = [],
 }: LeadsInboxProps): React.ReactNode {
   const router = useRouter();
@@ -180,6 +182,7 @@ export function LeadsInbox({
         count={list.total}
         baseCurrency={baseCurrency}
         canImport={canImport}
+        canExport={canExport}
         onCreated={() => void refetch()}
         labelKeys={labelKeys}
         onLabelKeys={setLabelKeys}

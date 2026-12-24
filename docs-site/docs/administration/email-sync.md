@@ -76,6 +76,11 @@ SSL/TLS on 993 with SMTP STARTTLS on 587. **Allow self-signed certificates** exi
 a server with a private certificate, and the connect error names it when a certificate
 is rejected. Credentials are encrypted at rest like every other provider's.
 
+Any signed-in user can connect a personal mailbox, which makes the server open a
+connection to the host they enter. To limit that to your own mail servers, list them in
+`IMAP_ALLOWED_HOSTS`, for example `IMAP_ALLOWED_HOSTS=mail.example.com,*.example.org`.
+Both the IMAP and the SMTP host have to match.
+
 What IMAP/SMTP deliberately does not do is described in
 [Mail providers](../features/email.md#mail-providers).
 

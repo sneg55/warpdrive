@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import nextConfig, { CONSENT_PATH } from "./next.config";
@@ -23,6 +24,16 @@ function toBytes(limit: string | number | undefined): number {
   };
   return Number(match[1]) * (scale[(match[2] ?? "b").toLowerCase()] ?? 1);
 }
+
+describe("next.config in the runtime image", () => {
+  it("loads without any project file, because the image ships it without src", () => {
+    const source = readFileSync(new URL("./next.config.ts", import.meta.url), "utf8");
+    const specifiers = [...source.matchAll(/(?:from|import|require\()\s*["']([^"']+)["']/g)].map(
+      (match) => match[1],
+    );
+    expect(specifiers).toEqual(["next"]);
+  });
+});
 
 describe("next.config React Compiler", () => {
   it("has the compiler enabled", () => {

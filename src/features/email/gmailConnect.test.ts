@@ -47,7 +47,7 @@ describe("Gmail connect without Google configuration", () => {
     stubGoogle("", "", "");
     const { connectGmailStart } = await import("./actions");
 
-    const result = await connectGmailStart();
+    const result = await connectGmailStart("csrf-token");
 
     expect(result).toEqual({ ok: false, error: { id: "E_GMAIL_030" } });
     expect(cookieSet).not.toHaveBeenCalled();
@@ -64,11 +64,23 @@ describe("Gmail connect without Google configuration", () => {
     expect(cookieSet).not.toHaveBeenCalled();
   });
 
+  test("personal connect without a valid CSRF token sets no OAuth state", async () => {
+    stubGoogle("client-id", "secret", "example.com");
+    guardCsrf.mockResolvedValue({ ok: false, error: "csrf token mismatch" });
+    const { connectGmailStart } = await import("./actions");
+
+    const result = await connectGmailStart(null);
+
+    expect(result).toEqual({ ok: false, error: { id: "E_AUTH_007" } });
+    expect(guardCsrf).toHaveBeenCalledWith(null);
+    expect(cookieSet).not.toHaveBeenCalled();
+  });
+
   test("personal connect starts when the full Google set is present", async () => {
     stubGoogle("client-id", "secret", "example.com");
     const { connectGmailStart } = await import("./actions");
 
-    const result = await connectGmailStart();
+    const result = await connectGmailStart("csrf-token");
 
     expect(result.ok).toBe(true);
     if (result.ok) expect(new URL(result.value.url).hostname).toBe("accounts.google.com");

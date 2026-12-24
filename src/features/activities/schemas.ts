@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ACTIVITY_DATE_BASES, DEFAULT_ACTIVITY_DATE_BASIS } from "@/constants/activityDateBasis";
 import { ACTIVITY_PRIORITY_KEYS } from "@/constants/activityPriorities";
+import { videoCallUrlSchema } from "./videoCallUrl";
 
 export const activityCreateInput = z
   .object({
@@ -24,7 +25,7 @@ export const activityCreateInput = z
     customFields: z.record(z.string(), z.unknown()).default({}),
     note: z.string().max(50_000).nullable().default(null),
     location: z.string().trim().max(255).nullable().default(null),
-    videoCallUrl: z.string().url().max(2048).nullable().default(null),
+    videoCallUrl: videoCallUrlSchema.nullable().default(null),
     done: z.boolean().default(false),
   })
   .refine((v) => !(v.dealId !== null && v.leadId !== null), {
@@ -50,7 +51,7 @@ export const activityUpdateInput = z
     location: z.string().trim().max(255).nullable().optional(),
     note: z.string().max(50_000).nullable().optional(),
     assigneeId: z.string().uuid().optional(),
-    videoCallUrl: z.string().url().max(2048).nullable().optional(),
+    videoCallUrl: videoCallUrlSchema.nullable().optional(),
     guestPersonIds: z.array(z.string().uuid()).optional(),
     participantUserIds: z.array(z.string().uuid()).optional(),
     dealId: z.string().uuid().nullable().optional(),

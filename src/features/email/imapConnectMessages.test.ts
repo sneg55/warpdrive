@@ -6,6 +6,7 @@ import { imapConnectMessage } from "./imapConnectMessages";
 describe("connect messages for re-ided failures", () => {
   it("imap words a disabled feature, a dead session and a csrf failure", () => {
     expect(imapConnectMessage(ERROR_IDS.IMAP_DISABLED)).toBe("IMAP mailboxes are not enabled.");
+    expect(imapConnectMessage("E_IMAP_019")).toContain("does not allow that mail server");
     expect(imapConnectMessage(ERROR_IDS.AUTH_SESSION_DEAD)).toContain("Reload");
     expect(imapConnectMessage(ERROR_IDS.AUTH_CSRF)).toContain("Reload");
   });

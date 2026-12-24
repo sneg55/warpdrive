@@ -132,17 +132,27 @@ it("re-adds a removed link via the Add link combobox", async () => {
   expect(lastPayload().orgId).toBe("o1");
 });
 
-it("includes a generated video call link in the submitted payload", async () => {
-  render(<ActivityComposerInline dealId="d1" personId={null} orgId="o1" onCreated={vi.fn()} />);
+function enterVideoCallLink(value: string): void {
   fireEvent.change(screen.getByLabelText("Subject"), { target: { value: "Sync" } });
   fireEvent.click(screen.getByRole("button", { name: "Video call" }));
-  fireEvent.click(screen.getByRole("button", { name: /video call link/i }));
+  fireEvent.change(screen.getByLabelText("Video call link"), { target: { value } });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
+}
+
+it("submits a pasted video call link, completed with https when the scheme is missing", async () => {
+  render(<ActivityComposerInline dealId="d1" personId={null} orgId="o1" onCreated={vi.fn()} />);
+  enterVideoCallLink("meet.example.com/abc");
 
   await vi.waitFor(() => expect(createActivityAction).toHaveBeenCalled());
-  const url = lastPayload().videoCallUrl;
-  expect(typeof url).toBe("string");
-  expect(url as string).toMatch(/^https:\/\/\S+$/);
+  expect(lastPayload().videoCallUrl).toBe("https://meet.example.com/abc");
+});
+
+it("keeps an invalid video call link in the form with an error instead of submitting", async () => {
+  render(<ActivityComposerInline dealId="d1" personId={null} orgId="o1" onCreated={vi.fn()} />);
+  enterVideoCallLink("javascript:alert(1)");
+
+  expect(await screen.findByText("Enter a valid video call link")).toBeInTheDocument();
+  expect(createActivityAction).not.toHaveBeenCalled();
 });
 
 it("collapses Location and Video call behind PD-style disclosure links by default", () => {

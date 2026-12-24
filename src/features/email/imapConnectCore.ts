@@ -6,6 +6,7 @@ import { reasonDenied } from "@/features/permissions/denial";
 import { err, ok, type Result } from "@/types/result";
 import {
   assertAddressAvailable,
+  assertImapPermitted,
   assertInbox,
   assertPersonalAddress,
   capabilitiesForRoles,
@@ -35,6 +36,7 @@ export interface ImapConnectDeps {
 
 export interface ConnectImapArgs {
   enabled: boolean;
+  allowedHosts: readonly string[];
   actorId: string;
   kind: EmailAccountKind;
   host: string;
@@ -53,6 +55,7 @@ export interface ConnectImapArgs {
 
 export interface ReconnectImapArgs {
   enabled: boolean;
+  allowedHosts: readonly string[];
   actorId: string;
   kind: EmailAccountKind;
   accountId: string;
@@ -76,8 +79,8 @@ export async function connectImapMailbox(
   signal: AbortSignal,
   deps: ImapConnectDeps = defaultDeps,
 ): Promise<Result<{ accountId: string }, AppError>> {
-  if (!args.enabled)
-    return err(new AppError(ERROR_IDS.IMAP_DISABLED, "imap mailboxes are not enabled", {}));
+  const permitted = assertImapPermitted(args);
+  if (!permitted.ok) return permitted;
   const address = args.address.trim().toLowerCase();
   let detailedProbe = true;
   if (args.kind === "team") {
@@ -169,8 +172,8 @@ export async function reconnectImapMailbox(
   signal: AbortSignal,
   deps: ImapConnectDeps = defaultDeps,
 ): Promise<Result<{ accountId: string }, AppError>> {
-  if (!args.enabled)
-    return err(new AppError(ERROR_IDS.IMAP_DISABLED, "imap mailboxes are not enabled", {}));
+  const permitted = assertImapPermitted(args);
+  if (!permitted.ok) return permitted;
   const rows = await db.execute(
     sql`SELECT a.kind, a.user_id, a.email_address, a.provider_credentials_enc,
       EXISTS (

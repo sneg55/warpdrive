@@ -20,6 +20,8 @@ const MESSAGES: Record<string, string> = {
   [ERROR_IDS.EMAIL_PERSONAL_MAILBOX_EXISTS]: "You already have a personal mailbox.",
   [ERROR_IDS.GMAIL_TEAM_MAILBOX_INPUT_INVALID]:
     "Check the fields: the host must be a name or IP and the address a valid email.",
+  [ERROR_IDS.IMAP_HOST_NOT_ALLOWED]:
+    "This workspace does not allow that mail server. Ask an admin which IMAP and SMTP hosts can be used.",
   [ERROR_IDS.IMAP_DISABLED]: "IMAP mailboxes are not enabled.",
   [ERROR_IDS.AUTH_CSRF]: SESSION_INVALID,
   [ERROR_IDS.AUTH_SESSION_DEAD]: SESSION_INVALID,

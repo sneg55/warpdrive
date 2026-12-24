@@ -41,6 +41,7 @@ export default async function LeadsPage(): Promise<React.ReactNode> {
         initialView={initialView}
         customFieldDefs={customFieldDefs}
         canImport={can(ctx.actor, "data.import")}
+        canExport={can(ctx.actor, "data.export")}
       />
     </main>
   );

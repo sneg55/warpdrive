@@ -146,7 +146,12 @@ export async function trashThreadAction(
   );
 }
 
-export async function connectGmailStart(): Promise<ActionResult<{ url: string }>> {
+export async function connectGmailStart(
+  csrfToken: string | null,
+): Promise<ActionResult<{ url: string }>> {
+  const csrf = await guardCsrf(csrfToken);
+  if (!csrf.ok) return clientErr(new AppError(ERROR_IDS.AUTH_CSRF, "csrf check failed", {}));
+
   const ctx = await createContext();
   if (ctx.session === null) {
     return clientErr(

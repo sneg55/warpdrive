@@ -126,7 +126,7 @@ it("round-trips a video call link on create", async () => {
       subject: "Sync",
       dealId: deal.id,
       dueAt: "2026-07-10T09:00:00.000Z",
-      videoCallUrl: "https://meet.warpdrive.app/room-42",
+      videoCallUrl: "https://meet.example.com/room-42",
       durationMinutes: null,
       personId: null,
       orgId: null,
@@ -140,7 +140,7 @@ it("round-trips a video call link on create", async () => {
   if (!r.ok) return;
 
   const [row] = await ctx.db.select().from(activities).where(eq(activities.id, r.value.id));
-  expect(row?.videoCallUrl).toBe("https://meet.warpdrive.app/room-42");
+  expect(row?.videoCallUrl).toBe("https://meet.example.com/room-42");
 });
 
 it("round-trips endAt on update and rejects a backwards endAt", async () => {

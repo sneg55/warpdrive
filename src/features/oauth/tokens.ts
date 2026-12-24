@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { and, eq, gt, isNotNull, isNull, lt } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { jwtVerify, SignJWT } from "jose";
 import { env } from "@/config/env";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
@@ -29,6 +29,7 @@ interface VerifiedAccessToken {
 
 interface RotatedRefreshToken extends TokenOwner {
   refreshToken: string;
+  accessToken: string;
 }
 
 const signingKey = Buffer.from(env.OAUTH_SIGNING_KEY, "base64");
@@ -38,7 +39,7 @@ function tokenError(message: string): AppError {
 }
 
 export async function issueAccessToken(
-  db: Db,
+  db: DbOrTx,
   owner: TokenOwner,
   signal: AbortSignal,
 ): Promise<{ token: string; jti: string; expiresAt: Date }> {
@@ -123,6 +124,27 @@ export async function issueRefreshToken(
   return token;
 }
 
+async function lockGrant(tx: DbOrTx, owner: TokenOwner, signal: AbortSignal): Promise<void> {
+  await tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtext(${owner.clientId}), hashtext(${owner.userId}))`,
+  );
+  signal.throwIfAborted();
+}
+
+async function chainIsLive(tx: DbOrTx, tokenHash: string, signal: AbortSignal): Promise<boolean> {
+  const { rows } = await tx.execute(sql`
+    WITH RECURSIVE chain AS (
+      SELECT token_hash, rotated_to, revoked_at, expires_at
+      FROM oauth_refresh_tokens WHERE token_hash = ${tokenHash}
+      UNION
+      SELECT t.token_hash, t.rotated_to, t.revoked_at, t.expires_at
+      FROM oauth_refresh_tokens t JOIN chain c ON t.token_hash = c.rotated_to
+    )
+    SELECT 1 FROM chain WHERE revoked_at IS NULL AND expires_at > now() LIMIT 1`);
+  signal.throwIfAborted();
+  return rows.length > 0;
+}
+
 async function revokeFamilyOnReuse(
   tx: DbOrTx,
   tokenHash: string,
@@ -140,7 +162,7 @@ async function revokeFamilyOnReuse(
       ),
     );
   signal.throwIfAborted();
-  if (reused === undefined) return;
+  if (reused === undefined || !(await chainIsLive(tx, tokenHash, signal))) return;
   await revokeAllForClientUser(tx, reused.clientId, reused.userId, signal);
 }
 
@@ -154,7 +176,14 @@ export async function rotateRefreshToken(
   const tokenHash = sha256Base64Url(token);
   const refreshToken = randomBytes(32).toString("base64url");
   const successorHash = sha256Base64Url(refreshToken);
-  const owner = await db.transaction(async (tx) => {
+  const rotated = await db.transaction(async (tx) => {
+    const [presented] = await tx
+      .select({ clientId: oauthRefreshTokens.clientId, userId: oauthRefreshTokens.userId })
+      .from(oauthRefreshTokens)
+      .where(eq(oauthRefreshTokens.tokenHash, tokenHash));
+    signal.throwIfAborted();
+    if (presented === undefined) return undefined;
+    await lockGrant(tx, presented, signal);
     const [claimed] = await tx
       .update(oauthRefreshTokens)
       .set({ revokedAt: new Date(), rotatedTo: successorHash })
@@ -180,13 +209,14 @@ export async function rotateRefreshToken(
       expiresAt: new Date(Date.now() + REFRESH_TOKEN_TTL_MS),
     });
     signal.throwIfAborted();
-    return claimed;
+    const access = await issueAccessToken(tx, claimed, signal);
+    return { ...claimed, accessToken: access.token };
   });
   signal.throwIfAborted();
-  if (owner === undefined) {
+  if (rotated === undefined) {
     return err(new AppError(ERROR_IDS.OAUTH_INVALID_GRANT, "refresh token is invalid", {}));
   }
-  return ok({ ...owner, refreshToken });
+  return ok({ ...rotated, refreshToken });
 }
 
 export async function revokeAllForClientUser(
@@ -196,15 +226,18 @@ export async function revokeAllForClientUser(
   signal: AbortSignal,
 ): Promise<void> {
   signal.throwIfAborted();
-  const revokedAt = new Date();
-  await db
-    .update(oauthAccessTokens)
-    .set({ revokedAt })
-    .where(and(eq(oauthAccessTokens.clientId, clientId), eq(oauthAccessTokens.userId, userId)));
-  signal.throwIfAborted();
-  await db
-    .update(oauthRefreshTokens)
-    .set({ revokedAt })
-    .where(and(eq(oauthRefreshTokens.clientId, clientId), eq(oauthRefreshTokens.userId, userId)));
-  signal.throwIfAborted();
+  await db.transaction(async (tx) => {
+    await lockGrant(tx, { clientId, userId }, signal);
+    const revokedAt = new Date();
+    await tx
+      .update(oauthAccessTokens)
+      .set({ revokedAt })
+      .where(and(eq(oauthAccessTokens.clientId, clientId), eq(oauthAccessTokens.userId, userId)));
+    signal.throwIfAborted();
+    await tx
+      .update(oauthRefreshTokens)
+      .set({ revokedAt })
+      .where(and(eq(oauthRefreshTokens.clientId, clientId), eq(oauthRefreshTokens.userId, userId)));
+    signal.throwIfAborted();
+  });
 }

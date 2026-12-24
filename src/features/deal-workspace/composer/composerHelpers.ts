@@ -4,6 +4,7 @@ import {
   deriveDurationMinutes,
 } from "@/features/activities/activityTime";
 import { isBlankHtml } from "@/features/activities/isBlankHtml";
+import { normalizeVideoCallUrl } from "@/features/activities/videoCallUrl";
 import type { LinkKind, LinkTarget, LinkValue } from "./LinkChips";
 
 export interface ActivityDraft {
@@ -64,7 +65,7 @@ export function buildActivityUpdateInput(id: string, d: ActivityDraft, stored: S
     ...changedLinks(d.links, stored),
     location: d.location.trim() === "" ? null : d.location.trim(),
     note: isBlankHtml(d.note) ? null : d.note,
-    videoCallUrl: d.videoCallUrl === "" ? null : d.videoCallUrl,
+    videoCallUrl: normalizeVideoCallUrl(d.videoCallUrl),
     assigneeId: d.ownerId === "" ? undefined : d.ownerId,
     guestPersonIds: d.participants,
   };
@@ -84,7 +85,7 @@ export function buildActivityInput(d: ActivityDraft) {
     orgId: d.links.org,
     location: d.location.trim() === "" ? null : d.location.trim(),
     note: isBlankHtml(d.note) ? null : d.note,
-    videoCallUrl: d.videoCallUrl === "" ? null : d.videoCallUrl,
+    videoCallUrl: normalizeVideoCallUrl(d.videoCallUrl),
     done: d.done,
     assigneeId: d.ownerId === "" ? undefined : d.ownerId,
     guestPersonIds: d.participants,

@@ -101,7 +101,7 @@ archive it from the bulk toolbar. Archive is not offered on the Archive view.
 
 ![Bulk selection with the stage picker open](/img/screenshots/pipeline/list-bulk.png)
 
-Bulk moves require the `bulk.edit` permission, and each row is then separately checked
+Bulk moves require the `bulk.edit` permission, which covers deals only, and each row is then separately checked
 for visibility, target-pipeline compatibility, and edit authority. A row you cannot
 edit is skipped rather than moved.
 

@@ -9,6 +9,7 @@ import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { env } from "@/config/env";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
+import { attachmentDisposition } from "@/lib/contentDisposition";
 import { err, ok, type Result } from "@/types/result";
 import { discoverBucketRegion, memoizedRegionProvider, type S3Credentials } from "./storageRegion";
 
@@ -160,7 +161,7 @@ class S3StorageClient implements StorageClient {
         new GetObjectCommand({
           Bucket: env.S3_BUCKET,
           Key: key,
-          ResponseContentDisposition: `attachment; filename="${displayFilename}"`,
+          ResponseContentDisposition: attachmentDisposition(displayFilename),
         }),
         { expiresIn: PRESIGN_TTL_SECONDS },
       );

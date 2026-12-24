@@ -1,9 +1,11 @@
 import localFont from "next/font/local";
+import { headers } from "next/headers";
 import type { ReactNode } from "react";
 import "react-day-picker/style.css";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { env } from "@/config/env";
+import { NONCE_HEADER } from "@/constants/securityPolicy";
 import { STRINGS } from "@/constants/strings";
 import { TelemetryProvider } from "@/features/observability/TelemetryProvider";
 import { WebVitalsReporter } from "@/features/observability/WebVitalsReporter";
@@ -23,11 +25,16 @@ export const metadata = {
   title: { default: STRINGS.app.name, template: `%s · ${STRINGS.app.name}` },
 };
 
-export default function RootLayout({ children }: { children: ReactNode }): ReactNode {
+export default async function RootLayout({
+  children,
+}: {
+  children: ReactNode;
+}): Promise<ReactNode> {
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   return (
     <html lang="en" className={`${inter.variable} antialiased`} suppressHydrationWarning>
       <body>
-        <AppearanceScript html={appearanceScript()} />
+        <AppearanceScript html={appearanceScript()} nonce={nonce} />
         <AppearanceSync />
         <TelemetryProvider
           config={{

@@ -9,7 +9,7 @@ const disconnectMailboxAction = vi.fn();
 const refresh = vi.fn();
 
 vi.mock("@/features/email/actions", () => ({
-  connectGmailStart: () => connectGmailStart(),
+  connectGmailStart: (csrf: string | null) => connectGmailStart(csrf),
   disconnectMailboxAction: (csrf: string | null, input: unknown) =>
     disconnectMailboxAction(csrf, input),
 }));
@@ -57,7 +57,7 @@ describe("EmailSyncClient", () => {
     await waitFor(() =>
       expect(window.location.href).toBe("https://accounts.google.com/o/oauth2/v2/auth?x=1"),
     );
-    expect(connectGmailStart).toHaveBeenCalledTimes(1);
+    expect(connectGmailStart).toHaveBeenCalledExactlyOnceWith("csrf-token");
   });
 
   it("shows the not-configured message when the connect action refuses", async () => {

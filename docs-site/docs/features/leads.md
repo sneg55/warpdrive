@@ -28,7 +28,8 @@ import. See [Data fields](../administration/data-fields.md).
 ## Working the list
 
 The leads list can be filtered and sorted, and the action bar's more-actions menu
-exports the current filtered result as CSV. Select rows to change the owner or labels
+exports the current filtered result as CSV for people with the `data.export` permission,
+which regular users do not have by default. Select rows to change the owner or labels
 in bulk, convert them to deals, archive or restore them, or delete them. Each row's
 actions menu offers the same, one lead at a time: Convert to deal, Archive (or Restore
 on archived leads), and Delete.

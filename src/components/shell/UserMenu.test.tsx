@@ -51,9 +51,8 @@ describe("UserMenu", () => {
     render(<UserMenu userId="u1" />);
     await user.click(screen.getByRole("button", { name: "Account menu" }));
     const settings = screen.getByRole("menuitem", { name: /Settings/ });
-    const logout = screen.getByRole("menuitem", { name: /Log out/ });
+    expect(screen.getByRole("menuitem", { name: /Log out/ })).toBeInTheDocument();
     expect(settings.getAttribute("href")).toBe("/settings/profile");
-    expect(logout.getAttribute("href")).toBe("/auth/logout");
   });
 
   it("shows the version line at the bottom of the menu", async () => {

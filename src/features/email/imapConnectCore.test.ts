@@ -47,6 +47,7 @@ beforeEach(async () => {
 
 const args = (over: Record<string, unknown> = {}) => ({
   enabled: true,
+  allowedHosts: [],
   actorId: "",
   kind: "team" as const,
   host: "imap.example.com",
@@ -291,6 +292,7 @@ it("a personal reconnect hides detailed probe failures from a non-admin", async 
     ctx.db,
     {
       enabled: true,
+      allowedHosts: [],
       actorId: user.id,
       kind: "personal",
       accountId: created.value.accountId,
@@ -347,6 +349,7 @@ it("reconnect rotates the password and restores an errored mailbox", async () =>
     ctx.db,
     {
       enabled: true,
+      allowedHosts: [],
       actorId: admin.id,
       kind: "team",
       accountId,
@@ -403,6 +406,7 @@ it("reconnect keeps the stored cursor when UIDVALIDITY is unchanged so missed ma
     ctx.db,
     {
       enabled: true,
+      allowedHosts: [],
       actorId: admin.id,
       kind: "team",
       accountId,
@@ -437,6 +441,7 @@ it("reconnect keeps a stored login that differs from the mailbox address", async
     ctx.db,
     {
       enabled: true,
+      allowedHosts: [],
       actorId: admin.id,
       kind: "team",
       accountId: created.value.accountId,
@@ -471,6 +476,7 @@ it("reconnect refuses a gmail mailbox with E_EMAIL_003", async () => {
     ctx.db,
     {
       enabled: true,
+      allowedHosts: [],
       actorId: admin.id,
       kind: "team",
       accountId: row.id,
@@ -510,6 +516,7 @@ it("reconnect prunes folders that disappeared from the server", async () => {
     ctx.db,
     {
       enabled: true,
+      allowedHosts: [],
       actorId: admin.id,
       kind: "team",
       accountId,
@@ -551,6 +558,7 @@ it("a personal reconnect by a different user is denied", async () => {
     ctx.db,
     {
       enabled: true,
+      allowedHosts: [],
       actorId: stranger.id,
       kind: "personal",
       accountId: created.value.accountId,
@@ -583,6 +591,7 @@ it("reconnect re-stores credentials after a disconnect cleared them", async () =
     ctx.db,
     {
       enabled: true,
+      allowedHosts: [],
       actorId: admin.id,
       kind: "team",
       accountId,

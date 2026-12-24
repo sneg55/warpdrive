@@ -1,8 +1,8 @@
-import { eq } from "drizzle-orm";
-import { expect, test } from "vitest";
+import { eq, isNull, sql } from "drizzle-orm";
+import { expect, test, vi } from "vitest";
 import { REFRESH_TOKEN_REUSE_GRACE_MS } from "@/constants/oauth";
 import type { Db } from "@/db/client";
-import { oauthClients, oauthRefreshTokens } from "@/db/schema/oauth";
+import { oauthAccessTokens, oauthClients, oauthRefreshTokens } from "@/db/schema/oauth";
 import { withTestDb } from "@/db/testing";
 import { sha256Base64Url } from "./pkce";
 import {
@@ -77,6 +77,100 @@ test("reusing a rotated refresh token under another client id still revokes its 
 
     const descendant = await rotateRefreshToken(db, rotated.value.refreshToken, signal, clientId);
     expect(descendant.ok).toBe(false);
+  });
+});
+
+test("replaying a token whose own chain is already dead leaves a newer sign-in alone", async () => {
+  await withTestDb(async (db) => {
+    const signal = AbortSignal.timeout(5_000);
+    await seedClient(db);
+    const initial = await issueRefreshToken(db, { clientId, userId }, signal);
+    await rotateRefreshToken(db, initial, signal, clientId);
+    await revokeAllForClientUser(db, clientId, userId, signal);
+    await ageRotationPastGrace(db, initial);
+
+    const access = await issueAccessToken(db, { clientId, userId }, signal);
+    const fresh = await issueRefreshToken(db, { clientId, userId }, signal);
+    await rotateRefreshToken(db, initial, signal, clientId);
+
+    expect((await verifyAccessToken(db, access.token, signal)).ok).toBe(true);
+    expect((await rotateRefreshToken(db, fresh, signal, clientId)).ok).toBe(true);
+  });
+});
+
+test("replaying the first token of a long chain revokes its live end", async () => {
+  await withTestDb(async (db) => {
+    const signal = AbortSignal.timeout(5_000);
+    await seedClient(db);
+    const initial = await issueRefreshToken(db, { clientId, userId }, signal);
+    let last = initial;
+    for (let i = 0; i < 3; i++) {
+      const next = await rotateRefreshToken(db, last, signal, clientId);
+      if (!next.ok) throw next.error;
+      last = next.value.refreshToken;
+    }
+    await ageRotationPastGrace(db, initial);
+
+    await rotateRefreshToken(db, initial, signal, clientId);
+    expect((await rotateRefreshToken(db, last, signal, clientId)).ok).toBe(false);
+  });
+});
+
+async function waitForBlockedQueries(db: Db, count: number): Promise<void> {
+  await vi.waitFor(async () => {
+    const { rows } = await db.execute(sql`
+      SELECT count(*)::int AS blocked FROM pg_stat_activity
+      WHERE datname = current_database() AND wait_event_type = 'Lock'`);
+    expect(rows[0]?.blocked).toBe(count);
+  });
+}
+
+test("a refresh still running when the revocation starts leaves no working token behind", async () => {
+  await withTestDb(async (db) => {
+    const signal = AbortSignal.timeout(10_000);
+    await seedClient(db);
+    const initial = await issueRefreshToken(db, { clientId, userId }, signal);
+    const current = await rotateRefreshToken(db, initial, signal, clientId);
+    if (!current.ok) throw current.error;
+    const currentHash = sha256Base64Url(current.value.refreshToken);
+    await ageRotationPastGrace(db, initial);
+
+    let refresh: ReturnType<typeof rotateRefreshToken> | undefined;
+    let replay: ReturnType<typeof rotateRefreshToken> | undefined;
+    await db.transaction(async (holder) => {
+      await holder
+        .select()
+        .from(oauthRefreshTokens)
+        .where(eq(oauthRefreshTokens.tokenHash, currentHash))
+        .for("update");
+      refresh = rotateRefreshToken(db, current.value.refreshToken, signal, clientId);
+      await waitForBlockedQueries(db, 1);
+      replay = rotateRefreshToken(db, initial, signal, clientId);
+      await waitForBlockedQueries(db, 2);
+    });
+    await Promise.all([refresh, replay]);
+
+    const liveRefresh = await db
+      .select({ hash: oauthRefreshTokens.tokenHash })
+      .from(oauthRefreshTokens)
+      .where(isNull(oauthRefreshTokens.revokedAt));
+    const liveAccess = await db
+      .select({ jti: oauthAccessTokens.jti })
+      .from(oauthAccessTokens)
+      .where(isNull(oauthAccessTokens.revokedAt));
+    expect({ liveRefresh, liveAccess }).toEqual({ liveRefresh: [], liveAccess: [] });
+  });
+});
+
+test("a refresh returns an access token that works", async () => {
+  await withTestDb(async (db) => {
+    const signal = AbortSignal.timeout(5_000);
+    await seedClient(db);
+    const initial = await issueRefreshToken(db, { clientId, userId }, signal);
+    const rotated = await rotateRefreshToken(db, initial, signal, clientId);
+    if (!rotated.ok) throw rotated.error;
+    const verified = await verifyAccessToken(db, rotated.value.accessToken, signal);
+    expect(verified.ok && verified.value.userId).toBe(userId);
   });
 });
 

@@ -96,9 +96,8 @@ export async function POST(req: Request): Promise<Response> {
     parsed.data.client_id,
   );
   if (!rotated.ok) return json({ error: "invalid_grant" }, 400);
-  const { token } = await issueAccessToken(db, rotated.value, signal);
   return json({
-    access_token: token,
+    access_token: rotated.value.accessToken,
     token_type: "Bearer",
     expires_in: ACCESS_TOKEN_TTL_SECONDS,
     refresh_token: rotated.value.refreshToken,

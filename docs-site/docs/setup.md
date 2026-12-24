@@ -78,6 +78,7 @@ stating plainly:
 | Variable | Meaning |
 | --- | --- |
 | `BASE_CURRENCY` | The single currency every amount is shown in, as a three-letter ISO 4217 code such as `EUR` (case does not matter). Defaults to `USD`. Applied each time migrations run, so changing it later takes effect on the next restart. Stored amounts are relabelled, not converted. A value that is not three letters stops the app at startup. |
+| `VIDEO_CALL_LINK_BASE` | Address of a meeting server that opens a room for any name, such as `https://meet.example.com` for a Jitsi install. When set, the video call field on an activity offers **Generate link**, which adds a random room name to it. Empty by default: people paste their own link. |
 | `MAX_FILE_BYTES` | Upload size ceiling. Defaults to `26214400` (25 MiB). |
 | `GOOGLE_WORKSPACE_DOMAIN` | The Workspace domain. Required whenever the Google client values are set. Restricts Google sign-in to that domain and is the domain personal mailbox connections must match. |
 | `GOOGLE_SIGNIN_ENABLED` | Defaults to true when `GOOGLE_OAUTH_CLIENT_ID` is set. Set it to `false` to keep Gmail connect while signing users in through another IdP. |
@@ -87,6 +88,7 @@ stating plainly:
 | `AVATAR_GRAVATAR_ENABLED` | Defaults to `false`, so browsers never request images from gravatar.com. Set `true` to use gravatar.com for invited users and for users whose IdP sends no picture; existing users without an avatar get one at their next sign-in. Turning it back off clears each stored gravatar.com avatar at that user's next sign-in. |
 | `APP_VERSION` | Version shown as "current" by the update banner. |
 | `IMAP_ENABLED` | Defaults to `false`. Set `true` to offer IMAP/SMTP mailboxes alongside Google ones, for any mail server that is not Google Workspace. Gates the connect controls only; an already connected IMAP mailbox keeps syncing either way. See [Email](./features/email.md#mail-providers). |
+| `IMAP_ALLOWED_HOSTS` | Limits which IMAP and SMTP servers a mailbox can connect to: a comma-separated list of host names, IP addresses or `*.example.com` wildcards. Empty, the default, allows any server, including ones on your private network. Checked when a mailbox is connected or reconnected; an already connected mailbox keeps syncing. |
 | `MCP_ENABLED` | Defaults to `true`. Turns on the MCP server and its OAuth endpoints, and requires `OAUTH_SIGNING_KEY`. Set `false` to opt out. |
 | `OAUTH_SIGNING_KEY` | Base64 of exactly 32 bytes. Signs MCP access tokens. Required while `MCP_ENABLED` is `true`. |
 | `DISABLE_UPDATE_CHECK` | Set `true` to disable the update banner and its GitHub poll. |

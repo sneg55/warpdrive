@@ -10,6 +10,12 @@ describe("deniedContent", () => {
     });
   });
 
+  test("a refused bulk stage move names deals, the only records bulk.edit covers", () => {
+    expect(deniedContent({ kind: "flag", flag: "bulk.edit" }).body).toContain(
+      "moving several deals to another stage at once (bulk.edit)",
+    );
+  });
+
   test("a reason denial gives the reason's own text", () => {
     expect(deniedContent({ kind: "reason", reason: "file_uploader" }).body).toBe(
       "Only the person who uploaded this file can finish the upload.",

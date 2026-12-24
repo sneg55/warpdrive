@@ -2,6 +2,7 @@ import { and, eq, notInArray, sql } from "drizzle-orm";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { emailAccountFolderState } from "@/db/schema";
+import { isMailHostAllowed } from "@/lib/mailHost";
 import { err, ok, type Result } from "@/types/result";
 import { type ListedImapFolder, resolveImapFolderRoles } from "./provider/imapFolders";
 import type { ImapProbe } from "./provider/imapProtocol";
@@ -18,6 +19,25 @@ function probeListed(probe: ImapProbe): ListedImapFolder[] {
 
 export function probeRoles(probe: ImapProbe): { roles: ReturnType<typeof resolveImapFolderRoles> } {
   return { roles: resolveImapFolderRoles(probeListed(probe)) };
+}
+
+export function assertImapPermitted(args: {
+  enabled: boolean;
+  allowedHosts: readonly string[];
+  host: string;
+  smtpHost: string;
+}): Result<void, AppError> {
+  const { host, smtpHost, allowedHosts } = args;
+  if (!args.enabled)
+    return err(new AppError(ERROR_IDS.IMAP_DISABLED, "imap mailboxes are not enabled", {}));
+  return isMailHostAllowed(host, allowedHosts) && isMailHostAllowed(smtpHost, allowedHosts)
+    ? ok(undefined)
+    : err(
+        new AppError(ERROR_IDS.IMAP_HOST_NOT_ALLOWED, "mail host is not in the allow-list", {
+          host,
+          smtpHost,
+        }),
+      );
 }
 
 export function assertInbox(probe: ImapProbe): Result<void, AppError> {

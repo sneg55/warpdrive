@@ -16,6 +16,7 @@ export interface LeadsActionBarProps {
   count: number;
   baseCurrency: string;
   canImport: boolean;
+  canExport: boolean;
   onCreated: () => void;
   labelKeys: string[];
   onLabelKeys: (keys: string[]) => void;
@@ -124,27 +125,29 @@ export function LeadsActionBar(props: LeadsActionBarProps): React.ReactNode {
               Exporting leads...
             </span>
           )}
-          <PopMenu
-            triggerLabel="More actions"
-            triggerClassName="rounded-md border p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-            align="right"
-            trigger={<MoreActionsIcon exporting={props.exporting} />}
-          >
-            {(close) => (
-              <button
-                type="button"
-                role="menuitem"
-                disabled={props.exporting}
-                className={`${POP_ITEM} disabled:pointer-events-none disabled:opacity-50`}
-                onClick={() => {
-                  close();
-                  props.onExport();
-                }}
-              >
-                {props.exporting ? "Exporting..." : "Export leads"}
-              </button>
-            )}
-          </PopMenu>
+          {props.canExport && (
+            <PopMenu
+              triggerLabel="More actions"
+              triggerClassName="rounded-md border p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+              align="right"
+              trigger={<MoreActionsIcon exporting={props.exporting} />}
+            >
+              {(close) => (
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={props.exporting}
+                  className={`${POP_ITEM} disabled:pointer-events-none disabled:opacity-50`}
+                  onClick={() => {
+                    close();
+                    props.onExport();
+                  }}
+                >
+                  {props.exporting ? "Exporting..." : "Export leads"}
+                </button>
+              )}
+            </PopMenu>
+          )}
         </div>
       </div>
       {props.exportError !== null && (

@@ -7,6 +7,7 @@ import {
 } from "@/features/activities/activityFailureCopy";
 import type { EditableActivity } from "@/features/activities/getForEdit";
 import { useInvalidateActivityLists } from "@/features/activities/useInvalidateActivityLists";
+import { normalizeVideoCallUrl } from "@/features/activities/videoCallUrl";
 import { actionFailureMessage, settleAction } from "@/lib/actionFailure";
 import { trpc } from "@/lib/trpc-client";
 import { readCsrfToken } from "@/utils/csrfCookie";
@@ -147,6 +148,10 @@ export function useActivityComposer(props: ActivityComposerProps) {
     }
     if (startDate.trim() === "") {
       setError("Date is required");
+      return;
+    }
+    if (videoCallUrl.trim() !== "" && normalizeVideoCallUrl(videoCallUrl) === null) {
+      setError("Enter a valid video call link");
       return;
     }
     setPending(true);

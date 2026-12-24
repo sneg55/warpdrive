@@ -2,6 +2,23 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.41.0 - 2026-12-24
+
+### Added
+
+- **security**: run only the app's own scripts with a nonce-based policy
+- **email**: limit which IMAP and SMTP hosts mailboxes can connect to
+
+### Fixed
+
+- **activities**: refuse video call text that would become a dead link
+- **oauth**: keep token reuse from ending later sign-ins, and close a refresh race
+- **activities**: let people paste a video call link and stop generating dead ones
+- **auth**: guard logout and Gmail connect against cross-site requests
+- **leads**: require the data.export permission to export leads
+- **activities**: require the create permission for activities made over MCP
+- **oauth**: revoke the token family when a refresh token is reused
+
 ## 2.40.2 - 2026-12-23
 
 ### Fixed

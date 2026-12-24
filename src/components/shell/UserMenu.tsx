@@ -16,6 +16,7 @@ import { APPEARANCE_DEFAULT, type Appearance } from "@/features/theme/appearance
 import { useAppearanceChoice } from "@/features/theme/useAppearanceChoice";
 import { avatarColorClass, initials } from "@/lib/avatar";
 import { cn } from "@/lib/utils";
+import { useLogout } from "./useLogout";
 
 export function UserMenu({
   userId,
@@ -30,6 +31,7 @@ export function UserMenu({
 }): React.ReactNode {
   const hasPhoto = avatarUrl !== undefined && avatarUrl !== null && avatarUrl !== "";
   const appearanceChoice = useAppearanceChoice(appearance);
+  const logout = useLogout();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -68,11 +70,9 @@ export function UserMenu({
             Settings
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem asChild className="gap-2.5">
-          <a href="/auth/logout">
-            <LogOut aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
-            Log out
-          </a>
+        <DropdownMenuItem className="gap-2.5" onSelect={() => void logout()}>
+          <LogOut aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
+          Log out
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <AppearanceMenuSection choice={appearanceChoice} />

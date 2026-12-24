@@ -74,7 +74,7 @@ export function EmailSyncClient({
     setPending(true);
     setError(null);
     try {
-      const result = await connectGmailStart();
+      const result = await connectGmailStart(readCsrfToken());
       if (result.ok) {
         window.location.href = result.value.url;
         return;

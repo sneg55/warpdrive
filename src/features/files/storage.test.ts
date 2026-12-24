@@ -34,9 +34,23 @@ describe("storage client", () => {
       new RegExp(`/${env.S3_REGION}/s3/aws4_request$`),
     );
     expect(url.searchParams.get("response-content-disposition")).toBe(
-      'attachment; filename="report.pdf"',
+      "attachment; filename=\"report.pdf\"; filename*=UTF-8''report.pdf",
     );
     expect(url.searchParams.get("X-Amz-Expires")).toBe("300");
+  });
+
+  test("keeps a quoted filename from adding its own disposition parameters", async () => {
+    const result = await makeStorageClient().presignGet(
+      "files/abc",
+      'a"; filename="evil.html',
+      AbortSignal.timeout(2_000),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const disposition = new URL(result.value).searchParams.get("response-content-disposition");
+    expect(disposition).toBe(
+      "attachment; filename=\"a; filename=evil.html\"; filename*=UTF-8''a%22%3B%20filename%3D%22evil.html",
+    );
   });
 
   test("addresses presigned downloads path-style against the endpoint host", async () => {

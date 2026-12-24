@@ -49,7 +49,12 @@ export async function connectImapMailboxAction(
   return toClientResult(
     await connectImapMailbox(
       auth.db,
-      { ...input.data, enabled: env.IMAP_ENABLED, actorId: auth.actorId },
+      {
+        ...input.data,
+        enabled: env.IMAP_ENABLED,
+        allowedHosts: env.IMAP_ALLOWED_HOSTS,
+        actorId: auth.actorId,
+      },
       enqueue,
       signal,
     ),
@@ -72,7 +77,12 @@ export async function reconnectImapMailboxAction(
   return toClientResult(
     await reconnectImapMailbox(
       auth.db,
-      { ...input.data, enabled: env.IMAP_ENABLED, actorId: auth.actorId },
+      {
+        ...input.data,
+        enabled: env.IMAP_ENABLED,
+        allowedHosts: env.IMAP_ALLOWED_HOSTS,
+        actorId: auth.actorId,
+      },
       enqueue,
       signal,
     ),

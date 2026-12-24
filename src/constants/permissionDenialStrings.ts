@@ -12,7 +12,7 @@ export const FLAG_PHRASES: Record<PermissionFlagKey, string> = {
   "deal.create": "creating deals",
   "contact.create": "creating people and organizations",
   "activity.create": "creating activities",
-  "bulk.edit": "editing records in bulk",
+  "bulk.edit": "moving several deals to another stage at once",
   "data.import": "importing data",
   "data.export": "exporting data",
   "filter.share": "sharing filters and templates with the team",

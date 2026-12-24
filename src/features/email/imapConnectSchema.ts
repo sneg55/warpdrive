@@ -4,26 +4,14 @@ import {
   IMAP_DEFAULT_SMTPS_PORT,
   IMAP_DEFAULT_STARTTLS_PORT,
   IMAP_DEFAULT_SUBMISSION_PORT,
-  IMAP_MAX_HOST_LENGTH,
   IMAP_MAX_PASSWORD_LENGTH,
   IMAP_MAX_USERNAME_LENGTH,
 } from "@/constants/email";
 import { EMAIL_ACCOUNT_KIND, TEAM_MAILBOX_BACKFILL_CHOICES } from "@/constants/teamMailbox";
-
-function normalizeHost(raw: string): string | null {
-  const trimmed = raw.trim().toLowerCase();
-  if (trimmed.length === 0 || trimmed.length > IMAP_MAX_HOST_LENGTH) return null;
-  const candidate = trimmed.includes(":") ? `[${trimmed}]` : trimmed;
-  const url = URL.parse(`imaps://${candidate}`);
-  if (url === null) return null;
-  let host = url.hostname;
-  if (host.startsWith("[") && host.endsWith("]")) host = host.slice(1, -1);
-  if (host === "" || host.includes("]")) return null;
-  return host;
-}
+import { normalizeMailHost } from "@/lib/mailHost";
 
 const host = z.string().transform((raw, ctx) => {
-  const normalized = normalizeHost(raw);
+  const normalized = normalizeMailHost(raw);
   if (normalized === null) ctx.addIssue({ code: "custom", message: "invalid imap host" });
   return normalized ?? "";
 });

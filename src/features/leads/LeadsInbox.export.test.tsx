@@ -59,7 +59,7 @@ describe("LeadsInbox export", () => {
         land = r;
       }),
     );
-    render(<LeadsInbox baseCurrency="USD" />);
+    render(<LeadsInbox baseCurrency="USD" canExport />);
     await clickExport(user);
 
     expect(screen.getByRole("status")).toHaveTextContent("Exporting leads...");
@@ -82,9 +82,22 @@ describe("LeadsInbox export", () => {
   it("says so in the bar when the export fails", async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue(new Response("Export failed", { status: 500 }));
-    render(<LeadsInbox baseCurrency="USD" />);
+    render(<LeadsInbox baseCurrency="USD" canExport />);
     await clickExport(user);
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't export leads");
     expect(anchorClick).not.toHaveBeenCalled();
+  });
+
+  it("offers no export to a user who may not export data", () => {
+    render(<LeadsInbox baseCurrency="USD" />);
+    expect(screen.queryByRole("button", { name: "More actions" })).not.toBeInTheDocument();
+  });
+
+  it("names the missing permission when the server refuses the export", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValue(new Response("Forbidden", { status: 403 }));
+    render(<LeadsInbox baseCurrency="USD" canExport />);
+    await clickExport(user);
+    expect(await screen.findByRole("alert")).toHaveTextContent("data.export");
   });
 });

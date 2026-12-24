@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
+import { normalizeAllowedMailHost } from "@/lib/mailHost";
 import { err, ok, type Result } from "@/types/result";
 
 const SECRET_FILE_VARS = [
@@ -59,6 +60,26 @@ const optionalUrl = z
   .optional()
   .transform((v) => (v == null || v.length === 0 ? undefined : v));
 
+const WEB_URL = /^https?:\/\//;
+const allowedMailHosts = z
+  .string()
+  .default("")
+  .transform((raw, ctx) => {
+    const hosts: string[] = [];
+    for (const entry of raw.split(",").filter((part) => part.trim() !== "")) {
+      const host = normalizeAllowedMailHost(entry);
+      if (host === null) {
+        ctx.addIssue({
+          code: "custom",
+          message: `"${entry.trim()}" is not a host name, an IP address or a *.domain wildcard`,
+        });
+        return z.NEVER;
+      }
+      hosts.push(host);
+    }
+    return hosts;
+  });
+
 const TRAILING_SLASHES = /\/+$/;
 
 const oidcIssuerUrl = optionalUrl.transform((v) => v?.replace(TRAILING_SLASHES, ""));
@@ -95,6 +116,10 @@ const base = z.object({
   MCP_ENABLED: boolFromString.default(true),
   OAUTH_SIGNING_KEY: z.string().default(""),
   OAUTH_REGISTRATION: z.enum(["open", "disabled"]).default("open"),
+  VIDEO_CALL_LINK_BASE: optionalUrl.refine(
+    (v) => v === undefined || WEB_URL.test(v),
+    "must be an http or https URL",
+  ),
   BASE_CURRENCY: z
     .string()
     .regex(/^[A-Za-z]{3}$/, "must be a three-letter ISO 4217 currency code")
@@ -111,6 +136,7 @@ const base = z.object({
   DISABLE_UPDATE_CHECK: boolFromString.default(false),
   AGENTIC_INBOX_ENABLED: flagFromString.default(false),
   IMAP_ENABLED: flagFromString.default(false),
+  IMAP_ALLOWED_HOSTS: allowedMailHosts,
   INTERCOM_ACCESS_TOKEN: z.string().default(""),
   INTERCOM_REGION: z.enum(["us", "eu", "au"]).default("us"),
   BREVO_API_KEY: z.string().default(""),

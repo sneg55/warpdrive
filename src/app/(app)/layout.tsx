@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { ActionErrorProvider } from "@/components/shell/ActionErrorProvider";
@@ -9,8 +9,10 @@ import { TopBar } from "@/components/shell/TopBar";
 import { Toaster } from "@/components/ui/sonner";
 import { env } from "@/config/env";
 import { NAV_PREF_COOKIE } from "@/constants/cookies";
+import { NONCE_HEADER } from "@/constants/securityPolicy";
 import { db } from "@/db/client";
 import { FollowUpPromptProvider } from "@/features/activities/followUpAfterDone";
+import { VideoCallLinkBaseProvider } from "@/features/activities/VideoCallLinkBaseProvider";
 import { CSRF_COOKIE } from "@/features/auth/csrf";
 import { BrevoEnabledProvider } from "@/features/brevo/BrevoEnabledProvider";
 import { isBrevoEnabled } from "@/features/brevo/settings";
@@ -39,6 +41,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
   const ctx = await timed("layout.session", () => createContext());
   if (ctx.actor === null) redirect("/login");
   const jar = await cookies();
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   const hasCsrf = jar.get(CSRF_COOKIE) !== undefined;
   const navExpanded = jar.get(NAV_PREF_COOKIE)?.value === "1";
   const actorId = ctx.actor.id;
@@ -58,7 +61,10 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
           role: ctx.actor.type,
         }}
       />
-      <AppearanceScript html={appearanceSeedScript(parseAppearance(prefs.ui.appearance))} />
+      <AppearanceScript
+        html={appearanceSeedScript(parseAppearance(prefs.ui.appearance))}
+        nonce={nonce}
+      />
       <RealtimeUrlProvider url={env.NEXT_PUBLIC_WS_URL}>
         <ViewerTimeZoneProvider value={prefs.timezone}>
           <InterfacePrefsProvider value={interfacePrefsFromUi(prefs.ui)}>
@@ -66,31 +72,33 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
               <BrevoEnabledProvider enabled={isBrevoEnabled()}>
                 <XDmsEnabledProvider enabled={isXDmsEnabled()}>
                   <BaseCurrencyProvider currency={baseCurrency}>
-                    <FollowUpPromptProvider>
-                      <div data-density={prefs.density} className="flex h-screen flex-col">
-                        <CsrfRefresher hasCsrf={hasCsrf} />
-                        {ctx.actor.type === "admin" && <VersionBanner />}
-                        <ReconnectBanner />
-                        <TopBar
-                          userId={ctx.actor.id}
-                          userName={ctx.actor.name}
-                          avatarUrl={ctx.actor.avatarUrl}
-                          appearance={parseAppearance(prefs.ui.appearance)}
-                        />
-                        <div className="flex min-h-0 flex-1">
-                          <LeftNav
-                            initialExpanded={navExpanded}
-                            inboxBadge={<InboxNavBadge selfActorId={ctx.actor.id} />}
+                    <VideoCallLinkBaseProvider base={env.VIDEO_CALL_LINK_BASE ?? null}>
+                      <FollowUpPromptProvider>
+                        <div data-density={prefs.density} className="flex h-screen flex-col">
+                          <CsrfRefresher hasCsrf={hasCsrf} />
+                          {ctx.actor.type === "admin" && <VersionBanner />}
+                          <ReconnectBanner />
+                          <TopBar
+                            userId={ctx.actor.id}
+                            userName={ctx.actor.name}
+                            avatarUrl={ctx.actor.avatarUrl}
+                            appearance={parseAppearance(prefs.ui.appearance)}
                           />
-                          <main className="min-w-0 flex-1 overflow-auto bg-muted/70 p-6">
-                            {children}
-                          </main>
+                          <div className="flex min-h-0 flex-1">
+                            <LeftNav
+                              initialExpanded={navExpanded}
+                              inboxBadge={<InboxNavBadge selfActorId={ctx.actor.id} />}
+                            />
+                            <main className="min-w-0 flex-1 overflow-auto bg-muted/70 p-6">
+                              {children}
+                            </main>
+                          </div>
+                          <CommandPalette />
+                          <GlobalShortcuts />
+                          <Toaster />
                         </div>
-                        <CommandPalette />
-                        <GlobalShortcuts />
-                        <Toaster />
-                      </div>
-                    </FollowUpPromptProvider>
+                      </FollowUpPromptProvider>
+                    </VideoCallLinkBaseProvider>
                   </BaseCurrencyProvider>
                 </XDmsEnabledProvider>
               </BrevoEnabledProvider>
