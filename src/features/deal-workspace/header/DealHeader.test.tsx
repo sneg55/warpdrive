@@ -30,6 +30,7 @@ const workspace = {
     pipelineId: "p1",
     status: "open",
     archivedAt: null,
+    stageEnteredAt: new Date("2026-06-29T00:00:00.000Z"),
     updatedAt: new Date("2026-07-02T00:00:00.000Z"),
   },
   pipelineName: "Sales pipeline",

@@ -42,6 +42,7 @@ export function minimalActivityInput(
   subject: string,
   overrides: {
     dueAt?: string | null;
+    allDay?: boolean;
     priority?: string | null;
     durationMinutes?: number | null;
   } = {},
@@ -50,6 +51,7 @@ export function minimalActivityInput(
     typeId,
     subject,
     dueAt: overrides.dueAt ?? null,
+    allDay: overrides.allDay,
     priority: overrides.priority ?? null,
     durationMinutes: overrides.durationMinutes ?? null,
     dealId: null,

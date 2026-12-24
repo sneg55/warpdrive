@@ -1,5 +1,6 @@
 import type { CalendarActivity } from "@/features/activities/calendar";
 import { calendarActivityTarget } from "@/features/activities/calendarActivityTarget";
+import { useActivityOverdue } from "@/features/activities/useActivityOverdue";
 
 interface ActivityChipProps {
   a: CalendarActivity;
@@ -25,7 +26,7 @@ export function ActivityChip({
   className = "",
   dragProps,
 }: ActivityChipProps): React.ReactNode {
-  const tone = a.overdue
+  const tone = useActivityOverdue(a)
     ? "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-200"
     : "bg-muted text-foreground";
   const target = calendarActivityTarget(a);

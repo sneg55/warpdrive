@@ -90,12 +90,12 @@ async function activityWorld() {
 }
 
 async function actualFor(w: World, goal: Goal, scope: OwnerScope) {
-  const p = await goalProgress(h.db, toActor(w.admin), goal, ON, scope, SIG());
+  const p = await goalProgress(h.db, toActor(w.admin), goal, ON, scope, "UTC", SIG());
   return p?.actual;
 }
 
 async function lastPoint(w: World, goal: Goal, scope: OwnerScope) {
-  const series = await goalSeries(h.db, toActor(w.admin), goal, PERIOD, ON, scope, SIG());
+  const series = await goalSeries(h.db, toActor(w.admin), goal, PERIOD, ON, scope, "UTC", SIG());
   return series.at(-1)?.actual;
 }
 
@@ -145,7 +145,7 @@ describe("a company goal under the dashboard's owner picker", () => {
   it("keeps attainment on the narrowed figure against the same target", async () => {
     const w = await activityWorld();
     const scope: OwnerScope = { kind: "user", userId: w.martin.id };
-    const p = await goalProgress(h.db, toActor(w.admin), w.goal, ON, scope, SIG());
+    const p = await goalProgress(h.db, toActor(w.admin), w.goal, ON, scope, "UTC", SIG());
     expect(p?.target).toBe("10.00");
     expect(p?.attainment).toBeCloseTo(0.3);
   });

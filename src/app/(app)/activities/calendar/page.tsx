@@ -6,7 +6,10 @@ import type { Db } from "@/db/client";
 import { calendarRange } from "@/features/activities/calendar";
 import { parseCalendarParams, selectWindow } from "@/features/activities/calendarView";
 import { type EditableActivity, getActivityForEdit } from "@/features/activities/getForEdit";
+import { getPreferencesForActor } from "@/features/identity/preferencesForActor";
 import type { PermSetUser } from "@/features/permissions/effective";
+import { resolveDisplayZone } from "@/lib/displayZone";
+import { zonedYmd } from "@/lib/zonedDay";
 import { createContext } from "@/server/trpc/context";
 import { ActivitiesToggle } from "../ActivitiesToggle";
 import { FilterableCalendar } from "./FilterableCalendar";
@@ -37,10 +40,14 @@ export default async function CalendarPage({
   }
 
   const sp = await searchParams;
-  const { view, anchorIso } = parseCalendarParams({
-    view: typeof sp.view === "string" ? sp.view : undefined,
-    d: typeof sp.d === "string" ? sp.d : undefined,
-  });
+  const { timezone } = await getPreferencesForActor(ctx.db, ctx.actor.id);
+  const { view, anchorIso } = parseCalendarParams(
+    {
+      view: typeof sp.view === "string" ? sp.view : undefined,
+      d: typeof sp.d === "string" ? sp.d : undefined,
+    },
+    zonedYmd(new Date(), resolveDisplayZone(timezone)),
+  );
   const { days, range } = selectWindow(view, anchorIso);
   const signal = AbortSignal.timeout(10_000);
   const linked = sp[ACTIVITY_LINK_PARAM];

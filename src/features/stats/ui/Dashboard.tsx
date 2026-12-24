@@ -3,11 +3,14 @@
 import type React from "react";
 import { useState } from "react";
 import { DatePicker } from "@/components/ui/DatePicker";
+import { parseYmd } from "@/components/ui/dateFormat";
 import { resolveRangePreset, type YmdRange } from "@/components/ui/rangePresets";
 import { Select } from "@/components/ui/Select";
 import { STRINGS } from "@/constants/strings";
-import { browserTimeZone } from "@/lib/browserTimeZone";
+import { useLocalNow } from "@/features/activities/useLocalNow";
 import { trpc } from "@/lib/trpc-client";
+import { useViewerZone } from "@/lib/useViewerZone";
+import { zonedYmd } from "@/lib/zonedDay";
 import type { OwnerScope } from "@/types/stats";
 import { ActivityTypesWidget, LostReasonsWidget } from "./Breakdowns";
 import { GoalsWidget } from "./GoalsWidget";
@@ -23,19 +26,28 @@ const ME_SCOPE: OwnerScope = { kind: "me" };
 interface DashboardProps {
   canViewOthers: boolean;
   canManageGoals?: boolean;
-  today: string;
+  today: string | null;
   currency: string;
   defaultPipelineId?: string | null;
 }
 
-export function Dashboard({
+export function Dashboard({ today: profileToday, ...props }: DashboardProps): React.ReactNode {
+  const zone = useViewerZone();
+  const now = useLocalNow();
+  const today = profileToday ?? (zone === null || now === null ? null : zonedYmd(now, zone));
+  if (zone === null || today === null) return <p className="p-6">{STRINGS.dashboard.loading}</p>;
+  return <DashboardForDay {...props} today={today} zone={zone} />;
+}
+
+function DashboardForDay({
   canViewOthers,
   canManageGoals = false,
   currency,
   today,
-}: DashboardProps) {
+  zone,
+}: DashboardProps & { today: string; zone: string }) {
   const [ownerScope, setOwnerScope] = useState<OwnerScope>(ME_SCOPE);
-  const [initial] = useState(() => resolveRangePreset("this_month", new Date()));
+  const [initial] = useState(() => resolveRangePreset("this_month", parseYmd(today) ?? new Date()));
   const [from, setFrom] = useState(initial.from);
   const [to, setTo] = useState(initial.to);
   const setRange = (range: YmdRange): void => {
@@ -54,14 +66,14 @@ export function Dashboard({
   const pipelineId = selectedPipelineId === ALL_PIPELINES ? null : selectedPipelineId;
 
   const ownerOptionsQ = trpc.stats.ownerOptions.useQuery(undefined, { enabled: canViewOthers });
-  const goalsQ = trpc.goals.list.useQuery({ on: today, ownerScope });
+  const goalsQ = trpc.goals.list.useQuery({ on: today, ownerScope, timeZone: zone });
 
   const data = trpc.stats.dashboard.useQuery({
     pipelineId,
     ownerScope,
     from,
     to,
-    timeZone: browserTimeZone(),
+    timeZone: zone,
   });
 
   const result = !data.isLoading && !data.isError ? data.data : undefined;

@@ -93,7 +93,6 @@ const doneActivity = {
   dealId: "d1",
   personId: null,
   orgId: null,
-  overdue: false,
   ownerName: "Nick",
 } satisfies CalendarActivity;
 

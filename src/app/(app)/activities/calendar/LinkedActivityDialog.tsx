@@ -9,6 +9,7 @@ import { STRINGS } from "@/constants/strings";
 import { ActivityEditModal } from "@/features/activities/ActivityEditModal";
 import { followUpLinksOf, useFollowUpAfterDone } from "@/features/activities/followUpAfterDone";
 import type { EditableActivity } from "@/features/activities/getForEdit";
+import { useViewerZone } from "@/lib/useViewerZone";
 
 function followUpLinks(activity: EditableActivity) {
   return followUpLinksOf({
@@ -28,6 +29,7 @@ export function LinkedActivityDialog({
   const searchParams = useSearchParams();
   const promptAfterDone = useFollowUpAfterDone();
   const [closed, setClosed] = useState(false);
+  const zone = useViewerZone();
 
   function close(): void {
     setClosed(true);
@@ -53,6 +55,7 @@ export function LinkedActivityDialog({
       </Dialog>
     );
   }
+  if (zone === null) return null;
   return (
     <ActivityEditModal
       activity={{ ...activity, dueAtIso: activity.dueAt }}

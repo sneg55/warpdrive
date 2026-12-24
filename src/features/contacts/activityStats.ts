@@ -3,7 +3,6 @@ import type { CalendarActivity } from "@/features/activities/calendar";
 import { listActivitiesForEntity } from "@/features/activities/forEntity";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { assertReferenceVisible } from "@/features/permissions/referenceCheck";
-import { calendarDaysBetween } from "@/lib/calendarDays";
 import { toRefActor } from "./actorAdapters";
 
 const MAX_ACTIVE_USERS = 3;
@@ -15,7 +14,6 @@ const HIDDEN_STATS: ContactActivityStats = {
   byType: {},
   mostActiveUsers: [],
   lastActivityAt: null,
-  inactiveDays: null,
 };
 
 export interface ContactActivityStats {
@@ -25,10 +23,9 @@ export interface ContactActivityStats {
   byType: Record<string, number>;
   mostActiveUsers: Array<{ name: string; count: number }>;
   lastActivityAt: Date | null;
-  inactiveDays: number | null;
 }
 
-export function computeActivityStats(list: CalendarActivity[], now: Date): ContactActivityStats {
+export function computeActivityStats(list: CalendarActivity[]): ContactActivityStats {
   let done = 0;
   const byType: Record<string, number> = {};
   const byUser = new Map<string, number>();
@@ -52,9 +49,6 @@ export function computeActivityStats(list: CalendarActivity[], now: Date): Conta
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
     .slice(0, MAX_ACTIVE_USERS);
 
-  const inactiveDays =
-    lastActivityAt === null ? null : Math.max(0, calendarDaysBetween(lastActivityAt, now));
-
   return {
     total: list.length,
     done,
@@ -62,7 +56,6 @@ export function computeActivityStats(list: CalendarActivity[], now: Date): Conta
     byType,
     mostActiveUsers,
     lastActivityAt,
-    inactiveDays,
   };
 }
 
@@ -84,5 +77,5 @@ export async function activityStats(
   signal.throwIfAborted();
   const list = await listActivitiesForEntity(db, actor, entityType, entityId, signal);
   signal.throwIfAborted();
-  return computeActivityStats(list, new Date());
+  return computeActivityStats(list);
 }

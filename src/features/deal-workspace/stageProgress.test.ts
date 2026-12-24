@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { localZone } from "@/test/localZone";
 import { buildStageProgress, timeInStageDays } from "./stageProgress";
 
 const now = new Date("2026-07-08T00:00:00Z");
 
 describe("stage progress", () => {
   it("counts whole days in stage", () => {
-    expect(timeInStageDays(new Date("2026-07-02T00:00:00Z"), now)).toBe(6);
+    expect(timeInStageDays(new Date("2026-07-02T00:00:00Z"), now, localZone())).toBe(6);
   });
 
   it("marks the current chip, prior chips passed, and flags rotting past threshold", () => {
@@ -19,7 +20,7 @@ describe("stage progress", () => {
       stageEnteredAt: new Date("2026-07-02T00:00:00Z"),
       lastActivityAt: null,
     };
-    const p = buildStageProgress(deal, stages, now);
+    const p = buildStageProgress(deal, stages, now, localZone());
     expect(p.chips.map((c) => c.current)).toEqual([false, true, false]);
     expect(p.chips.map((c) => c.passed)).toEqual([true, false, false]);
     expect(p.daysInStage).toBe(6);
@@ -34,7 +35,7 @@ describe("stage progress", () => {
       stageEnteredAt: new Date("2026-07-02T00:00:00Z"),
       lastActivityAt: new Date("2026-07-07T00:00:00Z"),
     };
-    const p = buildStageProgress(deal, stages, now);
+    const p = buildStageProgress(deal, stages, now, localZone());
     expect(p.daysInStage).toBe(6);
     expect(p.rotting).toBe(false);
   });
@@ -46,6 +47,6 @@ describe("stage progress", () => {
       stageEnteredAt: new Date("2026-07-02T00:00:00Z"),
       lastActivityAt: new Date("2026-06-01T00:00:00Z"),
     };
-    expect(buildStageProgress(deal, stages, now).rotting).toBe(true);
+    expect(buildStageProgress(deal, stages, now, localZone()).rotting).toBe(true);
   });
 });

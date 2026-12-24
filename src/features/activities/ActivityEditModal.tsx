@@ -9,16 +9,18 @@ import { FIELD_INPUT as FIELD } from "@/constants/formStyles";
 import { ActivityBookingDetails } from "@/features/scheduling/ui/ActivityBookingDetails";
 import { actionFailureMessage, settleAction } from "@/lib/actionFailure";
 import { trpc } from "@/lib/trpc-client";
+import { useResolvedZone } from "@/lib/useViewerZone";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { ActivityDatePicker } from "./ActivityDatePicker";
 import { ActivityTypeIcon } from "./ActivityTypeIcon";
 import { completeActivityAction, deleteActivityAction, editActivityAction } from "./actions";
-import { buildActivityPatch, type EditableActivity, isoToLocalParts } from "./activityEditPatch";
+import { buildActivityPatch, type EditableActivity } from "./activityEditPatch";
 import {
   ACTIVITY_COMPLETE_COPY,
   ACTIVITY_DELETE_COPY,
   ACTIVITY_SAVE_COPY,
 } from "./activityFailureCopy";
+import { isoToZonedParts } from "./activityTime";
 import { useInvalidateActivityLists } from "./useInvalidateActivityLists";
 
 const NO_PRIORITY_LABEL = "No priority";
@@ -38,11 +40,12 @@ export function ActivityEditModal({
   onSaved,
   onMarkedDone,
 }: Props): React.ReactNode {
+  const zone = useResolvedZone();
   const typesQ = trpc.activities.listTypes.useQuery();
   const invalidateActivityLists = useInvalidateActivityLists();
   const types = typesQ.data ?? [];
   const [opened] = useState(activity);
-  const initialParts = isoToLocalParts(opened.dueAtIso, opened.allDay);
+  const initialParts = isoToZonedParts(opened.dueAtIso, opened.allDay, zone);
 
   const [typeId, setTypeId] = useState(activity.typeId);
   const effectiveTypeId = typeId === "" ? (types[0]?.id ?? "") : typeId;
@@ -60,7 +63,11 @@ export function ActivityEditModal({
       setError("Subject is required");
       return;
     }
-    const patch = buildActivityPatch(opened, { subject, typeId, priority, date, time, location });
+    const patch = buildActivityPatch(
+      opened,
+      { subject, typeId, priority, date, time, location },
+      zone,
+    );
     if (patch === null) {
       onClose();
       return;

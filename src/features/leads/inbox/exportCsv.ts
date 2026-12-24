@@ -1,5 +1,6 @@
 import { escapeCsv } from "@/features/import/csvSafe";
 import { formatCurrency } from "@/lib/formatCurrency";
+import { zonedYmd } from "@/lib/zonedDay";
 import type { LeadRow } from "../leadRepo";
 import { LEAD_COLUMNS, type LeadColumn } from "./columns";
 
@@ -10,18 +11,17 @@ export function columnsFromKeys(keys: readonly string[]): LeadColumn[] {
   });
 }
 
-function isoDate(d: Date | string | null): string {
+function isoDate(d: Date | string | null, zone: string): string {
   if (d === null) return "";
-  const dt = typeof d === "string" ? new Date(d) : d;
-  return dt.toISOString().slice(0, 10);
+  return zonedYmd(new Date(d), zone);
 }
 
-function cellValue(key: string, row: LeadRow, currency: string): string {
+function cellValue(key: string, row: LeadRow, currency: string, zone: string): string {
   switch (key) {
     case "title":
       return row.title;
     case "nextActivity":
-      return isoDate(row.nextActivityAt);
+      return isoDate(row.nextActivityAt, zone);
     case "labels":
       return row.labels.join(", ");
     case "sourceOrigin":
@@ -29,7 +29,7 @@ function cellValue(key: string, row: LeadRow, currency: string): string {
     case "value":
       return row.value !== null ? formatCurrency(row.value, currency) : "";
     case "createdAt":
-      return isoDate(row.createdAt);
+      return isoDate(row.createdAt, zone);
     case "owner":
       return row.ownerName ?? "";
     default:
@@ -37,10 +37,15 @@ function cellValue(key: string, row: LeadRow, currency: string): string {
   }
 }
 
-export function leadRowsToCsv(rows: LeadRow[], columns: LeadColumn[], currency: string): string {
+export function leadRowsToCsv(
+  rows: LeadRow[],
+  columns: LeadColumn[],
+  currency: string,
+  zone: string,
+): string {
   const header = columns.map((c) => escapeCsv(c.header)).join(",");
   const lines = rows.map((row) =>
-    columns.map((c) => escapeCsv(cellValue(c.key, row, currency))).join(","),
+    columns.map((c) => escapeCsv(cellValue(c.key, row, currency, zone))).join(","),
   );
   return [header, ...lines].join("\n");
 }

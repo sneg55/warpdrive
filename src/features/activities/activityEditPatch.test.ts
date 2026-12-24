@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildActivityPatch, type EditableActivity, isoToLocalParts } from "./activityEditPatch";
-import { composeDueAt } from "./activityTime";
+import { localZone } from "@/test/localZone";
+import { buildActivityPatch, type EditableActivity } from "./activityEditPatch";
+import { composeDueAt, isoToZonedParts } from "./activityTime";
 
 const activity: EditableActivity = {
   id: "a1",
@@ -15,7 +16,7 @@ const activity: EditableActivity = {
 };
 
 function unchangedState() {
-  const { date, time } = isoToLocalParts(activity.dueAtIso);
+  const { date, time } = isoToZonedParts(activity.dueAtIso, activity.allDay, localZone());
   return {
     subject: activity.subject,
     typeId: activity.typeId,
@@ -26,13 +27,13 @@ function unchangedState() {
   };
 }
 
-describe("isoToLocalParts", () => {
+describe("isoToZonedParts", () => {
   it("returns blank date/time for a null instant", () => {
-    expect(isoToLocalParts(null)).toEqual({ date: "", time: "" });
+    expect(isoToZonedParts(null, false, localZone())).toEqual({ date: "", time: "" });
   });
 
   it("round-trips through composeDueAtIso back to the same instant", () => {
-    const { date, time } = isoToLocalParts(activity.dueAtIso);
+    const { date, time } = isoToZonedParts(activity.dueAtIso, activity.allDay, localZone());
     expect(date).not.toBe("");
     expect(time).not.toBe("");
   });
@@ -40,33 +41,49 @@ describe("isoToLocalParts", () => {
 
 describe("buildActivityPatch", () => {
   it("returns null when nothing changed", () => {
-    expect(buildActivityPatch(activity, unchangedState())).toBeNull();
+    expect(buildActivityPatch(activity, unchangedState(), localZone())).toBeNull();
   });
 
   it("leaves the time out when the form cannot show all of it", () => {
     const withSeconds = { ...activity, dueAtIso: "2026-07-15T14:30:42.000Z" };
-    const patch = buildActivityPatch(withSeconds, { ...unchangedState(), location: "HQ" });
+    const patch = buildActivityPatch(
+      withSeconds,
+      { ...unchangedState(), location: "HQ" },
+      localZone(),
+    );
     expect(patch).toEqual({ id: "a1", location: "HQ" });
   });
 
   it("includes only the subject when just the subject changed", () => {
-    const patch = buildActivityPatch(activity, { ...unchangedState(), subject: "Renamed" });
+    const patch = buildActivityPatch(
+      activity,
+      { ...unchangedState(), subject: "Renamed" },
+      localZone(),
+    );
     expect(patch).toEqual({ id: "a1", subject: "Renamed" });
   });
 
   it("includes priority when it changes from null to a value", () => {
-    const patch = buildActivityPatch(activity, { ...unchangedState(), priority: "high" });
+    const patch = buildActivityPatch(
+      activity,
+      { ...unchangedState(), priority: "high" },
+      localZone(),
+    );
     expect(patch).toEqual({ id: "a1", priority: "high" });
   });
 
   it("includes location when it changes from null to a value", () => {
-    const patch = buildActivityPatch(activity, { ...unchangedState(), location: "HQ" });
+    const patch = buildActivityPatch(
+      activity,
+      { ...unchangedState(), location: "HQ" },
+      localZone(),
+    );
     expect(patch).toEqual({ id: "a1", location: "HQ" });
   });
 
   it("includes dueAt when the date changes", () => {
     const state = unchangedState();
-    const patch = buildActivityPatch(activity, { ...state, date: "2026-07-20" });
+    const patch = buildActivityPatch(activity, { ...state, date: "2026-07-20" }, localZone());
     expect(patch?.id).toBe("a1");
     expect(patch?.dueAt).toMatch(/^2026-07-20T/);
   });
@@ -75,40 +92,48 @@ describe("buildActivityPatch", () => {
 describe("all-day activities in the edit modal", () => {
   const allDayActivity: EditableActivity = {
     ...activity,
-    dueAtIso: composeDueAt("2026-08-31", "").iso,
+    dueAtIso: composeDueAt("2026-08-31", "", localZone()).iso,
     allDay: true,
   };
 
   it("seeds a blank time from an all-day activity", () => {
-    expect(isoToLocalParts(allDayActivity.dueAtIso, true).time).toBe("");
+    expect(isoToZonedParts(allDayActivity.dueAtIso, true, localZone()).time).toBe("");
   });
 
   it("still seeds the day", () => {
-    expect(isoToLocalParts(allDayActivity.dueAtIso, true).date).toBe("2026-08-31");
+    expect(isoToZonedParts(allDayActivity.dueAtIso, true, localZone()).date).toBe("2026-08-31");
   });
 
   it("produces no patch when an all-day activity is saved untouched", () => {
-    const parts = isoToLocalParts(allDayActivity.dueAtIso, true);
-    const patch = buildActivityPatch(allDayActivity, {
-      typeId: allDayActivity.typeId,
-      subject: allDayActivity.subject,
-      priority: allDayActivity.priority ?? "",
-      date: parts.date,
-      time: parts.time,
-      location: allDayActivity.location ?? "",
-    });
+    const parts = isoToZonedParts(allDayActivity.dueAtIso, true, localZone());
+    const patch = buildActivityPatch(
+      allDayActivity,
+      {
+        typeId: allDayActivity.typeId,
+        subject: allDayActivity.subject,
+        priority: allDayActivity.priority ?? "",
+        date: parts.date,
+        time: parts.time,
+        location: allDayActivity.location ?? "",
+      },
+      localZone(),
+    );
     expect(patch).toBeNull();
   });
 
   it("turns an all-day activity into a timed one when a time is typed", () => {
-    const patch = buildActivityPatch(allDayActivity, {
-      typeId: allDayActivity.typeId,
-      subject: allDayActivity.subject,
-      priority: allDayActivity.priority ?? "",
-      date: "2026-08-31",
-      time: "09:00",
-      location: allDayActivity.location ?? "",
-    });
+    const patch = buildActivityPatch(
+      allDayActivity,
+      {
+        typeId: allDayActivity.typeId,
+        subject: allDayActivity.subject,
+        priority: allDayActivity.priority ?? "",
+        date: "2026-08-31",
+        time: "09:00",
+        location: allDayActivity.location ?? "",
+      },
+      localZone(),
+    );
     expect(patch?.allDay).toBe(false);
   });
 });

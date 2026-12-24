@@ -69,6 +69,7 @@ describe("goalProgress", () => {
       goal,
       "2026-03-15",
       ALL_SCOPE,
+      "UTC",
       new AbortController().signal,
     );
     expect(p?.periodStart).toBe("2026-03-01");
@@ -108,6 +109,7 @@ describe("goalProgress", () => {
       goal,
       "2026-03-15",
       ALL_SCOPE,
+      "UTC",
       new AbortController().signal,
     );
     expect(Number(p?.actual)).toBe(100);
@@ -155,6 +157,7 @@ describe("goalProgress", () => {
       goal,
       "2026-03-15",
       ALL_SCOPE,
+      "UTC",
       new AbortController().signal,
     );
     expect(Number(p?.actual)).toBe(100);
@@ -210,6 +213,7 @@ describe("goalProgress", () => {
       goal,
       "2026-03-15",
       ALL_SCOPE,
+      "UTC",
       new AbortController().signal,
     );
     expect(p?.actual).toBe("1");
@@ -224,6 +228,7 @@ describe("goalProgress", () => {
       goal,
       "2026-05-01",
       ALL_SCOPE,
+      "UTC",
       new AbortController().signal,
     );
     expect(p).toBeNull();
@@ -252,6 +257,7 @@ describe("goalProgress", () => {
       goal,
       "2026-03-05",
       ALL_SCOPE,
+      "UTC",
       new AbortController().signal,
     );
     expect(p?.pace ?? 0).toBeGreaterThan(1);
@@ -281,6 +287,7 @@ describe("goalProgress", () => {
       goal,
       "2026-03-15",
       ALL_SCOPE,
+      "UTC",
       new AbortController().signal,
     );
     expect(Number(p?.actual)).toBe(0);

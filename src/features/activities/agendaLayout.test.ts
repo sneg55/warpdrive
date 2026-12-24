@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { localZone } from "@/test/localZone";
 import {
   allDayRowCount,
   layoutTimed,
@@ -24,7 +25,6 @@ function activity(over: Partial<CalendarActivity> & { id: string }): CalendarAct
     dealId: null,
     personId: null,
     orgId: null,
-    overdue: false,
     ownerName: null,
     ...over,
   };
@@ -45,15 +45,15 @@ describe("splitAllDay", () => {
 
 describe("layoutTimed", () => {
   it("gives a lone activity the full column width", () => {
-    const [p] = layoutTimed([activity({ id: "a", dueAt: at(9) })]).placements;
+    const [p] = layoutTimed([activity({ id: "a", dueAt: at(9) })], localZone()).placements;
     expect(p).toMatchObject({ leftPct: 0, widthPct: 100, topPx: 9 * 48, heightPx: 48 });
   });
 
   it("splits two overlapping activities into side-by-side halves", () => {
-    const { placements: out } = layoutTimed([
-      activity({ id: "a", dueAt: at(9) }),
-      activity({ id: "b", dueAt: at(9, 30) }),
-    ]);
+    const { placements: out } = layoutTimed(
+      [activity({ id: "a", dueAt: at(9) }), activity({ id: "b", dueAt: at(9, 30) })],
+      localZone(),
+    );
     expect(out.map((p) => [p.activity.id, p.leftPct, p.widthPct])).toEqual([
       ["a", 0, 50],
       ["b", 50, 50],
@@ -61,20 +61,26 @@ describe("layoutTimed", () => {
   });
 
   it("stops at two side-by-side lanes rather than shrinking a third of a column into initials", () => {
-    const { placements: out, overflows } = layoutTimed([
-      activity({ id: "a", dueAt: at(9) }),
-      activity({ id: "b", dueAt: at(9, 15) }),
-      activity({ id: "c", dueAt: at(9, 30) }),
-    ]);
+    const { placements: out, overflows } = layoutTimed(
+      [
+        activity({ id: "a", dueAt: at(9) }),
+        activity({ id: "b", dueAt: at(9, 15) }),
+        activity({ id: "c", dueAt: at(9, 30) }),
+      ],
+      localZone(),
+    );
     expect(out.map((p) => p.activity.id)).toEqual(["a"]);
     expect(overflows[0]?.activities.map((a) => a.id)).toEqual(["b", "c"]);
   });
 
   it("gives back the full width once an activity no longer overlaps the previous one", () => {
-    const { placements: out } = layoutTimed([
-      activity({ id: "a", dueAt: at(9), durationMinutes: 60 }),
-      activity({ id: "b", dueAt: at(11), durationMinutes: 60 }),
-    ]);
+    const { placements: out } = layoutTimed(
+      [
+        activity({ id: "a", dueAt: at(9), durationMinutes: 60 }),
+        activity({ id: "b", dueAt: at(11), durationMinutes: 60 }),
+      ],
+      localZone(),
+    );
     expect(out.map((p) => [p.leftPct, p.widthPct])).toEqual([
       [0, 100],
       [0, 100],
@@ -82,11 +88,14 @@ describe("layoutTimed", () => {
   });
 
   it("reuses a freed lane inside one cluster instead of narrowing every activity in it", () => {
-    const { placements: out } = layoutTimed([
-      activity({ id: "a", dueAt: at(9), durationMinutes: 120 }),
-      activity({ id: "b", dueAt: at(9, 30), durationMinutes: 30 }),
-      activity({ id: "c", dueAt: at(10, 30), durationMinutes: 60 }),
-    ]);
+    const { placements: out } = layoutTimed(
+      [
+        activity({ id: "a", dueAt: at(9), durationMinutes: 120 }),
+        activity({ id: "b", dueAt: at(9, 30), durationMinutes: 30 }),
+        activity({ id: "c", dueAt: at(10, 30), durationMinutes: 60 }),
+      ],
+      localZone(),
+    );
     expect(out.map((p) => [p.activity.id, p.leftPct, p.widthPct])).toEqual([
       ["a", 0, 50],
       ["b", 50, 50],
@@ -95,18 +104,21 @@ describe("layoutTimed", () => {
   });
 
   it("treats a duration-less activity as its minimum visible block when deciding overlap", () => {
-    const { placements: out } = layoutTimed([
-      activity({ id: "a", dueAt: at(12, 36), durationMinutes: null }),
-      activity({ id: "b", dueAt: at(12, 36), durationMinutes: null }),
-    ]);
+    const { placements: out } = layoutTimed(
+      [
+        activity({ id: "a", dueAt: at(12, 36), durationMinutes: null }),
+        activity({ id: "b", dueAt: at(12, 36), durationMinutes: null }),
+      ],
+      localZone(),
+    );
     expect(out.map((p) => p.widthPct)).toEqual([50, 50]);
   });
 
   it("orders activities sharing a start time by id so the lanes do not jitter between renders", () => {
-    const { placements: out } = layoutTimed([
-      activity({ id: "b", dueAt: at(9) }),
-      activity({ id: "a", dueAt: at(9) }),
-    ]);
+    const { placements: out } = layoutTimed(
+      [activity({ id: "b", dueAt: at(9) }), activity({ id: "a", dueAt: at(9) })],
+      localZone(),
+    );
     expect(out.map((p) => p.activity.id)).toEqual(["a", "b"]);
   });
 });
@@ -114,7 +126,7 @@ describe("layoutTimed", () => {
 describe("layoutTimed overflow", () => {
   it("stops narrowing past the lane cap and collapses the rest into one overflow block", () => {
     const items = ["a", "b", "c", "d", "e"].map((id) => activity({ id, dueAt: at(9) }));
-    const { placements, overflows } = layoutTimed(items);
+    const { placements, overflows } = layoutTimed(items, localZone());
     expect(placements.map((p) => p.activity.id)).toEqual(["a"]);
     expect(overflows).toHaveLength(1);
     expect(overflows[0]?.activities.map((a) => a.id)).toEqual(["b", "c", "d", "e"]);
@@ -122,19 +134,19 @@ describe("layoutTimed overflow", () => {
 
   it("marks the surviving chip as sharing its row with a more-chip", () => {
     const items = ["a", "b", "c"].map((id) => activity({ id, dueAt: at(9) }));
-    const { placements } = layoutTimed(items);
+    const { placements } = layoutTimed(items, localZone());
     expect(placements[0]?.overflowing).toBe(true);
   });
 
   it("leaves a cluster that fits within the cap unflagged", () => {
     const items = ["a", "b"].map((id) => activity({ id, dueAt: at(9) }));
-    const { placements } = layoutTimed(items);
+    const { placements } = layoutTimed(items, localZone());
     expect(placements.map((p) => p.overflowing)).toEqual([false, false]);
   });
 
   it("leaves a cluster that fits within the cap untouched", () => {
     const items = ["a", "b"].map((id) => activity({ id, dueAt: at(9) }));
-    const { placements, overflows } = layoutTimed(items);
+    const { placements, overflows } = layoutTimed(items, localZone());
     expect(placements.map((p) => p.widthPct)).toEqual([50, 50]);
     expect(overflows).toEqual([]);
   });
@@ -146,7 +158,7 @@ describe("layoutTimed overflow", () => {
       activity({ id: "c", dueAt: at(9), durationMinutes: 60 }),
       activity({ id: "d", dueAt: at(11), durationMinutes: 60 }),
     ];
-    const { overflows } = layoutTimed(items);
+    const { overflows } = layoutTimed(items, localZone());
     expect(overflows[0]?.activities.map((a) => a.id)).toEqual(["b", "c", "d"]);
     expect(overflows[0]).toMatchObject({ topPx: 9 * 48, heightPx: 4 * 48 });
   });
@@ -154,7 +166,7 @@ describe("layoutTimed overflow", () => {
   it("keeps a later, separate cluster at full width after an earlier one overflowed", () => {
     const busy = ["a", "b", "c", "d"].map((id) => activity({ id, dueAt: at(9) }));
     const later = activity({ id: "z", dueAt: at(15) });
-    const { placements } = layoutTimed([...busy, later]);
+    const { placements } = layoutTimed([...busy, later], localZone());
     expect(placements.find((p) => p.activity.id === "z")).toMatchObject({
       leftPct: 0,
       widthPct: 100,

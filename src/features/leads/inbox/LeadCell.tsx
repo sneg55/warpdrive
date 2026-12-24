@@ -34,10 +34,10 @@ function NextActivity({
       </span>
     );
   }
-  if (now === null) {
+  if (now === null || zone === null) {
     return <span>{fmtDate(at, zone)}</span>;
   }
-  const state = nextActivityState(at, now);
+  const state = nextActivityState(at, now, zone);
   return <span className={state === "overdue" ? "text-destructive" : ""}>{fmtDate(at, zone)}</span>;
 }
 
@@ -61,15 +61,13 @@ export function LeadCell({
   row,
   now,
   currency,
-  viewerZone,
-  browserZone,
+  zone,
 }: {
   column: LeadColumn;
   row: LeadRow;
   now: Date | null;
   currency: string;
-  viewerZone: string | null;
-  browserZone: string | null;
+  zone: string | null;
 }): React.ReactNode {
   const resolveLabels = useLabelChipResolver("lead");
   if (column.customField) {
@@ -85,7 +83,7 @@ export function LeadCell({
     case "title":
       return <span className="font-medium text-foreground">{row.title}</span>;
     case "nextActivity":
-      return <NextActivity at={row.nextActivityAt} now={now} zone={browserZone} />;
+      return <NextActivity at={row.nextActivityAt} now={now} zone={zone} />;
     case "labels":
       return <Labels chips={resolveLabels(row.labels)} />;
     case "sourceOrigin":
@@ -97,7 +95,7 @@ export function LeadCell({
         </span>
       );
     case "createdAt":
-      return <span className="text-muted-foreground">{fmtDate(row.createdAt, viewerZone)}</span>;
+      return <span className="text-muted-foreground">{fmtDate(row.createdAt, zone)}</span>;
     case "owner":
       return <OwnerBadge name={row.ownerName} />;
     default:

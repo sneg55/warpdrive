@@ -51,8 +51,7 @@ describe("LeadCell nextActivity clock (F5-16)", () => {
         row={row(overdue)}
         now={null}
         currency="USD"
-        viewerZone="UTC"
-        browserZone="UTC"
+        zone="UTC"
       />,
     );
     expect(container.querySelector(".text-destructive")).toBeNull();
@@ -66,8 +65,7 @@ describe("LeadCell nextActivity clock (F5-16)", () => {
         row={row(overdue)}
         now={new Date("2026-06-01T00:00:00.000Z")}
         currency="USD"
-        viewerZone="UTC"
-        browserZone="UTC"
+        zone="UTC"
       />,
     );
     expect(container.querySelector(".text-destructive")).not.toBeNull();
@@ -75,8 +73,8 @@ describe("LeadCell nextActivity clock (F5-16)", () => {
 });
 
 describe("LeadCell nextActivity zones", () => {
-  it("labels and flags overdue by the browser calendar day, not the stored profile zone", () => {
-    vi.stubEnv("TZ", "Asia/Tokyo");
+  it("labels and flags overdue by the profile calendar day, not the process zone", () => {
+    vi.stubEnv("TZ", "America/New_York");
     const dueAt = "2026-06-01T20:00:00.000Z";
     const { container } = render(
       <LeadCell
@@ -84,8 +82,7 @@ describe("LeadCell nextActivity zones", () => {
         row={row(dueAt)}
         now={new Date("2026-06-02T16:00:00.000Z")}
         currency="USD"
-        viewerZone="UTC"
-        browserZone="Asia/Tokyo"
+        zone="Asia/Tokyo"
       />,
     );
     expect(container).toHaveTextContent("Jun 2, 2026");
@@ -99,8 +96,7 @@ describe("LeadCell nextActivity zones", () => {
         row={{ ...row(null), createdAt: "2026-06-01T20:00:00.000Z" } as unknown as LeadRow}
         now={null}
         currency="USD"
-        viewerZone="UTC"
-        browserZone="Asia/Tokyo"
+        zone="UTC"
       />,
     );
     expect(container).toHaveTextContent("Jun 1, 2026");

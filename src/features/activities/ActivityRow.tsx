@@ -9,16 +9,7 @@ import { cn } from "@/lib/utils";
 import { ActivityTypeIcon } from "./ActivityTypeIcon";
 import type { ActivityTableRow } from "./activityRows";
 import { fmtDue } from "./dueLabel";
-import { isActivityOverdue } from "./overdue";
-
-function isOverdue(row: ActivityTableRow): boolean {
-  return isActivityOverdue(
-    row.dueAtIso === null ? null : new Date(row.dueAtIso),
-    row.allDay,
-    row.done,
-    Date.now(),
-  );
-}
+import { useActivityOverdue } from "./useActivityOverdue";
 
 export interface ActivityRowProps {
   row: ActivityTableRow;
@@ -46,6 +37,11 @@ export function ActivityRow({
   zone,
 }: ActivityRowProps): React.ReactNode {
   const ref = useRef<HTMLTableRowElement>(null);
+  const overdue = useActivityOverdue({
+    dueAt: row.dueAtIso === null ? null : new Date(row.dueAtIso),
+    allDay: row.allDay,
+    done: row.done,
+  });
 
   useEffect(() => {
     if (cursor) ref.current?.scrollIntoView({ block: "nearest" });
@@ -58,7 +54,7 @@ export function ActivityRow({
       data-cursor={cursor ? "true" : undefined}
       className={cn(
         "cursor-pointer border-t hover:bg-accent/40",
-        zone !== null && isOverdue(row) && "text-destructive",
+        overdue && "text-destructive",
         cursor && "bg-accent/60 ring-1 ring-inset ring-ring",
       )}
     >

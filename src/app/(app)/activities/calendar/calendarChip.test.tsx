@@ -21,7 +21,6 @@ const activity: CalendarActivity = {
   dealTitle: "Acme renewal",
   personId: null,
   orgId: null,
-  overdue: false,
   ownerName: "Ann Owner",
 };
 
@@ -66,10 +65,14 @@ describe("ActivityChip", () => {
   });
 
   it("tones the neutral chip with theme tokens and pairs the overdue red for Night", () => {
-    const { container, rerender } = render(<ActivityChip a={activity} />);
+    const { container, rerender } = render(
+      <ActivityChip a={{ ...activity, dueAt: new Date("2999-01-01T09:00:00Z") }} />,
+    );
     const chip = container.querySelector("[data-type]");
     expect(chip).toHaveClass("bg-muted", "text-foreground");
-    rerender(<ActivityChip a={{ ...activity, overdue: true }} />);
+    rerender(
+      <ActivityChip a={{ ...activity, dueAt: new Date("2020-01-01T09:00:00Z"), done: false }} />,
+    );
     expect(container.querySelector("[data-type]")).toHaveClass("dark:bg-red-950");
   });
 });

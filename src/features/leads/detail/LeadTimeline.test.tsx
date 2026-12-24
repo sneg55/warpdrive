@@ -40,7 +40,6 @@ function makeActivity(overrides: Partial<CalendarActivity> = {}): CalendarActivi
     dealId: null,
     personId: null,
     orgId: null,
-    overdue: false,
     ownerName: "Nick",
     ...overrides,
   };

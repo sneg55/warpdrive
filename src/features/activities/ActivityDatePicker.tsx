@@ -6,6 +6,8 @@ import type { DayAccessory } from "@/components/ui/DayAccessoryButton";
 import { parseYmd } from "@/components/ui/dateFormat";
 import { ACTIVITY_LOAD_HINT, type ActivityLoadLevel } from "@/constants/activityLoad";
 import { trpc } from "@/lib/trpc-client";
+import { useResolvedZone } from "@/lib/useViewerZone";
+import { zonedCalendarDay } from "@/lib/zonedDay";
 import { activityLoadLevel } from "./activityLoad";
 import { addDaysUtc, monthGridRange } from "./monthGrid";
 
@@ -44,8 +46,10 @@ export function ActivityDatePicker({
   placeholder,
   assigneeId = null,
 }: Props): React.ReactNode {
+  const zone = useResolvedZone();
   const valueKey = value ?? "";
-  const selectedMonth = (value !== null ? parseYmd(value) : null) ?? new Date();
+  const selectedMonth =
+    (value !== null ? parseYmd(value) : null) ?? zonedCalendarDay(new Date(), zone);
   const [navigated, setNavigated] = useState<{ month: Date; forValue: string } | null>(null);
   const navigationStillApplies = navigated !== null && navigated.forValue === valueKey;
   const month = navigationStillApplies ? navigated.month : selectedMonth;
@@ -54,7 +58,7 @@ export function ActivityDatePicker({
     userId: assigneeId,
     from: range.from.toISOString(),
     to: range.to.toISOString(),
-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    timeZone: zone,
   });
 
   const dayAccessory = useMemo(() => {

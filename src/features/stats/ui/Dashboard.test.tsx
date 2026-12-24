@@ -51,6 +51,8 @@ vi.mock("@/lib/trpc-client", () => ({
 
 import { resolveRangePreset } from "@/components/ui/rangePresets";
 import { RANGE_PRESET_LABELS } from "@/constants/rangePresets";
+import { ViewerTimeZoneProvider } from "@/lib/useViewerZone";
+import { localZone } from "@/test/localZone";
 import { Dashboard } from "./Dashboard";
 
 describe("Dashboard heading", () => {
@@ -70,11 +72,28 @@ describe("Dashboard timezone", () => {
   });
 });
 
+describe("Dashboard with a stored profile zone", () => {
+  it("sends the profile zone and defaults to the month of the profile day", () => {
+    render(
+      <ViewerTimeZoneProvider value="Pacific/Kiritimati">
+        <Dashboard today="2026-03-01" canViewOthers currency="USD" />
+      </ViewerTimeZoneProvider>,
+    );
+    expect(useQuery).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        timeZone: "Pacific/Kiritimati",
+        from: "2026-03-01",
+        to: "2026-03-31",
+      }),
+    );
+  });
+});
+
 describe("Dashboard date range", () => {
   it("defaults to the current month and updates the range when a date is picked", async () => {
     render(<Dashboard today="2026-03-01" canViewOthers currency="USD" />);
     expect(useQuery).toHaveBeenLastCalledWith(
-      expect.objectContaining(resolveRangePreset("this_month", new Date())),
+      expect.objectContaining({ from: "2026-03-01", to: "2026-03-31" }),
     );
     fireEvent.click(screen.getByLabelText("Range start"));
     fireEvent.click((await screen.findAllByText("15"))[0]!);
@@ -139,12 +158,17 @@ describe("Dashboard owner scope", () => {
   it("scopes the goals to the person picked, not only the stats", () => {
     goalsQuery.mockClear();
     render(<Dashboard today="2026-03-01" canViewOthers currency="USD" />);
-    expect(goalsQuery).toHaveBeenLastCalledWith({ on: "2026-03-01", ownerScope: { kind: "me" } });
+    expect(goalsQuery).toHaveBeenLastCalledWith({
+      on: "2026-03-01",
+      ownerScope: { kind: "me" },
+      timeZone: localZone(),
+    });
     fireEvent.click(screen.getByLabelText("Owner"));
     fireEvent.click(screen.getByText("Fox Mulder"));
     expect(goalsQuery).toHaveBeenLastCalledWith({
       on: "2026-03-01",
       ownerScope: { kind: "user", userId: "u2" },
+      timeZone: localZone(),
     });
   });
 

@@ -1,21 +1,22 @@
 import { describe, expect, test } from "vitest";
+import { localZone } from "@/test/localZone";
 import { composeDueAt } from "./activityTime";
 
 describe("composeDueAt", () => {
   test("keeps a supplied time", () => {
-    const r = composeDueAt("2026-08-31", "14:30");
+    const r = composeDueAt("2026-08-31", "14:30", localZone());
     expect(r.allDay).toBe(false);
     expect(r.iso).not.toBeNull();
     expect(new Date(r.iso ?? "").getHours()).toBe(14);
   });
 
   test("marks a blank time as all-day rather than midnight", () => {
-    const r = composeDueAt("2026-08-31", "");
+    const r = composeDueAt("2026-08-31", "", localZone());
     expect(r.allDay).toBe(true);
   });
 
   test("still pins an all-day activity to the right calendar day", () => {
-    const r = composeDueAt("2026-08-31", "");
+    const r = composeDueAt("2026-08-31", "", localZone());
     const d = new Date(r.iso ?? "");
     expect(d.getFullYear()).toBe(2026);
     expect(d.getMonth() + 1).toBe(8);
@@ -23,17 +24,17 @@ describe("composeDueAt", () => {
   });
 
   test("a deliberately chosen midnight is not all-day", () => {
-    const r = composeDueAt("2026-08-31", "00:00");
+    const r = composeDueAt("2026-08-31", "00:00", localZone());
     expect(r.allDay).toBe(false);
   });
 
   test("no date at all yields no timestamp and no all-day claim", () => {
-    const r = composeDueAt("", "09:00");
+    const r = composeDueAt("", "09:00", localZone());
     expect(r.iso).toBeNull();
     expect(r.allDay).toBe(false);
   });
 
   test("an impossible date yields no timestamp", () => {
-    expect(composeDueAt("2026-02-30", "09:00").iso).toBeNull();
+    expect(composeDueAt("2026-02-30", "09:00", localZone()).iso).toBeNull();
   });
 });

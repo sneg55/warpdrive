@@ -17,6 +17,7 @@ import {
 import { listDefs } from "@/features/custom-fields/defsRepo";
 import { toVisibleDeal } from "@/features/deals/dealAuth";
 import { type LostReasonOption, readLostReasonPolicy } from "@/features/deals/lostReasonPolicy";
+import { viewerTimeZone } from "@/features/identity/viewerTimeZone";
 import { canSee } from "@/features/permissions/canSee";
 import type { AuthUser } from "@/features/permissions/types";
 import { isUuidParam } from "@/lib/isUuidParam";
@@ -135,6 +136,7 @@ export async function getWorkspace(
     listDefs(db, "organization", {}, signal),
   ]);
   const followerIds = followers.map((f) => f.id);
+  const zone = await viewerTimeZone(db, actor.id, undefined, signal);
   const isFollowedBySelf = followers.some((f) => f.id === actor.id);
   signal.throwIfAborted();
 
@@ -146,7 +148,7 @@ export async function getWorkspace(
     owner: owner ?? null,
     person: person ?? null,
     org: org ?? null,
-    stageProgress: buildStageProgress(deal, stageRows),
+    stageProgress: buildStageProgress(deal, stageRows, new Date(), zone),
     followers,
     isFollowedBySelf,
     followerIds,

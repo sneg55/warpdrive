@@ -1,8 +1,8 @@
 import type { CalendarActivity } from "@/features/activities/calendar";
 import { anchorDate, calendarHref } from "@/features/activities/calendarView";
 import { isSameMonth } from "@/features/activities/monthGrid";
-import { useViewerActivities } from "@/features/activities/useViewerActivities";
-import { groupByLocalDay } from "@/features/activities/weekAgenda";
+import { groupByZonedDay } from "@/features/activities/weekAgenda";
+import { useViewerZone } from "@/lib/useViewerZone";
 import { ActivityChip } from "./calendarChip";
 
 const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
@@ -69,7 +69,8 @@ export function MonthView({
   todayIso: string | null;
 }): React.ReactNode {
   const anchor = anchorDate(anchorIso);
-  const grouped = groupByLocalDay(useViewerActivities(activities) ?? [], dayIsos, true);
+  const zone = useViewerZone();
+  const grouped = zone === null ? null : groupByZonedDay(activities, dayIsos, zone);
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: static calendar grid, not a data <table>
@@ -94,7 +95,7 @@ export function MonthView({
               key={iso}
               iso={iso}
               anchor={anchor}
-              items={grouped.get(iso) ?? []}
+              items={grouped?.get(iso) ?? []}
               todayIso={todayIso}
             />
           ))}

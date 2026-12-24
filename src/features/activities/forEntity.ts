@@ -24,7 +24,6 @@ import {
   toActivityBooking,
 } from "@/features/scheduling/bookingForActivity";
 import type { CalendarActivity } from "./calendar";
-import { isActivityOverdue } from "./overdue";
 import { linkedParentVisible } from "./parentLinkVisibility";
 import { resolveActivityVisibility } from "./visibility";
 
@@ -120,7 +119,6 @@ function linkedRecord(
 
 function toCalendarActivity(
   row: ActivityRow,
-  now: number,
   leadOk: boolean,
   personOk: boolean,
   orgOk: boolean,
@@ -140,7 +138,6 @@ function toCalendarActivity(
     leadId: leadOk ? row.leadVisibleId : null,
     personId: personOk ? row.personVisibleId : null,
     orgId: orgOk ? row.orgVisibleId : null,
-    overdue: isActivityOverdue(row.dueAt, row.allDay, row.done, now),
     ownerName: row.ownerName,
     note: row.note === null ? null : sanitizeAuthorHtml(row.note),
     location: row.location,
@@ -158,7 +155,6 @@ export async function listActivitiesForEntity(
   signal: AbortSignal,
 ): Promise<CalendarActivity[]> {
   signal.throwIfAborted();
-  const now = Date.now();
 
   const fkCondition =
     entityType === "deal"
@@ -225,6 +221,7 @@ export async function listActivitiesForEntity(
     .where(and(isNull(activities.deletedAt), fkCondition));
 
   const out: CalendarActivity[] = [];
+  const now = new Date();
   for (const row of rows) {
     signal.throwIfAborted();
     const stored = toActivity(row);
@@ -254,7 +251,7 @@ export async function listActivitiesForEntity(
       groupId: row.leadVisibilityGroupId,
       visibleTo: row.leadVisibleToUserIds,
     });
-    const activity = toCalendarActivity(row, now, leadOk, personOk, orgOk);
+    const activity = toCalendarActivity(row, leadOk, personOk, orgOk);
     if (activity === null) continue;
     const { booking, hostName } = row;
     out.push({
@@ -265,7 +262,7 @@ export async function listActivitiesForEntity(
           : toActivityBooking(
               { booking, hostName, activity: stored },
               { actor, visibility: vis },
-              new Date(now),
+              now,
             ),
     });
   }

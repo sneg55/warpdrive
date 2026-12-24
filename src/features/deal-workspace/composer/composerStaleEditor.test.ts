@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PGBOSS_QUEUE_ACTIVITY_REMINDER } from "@/constants/jobNames";
+import { isoToZonedParts } from "@/features/activities/activityTime";
 import { updateActivity } from "@/features/activities/activityUpdate";
 import { getActivityForEdit } from "@/features/activities/getForEdit";
 import type { PermSetUser } from "@/features/permissions/effective";
@@ -14,12 +15,8 @@ import {
   rows,
 } from "@/features/scheduling/manageFixtures.test-helpers";
 import { makeTestDb, type TestDb } from "@/test/db";
-import {
-  type ActivityDraft,
-  buildActivityUpdateInput,
-  draftOf,
-  localPartsFromIso,
-} from "./composerHelpers";
+import { localZone } from "@/test/localZone";
+import { type ActivityDraft, buildActivityUpdateInput, draftOf } from "./composerHelpers";
 
 let h: TestDb;
 let queue: Awaited<ReturnType<typeof startBoss>>;
@@ -47,7 +44,7 @@ async function openedBeforeTheInviteeMovedIt() {
   };
   const loaded = await getActivityForEdit(h.db, actor, m.activity.id, signal);
   if (!loaded.ok) throw loaded.error;
-  const opened = draftOf(loaded.value);
+  const opened = draftOf(loaded.value, localZone());
 
   const move = { manageToken: m.manageToken, start: at("14:00") };
   expect(await rescheduleBooking(h.db, m.deps, move, signal)).toMatchObject({ ok: true });
@@ -56,7 +53,12 @@ async function openedBeforeTheInviteeMovedIt() {
   expect(await book(h.db, m.deps, m.share.token, other, signal)).toMatchObject({ ok: true });
 
   const save = (change: Partial<ActivityDraft>) => {
-    const input = buildActivityUpdateInput(m.activity.id, opened, { ...opened, ...change });
+    const input = buildActivityUpdateInput(
+      m.activity.id,
+      opened,
+      { ...opened, ...change },
+      localZone(),
+    );
     return input === null ? null : updateActivity(h.db, actor, input, signal);
   };
   return { ...m, save, jobs: await jobCount(h.db, m.booking.id) };
@@ -83,7 +85,7 @@ describe("an editor opened before the invitee moved the meeting", () => {
     "alone",
   ])("measures the length from the stored start when the end is changed %s", async (how) => {
     const m = await openedBeforeTheInviteeMovedIt();
-    const { date, time } = localPartsFromIso(at("15:00"));
+    const { date, time } = isoToZonedParts(at("15:00"), false, localZone());
 
     const change = how === "alone" ? { endTime: time } : { endDate: date, endTime: time };
     expect(await m.save(change)).toMatchObject({ ok: true });
@@ -97,7 +99,7 @@ describe("an editor opened before the invitee moved the meeting", () => {
 
   it("still moves the meeting when the owner changes the time", async () => {
     const m = await openedBeforeTheInviteeMovedIt();
-    const { date, time } = localPartsFromIso(at("16:00"));
+    const { date, time } = isoToZonedParts(at("16:00"), false, localZone());
 
     expect(await m.save({ startDate: date, startTime: time })).toMatchObject({ ok: true });
 

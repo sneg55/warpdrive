@@ -16,6 +16,8 @@ import {
 import { SETTINGS_STRINGS } from "@/constants/settingsStrings";
 import type { Goal } from "@/db/schema/goals";
 import { goalTargetInput } from "@/features/goals/goalTargetText";
+import { useResolvedZone } from "@/lib/useViewerZone";
+import { zonedYmd } from "@/lib/zonedDay";
 import type { ClientError } from "@/types/actionResult";
 import { goalErrorText } from "./goalErrorText";
 
@@ -75,8 +77,9 @@ export function GoalForm({
   const [target, setTarget] = useState(
     initial === undefined ? "" : goalTargetInput(initial.target),
   );
+  const zone = useResolvedZone();
   const [startsOn, setStartsOn] = useState<string>(
-    initial?.startsOn ?? new Date().toISOString().slice(0, 10),
+    () => initial?.startsOn ?? zonedYmd(new Date(), zone),
   );
   const [endsOn, setEndsOn] = useState<string | null>(initial?.endsOn ?? null);
   const setPeriod = (range: YmdRange): void => {

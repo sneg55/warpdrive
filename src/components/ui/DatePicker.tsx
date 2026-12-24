@@ -2,7 +2,9 @@
 import dynamic from "next/dynamic";
 import type React from "react";
 import { useMemo, useState } from "react";
+import { useResolvedZone } from "@/lib/useViewerZone";
 import { cn } from "@/lib/utils";
+import { zonedCalendarDay } from "@/lib/zonedDay";
 import { Button, buttonVariants } from "./Button";
 import { type DayAccessory, dayAccessoryButton } from "./DayAccessoryButton";
 import { formatMdy, parseYmd, toYmd } from "./dateFormat";
@@ -63,7 +65,8 @@ export function DatePicker({
   };
   const selected = value !== null ? (parseYmd(value) ?? undefined) : undefined;
   const label = value !== null ? (formatLabel ?? formatMdy)(value) : "";
-  const currentYear = new Date().getFullYear();
+  const today = zonedCalendarDay(new Date(), useResolvedZone());
+  const currentYear = today.getFullYear();
   const startMonth = new Date(currentYear - DATE_PICKER_PAST_YEARS, 0);
   const endMonth = new Date(currentYear + DATE_PICKER_FUTURE_YEARS, 11);
   const components = useMemo(
@@ -107,6 +110,7 @@ export function DatePicker({
             <DayPicker
               mode="single"
               selected={selected}
+              today={today}
               defaultMonth={selected}
               onSelect={(day) => {
                 if (day !== undefined) {

@@ -3,6 +3,8 @@ import { useState } from "react";
 import { ToggleField } from "@/components/ui/ToggleField";
 import { Tip } from "@/components/ui/tooltip";
 import { STRINGS } from "@/constants/strings";
+import { useResolvedZone } from "@/lib/useViewerZone";
+import { instantFromParts, zonedTime, zonedYmd } from "@/lib/zonedDay";
 import type { EmailVisibility } from "../threadVisibility";
 import { AddActivityToggle } from "./AddActivityToggle";
 import { COMPOSER_STRINGS } from "./composer.constants";
@@ -43,19 +45,20 @@ export function ComposerFooter({
   onVisibilityChange,
   showVisibility = true,
 }: ComposerFooterProps): React.ReactNode {
+  const zone = useResolvedZone();
   const [showPicker, setShowPicker] = useState(false);
   const [pickerValue, setPickerValue] = useState("");
   const [pickerError, setPickerError] = useState<string | null>(null);
 
   function nowLocalInput(): string {
-    const d = new Date();
-    const pad = (n: number): string => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const now = new Date();
+    return `${zonedYmd(now, zone)}T${zonedTime(now, zone)}`;
   }
 
   function handleSchedule(): void {
-    if (!pickerValue) return;
-    const d = new Date(pickerValue);
+    const [ymd = "", time = ""] = pickerValue.split("T");
+    const d = instantFromParts(ymd, time, zone);
+    if (d === null) return;
     if (d.getTime() <= Date.now()) {
       setPickerError(COMPOSER_STRINGS.scheduledPastMessage);
       return;

@@ -1,27 +1,28 @@
 import { describe, expect, it } from "vitest";
+import { localZone } from "@/test/localZone";
 import { activityState, activityTooltip, rottingState } from "./cardIndicators";
 
 const now = new Date("2026-06-29T12:00:00Z");
 
 describe("activityState", () => {
   it("none when no next activity", () => {
-    expect(activityState(null, now)).toBe("none");
+    expect(activityState(null, now, localZone())).toBe("none");
   });
 
   it("overdue when in the past", () => {
-    expect(activityState(new Date("2026-06-28T12:00:00Z"), now)).toBe("overdue");
+    expect(activityState(new Date("2026-06-28T12:00:00Z"), now, localZone())).toBe("overdue");
   });
 
   it("today when within the same UTC day", () => {
-    expect(activityState(new Date("2026-06-29T20:00:00Z"), now)).toBe("today");
+    expect(activityState(new Date("2026-06-29T20:00:00Z"), now, localZone())).toBe("today");
   });
 
   it("today (not overdue) when due earlier the same day", () => {
-    expect(activityState(new Date("2026-06-29T09:00:00Z"), now)).toBe("today");
+    expect(activityState(new Date("2026-06-29T09:00:00Z"), now, localZone())).toBe("today");
   });
 
   it("upcoming when on a later day", () => {
-    expect(activityState(new Date("2026-07-02T09:00:00Z"), now)).toBe("upcoming");
+    expect(activityState(new Date("2026-07-02T09:00:00Z"), now, localZone())).toBe("upcoming");
   });
 });
 
@@ -29,41 +30,43 @@ describe("activityTooltip", () => {
   const subject = "Call Acme back";
 
   it("says nothing is scheduled when there is no next activity", () => {
-    expect(activityTooltip(subject, null, now)).toBe("No activity scheduled");
+    expect(activityTooltip(subject, null, now, localZone())).toBe("No activity scheduled");
   });
 
   it("names the activity and 'today' when due the same UTC day", () => {
-    expect(activityTooltip(subject, new Date("2026-06-29T09:00:00Z"), now)).toBe(
+    expect(activityTooltip(subject, new Date("2026-06-29T09:00:00Z"), now, localZone())).toBe(
       "Call Acme back · today",
     );
   });
 
   it("counts a single upcoming day in the singular", () => {
-    expect(activityTooltip(subject, new Date("2026-06-30T09:00:00Z"), now)).toBe(
+    expect(activityTooltip(subject, new Date("2026-06-30T09:00:00Z"), now, localZone())).toBe(
       "Call Acme back · in 1 day",
     );
   });
 
   it("counts several upcoming days in the plural", () => {
-    expect(activityTooltip(subject, new Date("2026-07-03T09:00:00Z"), now)).toBe(
+    expect(activityTooltip(subject, new Date("2026-07-03T09:00:00Z"), now, localZone())).toBe(
       "Call Acme back · in 4 days",
     );
   });
 
   it("counts a single overdue day in the singular", () => {
-    expect(activityTooltip(subject, new Date("2026-06-28T09:00:00Z"), now)).toBe(
+    expect(activityTooltip(subject, new Date("2026-06-28T09:00:00Z"), now, localZone())).toBe(
       "Call Acme back · 1 day overdue",
     );
   });
 
   it("counts several overdue days in the plural", () => {
-    expect(activityTooltip(subject, new Date("2026-06-26T09:00:00Z"), now)).toBe(
+    expect(activityTooltip(subject, new Date("2026-06-26T09:00:00Z"), now, localZone())).toBe(
       "Call Acme back · 3 days overdue",
     );
   });
 
   it("falls back to a generic noun when the subject is unknown", () => {
-    expect(activityTooltip(null, new Date("2026-06-29T09:00:00Z"), now)).toBe("Activity · today");
+    expect(activityTooltip(null, new Date("2026-06-29T09:00:00Z"), now, localZone())).toBe(
+      "Activity · today",
+    );
   });
 });
 

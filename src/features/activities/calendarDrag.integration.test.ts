@@ -5,6 +5,7 @@ import { activities, activityTypes, deals } from "@/db/schema";
 import { seedPipelineWithStages, seedUser } from "@/db/testing/factories";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { makeTestDb } from "@/test/db";
+import { localZone } from "@/test/localZone";
 import { updateActivity } from "./activityUpdate";
 import { type CalendarActivity, calendarRange } from "./calendar";
 import { moveActivity, reschedulePatch, resizeActivity } from "./calendarDrag";
@@ -79,14 +80,14 @@ it("stores a move and a resize made on the calendar, and nothing else", async ()
   const { owner, id } = await seedCall();
 
   const before = await onCalendar(owner, id);
-  const moved = moveActivity(before, twoDaysLater);
+  const moved = moveActivity(before, twoDaysLater, localZone());
   if (moved === null) throw new Error("expected a move");
   expect((await updateActivity(ctx.db, owner, reschedulePatch(before, moved), SIG())).ok).toBe(
     true,
   );
 
   const stored = await onCalendar(owner, id);
-  const resized = resizeActivity(stored, HOUR_HEIGHT_PX);
+  const resized = resizeActivity(stored, HOUR_HEIGHT_PX, localZone());
   if (resized === null) throw new Error("expected a resize");
   expect((await updateActivity(ctx.db, owner, reschedulePatch(stored, resized), SIG())).ok).toBe(
     true,
@@ -108,7 +109,7 @@ it("refuses a move by a viewer who may see the activity but not edit it", async 
   const viewer = makeActor(await seedUser(ctx.db));
 
   const before = await onCalendar(viewer, id);
-  const moved = moveActivity(before, twoDaysLater);
+  const moved = moveActivity(before, twoDaysLater, localZone());
   if (moved === null) throw new Error("expected a move");
   const result = await updateActivity(ctx.db, viewer, reschedulePatch(before, moved), SIG());
 

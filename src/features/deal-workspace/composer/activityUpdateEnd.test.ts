@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EditableActivity } from "@/features/activities/getForEdit";
+import { localZone } from "@/test/localZone";
 import { type ActivityDraft, buildActivityUpdateInput, draftOf } from "./composerHelpers";
 
 const START = new Date(2026, 7, 3, 10, 0);
@@ -30,8 +31,8 @@ const STORED: EditableActivity = {
 };
 
 function sent(stored: Partial<EditableActivity>, change: Partial<ActivityDraft>) {
-  const opened = draftOf({ ...STORED, ...stored });
-  return buildActivityUpdateInput("a1", opened, { ...opened, ...change });
+  const opened = draftOf({ ...STORED, ...stored }, localZone());
+  return buildActivityUpdateInput("a1", opened, { ...opened, ...change }, localZone());
 }
 
 const timed = { endAt: END.toISOString() };

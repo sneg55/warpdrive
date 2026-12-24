@@ -1,7 +1,8 @@
 "use client";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/Popover";
 import type { CalendarActivity } from "@/features/activities/calendar";
-import { startTimeLabel } from "@/features/activities/weekAgenda";
+import { useResolvedZone } from "@/lib/useViewerZone";
+import { zonedTime } from "@/lib/zonedDay";
 import { ActivityChip } from "./calendarChip";
 
 export function MoreActivitiesChip({
@@ -11,6 +12,7 @@ export function MoreActivitiesChip({
   activities: CalendarActivity[];
   onOpen: (activity: CalendarActivity) => void;
 }): React.ReactNode {
+  const zone = useResolvedZone();
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -27,7 +29,7 @@ export function MoreActivitiesChip({
         {activities.map((a) => (
           <div key={a.id} className="flex items-baseline gap-2">
             <span className="w-12 shrink-0 text-[11px] tabular-nums text-muted-foreground">
-              {a.allDay ? "All day" : startTimeLabel(a.dueAt)}
+              {a.allDay ? "All day" : zonedTime(a.dueAt, zone)}
             </span>
             <ActivityChip a={a} onOpen={onOpen} className="min-w-0 flex-1" />
           </div>

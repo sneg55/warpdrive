@@ -4,6 +4,7 @@ import type { Goal } from "@/db/schema/goals";
 import { dealVisibilityClause } from "@/features/deals/visibility";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { activityVisibilityPredicate } from "@/features/stats/activityVisibilitySql";
+import { withinLocalDays } from "@/lib/localDayRange";
 import type { OwnerScope } from "@/types/stats";
 import { type GoalPeriod, periodDays } from "./goalPeriod";
 import {
@@ -34,11 +35,12 @@ async function dealDays(
   from: string,
   through: string,
   scope: OwnerScope,
+  zone: string,
   signal: AbortSignal,
 ): Promise<DayTotal[]> {
   const { at, state } = dealEvent(goal);
   const result = await db.execute(sql`
-    SELECT ${at}::date::text AS "day",
+    SELECT (${at} AT TIME ZONE ${zone})::date::text AS "day",
            count(*)::int AS "count",
            coalesce(sum(d.value), 0)::numeric(14,2)::text AS "value"
     FROM deals d
@@ -46,8 +48,7 @@ async function dealDays(
     WHERE d.deleted_at IS NULL
       AND d.archived_at IS NULL
       AND p.is_archived = false
-      AND ${state} ${at} >= ${from}::date
-      AND ${at} < ${through}::date + INTERVAL '1 day'
+      AND ${state} ${withinLocalDays(at, from, through, zone)}
       ${pipelineClause(goal, sql`d.pipeline_id`)}
       ${assigneeClause(goal, sql`d.owner_id`)}
       ${ownerScopeClause(scope, actor.id, sql`d.owner_id`)}
@@ -65,6 +66,7 @@ async function activityDays(
   from: string,
   through: string,
   scope: OwnerScope,
+  zone: string,
   signal: AbortSignal,
 ): Promise<DayTotal[]> {
   const { at, state } = activityEvent(goal);
@@ -75,11 +77,10 @@ async function activityDays(
         )`
       : sql``;
   const result = await db.execute(sql`
-    SELECT ${at}::date::text AS "day", count(*)::int AS "count", '0.00' AS "value"
+    SELECT (${at} AT TIME ZONE ${zone})::date::text AS "day", count(*)::int AS "count", '0.00' AS "value"
     FROM activities a
     WHERE a.deleted_at IS NULL
-      AND ${state} ${at} >= ${from}::date
-      AND ${at} < ${through}::date + INTERVAL '1 day'
+      AND ${state} ${withinLocalDays(at, from, through, zone)}
       ${activityTypeClause(goal)}
       ${dealPipelineClause}
       ${assigneeClause(goal, sql`a.assignee_id`)}
@@ -113,6 +114,7 @@ export async function goalSeries(
   period: GoalPeriod,
   on: string,
   scope: OwnerScope,
+  zone: string,
   signal: AbortSignal,
 ): Promise<GoalSeriesPoint[]> {
   signal.throwIfAborted();
@@ -122,7 +124,7 @@ export async function goalSeries(
 
   const rows =
     goal.subject === "deal"
-      ? await dealDays(db, actor, goal, period.start, through, scope, signal)
-      : await activityDays(db, actor, goal, period.start, through, scope, signal);
+      ? await dealDays(db, actor, goal, period.start, through, scope, zone, signal)
+      : await activityDays(db, actor, goal, period.start, through, scope, zone, signal);
   return accumulate(days, new Map(rows.map((r) => [r.day, r])), goal.metric);
 }

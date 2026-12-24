@@ -22,7 +22,6 @@ function mk(id: string, dueAt: Date, durationMinutes: number | null): CalendarAc
     dealId: null,
     personId: null,
     orgId: null,
-    overdue: false,
     ownerName: null,
   };
 }

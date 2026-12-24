@@ -6,7 +6,7 @@ import { NUMERIC_DATE_TIME_FORMAT } from "@/constants/dateFormats";
 import { ROW_ACTION_BUTTON } from "@/constants/formStyles";
 import { formatDateTime } from "@/lib/formatDateTime";
 import { trpc } from "@/lib/trpc-client";
-import { useBrowserZone } from "@/lib/useBrowserZone";
+import { useViewerZone } from "@/lib/useViewerZone";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { cancelOutboxAction } from "./folderActions";
 import type { OutboxItem } from "./outboxReads";
@@ -36,7 +36,7 @@ export function OutboxList(): React.ReactNode {
   const { data: items = [] } = trpc.email.folders.outbox.useQuery();
   const [busyId, setBusyId] = useState<string | null>(null);
   const reportError = useActionError();
-  const zone = useBrowserZone();
+  const zone = useViewerZone();
 
   async function cancel(id: string): Promise<void> {
     setBusyId(id);

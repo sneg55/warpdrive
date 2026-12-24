@@ -18,19 +18,20 @@ export type StageProgress = {
   rotting: boolean;
 };
 
-export function timeInStageDays(stageEnteredAt: Date, now: Date = new Date()): number {
-  return Math.max(0, calendarDaysBetween(stageEnteredAt, now));
+export function timeInStageDays(stageEnteredAt: Date, now: Date, zone: string): number {
+  return Math.max(0, calendarDaysBetween(stageEnteredAt, now, zone));
 }
 
 export function buildStageProgress(
   deal: DealLike,
   stages: StageRow[],
-  now: Date = new Date(),
+  now: Date,
+  zone: string,
 ): StageProgress {
   const ordered = [...stages].sort((a, b) => a.order - b.order);
   const currentIndex = ordered.findIndex((s) => s.id === deal.stageId);
-  const daysInStage = timeInStageDays(deal.stageEnteredAt, now);
-  const idleDays = timeInStageDays(rotAnchor(deal.stageEnteredAt, deal.lastActivityAt), now);
+  const daysInStage = timeInStageDays(deal.stageEnteredAt, now, zone);
+  const idleDays = timeInStageDays(rotAnchor(deal.stageEnteredAt, deal.lastActivityAt), now, zone);
   const threshold = ordered[currentIndex]?.rottingDays ?? null;
   return {
     chips: ordered.map((s, i) => ({

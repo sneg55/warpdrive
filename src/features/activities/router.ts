@@ -5,7 +5,6 @@ import { DEFAULT_DAILY_ACTIVITY_TARGET } from "@/constants/activityLoad";
 import { activityTypes } from "@/db/schema";
 import { getPreferencesForActor } from "@/features/identity/preferencesForActor";
 import { viewerTimeZone } from "@/features/identity/viewerTimeZone";
-import { FALLBACK_ZONE } from "@/lib/localDayRange";
 import { timeZoneInput } from "@/schemas/timeZoneInput";
 import { protectedProcedure, router } from "@/server/trpc/trpc";
 import { listActivityRows } from "./activityRows";
@@ -25,10 +24,7 @@ export const activitiesRouter = router({
   listRows: protectedProcedure.input(listRowsInput).query(async ({ ctx, input }) => {
     const { sort, timeZone, ...filter } = input;
     const signal = AbortSignal.timeout(10_000);
-    const zone =
-      filter.dateBasis === "done"
-        ? await viewerTimeZone(ctx.db, ctx.actor.id, timeZone, signal)
-        : FALLBACK_ZONE;
+    const zone = await viewerTimeZone(ctx.db, ctx.actor.id, timeZone, signal);
     return listActivityRows(ctx.db, ctx.actor, filter, signal, sort, zone);
   }),
 
@@ -108,6 +104,8 @@ export const activitiesRouter = router({
     )
     .query(async ({ ctx, input }) => {
       const userId = input.userId ?? ctx.actor.id;
+      const signal = AbortSignal.timeout(10_000);
+      const timeZone = await viewerTimeZone(ctx.db, ctx.actor.id, input.timeZone, signal);
       const [counts, prefs] = await Promise.all([
         getDayLoad(
           ctx.db,
@@ -115,9 +113,9 @@ export const activitiesRouter = router({
             userId,
             from: new Date(input.from),
             to: new Date(input.to),
-            timeZone: input.timeZone,
+            timeZone,
           },
-          AbortSignal.timeout(10_000),
+          signal,
         ),
         getPreferencesForActor(ctx.db, userId),
       ]);

@@ -10,6 +10,8 @@ import { useInvalidateActivityLists } from "@/features/activities/useInvalidateA
 import { normalizeVideoCallUrl } from "@/features/activities/videoCallUrl";
 import { actionFailureMessage, settleAction } from "@/lib/actionFailure";
 import { trpc } from "@/lib/trpc-client";
+import { useResolvedZone } from "@/lib/useViewerZone";
+import { zonedYmd } from "@/lib/zonedDay";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import {
   buildActivityInput,
@@ -17,7 +19,6 @@ import {
   buildEditLinkTargets,
   buildLinkTargets,
   draftOf,
-  todayLocalDateString,
 } from "./composerHelpers";
 import type { LinkKind, LinkValue } from "./LinkChips";
 import { buildParticipantOptions } from "./participantOptions";
@@ -54,13 +55,15 @@ export function useActivityComposer(props: ActivityComposerProps) {
     personName,
   );
 
-  const [opened, setOpened] = useState(() => (editing === null ? null : draftOf(editing)));
+  const zone = useResolvedZone();
+  const [opened, setOpened] = useState(() => (editing === null ? null : draftOf(editing, zone)));
 
   const [typeId, setTypeId] = useState(opened?.typeId ?? "");
   const [subject, setSubject] = useState(opened?.subject ?? "");
   const [subjectEdited, setSubjectEdited] = useState(opened !== null);
   const [priority, setPriority] = useState(opened?.priority ?? "");
-  const [startDate, setStartDate] = useState(opened?.startDate ?? todayLocalDateString());
+  const [pickedStartDate, setStartDate] = useState(opened?.startDate ?? null);
+  const startDate = pickedStartDate ?? zonedYmd(new Date(), zone);
   const [startTime, setStartTime] = useState(opened?.startTime ?? "");
   const [endTime, setEndTime] = useState(opened?.endTime ?? "");
   const [endDate, setEndDate] = useState(opened?.endDate ?? "");
@@ -126,7 +129,7 @@ export function useActivityComposer(props: ActivityComposerProps) {
     setSubjectEdited(false);
     setNote("");
     setLocation("");
-    setStartDate(todayLocalDateString());
+    setStartDate(null);
     setStartTime("");
     setEndTime("");
     setEndDate("");
@@ -157,7 +160,7 @@ export function useActivityComposer(props: ActivityComposerProps) {
     }
     const changes =
       editing !== null && opened !== null
-        ? buildActivityUpdateInput(editing.id, opened, draft())
+        ? buildActivityUpdateInput(editing.id, opened, draft(), zone)
         : null;
     if (editing !== null && changes === null) {
       onCancel?.();
@@ -169,7 +172,7 @@ export function useActivityComposer(props: ActivityComposerProps) {
     const r = await settleAction(() =>
       changes !== null
         ? editActivityAction(changes, csrf)
-        : createActivityAction(buildActivityInput(draft()), csrf),
+        : createActivityAction(buildActivityInput(draft(), zone), csrf),
     );
     if (!r.ok) {
       setPending(false);

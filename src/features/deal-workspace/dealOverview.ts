@@ -9,9 +9,10 @@ export function dealOverview(
   createdAt: Date,
   lastActivityAt: Date | null,
   now: Date,
+  zone: string,
 ): DealOverview {
-  const ageDays = Math.max(0, calendarDaysBetween(createdAt, now));
+  const ageDays = Math.max(0, calendarDaysBetween(createdAt, now, zone));
   const since = lastActivityAt ?? createdAt;
-  const inactiveDays = Math.max(0, calendarDaysBetween(since, now));
+  const inactiveDays = Math.max(0, calendarDaysBetween(since, now, zone));
   return { ageDays, inactiveDays };
 }

@@ -8,6 +8,7 @@ import { addFormCustomFieldDefs } from "@/features/custom-fields/CustomFieldCrea
 import { customFieldColumns } from "@/features/custom-fields/listColumns";
 import { CustomFieldRefLabelsProvider } from "@/features/custom-fields/refLabelsContext";
 import { trpc } from "@/lib/trpc-client";
+import { useResolvedZone } from "@/lib/useViewerZone";
 import type { CustomFieldDef } from "@/types/customFields";
 import { ConvertLeadDialog } from "./ConvertLeadDialog";
 import { BulkEditPanel } from "./inbox/BulkEditPanel";
@@ -49,6 +50,7 @@ export function LeadsInbox({
 }: LeadsInboxProps): React.ReactNode {
   const router = useRouter();
   const currency = baseCurrency;
+  const zone = useResolvedZone();
   const [now, setNow] = useState<Date | null>(null);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setNow(new Date()), []);
@@ -121,6 +123,7 @@ export function LeadsInbox({
         nextActivity,
         columns: columns.order,
         condition,
+        timeZone: zone,
       }),
     );
   }

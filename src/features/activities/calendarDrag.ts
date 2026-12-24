@@ -1,7 +1,8 @@
+import { shiftWallClock, zonedMinuteOfDay, zonedYmd } from "@/lib/zonedDay";
 import type { CalendarActivity } from "./calendar";
 import { anchorDate } from "./calendarView";
 import type { ActivityUpdateInput } from "./schemas";
-import { HOUR_HEIGHT_PX, HOURS, localDayIso, placeBlock } from "./weekAgenda";
+import { HOUR_HEIGHT_PX, HOURS, placeBlock } from "./weekAgenda";
 
 const MINUTES_PER_HOUR = 60;
 const MS_PER_DAY = 86_400_000;
@@ -22,20 +23,6 @@ function pxToMinutes(px: number): number {
   return (px / HOUR_HEIGHT_PX) * MINUTES_PER_HOUR;
 }
 
-function minuteOfDay(d: Date): number {
-  return d.getHours() * MINUTES_PER_HOUR + d.getMinutes();
-}
-
-function shiftWallClock(d: Date, days: number, minutes: number): Date {
-  return new Date(
-    d.getFullYear(),
-    d.getMonth(),
-    d.getDate() + days,
-    d.getHours(),
-    d.getMinutes() + minutes,
-  );
-}
-
 function notBefore(end: Date, start: Date): Date {
   return end < start ? start : end;
 }
@@ -44,8 +31,8 @@ function lastEndMinute(a: CalendarActivity): number {
   return a.endAt == null ? DAY_MINUTES : DAY_MINUTES - 1;
 }
 
-function snapStart(a: CalendarActivity, deltaMinutes: number): number {
-  const start = minuteOfDay(a.dueAt);
+function snapStart(a: CalendarActivity, deltaMinutes: number, zone: string): number {
+  const start = zonedMinuteOfDay(a.dueAt, zone);
   if (Math.abs(deltaMinutes) < SLOT_MINUTES / 2) return start;
   const snapped = Math.round((start + deltaMinutes) / SLOT_MINUTES) * SLOT_MINUTES;
   const lastFit =
@@ -54,13 +41,19 @@ function snapStart(a: CalendarActivity, deltaMinutes: number): number {
   return Math.max(0, Math.min(snapped, latest));
 }
 
-export function moveActivity(a: CalendarActivity, step: DragStep): CalendarActivity | null {
+export function moveActivity(
+  a: CalendarActivity,
+  step: DragStep,
+  zone: string,
+): CalendarActivity | null {
   const days = (anchorDate(step.toIso).getTime() - anchorDate(step.fromIso).getTime()) / MS_PER_DAY;
-  const minutes = a.allDay ? 0 : snapStart(a, pxToMinutes(step.deltaPx)) - minuteOfDay(a.dueAt);
+  const minutes = a.allDay
+    ? 0
+    : snapStart(a, pxToMinutes(step.deltaPx), zone) - zonedMinuteOfDay(a.dueAt, zone);
   if (days === 0 && minutes === 0) return null;
-  const dueAt = shiftWallClock(a.dueAt, days, minutes);
+  const dueAt = shiftWallClock(a.dueAt, days, minutes, zone);
   const endAt =
-    a.endAt == null ? a.endAt : notBefore(shiftWallClock(a.endAt, days, minutes), dueAt);
+    a.endAt == null ? a.endAt : notBefore(shiftWallClock(a.endAt, days, minutes, zone), dueAt);
   return { ...a, dueAt, endAt };
 }
 
@@ -80,16 +73,22 @@ export function reschedulePatch(
   return patch;
 }
 
-export function canResize(a: CalendarActivity): boolean {
+export function canResize(a: CalendarActivity, zone: string): boolean {
   if (a.allDay) return false;
-  if (a.endAt == null || localDayIso(a.endAt) === localDayIso(a.dueAt)) return true;
-  return minuteOfDay(a.endAt) === minuteOfDay(a.dueAt) + (a.durationMinutes ?? 0);
+  if (a.endAt == null || zonedYmd(a.endAt, zone) === zonedYmd(a.dueAt, zone)) return true;
+  return (
+    zonedMinuteOfDay(a.endAt, zone) === zonedMinuteOfDay(a.dueAt, zone) + (a.durationMinutes ?? 0)
+  );
 }
 
-export function resizeActivity(a: CalendarActivity, deltaPx: number): CalendarActivity | null {
-  const start = minuteOfDay(a.dueAt);
+export function resizeActivity(
+  a: CalendarActivity,
+  deltaPx: number,
+  zone: string,
+): CalendarActivity | null {
+  const start = zonedMinuteOfDay(a.dueAt, zone);
   const lastEnd = lastEndMinute(a);
-  const { heightPx } = placeBlock(a.dueAt, a.durationMinutes);
+  const { heightPx } = placeBlock(a.dueAt, a.durationMinutes, zone);
   const drawnEnd = Math.min(start + pxToMinutes(heightPx), lastEnd);
   const snapped = Math.round((drawnEnd + pxToMinutes(deltaPx)) / SLOT_MINUTES) * SLOT_MINUTES;
   const firstEnd = (Math.floor(start / SLOT_MINUTES) + 1) * SLOT_MINUTES;
@@ -98,6 +97,6 @@ export function resizeActivity(a: CalendarActivity, deltaPx: number): CalendarAc
   const endAt =
     a.endAt == null
       ? a.endAt
-      : notBefore(shiftWallClock(a.endAt, 0, end - minuteOfDay(a.endAt)), a.dueAt);
+      : notBefore(shiftWallClock(a.endAt, 0, end - zonedMinuteOfDay(a.endAt, zone), zone), a.dueAt);
   return { ...a, durationMinutes: end - start, endAt };
 }

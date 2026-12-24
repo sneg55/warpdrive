@@ -56,7 +56,6 @@ function makeActivity(over: Partial<CalendarActivity> = {}): CalendarActivity {
     dealId: "d1",
     personId: "p1",
     orgId: "o1",
-    overdue: false,
     ownerName: "Nick Sawinyh",
     ...over,
   };
@@ -132,7 +131,7 @@ describe("ActivityCard", () => {
     expect(completed.textContent ?? "").toMatch(/\d{1,2}:\d{2}/);
   });
 
-  it("shows the completion time in the stored profile zone and the due date in the browser zone", () => {
+  it("shows the completion time in the stored profile zone and the due date in the stored profile zone", () => {
     vi.stubEnv("TZ", "Asia/Tokyo");
     render(
       <ViewerTimeZoneProvider value="America/New_York">
@@ -143,7 +142,7 @@ describe("ActivityCard", () => {
       </ViewerTimeZoneProvider>,
     );
     expect(screen.getByTestId("activity-completed")).toHaveTextContent("Jul 6, 2026, 4:42 PM");
-    expect(screen.getByTestId("activity-date")).toHaveTextContent("Jul 7, 2026");
+    expect(screen.getByTestId("activity-date")).toHaveTextContent("Jul 6, 2026");
     vi.unstubAllEnvs();
   });
 
@@ -227,23 +226,31 @@ describe("ActivityCard", () => {
   });
 
   it("renders an OVERDUE badge with the destructive treatment when overdue", () => {
-    render(<ActivityCard activity={makeActivity({ overdue: true })} at={AT} />);
+    render(
+      <ActivityCard activity={makeActivity({ dueAt: new Date("2020-01-01T09:00:00Z") })} at={AT} />,
+    );
     const badge = screen.getByText(/overdue/i);
     expect(badge).toHaveClass("text-destructive");
   });
 
   it("renders the due date in the destructive color when overdue (PD reddens the date too)", () => {
-    render(<ActivityCard activity={makeActivity({ overdue: true })} at={AT} />);
+    render(
+      <ActivityCard activity={makeActivity({ dueAt: new Date("2020-01-01T09:00:00Z") })} at={AT} />,
+    );
     expect(screen.getByTestId("activity-date")).toHaveClass("text-destructive");
   });
 
   it("keeps the due date muted (not destructive) when not overdue", () => {
-    render(<ActivityCard activity={makeActivity({ overdue: false })} at={AT} />);
+    render(
+      <ActivityCard activity={makeActivity({ dueAt: new Date("2999-01-01T09:00:00Z") })} at={AT} />,
+    );
     expect(screen.getByTestId("activity-date")).not.toHaveClass("text-destructive");
   });
 
   it("omits the OVERDUE badge when the activity is not overdue", () => {
-    render(<ActivityCard activity={makeActivity({ overdue: false })} at={AT} />);
+    render(
+      <ActivityCard activity={makeActivity({ dueAt: new Date("2999-01-01T09:00:00Z") })} at={AT} />,
+    );
     expect(screen.queryByText(/overdue/i)).not.toBeInTheDocument();
   });
 

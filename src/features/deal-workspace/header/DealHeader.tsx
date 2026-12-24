@@ -1,5 +1,6 @@
 "use client";
 import type React from "react";
+import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import type { DealBlockId } from "@/constants/dealBlocks";
 import { wsChannel } from "@/constants/wsChannels";
@@ -7,6 +8,8 @@ import { DealCloseActions } from "@/features/deal-workspace/DealCloseActions";
 import type { DealWorkspace } from "@/features/deal-workspace/summaryRepo";
 import { PresenceBar } from "@/features/presence/ui/PresenceBar";
 import { RecordShareButton } from "@/features/scheduling/ui/RecordShareButton";
+import { useResolvedZone } from "@/lib/useViewerZone";
+import { timeInStageDays } from "../stageProgress";
 import { BlockVisibilityButton } from "./BlockVisibilityButton";
 import { DealActionsMenu } from "./DealActionsMenu";
 import { EditableTitle } from "./EditableTitle";
@@ -47,6 +50,11 @@ export function DealHeader({
     isFollowedBySelf,
     pipelineName,
   } = workspace;
+  const zone = useResolvedZone();
+  const [now] = useState(() => new Date());
+  const chips = stageProgress.chips.map((c) =>
+    c.current ? { ...c, days: timeInStageDays(deal.stageEnteredAt, now, zone) } : c,
+  );
   const expectedUpdatedAt = new Date(deal.updatedAt).toISOString();
   const currentStageName = stageProgress.chips.find((c) => c.current)?.name ?? null;
   const archived = deal.archivedAt !== null;
@@ -102,11 +110,7 @@ export function DealHeader({
       </div>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <StageSelector
-            dealId={deal.id}
-            expectedUpdatedAt={expectedUpdatedAt}
-            chips={stageProgress.chips}
-          />
+          <StageSelector dealId={deal.id} expectedUpdatedAt={expectedUpdatedAt} chips={chips} />
         </div>
         <PipelineBreadcrumb
           pipelineId={deal.pipelineId}

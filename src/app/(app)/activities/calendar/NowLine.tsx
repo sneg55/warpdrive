@@ -1,7 +1,8 @@
 import { AGENDA_GUTTER_WIDTH, HOUR_HEIGHT_PX } from "@/features/activities/weekAgenda";
+import { zonedMinuteOfDay } from "@/lib/zonedDay";
 
-export function NowLine({ now }: { now: Date }): React.ReactNode {
-  const topPx = ((now.getHours() * 60 + now.getMinutes()) / 60) * HOUR_HEIGHT_PX;
+export function NowLine({ now, zone }: { now: Date; zone: string }): React.ReactNode {
+  const topPx = (zonedMinuteOfDay(now, zone) / 60) * HOUR_HEIGHT_PX;
   return (
     <div
       aria-hidden

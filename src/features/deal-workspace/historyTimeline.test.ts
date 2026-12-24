@@ -20,7 +20,6 @@ function activity(id: string, subject: string, dueAt: Date, done = false): Calen
     dealId: "d1",
     personId: null,
     orgId: null,
-    overdue: false,
     ownerName: null,
   };
 }

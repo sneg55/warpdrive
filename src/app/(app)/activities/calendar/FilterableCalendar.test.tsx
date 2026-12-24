@@ -47,7 +47,6 @@ function meeting(id: string): CalendarActivity {
     dealId: null,
     personId: null,
     orgId: null,
-    overdue: false,
     ownerName: null,
   };
 }

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { customFieldSortKeySchema } from "@/features/custom-fields/sortKeySchema";
+import { timeZoneInput } from "@/schemas/timeZoneInput";
 import {
   LEAD_NEXT_ACTIVITY_BUCKETS,
   LEAD_SORT_FIELDS,
@@ -33,6 +34,7 @@ export const leadExportQuery = z
     nextActivity: z.enum(LEAD_NEXT_ACTIVITY_BUCKETS).optional(),
     condition: z.string().optional(),
     columns: z.string().optional(),
+    timeZone: timeZoneInput,
   })
   .transform((q) => {
     const ownerIds = splitCsv(q.ownerIds);
@@ -47,5 +49,6 @@ export const leadExportQuery = z
         condition: parseCondition(q.condition),
       },
       columns: splitCsv(q.columns),
+      timeZone: q.timeZone,
     };
   });

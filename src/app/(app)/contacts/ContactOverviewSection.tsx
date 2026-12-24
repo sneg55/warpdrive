@@ -1,11 +1,13 @@
 "use client";
 import type React from "react";
 import { NUMERIC_DATE_FORMAT } from "@/constants/dateFormats";
+import { useLocalNow } from "@/features/activities/useLocalNow";
 import { CollapsibleSection } from "@/features/deal-workspace/CollapsibleSection";
 import { FieldRow } from "@/features/deal-workspace/sidebar/FieldRow";
+import { calendarDaysBetween } from "@/lib/calendarDays";
 import { formatDateTime } from "@/lib/formatDateTime";
 import { trpc } from "@/lib/trpc-client";
-import { useBrowserZone } from "@/lib/useBrowserZone";
+import { useViewerZone } from "@/lib/useViewerZone";
 
 function capitalize(key: string): string {
   return key.length === 0 ? key : key[0]?.toUpperCase() + key.slice(1);
@@ -18,13 +20,17 @@ export function ContactOverviewSection({
   entityType: "person" | "organization";
   entityId: string;
 }): React.ReactNode {
-  const zone = useBrowserZone();
+  const zone = useViewerZone();
   const stats = trpc.contacts.activityStats.useQuery({ entityType, entityId }).data;
   const total = stats?.total ?? 0;
   const byType = stats?.byType ?? {};
   const mostActiveUsers = stats?.mostActiveUsers ?? [];
   const lastActivityAt = stats?.lastActivityAt ?? null;
-  const inactiveDays = stats?.inactiveDays ?? null;
+  const now = useLocalNow();
+  const inactiveDays =
+    lastActivityAt === null || now === null || zone === null
+      ? null
+      : Math.max(0, calendarDaysBetween(new Date(lastActivityAt), now, zone));
 
   return (
     <CollapsibleSection title="Overview">

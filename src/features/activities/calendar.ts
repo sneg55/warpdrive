@@ -11,7 +11,6 @@ import { canSee } from "@/features/permissions/canSee";
 import type { PermSetUser } from "@/features/permissions/effective";
 import type { ActivityBooking } from "@/features/scheduling/bookingForActivity";
 import { buildActivityVisibility } from "./activityVisibility";
-import { isActivityOverdue } from "./overdue";
 import { linkedParentVisible } from "./parentLinkVisibility";
 import { loadParentlessParticipants } from "./visibility";
 
@@ -31,7 +30,6 @@ export interface CalendarActivity {
   leadTitle?: string | null;
   personId: string | null;
   orgId: string | null;
-  overdue: boolean;
   assigneeId?: string | null;
   ownerName: string | null;
   note?: string | null;
@@ -105,12 +103,7 @@ function linkGates(actor: PermSetUser, row: CalendarRow): LinkGates {
   };
 }
 
-function toCalendarActivity(
-  row: CalendarRow,
-  dueAt: Date,
-  now: number,
-  gates: LinkGates,
-): CalendarActivity {
+function toCalendarActivity(row: CalendarRow, dueAt: Date, gates: LinkGates): CalendarActivity {
   return {
     id: row.id,
     subject: row.subject,
@@ -128,7 +121,6 @@ function toCalendarActivity(
     orgId: gates.org ? row.orgVisibleId : null,
     personName: gates.person ? row.personName : null,
     orgName: gates.org ? row.orgName : null,
-    overdue: isActivityOverdue(dueAt, row.allDay, row.done, now),
     ownerName: row.ownerName,
     assigneeId: row.assigneeId,
   };
@@ -141,7 +133,6 @@ export async function calendarRange(
   signal: AbortSignal,
 ): Promise<CalendarActivity[]> {
   signal.throwIfAborted();
-  const now = Date.now();
 
   const rows = await db
     .select({
@@ -211,7 +202,7 @@ export async function calendarRange(
     if (row.dueAt === null) continue;
     const vis = buildActivityVisibility(row, participantsByActivity.get(row.id) ?? []);
     if (vis === null || !canSee(actor, vis)) continue;
-    out.push(toCalendarActivity(row, row.dueAt, now, linkGates(actor, row)));
+    out.push(toCalendarActivity(row, row.dueAt, linkGates(actor, row)));
   }
   return out;
 }

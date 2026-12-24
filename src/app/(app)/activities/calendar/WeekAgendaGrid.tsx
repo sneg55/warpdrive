@@ -10,17 +10,17 @@ import { calendarActivityTarget } from "@/features/activities/calendarActivityTa
 import { isoToDayLabel } from "@/features/activities/dayHeading";
 import { followUpLinksOf, useFollowUpAfterDone } from "@/features/activities/followUpAfterDone";
 import { useLocalNow } from "@/features/activities/useLocalNow";
-import { useViewerActivities } from "@/features/activities/useViewerActivities";
 import {
   AGENDA_GRID_COLS,
-  groupByLocalDay,
+  groupByZonedDay,
   HOUR_HEIGHT_PX,
-  localDayIso,
   slotDateTime,
 } from "@/features/activities/weekAgenda";
 import { useRecordPreview } from "@/features/navigation/recordPreviewStore";
 import { trpc } from "@/lib/trpc-client";
 import { useIsomorphicLayoutEffect } from "@/lib/useIsomorphicLayoutEffect";
+import { useViewerZone } from "@/lib/useViewerZone";
+import { zonedYmd } from "@/lib/zonedDay";
 import { AgendaDayColumn } from "./AgendaDayColumn";
 import { AgendaDayHeader } from "./AgendaDayHeader";
 import { AllDayLane } from "./AllDayLane";
@@ -35,6 +35,7 @@ interface CreateSlot {
 }
 
 const NO_ITEMS: CalendarActivity[] = [];
+const NO_GROUPS: ReadonlyMap<string, CalendarActivity[]> = new Map();
 
 function toEditable(a: CalendarActivity, typeIdByKey: Map<string, string>): EditableActivity {
   return {
@@ -72,15 +73,17 @@ export function WeekAgendaGrid({
   const scrollRef = useRef<HTMLDivElement>(null);
   const hoursRef = useRef<HTMLDivElement>(null);
   const now = useLocalNow();
+  const zone = useViewerZone();
 
-  const placeable = useViewerActivities(activities);
-  const inViewerZone = placeable !== null;
-  const drag = useCalendarDrag(placeable ?? NO_ITEMS, refresh);
+  const drag = useCalendarDrag(activities, refresh);
   const { shown } = drag;
-  const grouped = useMemo(() => groupByLocalDay(shown, dayIsos, true), [shown, dayIsos]);
+  const grouped = useMemo(
+    () => (zone === null ? NO_GROUPS : groupByZonedDay(shown, dayIsos, zone)),
+    [shown, dayIsos, zone],
+  );
   const selected = shown.find((a) => a.id === selectedId) ?? null;
   const allDayRows = useMemo(() => allDayRowCount(grouped.values()), [grouped]);
-  const todayIso = now === null ? null : localDayIso(now);
+  const todayIso = now === null || zone === null ? null : zonedYmd(now, zone);
   const showNowLine = todayIso !== null && dayIsos.includes(todayIso);
 
   const weekKey = dayIsos.join(",");
@@ -88,11 +91,11 @@ export function WeekAgendaGrid({
   useIsomorphicLayoutEffect(() => {
     const el = scrollRef.current;
     const hours = hoursRef.current;
-    if (el === null || hours === null || !inViewerZone || anchoredWeek.current === weekKey) return;
+    if (el === null || hours === null || zone === null || anchoredWeek.current === weekKey) return;
     anchoredWeek.current = weekKey;
     el.scrollTop =
-      hours.offsetTop + initialScrollHour([...grouped.values()].flat()) * HOUR_HEIGHT_PX;
-  }, [weekKey, grouped, inViewerZone]);
+      hours.offsetTop + initialScrollHour([...grouped.values()].flat(), zone) * HOUR_HEIGHT_PX;
+  }, [weekKey, grouped, zone]);
 
   function refresh(): void {
     router.refresh();
@@ -169,7 +172,7 @@ export function WeekAgendaGrid({
                   onOpenSlot={openSlot}
                 />
               ))}
-              {showNowLine && now !== null && <NowLine now={now} />}
+              {showNowLine && now !== null && zone !== null && <NowLine now={now} zone={zone} />}
             </div>
           </div>
         </div>

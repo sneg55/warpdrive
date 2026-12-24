@@ -152,10 +152,10 @@ describe("ActivitiesTable", () => {
     expect(screen.getByText("High")).toBeInTheDocument();
   });
 
-  it("shows an all-day due date on the day it was entered, whatever zone the profile stores", () => {
-    vi.stubEnv("TZ", "Asia/Tokyo");
+  it("shows an all-day due date on the day it was entered in the profile zone, whatever the process zone", () => {
+    vi.stubEnv("TZ", "America/Los_Angeles");
     useQuery.mockReturnValue({
-      data: [row({ allDay: true, dueAtIso: composeDueAt("2026-08-31", "").iso })],
+      data: [row({ allDay: true, dueAtIso: composeDueAt("2026-08-31", "", "UTC").iso })],
       refetch,
     });
     render(

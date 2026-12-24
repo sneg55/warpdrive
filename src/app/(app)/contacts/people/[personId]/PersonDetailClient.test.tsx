@@ -102,7 +102,6 @@ vi.mock("@/lib/trpc-client", () => ({
             open: 1,
             byType: { call: 3, email: 1 },
             lastActivityAt: new Date("2026-07-02T10:00:00Z"),
-            inactiveDays: 5,
           },
         }),
       },

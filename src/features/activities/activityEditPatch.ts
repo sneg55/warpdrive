@@ -1,5 +1,4 @@
-import { toYmd } from "@/components/ui/dateFormat";
-import { composeDueAt } from "./activityTime";
+import { composeDueAt, isoToZonedParts } from "./activityTime";
 import type { ActivityUpdateInput } from "./schemas";
 
 export interface EditableActivity {
@@ -24,21 +23,10 @@ export interface EditFormState {
   location: string;
 }
 
-export function isoToLocalParts(
-  iso: string | null,
-  allDay = false,
-): { date: string; time: string } {
-  if (iso === null) return { date: "", time: "" };
-  const d = new Date(iso);
-  const time = allDay
-    ? ""
-    : `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-  return { date: toYmd(d), time };
-}
-
 export function buildActivityPatch(
   activity: EditableActivity,
   state: EditFormState,
+  zone: string,
 ): ActivityUpdateInput | null {
   const patch: ActivityUpdateInput = { id: activity.id };
   let changed = false;
@@ -57,9 +45,9 @@ export function buildActivityPatch(
     patch.priority = priority;
     changed = true;
   }
-  const shown = isoToLocalParts(activity.dueAtIso, activity.allDay);
+  const shown = isoToZonedParts(activity.dueAtIso, activity.allDay, zone);
   if (state.date !== shown.date || state.time !== shown.time) {
-    const { iso: dueAt, allDay } = composeDueAt(state.date, state.time);
+    const { iso: dueAt, allDay } = composeDueAt(state.date, state.time, zone);
     patch.dueAt = dueAt;
     patch.allDay = allDay;
     changed = true;

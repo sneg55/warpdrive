@@ -2,6 +2,7 @@ import {
   composeDueAt,
   composeDueAtIso,
   deriveDurationMinutes,
+  isoToZonedParts,
 } from "@/features/activities/activityTime";
 import type { EditableActivity } from "@/features/activities/getForEdit";
 import { isBlankHtml } from "@/features/activities/isBlankHtml";
@@ -27,27 +28,14 @@ export interface ActivityDraft {
   participants: string[];
 }
 
-export function localPartsFromIso(
-  iso: string | null,
-  allDay = false,
-): { date: string; time: string } {
-  if (iso === null) return { date: "", time: "" };
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return { date: "", time: "" };
-  const pad = (n: number): string => String(n).padStart(2, "0");
-  const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const time = allDay ? "" : `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  return { date, time };
-}
-
-function composedDue(d: ActivityDraft): { dueAt: string | null; allDay: boolean } {
-  const { iso, allDay } = composeDueAt(d.startDate, d.startTime);
+function composedDue(d: ActivityDraft, zone: string): { dueAt: string | null; allDay: boolean } {
+  const { iso, allDay } = composeDueAt(d.startDate, d.startTime, zone);
   return { dueAt: iso, allDay };
 }
 
-export function draftOf(stored: EditableActivity): ActivityDraft {
-  const start = localPartsFromIso(stored.dueAt, stored.allDay);
-  const end = localPartsFromIso(stored.endAt);
+export function draftOf(stored: EditableActivity, zone: string): ActivityDraft {
+  const start = isoToZonedParts(stored.dueAt, stored.allDay, zone);
+  const end = isoToZonedParts(stored.endAt, false, zone);
   return {
     typeId: stored.typeId,
     subject: stored.subject,
@@ -67,9 +55,12 @@ export function draftOf(stored: EditableActivity): ActivityDraft {
   };
 }
 
-function composedEnd(d: ActivityDraft): { endAt: string | null; durationMinutes: number | null } {
+function composedEnd(
+  d: ActivityDraft,
+  zone: string,
+): { endAt: string | null; durationMinutes: number | null } {
   return {
-    endAt: d.endDate === "" ? null : composeDueAtIso(d.endDate, d.endTime),
+    endAt: d.endDate === "" ? null : composeDueAtIso(d.endDate, d.endTime, zone),
     durationMinutes: deriveDurationMinutes(d.startTime, d.endTime),
   };
 }
@@ -89,20 +80,27 @@ function plainFields(d: ActivityDraft) {
   };
 }
 
-function endWithoutStart(d: ActivityDraft): { endAt: string | null; durationMinutes?: null } {
-  if (d.startTime === "" || d.endTime === "") return { ...composedEnd(d), durationMinutes: null };
+function endWithoutStart(
+  d: ActivityDraft,
+  zone: string,
+): { endAt: string | null; durationMinutes?: null } {
+  if (d.startTime === "" || d.endTime === "")
+    return { ...composedEnd(d, zone), durationMinutes: null };
   const day = d.endDate === "" ? d.startDate : d.endDate;
-  const endAt = composeDueAtIso(day, d.endTime);
+  const endAt = composeDueAtIso(day, d.endTime, zone);
   return day === d.startDate ? { endAt } : { endAt, durationMinutes: null };
 }
 
-function changedTimes(opened: ActivityDraft, d: ActivityDraft) {
+function changedTimes(opened: ActivityDraft, d: ActivityDraft, zone: string) {
   const startChanged = d.startDate !== opened.startDate || d.startTime !== opened.startTime;
   const endChanged = d.endDate !== opened.endDate || d.endTime !== opened.endTime;
-  if (!startChanged) return endChanged ? endWithoutStart(d) : {};
+  if (!startChanged) return endChanged ? endWithoutStart(d, zone) : {};
   const hasEnd = d.endDate !== "" || d.endTime !== "";
-  const becomesAllDay = composedDue(d).allDay && !composedDue(opened).allDay;
-  return { ...composedDue(d), ...(endChanged || hasEnd || becomesAllDay ? composedEnd(d) : {}) };
+  const becomesAllDay = composedDue(d, zone).allDay && !composedDue(opened, zone).allDay;
+  return {
+    ...composedDue(d, zone),
+    ...(endChanged || hasEnd || becomesAllDay ? composedEnd(d, zone) : {}),
+  };
 }
 
 function sameIds(a: string[], b: string[]): boolean {
@@ -113,6 +111,7 @@ export function buildActivityUpdateInput(
   id: string,
   opened: ActivityDraft,
   d: ActivityDraft,
+  zone: string,
 ): ActivityUpdateInput | null {
   const before = plainFields(opened);
   const fields = Object.entries(plainFields(d)).filter(
@@ -120,17 +119,17 @@ export function buildActivityUpdateInput(
   );
   const changes = {
     ...Object.fromEntries(fields),
-    ...changedTimes(opened, d),
+    ...changedTimes(opened, d, zone),
     ...(sameIds(opened.participants, d.participants) ? {} : { guestPersonIds: d.participants }),
   };
   return Object.keys(changes).length === 0 ? null : { id, ...changes };
 }
 
-export function buildActivityInput(d: ActivityDraft) {
+export function buildActivityInput(d: ActivityDraft, zone: string) {
   return {
     ...plainFields(d),
-    ...composedDue(d),
-    ...composedEnd(d),
+    ...composedDue(d, zone),
+    ...composedEnd(d, zone),
     leadId: d.leadId,
     done: d.done,
     guestPersonIds: d.participants,
@@ -144,23 +143,16 @@ export function availabilityWindow(
   startTime: string,
   endDate: string,
   endTime: string,
+  zone: string,
 ): { from: string | null; to: string | null } {
-  const from = composeDueAtIso(startDate, startTime);
+  const from = composeDueAtIso(startDate, startTime, zone);
   const to =
     endDate !== ""
-      ? composeDueAtIso(endDate, endTime)
+      ? composeDueAtIso(endDate, endTime, zone)
       : endTime !== ""
-        ? composeDueAtIso(startDate, endTime)
+        ? composeDueAtIso(startDate, endTime, zone)
         : from;
   return { from, to };
-}
-
-export function todayLocalDateString(): string {
-  const d = new Date();
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
 }
 
 const LINK_FALLBACK: Record<LinkKind, string> = {

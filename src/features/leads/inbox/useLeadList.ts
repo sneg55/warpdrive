@@ -8,6 +8,7 @@ import {
   mergeRefLabels,
 } from "@/features/custom-fields/refLabelsContext";
 import { trpc } from "@/lib/trpc-client";
+import { useViewerZone } from "@/lib/useViewerZone";
 import type { LeadRow } from "../leadRepo";
 import type { LeadConditionInput, LeadNextActivityBucket } from "../schemas";
 import type { LeadSort } from "./useLeadSort";
@@ -33,6 +34,7 @@ export interface UseLeadListResult {
 
 export function useLeadList(params: UseLeadListParams): UseLeadListResult {
   const utils = trpc.useUtils();
+  const zone = useViewerZone();
   const [offset, setOffset] = useState(0);
   const [rows, setRows] = useState<LeadRow[]>([]);
   const [refLabels, setRefLabels] = useState<CustomFieldRefLabels>(EMPTY_REF_LABELS);
@@ -50,8 +52,9 @@ export function useLeadList(params: UseLeadListParams): UseLeadListResult {
         nextActivity: params.nextActivity ?? undefined,
         condition: params.condition ?? undefined,
       },
+      timeZone: zone ?? undefined,
     },
-    { placeholderData: keepPreviousData },
+    { enabled: zone !== null, placeholderData: keepPreviousData },
   );
 
   const resetKey = JSON.stringify({

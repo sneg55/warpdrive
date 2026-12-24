@@ -5,6 +5,7 @@ import { withTestDb } from "@/db/testing";
 import { seedUser } from "@/db/testing/factories";
 import { listActivityRows } from "./activityRows";
 import { actor, callTypeId, minimalActivityInput, noFilter, sig } from "./activityRowsTestHelpers";
+import { composeDueAt } from "./activityTime";
 import { createActivity } from "./repo";
 
 async function typeIdByKey(db: Parameters<typeof callTypeId>[0], key: string): Promise<string> {
@@ -52,8 +53,8 @@ describe("listActivityRows filter predicates", () => {
       const typeId = await callTypeId(db);
       const from = "2026-07-10";
       const to = "2026-07-12";
-      const lowerMs = new Date(`${from}T00:00:00`).getTime();
-      const upperMs = new Date(`${to}T23:59:59`).getTime();
+      const lowerMs = new Date(`${from}T00:00:00Z`).getTime();
+      const upperMs = new Date(`${to}T23:59:59Z`).getTime();
 
       await createActivity(
         db,
@@ -94,6 +95,30 @@ describe("listActivityRows filter predicates", () => {
       expect(subjects).toContain("At upper boundary");
       expect(subjects).not.toContain("Just before window");
       expect(subjects).not.toContain("Just after window");
+    });
+  });
+
+  it.each([
+    "America/New_York",
+    "Asia/Kolkata",
+    "Pacific/Kiritimati",
+  ])("bounds a due day by the instants entered in %s, all-day included", async (zone) => {
+    await withTestDb(async (db) => {
+      const u = await seedUser(db);
+      const typeId = await callTypeId(db);
+      for (const [subject, date, time] of [
+        ["day before", "2026-03-07", "23:59"],
+        ["all day", "2026-03-08", ""],
+        ["last minute", "2026-03-08", "23:59"],
+        ["next all day", "2026-03-09", ""],
+      ] as const) {
+        const { iso: dueAt, allDay } = composeDueAt(date, time, zone);
+        const input = minimalActivityInput(typeId, subject, { dueAt, allDay });
+        await createActivity(db, actor(u.id), input, sig());
+      }
+      const filter = { ...noFilter, from: "2026-03-08", to: "2026-03-08" };
+      const rows = await listActivityRows(db, actor(u.id), filter, sig(), undefined, zone);
+      expect(rows.map((r) => r.subject).sort()).toEqual(["all day", "last minute"]);
     });
   });
 

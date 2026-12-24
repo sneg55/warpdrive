@@ -13,7 +13,7 @@ const dayIsos = monthGridDays(new Date("2026-06-15T00:00:00Z")).map((d) =>
   d.toISOString().slice(0, 10),
 );
 
-function mk(id: string, dueIso: string, over = false): CalendarActivity {
+function mk(id: string, dueIso: string): CalendarActivity {
   return {
     id,
     subject: id,
@@ -25,7 +25,6 @@ function mk(id: string, dueIso: string, over = false): CalendarActivity {
     dealId: null,
     personId: null,
     orgId: null,
-    overdue: over,
     ownerName: null,
   };
 }

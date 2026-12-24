@@ -125,7 +125,7 @@ describe("a week rendered by a server in UTC", () => {
 
   it("does not call an all-day activity late while its day lasts for the visitor", () => {
     const day = { dueAt: new Date("2026-12-30T05:00:00Z"), allDay: true, durationMinutes: null };
-    const { container } = open("week", NEW_YORK, [{ subject: "Holiday", ...day, overdue: true }]);
+    const { container } = open("week", NEW_YORK, [{ subject: "Holiday", ...day }]);
 
     expect(within(container).getByRole("button", { name: "Holiday" })).toHaveClass("bg-muted");
   });
