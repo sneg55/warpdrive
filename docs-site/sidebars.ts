@@ -27,6 +27,7 @@ const sidebars: SidebarsConfig = {
         "features/x-dms",
         "features/enrichment",
         "features/import",
+        "features/export",
         "features/dashboard",
         "features/notifications",
         "features/search",

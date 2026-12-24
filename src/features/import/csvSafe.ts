@@ -4,5 +4,5 @@ function neutralizeFormula(v: string): string {
 
 export function escapeCsv(v: string): string {
   const safe = neutralizeFormula(v);
-  return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }

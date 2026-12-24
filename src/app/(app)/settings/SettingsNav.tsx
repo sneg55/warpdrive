@@ -2,6 +2,7 @@
 import {
   Bell,
   Building2,
+  Download,
   Eye,
   type LucideIcon,
   Mail,
@@ -71,28 +72,36 @@ export function SettingsNav({
   isAdmin,
   canManageCompany,
   canImport,
+  canExport,
 }: {
   isAdmin: boolean;
   canManageCompany: boolean;
   canImport: boolean;
+  canExport: boolean;
 }): React.ReactNode {
   const pathname = usePathname();
   const importItem: NavItem = {
     href: "/settings/import",
     label: STRINGS.settings.importData,
+    icon: Download,
+  };
+  const exportItem: NavItem = {
+    href: "/settings/export",
+    label: STRINGS.settings.exportData,
     icon: Upload,
   };
+  const dataItems = [...(canImport ? [importItem] : []), ...(canExport ? [exportItem] : [])];
   const companyItems = [
     ...COMPANY.items,
     ...(isAdmin
       ? [ENRICHMENT_ITEM, { href: "/settings/team-mailboxes", label: "Team mailboxes", icon: Mail }]
       : []),
-    ...(canImport ? [importItem] : []),
+    ...dataItems,
   ];
   const sections = canManageCompany
     ? [MY_ACCOUNT, { title: COMPANY.title, items: companyItems }]
-    : canImport
-      ? [MY_ACCOUNT, { title: COMPANY.title, items: [importItem] }]
+    : dataItems.length > 0
+      ? [MY_ACCOUNT, { title: COMPANY.title, items: dataItems }]
       : [MY_ACCOUNT];
 
   return (
