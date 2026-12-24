@@ -1,15 +1,17 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull, lt } from "drizzle-orm";
 import { jwtVerify, SignJWT } from "jose";
 import { env } from "@/config/env";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   OAUTH_JWT_ALGORITHM,
+  REFRESH_TOKEN_REUSE_GRACE_MS,
   REFRESH_TOKEN_TTL_MS,
 } from "@/constants/oauth";
 import type { Db } from "@/db/client";
 import { oauthAccessTokens, oauthRefreshTokens } from "@/db/schema/oauth";
+import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { err, ok, type Result } from "@/types/result";
 import { sha256Base64Url } from "./pkce";
 
@@ -121,6 +123,27 @@ export async function issueRefreshToken(
   return token;
 }
 
+async function revokeFamilyOnReuse(
+  tx: DbOrTx,
+  tokenHash: string,
+  signal: AbortSignal,
+): Promise<void> {
+  const rotationGraceStart = new Date(Date.now() - REFRESH_TOKEN_REUSE_GRACE_MS);
+  const [reused] = await tx
+    .select({ clientId: oauthRefreshTokens.clientId, userId: oauthRefreshTokens.userId })
+    .from(oauthRefreshTokens)
+    .where(
+      and(
+        eq(oauthRefreshTokens.tokenHash, tokenHash),
+        isNotNull(oauthRefreshTokens.rotatedTo),
+        lt(oauthRefreshTokens.revokedAt, rotationGraceStart),
+      ),
+    );
+  signal.throwIfAborted();
+  if (reused === undefined) return;
+  await revokeAllForClientUser(tx, reused.clientId, reused.userId, signal);
+}
+
 export async function rotateRefreshToken(
   db: Db,
   token: string,
@@ -147,7 +170,10 @@ export async function rotateRefreshToken(
       )
       .returning({ clientId: oauthRefreshTokens.clientId, userId: oauthRefreshTokens.userId });
     signal.throwIfAborted();
-    if (claimed === undefined) return undefined;
+    if (claimed === undefined) {
+      await revokeFamilyOnReuse(tx, tokenHash, signal);
+      return undefined;
+    }
     await tx.insert(oauthRefreshTokens).values({
       tokenHash: successorHash,
       ...claimed,
@@ -164,7 +190,7 @@ export async function rotateRefreshToken(
 }
 
 export async function revokeAllForClientUser(
-  db: Db,
+  db: DbOrTx,
   clientId: string,
   userId: string,
   signal: AbortSignal,
