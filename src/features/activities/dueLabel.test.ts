@@ -5,8 +5,8 @@ import { composeDueAt } from "./activityTime";
 import { fmtDue } from "./dueLabel";
 
 const localZone = resolveTimeZone(browserTimeZone());
-const allDayIso = composeDueAt("2026-08-31", "").iso;
-const timedIso = composeDueAt("2026-08-31", "14:30").iso;
+const allDayIso = composeDueAt("2026-08-31", "", localZone).iso;
+const timedIso = composeDueAt("2026-08-31", "14:30", localZone).iso;
 
 describe("fmtDue", () => {
   it("shows the time on an activity that has one", () => {

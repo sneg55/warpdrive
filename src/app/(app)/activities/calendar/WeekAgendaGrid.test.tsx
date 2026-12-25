@@ -126,7 +126,6 @@ function mk(id: string, dueIso: string): CalendarActivity {
     dealId: null,
     personId: null,
     orgId: null,
-    overdue: false,
     ownerName: null,
   };
 }

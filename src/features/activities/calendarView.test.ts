@@ -12,7 +12,7 @@ it("weekTitle carries the month and year so navigation stays oriented", () => {
   expect(weekTitle("2027-01-04")).toBe("Jan 4, 2027");
 });
 
-const TODAY = new Date("2026-07-03T12:00:00Z");
+const TODAY = "2026-07-03";
 
 it("defaults to week + today when params are absent", () => {
   expect(parseCalendarParams({}, TODAY)).toEqual({ view: "week", anchorIso: "2026-07-03" });
@@ -41,11 +41,11 @@ it("selectWindow: week columns are the UTC week, range spans a day either side",
   expect(range.to.toISOString()).toBe("2026-07-06T23:59:59.999Z");
 });
 
-it("selectWindow: month range covers the full 42-cell grid", () => {
+it("selectWindow: month range spans a day either side of the 42-cell grid", () => {
   const { days, range } = selectWindow("month", "2026-06-15");
   expect(days).toHaveLength(42);
-  expect(range.from.toISOString()).toBe("2026-06-01T00:00:00.000Z");
-  expect(range.to.toISOString()).toBe("2026-07-12T23:59:59.999Z");
+  expect(range.from.toISOString()).toBe("2026-05-31T00:00:00.000Z");
+  expect(range.to.toISOString()).toBe("2026-07-13T23:59:59.999Z");
 });
 
 it("stepAnchorIso: week steps by 7 days, month by one clamped month", () => {

@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { SHORT_MONTH_DATE_FORMAT } from "@/constants/dateFormats";
 import { formatUserName } from "@/features/identity/formatUserName";
 import { formatDateTime } from "@/lib/formatDateTime";
-import { useBrowserZone } from "@/lib/useBrowserZone";
+import { useViewerZone } from "@/lib/useViewerZone";
 import { ParticipantLinkField } from "./ParticipantLinkField";
 import type { useParticipants } from "./useParticipants";
 
@@ -24,7 +24,7 @@ export function ParticipantsDialog({
   orgId: string | null;
   data: ReturnType<typeof useParticipants>;
 }): React.ReactNode {
-  const zone = useBrowserZone();
+  const zone = useViewerZone();
   const { participants, add, remove, createAndAdd } = data;
   const [removeError, setRemoveError] = useState<string | null>(null);
 

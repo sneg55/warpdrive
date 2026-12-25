@@ -107,7 +107,7 @@ it('OutboxList shows "Waiting for sending limit, sends at"', () => {
   );
   expect(
     screen.getByText(
-      `Waiting for sending limit, sends at ${formatDateTime(nextAttemptAt, "Asia/Tokyo", NUMERIC_DATE_TIME_FORMAT)}`,
+      `Waiting for sending limit, sends at ${formatDateTime(nextAttemptAt, "UTC", NUMERIC_DATE_TIME_FORMAT)}`,
     ),
   ).toBeInTheDocument();
   expect(screen.getAllByRole("button", { name: /Cancel/ })).toHaveLength(2);

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { ViewerTimeZoneProvider } from "@/lib/useViewerZone";
 
 afterEach(cleanup);
 
@@ -73,17 +74,19 @@ describe("DealCard activity badge", () => {
 
   it("does not paint a scheduled activity in the warning fill", () => {
     render(
-      <DealCard
-        card={{ ...baseCard, nextActivityAt: new Date("2026-06-14T09:00:00Z") }}
-        ownerName="A.K."
-        personName={null}
-        orgName={null}
-        labels={[]}
-        rottingDays={null}
-        density="comfortable"
-        currency="USD"
-        now={new Date("2026-06-10T00:00:00Z")}
-      />,
+      <ViewerTimeZoneProvider value="UTC">
+        <DealCard
+          card={{ ...baseCard, nextActivityAt: new Date("2026-06-14T09:00:00Z") }}
+          ownerName="A.K."
+          personName={null}
+          orgName={null}
+          labels={[]}
+          rottingDays={null}
+          density="comfortable"
+          currency="USD"
+          now={new Date("2026-06-10T00:00:00Z")}
+        />
+      </ViewerTimeZoneProvider>,
     );
     const ind = screen.getByRole("img", { name: "Activity · in 4 days" });
     expect(ind.className).toContain("bg-scheduled");

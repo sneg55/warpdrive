@@ -19,7 +19,6 @@ function mk(id: string, dueAt: Date, allDay = false): CalendarActivity {
     dealId: null,
     personId: null,
     orgId: null,
-    overdue: false,
     ownerName: null,
   };
 }

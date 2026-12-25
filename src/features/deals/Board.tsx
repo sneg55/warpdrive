@@ -19,6 +19,7 @@ import { hasDateCondition } from "@/features/saved-filters/filterFields";
 import type { FilterDefinition } from "@/features/saved-filters/schemas";
 import { browserTimeZone } from "@/lib/browserTimeZone";
 import { trpc } from "@/lib/trpc-client";
+import { useViewerZone } from "@/lib/useViewerZone";
 import { BoardEmpty } from "./BoardEmpty";
 import { BoardHeader } from "./BoardHeader";
 import { BoardLostDialog } from "./BoardLostDialog";
@@ -47,6 +48,7 @@ export function Board(props: BoardProps): React.ReactNode {
   const { close } = useDealClose(pipelineId);
   useBoardRealtime(pipelineId, selfActorId);
   const utils = trpc.useUtils();
+  const zone = useViewerZone();
   const resolveLabels = useLabelColorResolver("deal");
   const view = useBoardView(props.initialView);
   const { ownerId: selectedOwnerId, savedFilter, conditions: inlineDefinition } = view;
@@ -65,7 +67,7 @@ export function Board(props: BoardProps): React.ReactNode {
       utils.client.deal.board.query({
         pipelineId,
         definition: activeDefinition,
-        timeZone: browserTimeZone(),
+        timeZone: zone ?? browserTimeZone(),
       }),
     initialData: { cards },
     initialDataUpdatedAt: hasDateCondition(activeDefinition) ? 0 : undefined,

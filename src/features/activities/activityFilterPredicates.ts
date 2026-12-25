@@ -1,12 +1,13 @@
-import { eq, gte, isNull, lt, lte, type SQL, sql } from "drizzle-orm";
+import { eq, gte, isNull, lt, type SQL, sql } from "drizzle-orm";
 import { activities, activityTypes } from "@/db/schema";
 import { endOfLocalDay, startOfLocalDay } from "@/lib/localDayRange";
+import { zonedDayStart } from "@/lib/zonedDay";
 import type { ActivityListFilter } from "./schemas";
 
-function dueDatePredicates(filter: ActivityListFilter): SQL[] {
+function dueDatePredicates(filter: ActivityListFilter, zone: string): SQL[] {
   const preds: SQL[] = [];
-  if (filter.from !== null) preds.push(gte(activities.dueAt, new Date(`${filter.from}T00:00:00`)));
-  if (filter.to !== null) preds.push(lte(activities.dueAt, new Date(`${filter.to}T23:59:59`)));
+  if (filter.from !== null) preds.push(gte(activities.dueAt, zonedDayStart(filter.from, 0, zone)));
+  if (filter.to !== null) preds.push(lt(activities.dueAt, zonedDayStart(filter.to, 1, zone)));
   return preds;
 }
 
@@ -29,7 +30,9 @@ export function activityFilterPredicates(filter: ActivityListFilter, zone: strin
   if (filter.done === "open") preds.push(eq(activities.done, false));
   else if (filter.done === "done") preds.push(eq(activities.done, true));
   preds.push(
-    ...(filter.dateBasis === "done" ? doneDatePredicates(filter, zone) : dueDatePredicates(filter)),
+    ...(filter.dateBasis === "done"
+      ? doneDatePredicates(filter, zone)
+      : dueDatePredicates(filter, zone)),
   );
   if (filter.pipelineId !== null) preds.push(pipelinePredicate(filter.pipelineId));
   if (filter.typeKey !== null) preds.push(eq(activityTypes.key, filter.typeKey));

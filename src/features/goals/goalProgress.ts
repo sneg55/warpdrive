@@ -22,13 +22,14 @@ export async function goalProgress(
   goal: Goal,
   on: string,
   scope: OwnerScope,
+  zone: string,
   signal: AbortSignal,
 ): Promise<GoalProgress | null> {
   signal.throwIfAborted();
   const period = currentPeriod(goal.interval, goal.startsOn, goal.endsOn, on);
   if (period === null) return null;
 
-  const actual = await goalActual(db, actor, goal, period, scope, signal);
+  const actual = await goalActual(db, actor, goal, period, scope, zone, signal);
   const attained = attainment(actual, goal.target);
   return {
     goalId: goal.id,

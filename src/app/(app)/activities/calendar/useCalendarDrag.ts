@@ -23,8 +23,9 @@ import {
 } from "@/features/activities/calendarDrag";
 import { isoToDayHeading, isoToDayLabel } from "@/features/activities/dayHeading";
 import { useInvalidateActivityLists } from "@/features/activities/useInvalidateActivityLists";
-import { localDayIso, startTimeLabel } from "@/features/activities/weekAgenda";
 import { settleAction } from "@/lib/actionFailure";
+import { useResolvedZone } from "@/lib/useViewerZone";
+import { zonedTime, zonedYmd } from "@/lib/zonedDay";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import type { CalendarDragData } from "./DraggableChip";
 
@@ -70,23 +71,28 @@ const accessibility: DndContextProps["accessibility"] = {
   screenReaderInstructions: { draggable: STRINGS.calendar.dragInstructions },
 };
 
-function rescheduled({ active, over, delta }: DragPosition): CalendarActivity | null {
+function rescheduled({ active, over, delta }: DragPosition, zone: string): CalendarActivity | null {
   const { activity, iso, mode } = dragDataOf(active);
-  if (mode === "resize") return resizeActivity(activity, delta.y);
+  if (mode === "resize") return resizeActivity(activity, delta.y, zone);
   if (over === null) return null;
   const { iso: toIso } = over.data.current as { iso: string };
-  return moveActivity(activity, { fromIso: iso, toIso, deltaPx: delta.y });
+  return moveActivity(activity, { fromIso: iso, toIso, deltaPx: delta.y }, zone);
 }
 
-function describeTarget(a: CalendarActivity, formatDay: (iso: string) => string): string {
-  const day = formatDay(localDayIso(a.dueAt));
+function describeTarget(
+  a: CalendarActivity,
+  formatDay: (iso: string) => string,
+  zone: string,
+): string {
+  const day = formatDay(zonedYmd(a.dueAt, zone));
   if (a.allDay) return day;
-  const start = `${day}, ${startTimeLabel(a.dueAt)}`;
+  const start = `${day}, ${zonedTime(a.dueAt, zone)}`;
   if (a.durationMinutes === null) return start;
-  return `${start} to ${startTimeLabel(new Date(a.dueAt.getTime() + a.durationMinutes * 60_000))}`;
+  return `${start} to ${zonedTime(new Date(a.dueAt.getTime() + a.durationMinutes * 60_000), zone)}`;
 }
 
 export function useCalendarDrag(activities: CalendarActivity[], onSaved: () => void): CalendarDrag {
+  const zone = useResolvedZone();
   const reportError = useActionError();
   const invalidateActivityLists = useInvalidateActivityLists();
   const [dragged, setDragged] = useState<CalendarActivity | null>(null);
@@ -118,9 +124,9 @@ export function useCalendarDrag(activities: CalendarActivity[], onSaved: () => v
   }
 
   function showTarget(position: DragPosition): void {
-    const target = rescheduled(position) ?? dragDataOf(position.active).activity;
-    setTargetLabel(describeTarget(target, isoToDayHeading));
-    setAnnouncement(describeTarget(target, isoToDayLabel));
+    const target = rescheduled(position, zone) ?? dragDataOf(position.active).activity;
+    setTargetLabel(describeTarget(target, isoToDayHeading, zone));
+    setAnnouncement(describeTarget(target, isoToDayLabel, zone));
   }
 
   function endDrag(): void {
@@ -141,14 +147,14 @@ export function useCalendarDrag(activities: CalendarActivity[], onSaved: () => v
       onDragStart: ({ active }) => {
         const { activity, mode } = dragDataOf(active);
         if (mode === "move") setDragged(activity);
-        setTargetLabel(describeTarget(activity, isoToDayHeading));
+        setTargetLabel(describeTarget(activity, isoToDayHeading, zone));
       },
       onDragMove: showTarget,
       onDragOver: showTarget,
       onDragCancel: endDrag,
       onDragEnd: (e) => {
         endDrag();
-        const after = rescheduled(e);
+        const after = rescheduled(e, zone);
         if (after !== null) save(dragDataOf(e.active).activity, after);
       },
     },

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { CalendarActivity } from "./calendar";
 import { selectWindow } from "./calendarView";
-import { groupByLocalDay } from "./weekAgenda";
+import { groupByZonedDay } from "./weekAgenda";
 
 const DUE = new Date("2026-08-24T04:00:00.000Z");
 
@@ -18,7 +18,6 @@ function activity(): CalendarActivity {
     dealId: "d1",
     personId: null,
     orgId: null,
-    overdue: false,
     ownerName: "Nick",
   };
 }
@@ -27,21 +26,16 @@ function weekPlaces(anchorIso: string): { fetched: boolean; placed: boolean } {
   const { days, range } = selectWindow("week", anchorIso);
   const fetched = DUE >= range.from && DUE <= range.to;
   const dayIsos = days.map((d) => d.toISOString().slice(0, 10));
-  const grouped = groupByLocalDay(fetched ? [activity()] : [], dayIsos, true);
+  const grouped = groupByZonedDay(fetched ? [activity()] : [], dayIsos, "America/Los_Angeles");
   return { fetched, placed: [...grouped.values()].some((v) => v.length > 0) };
 }
 
-describe("week agenda under a viewer timezone west of UTC", () => {
+describe("week agenda for a viewer west of UTC in a process east of it", () => {
   beforeAll(() => {
-    vi.stubEnv("TZ", "America/Los_Angeles");
+    vi.stubEnv("TZ", "Asia/Tokyo");
   });
   afterAll(() => {
     vi.unstubAllEnvs();
-  });
-
-  it("confirms the fixture really is the previous local day in this timezone", () => {
-    expect(DUE.getDate()).toBe(23);
-    expect(DUE.getHours()).toBe(21);
   });
 
   it("places the activity on the week its local day falls in", () => {

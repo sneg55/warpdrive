@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PGBOSS_QUEUE_ACTIVITY_REMINDER } from "@/constants/jobNames";
+import { isoToZonedParts } from "@/features/activities/activityTime";
 import { updateActivity } from "@/features/activities/activityUpdate";
 import { getActivityForEdit } from "@/features/activities/getForEdit";
 import type { PermSetUser } from "@/features/permissions/effective";
@@ -12,12 +13,8 @@ import {
   rows,
 } from "@/features/scheduling/manageFixtures.test-helpers";
 import { makeTestDb, type TestDb } from "@/test/db";
-import {
-  type ActivityDraft,
-  buildActivityUpdateInput,
-  draftOf,
-  localPartsFromIso,
-} from "./composerHelpers";
+import { localZone } from "@/test/localZone";
+import { type ActivityDraft, buildActivityUpdateInput, draftOf } from "./composerHelpers";
 
 let h: TestDb;
 let queue: Awaited<ReturnType<typeof startBoss>>;
@@ -46,9 +43,14 @@ async function openedInComposer() {
   };
   const loaded = await getActivityForEdit(h.db, actor, activity.id, signal);
   if (!loaded.ok) throw loaded.error;
-  const opened = draftOf(loaded.value);
+  const opened = draftOf(loaded.value, localZone());
   const save = (change: Partial<ActivityDraft>) => {
-    const input = buildActivityUpdateInput(activity.id, opened, { ...opened, ...change });
+    const input = buildActivityUpdateInput(
+      activity.id,
+      opened,
+      { ...opened, ...change },
+      localZone(),
+    );
     return input === null ? null : updateActivity(h.db, actor, input, signal);
   };
   return { booking, save };
@@ -69,7 +71,7 @@ describe("a booked meeting saved from the composer", () => {
 
   it("keeps its length when only the start moves", async () => {
     const { booking, save } = await openedInComposer();
-    const moved = localPartsFromIso(at("14:00"));
+    const moved = isoToZonedParts(at("14:00"), false, localZone());
 
     expect(await save({ startDate: moved.date, startTime: moved.time })).toMatchObject({
       ok: true,

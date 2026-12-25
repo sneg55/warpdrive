@@ -13,6 +13,7 @@ import { ComposerFieldRow } from "@/features/deal-workspace/composer/ComposerFie
 import { TypeIconRail } from "@/features/deal-workspace/composer/TypeIconRail";
 import { actionFailureMessage, settleAction } from "@/lib/actionFailure";
 import { trpc } from "@/lib/trpc-client";
+import { useResolvedZone } from "@/lib/useViewerZone";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { createActivityAction } from "./actions";
 import { ACTIVITY_CREATE_COPY } from "./activityFailureCopy";
@@ -20,8 +21,12 @@ import { useInvalidateActivityLists } from "./useInvalidateActivityLists";
 
 const ICON = "h-4 w-4";
 
-function composedDue(date: string, time: string): { dueAt: string | null; allDay: boolean } {
-  const { iso, allDay } = composeDueAt(date, time);
+function composedDue(
+  date: string,
+  time: string,
+  zone: string,
+): { dueAt: string | null; allDay: boolean } {
+  const { iso, allDay } = composeDueAt(date, time, zone);
   return { dueAt: iso, allDay };
 }
 
@@ -40,6 +45,7 @@ export function AddActivityModal({
   defaultDate?: string;
   defaultTime?: string;
 }): React.ReactNode {
+  const zone = useResolvedZone();
   const typesQ = trpc.activities.listTypes.useQuery();
   const peopleQ = trpc.contacts.listPeople.useQuery({ offset: 0, limit: 500 });
   const orgsQ = trpc.contacts.listOrgs.useQuery({ offset: 0, limit: 500 });
@@ -80,7 +86,7 @@ export function AddActivityModal({
           typeId: effectiveTypeId,
           subject: subject.trim(),
           priority: priority === "" ? null : priority,
-          ...(due === "" ? { dueAt: null, allDay: false } : composedDue(due, startTime)),
+          ...(due === "" ? { dueAt: null, allDay: false } : composedDue(due, startTime, zone)),
           durationMinutes: null,
           dealId,
           leadId,

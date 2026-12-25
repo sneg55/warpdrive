@@ -33,7 +33,6 @@ function activity(overrides: Partial<CalendarActivity> = {}): CalendarActivity {
     dealId: null,
     personId: "pe1",
     orgId: null,
-    overdue: false,
     ownerName: "Nick",
     note: null,
     location: null,

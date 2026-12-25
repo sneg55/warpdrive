@@ -7,7 +7,7 @@ import type { ColumnDef } from "@/components/data-table/columnModel";
 import { Avatar } from "@/components/ui/Avatar";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { formatCurrency } from "@/lib/formatCurrency";
-import { useBrowserZone } from "@/lib/useBrowserZone";
+import { useViewerZone } from "@/lib/useViewerZone";
 import { DealStatusBadge } from "./DealStatusBadge";
 import { DealTitleCell } from "./DealTitleCell";
 import { fmtDate, fmtDateOnly } from "./dealListFormat";
@@ -49,7 +49,7 @@ export function DealListTableBody(props: DealListTableBodyProps): React.ReactNod
   const { rowWindow, rowCount, visibleColumns, colSpan, selected, onToggleRow } = props;
   const { stageNameById, editingId, onStartEdit, onCancelEdit, onCommitTitle, currency } = props;
   const { onUnarchive, empty } = props;
-  const zone = useBrowserZone();
+  const zone = useViewerZone();
 
   function renderCell(col: ColumnDef, row: DealListRow): React.ReactNode {
     if (col.customField !== undefined) {

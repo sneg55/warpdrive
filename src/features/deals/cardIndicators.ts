@@ -1,25 +1,15 @@
+import { calendarDaysBetween } from "@/lib/calendarDays";
 import { rotAnchor } from "@/lib/rotAnchor";
 
 const MS_PER_DAY = 86_400_000;
 
 export type ActivityState = "upcoming" | "today" | "overdue" | "none";
 
-export function activityState(nextActivityAt: Date | null, now: Date): ActivityState {
+export function activityState(nextActivityAt: Date | null, now: Date, zone: string): ActivityState {
   if (nextActivityAt === null) return "none";
-  const sameDay =
-    nextActivityAt.getUTCFullYear() === now.getUTCFullYear() &&
-    nextActivityAt.getUTCMonth() === now.getUTCMonth() &&
-    nextActivityAt.getUTCDate() === now.getUTCDate();
-  if (sameDay) return "today";
-  return nextActivityAt.getTime() < now.getTime() ? "overdue" : "upcoming";
-}
-
-function utcMidnight(d: Date): number {
-  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-}
-
-export function activityDayDelta(nextActivityAt: Date, now: Date): number {
-  return Math.round((utcMidnight(nextActivityAt) - utcMidnight(now)) / MS_PER_DAY);
+  const delta = calendarDaysBetween(now, nextActivityAt, zone);
+  if (delta === 0) return "today";
+  return delta < 0 ? "overdue" : "upcoming";
 }
 
 const NO_ACTIVITY_TOOLTIP = "No activity scheduled";
@@ -33,10 +23,11 @@ export function activityTooltip(
   subject: string | null,
   nextActivityAt: Date | null,
   now: Date,
+  zone: string,
 ): string {
   if (nextActivityAt === null) return NO_ACTIVITY_TOOLTIP;
   const s = subject ?? UNKNOWN_SUBJECT;
-  const delta = activityDayDelta(nextActivityAt, now);
+  const delta = calendarDaysBetween(now, nextActivityAt, zone);
   if (delta === 0) return `${s} · today`;
   if (delta > 0) return `${s} · in ${delta} ${dayUnit(delta)}`;
   const overdue = -delta;

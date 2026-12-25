@@ -1,5 +1,7 @@
 "use client";
 import type React from "react";
+import { useResolvedZone } from "@/lib/useViewerZone";
+import { zonedCalendarDay } from "@/lib/zonedDay";
 import {
   type ActivityDatePreset,
   activePreset,
@@ -25,7 +27,8 @@ export function ActivityPresetChips({
   onApply: (range: PresetRange) => void;
   now?: Date;
 }): React.ReactNode {
-  const today = now ?? new Date();
+  const zone = useResolvedZone();
+  const today = zonedCalendarDay(now ?? new Date(), zone);
   const active = activePreset({ from, to }, today);
   return (
     <div className="flex flex-wrap items-center gap-1">

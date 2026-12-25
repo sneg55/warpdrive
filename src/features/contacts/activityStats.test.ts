@@ -62,7 +62,6 @@ it("aggregates a person's activities into counts-by-type and a last-activity dat
     expect(stats.open).toBe(1);
     expect(stats.byType).toEqual({ call: 2, meeting: 1 });
     expect(stats.lastActivityAt).toEqual(new Date("2026-07-02T10:00:00Z"));
-    expect(typeof stats.inactiveDays).toBe("number");
   });
 });
 
@@ -81,7 +80,6 @@ it("returns zeroed stats for a person with no activities", async () => {
     expect(stats.total).toBe(0);
     expect(stats.byType).toEqual({});
     expect(stats.lastActivityAt).toBeNull();
-    expect(stats.inactiveDays).toBeNull();
   });
 });
 

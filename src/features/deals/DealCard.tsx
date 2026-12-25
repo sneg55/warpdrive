@@ -2,6 +2,7 @@ import type React from "react";
 import { Tip } from "@/components/ui/tooltip";
 import { avatarColorClass, initials } from "@/lib/avatar";
 import { formatCurrency } from "@/lib/formatCurrency";
+import { useResolvedZone } from "@/lib/useViewerZone";
 import { cn } from "@/lib/utils";
 import type { ActivityState } from "./cardIndicators";
 import { activityState, activityTooltip, rottingState } from "./cardIndicators";
@@ -60,9 +61,15 @@ export function DealCard(props: DealCardProps): React.ReactNode {
     onOpen,
   } = props;
   const { elevated, currency } = props;
+  const zone = useResolvedZone();
   const compact = density === "compact";
-  const activity = activityState(card.nextActivityAt, now);
-  const activityTip = activityTooltip(card.nextActivityTitle ?? null, card.nextActivityAt, now);
+  const activity = activityState(card.nextActivityAt, now, zone);
+  const activityTip = activityTooltip(
+    card.nextActivityTitle ?? null,
+    card.nextActivityAt,
+    now,
+    zone,
+  );
   const closed = card.status === "won" || card.status === "lost";
   const rot = rottingState(
     card.stageEnteredAt,

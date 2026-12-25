@@ -13,6 +13,7 @@ import type { PersonMatchCandidate } from "@/features/contacts/personOptionsRepo
 import { useDealActionError } from "@/features/deal-workspace/DealActionErrorProvider";
 import { updateDealAction } from "@/features/deals/updateAction";
 import { formatDateTime } from "@/lib/formatDateTime";
+import { FALLBACK_ZONE } from "@/lib/localDayRange";
 import { useViewerZone } from "@/lib/useViewerZone";
 import { err, ok } from "@/types/result";
 import { readCsrfToken } from "@/utils/csrfCookie";
@@ -77,7 +78,7 @@ export function DealSidebar({
   const [bulkSection, setBulkSection] = useState<DealSidebarSectionId | null>(null);
   const exitBulk = (): void => setBulkSection(null);
   const expectedUpdatedAt = new Date(deal.updatedAt).toISOString();
-  const overview = dealOverview(deal.createdAt, deal.lastActivityAt, now);
+  const overview = dealOverview(deal.createdAt, deal.lastActivityAt, now, zone ?? FALLBACK_ZONE);
   const sectionPrefs = normalizeDealSidebarSections(sidebarSections);
   const sections = STRINGS.dealSidebar.sections;
   const menu = STRINGS.dealSidebar.menu;

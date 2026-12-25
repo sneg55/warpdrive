@@ -37,7 +37,6 @@ function makeActivity(over: Partial<CalendarActivity> = {}): CalendarActivity {
     dealId: "d1",
     personId: null,
     orgId: null,
-    overdue: false,
     ownerName: "Nick",
     ...over,
   };

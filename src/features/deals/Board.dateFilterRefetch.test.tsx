@@ -37,6 +37,7 @@ vi.mock("@/features/identity/preferencesActions", () => ({
   setBoardViewAction: () => Promise.resolve({ ok: true }),
 }));
 
+import { ViewerTimeZoneProvider } from "@/lib/useViewerZone";
 import { Board } from "./Board";
 import type { BoardViewState } from "./boardView";
 import { forgetBoardView, rememberBoardView } from "./boardViewMemory";
@@ -73,31 +74,47 @@ function freshClient(): QueryClient {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
 
-function renderBoard(conditions: BoardViewState["conditions"], qc = freshClient()) {
+function renderBoard(
+  conditions: BoardViewState["conditions"],
+  qc = freshClient(),
+  zone: string | null = null,
+) {
   return render(
     <QueryClientProvider client={qc}>
-      <Board
-        pipelineId={PIPE}
-        selfActorId={ANA}
-        stages={STAGES}
-        cards={[CARD]}
-        pipelines={[{ id: PIPE, name: "Test pipeline", stages: [] }]}
-        density="comfortable"
-        serverNow={new Date("2026-06-01T00:00:00Z")}
-        baseCurrency="USD"
-        initialView={{
-          ownerId: null,
-          sortKey: "title",
-          sortDir: "asc",
-          savedFilter: null,
-          conditions,
-        }}
-      />
+      <ViewerTimeZoneProvider value={zone}>
+        <Board
+          pipelineId={PIPE}
+          selfActorId={ANA}
+          stages={STAGES}
+          cards={[CARD]}
+          pipelines={[{ id: PIPE, name: "Test pipeline", stages: [] }]}
+          density="comfortable"
+          serverNow={new Date("2026-06-01T00:00:00Z")}
+          baseCurrency="USD"
+          initialView={{
+            ownerId: null,
+            sortKey: "title",
+            sortDir: "asc",
+            savedFilter: null,
+            conditions,
+          }}
+        />
+      </ViewerTimeZoneProvider>
     </QueryClientProvider>,
   );
 }
 
 describe("board restored with a persisted filter", () => {
+  test("refetches on mount with the stored profile zone when there is one", async () => {
+    const conditions = [{ field: "nextActivityAt" as const, op: "eq" as const, value: "today" }];
+    renderBoard({ conditions }, freshClient(), "Pacific/Kiritimati");
+    await waitFor(() =>
+      expect(boardQuery).toHaveBeenCalledWith(
+        expect.objectContaining({ pipelineId: PIPE, timeZone: "Pacific/Kiritimati" }),
+      ),
+    );
+  });
+
   test("refetches on mount with the browser zone when the filter has a date condition", async () => {
     renderBoard({ conditions: [{ field: "nextActivityAt", op: "eq", value: "today" }] });
     await waitFor(() => expect(boardQuery).toHaveBeenCalled());

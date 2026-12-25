@@ -44,6 +44,7 @@ vi.mock("./BoardFilterControl", () => ({
 vi.mock("./BoardSortControl", () => ({ BoardSortControl: () => null }));
 vi.mock("./NewDealButton", () => ({ NewDealButton: () => null }));
 
+import { ViewerTimeZoneProvider } from "@/lib/useViewerZone";
 import type { BoardViewState } from "./boardView";
 import { forgetBoardView } from "./boardViewMemory";
 import { DealListClient } from "./DealListClient";
@@ -64,11 +65,16 @@ const initial = {
   baseCurrency: "USD",
 };
 
-function renderClient(over: Partial<typeof initial> & { initialView?: BoardViewState } = {}) {
+function renderClient(
+  over: Partial<typeof initial> & { initialView?: BoardViewState } = {},
+  zone: string | null = null,
+) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <DealListClient initial={{ ...initial, ...over }} />
+      <ViewerTimeZoneProvider value={zone}>
+        <DealListClient initial={{ ...initial, ...over }} />
+      </ViewerTimeZoneProvider>
     </QueryClientProvider>,
   );
 }
@@ -122,6 +128,30 @@ describe("DealListClient shares the persisted board view", () => {
     await waitFor(() =>
       expect(listQueryMock).toHaveBeenCalledWith(
         expect.objectContaining({ timeZone: expect.any(String) }),
+      ),
+    );
+  });
+
+  it("refetches a stored date filter with the stored profile zone", async () => {
+    listQueryMock.mockResolvedValue({ rows: [], total: 0, totalValue: "0" });
+    renderClient(
+      {
+        total: 0,
+        initialView: {
+          ...ROTTING_VIEW,
+          savedFilter: null,
+          conditions: {
+            combinator: "and",
+            conditions: [{ field: "nextActivityAt", op: "eq", value: "today" }],
+          },
+        },
+      },
+      "Pacific/Kiritimati",
+    );
+
+    await waitFor(() =>
+      expect(listQueryMock).toHaveBeenCalledWith(
+        expect.objectContaining({ timeZone: "Pacific/Kiritimati" }),
       ),
     );
   });

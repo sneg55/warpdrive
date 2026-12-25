@@ -43,7 +43,6 @@ function activity(): CalendarActivity {
     dealId: "d1",
     personId: null,
     orgId: null,
-    overdue: false,
     ownerName: "Nick",
   };
 }

@@ -1,4 +1,6 @@
 import { attachRefLabels } from "@/features/custom-fields/refLabels";
+import { viewerTimeZone } from "@/features/identity/viewerTimeZone";
+import { timeZoneInput } from "@/schemas/timeZoneInput";
 import { protectedProcedure, router } from "@/server/trpc/trpc";
 import type { DealVisibilitySession } from "@/types/session";
 import { getLeadById, listLeads } from "./leadRepo";
@@ -24,11 +26,15 @@ function actorToSession(actor: {
 }
 
 export const leadRouter = router({
-  list: protectedProcedure.input(leadListInput).query(async ({ ctx, input }) => {
-    const signal = AbortSignal.timeout(10_000);
-    const res = await listLeads(ctx.db, actorToSession(ctx.actor), input, signal);
-    return attachRefLabels(ctx.db, ctx.actor, "lead", res, signal);
-  }),
+  list: protectedProcedure
+    .input(leadListInput.extend({ timeZone: timeZoneInput }))
+    .query(async ({ ctx, input }) => {
+      const signal = AbortSignal.timeout(10_000);
+      const { timeZone, ...listInput } = input;
+      const zone = await viewerTimeZone(ctx.db, ctx.actor.id, timeZone, signal);
+      const res = await listLeads(ctx.db, actorToSession(ctx.actor), listInput, signal, zone);
+      return attachRefLabels(ctx.db, ctx.actor, "lead", res, signal);
+    }),
   byId: protectedProcedure
     .input(leadByIdInput)
     .query(({ ctx, input }) =>

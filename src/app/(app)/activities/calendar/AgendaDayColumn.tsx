@@ -5,6 +5,7 @@ import { layoutTimed, splitAllDay } from "@/features/activities/agendaLayout";
 import { DEFAULT_START_HOUR } from "@/features/activities/agendaScroll";
 import type { CalendarActivity } from "@/features/activities/calendar";
 import { HOUR_HEIGHT_PX, HOURS, hourLabel } from "@/features/activities/weekAgenda";
+import { useResolvedZone } from "@/lib/useViewerZone";
 import { cn } from "@/lib/utils";
 import { DraggableChip } from "./DraggableChip";
 import { MoreActivitiesChip } from "./MoreActivitiesChip";
@@ -29,8 +30,9 @@ export const AgendaDayColumn = memo(function AgendaDayColumn({
   onOpenActivity,
   onOpenSlot,
 }: AgendaDayColumnProps): React.ReactNode {
+  const zone = useResolvedZone();
   const { timed } = splitAllDay(items);
-  const { placements, overflows } = layoutTimed(timed);
+  const { placements, overflows } = layoutTimed(timed, zone);
   const ref = useRef<HTMLDivElement>(null);
   const { setNodeRef, isOver } = useDroppable({ id: `day:${iso}`, data: { iso, allDay: false } });
   const [focusHour, setFocusHour] = useState(DEFAULT_START_HOUR);

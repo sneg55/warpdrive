@@ -2,8 +2,9 @@ import { useDraggable } from "@dnd-kit/core";
 import { STRINGS } from "@/constants/strings";
 import type { CalendarActivity } from "@/features/activities/calendar";
 import { type CalendarChipActivity, canResize } from "@/features/activities/calendarDrag";
-import { localDayIso } from "@/features/activities/weekAgenda";
+import { useResolvedZone } from "@/lib/useViewerZone";
 import { cn } from "@/lib/utils";
+import { zonedYmd } from "@/lib/zonedDay";
 import { ActivityChip } from "./calendarChip";
 import { DragTargetLabel } from "./DragTargetLabel";
 
@@ -30,7 +31,8 @@ export function DraggableChip({
   className,
   style,
 }: DraggableChipProps): React.ReactNode {
-  const id = iso === localDayIso(activity.dueAt) ? activity.id : `${activity.id}:${iso}`;
+  const zone = useResolvedZone();
+  const id = iso === zonedYmd(activity.dueAt, zone) ? activity.id : `${activity.id}:${iso}`;
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, isDragging } = useDraggable({
     id,
     data: { activity, iso, mode: "move" } satisfies CalendarDragData,
@@ -59,7 +61,7 @@ export function DraggableChip({
         className={chipClassName}
         dragProps={{ ref: setActivatorNodeRef, ...(draggable && { ...attributes, ...listeners }) }}
       />
-      {canResize(activity) && (
+      {canResize(activity, zone) && (
         <button
           ref={setEdgeRef}
           {...(draggable && { ...edgeAttributes, ...edgeListeners })}

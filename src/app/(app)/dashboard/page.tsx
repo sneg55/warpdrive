@@ -1,10 +1,11 @@
 import { STRINGS } from "@/constants/strings";
 import { db } from "@/db/client";
-import { todayInZone } from "@/features/goals/todayInZone";
 import { getPreferencesForActor } from "@/features/identity/preferencesForActor";
 import { can } from "@/features/permissions/can";
 import { loadDashboardConfig } from "@/features/stats/stageNames";
 import { Dashboard } from "@/features/stats/ui/Dashboard";
+import { resolveDisplayZone } from "@/lib/displayZone";
+import { zonedYmd } from "@/lib/zonedDay";
 import { createContext } from "@/server/trpc/context";
 
 export const metadata = { title: STRINGS.dashboard.title };
@@ -22,7 +23,8 @@ export default async function DashboardPage(): Promise<React.ReactNode> {
     loadDashboardConfig(ctx.db, signal),
     getPreferencesForActor(db, ctx.actor.id),
   ]);
-  const today = todayInZone(prefs.timezone, new Date());
+  const today =
+    prefs.timezone === null ? null : zonedYmd(new Date(), resolveDisplayZone(prefs.timezone));
 
   return (
     <main aria-label={STRINGS.dashboard.title}>

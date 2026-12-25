@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { db } from "@/db/client";
+import { viewerTimeZone } from "@/features/identity/viewerTimeZone";
 import { columnsFromKeys, leadRowsToCsv } from "@/features/leads/inbox/exportCsv";
 import { leadExportQuery } from "@/features/leads/inbox/exportQuery";
 import { listLeadsForExport } from "@/features/leads/leadRepo";
@@ -29,13 +30,15 @@ export async function GET(req: NextRequest): Promise<Response> {
 
   try {
     const currency = await readBaseCurrency(db, signal);
+    const zone = await viewerTimeZone(db, actor.id, q.timeZone, signal);
     const rows = await listLeadsForExport(
       db,
       session,
       { filter: q.filter, offset: 0, limit: 500, sort: q.sort, filters: q.filters },
       signal,
+      zone,
     );
-    const csv = leadRowsToCsv(rows, columnsFromKeys(q.columns), currency);
+    const csv = leadRowsToCsv(rows, columnsFromKeys(q.columns), currency, zone);
     return new NextResponse(csv, {
       status: 200,
       headers: {

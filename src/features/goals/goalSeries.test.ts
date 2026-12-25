@@ -9,6 +9,7 @@ import {
   toActor,
 } from "@/features/stats/statsTestHelpers";
 import { makeTestDb, type TestDb } from "@/test/db";
+import { goalProgress } from "./goalProgress";
 import { goalSeries } from "./goalSeries";
 
 const ALL_SCOPE = { kind: "all" } as const;
@@ -43,6 +44,45 @@ const PERIOD = { start: "2026-03-01", end: "2026-03-31" };
 const SIG = (): AbortSignal => new AbortController().signal;
 
 describe("goalSeries", () => {
+  it.each([
+    ["Asia/Tokyo", "2026-02-28T15:00:00Z", "2026-03-31T15:00:00Z"],
+    ["America/New_York", "2026-03-01T05:00:00Z", "2026-04-01T04:00:00Z"],
+    ["Asia/Kolkata", "2026-02-28T18:30:00Z", "2026-03-31T18:30:00Z"],
+  ])("bounds and buckets the period by the days in %s", async (zone, start, end) => {
+    const user = await seedUser(h, { isAdmin: true });
+    const { pipeline, stages } = await seedPipeline(h);
+    const stage = stages[0];
+    if (stage === undefined) throw new Error("no stage");
+    const startMs = Date.parse(start);
+    const endMs = Date.parse(end);
+    for (const [value, at] of [
+      ["1.00", startMs - 1000],
+      ["10.00", startMs],
+      ["100.00", endMs - 1000],
+      ["1000.00", endMs],
+    ] as const) {
+      await seedDeal(h, {
+        title: `won ${value}`,
+        status: "won",
+        value,
+        pipelineId: pipeline.id,
+        stageId: stage.id,
+        ownerId: user.id,
+        visibilityLevel: "all",
+        wonTime: new Date(at),
+      });
+    }
+    const goal = await seedGoal({ pipelineId: pipeline.id });
+    const args = [h.db, toActor(user), goal] as const;
+    const series = await goalSeries(...args, PERIOD, PERIOD.end, ALL_SCOPE, zone, SIG());
+    expect(series[0]).toMatchObject({ day: "2026-03-01", actual: "10.00" });
+    expect(series.at(-2)).toMatchObject({ day: "2026-03-30", actual: "10.00" });
+    expect(series.at(-1)).toMatchObject({ day: "2026-03-31", actual: "110.00" });
+    expect((await goalProgress(...args, "2026-03-15", ALL_SCOPE, zone, SIG()))?.actual).toBe(
+      "110.00",
+    );
+  });
+
   it("runs a value goal's total forward day by day, holding flat where nothing was won", async () => {
     const user = await seedUser(h, { isAdmin: true });
     const { pipeline, stages } = await seedPipeline(h);
@@ -73,6 +113,7 @@ describe("goalSeries", () => {
       PERIOD,
       "2026-03-05",
       ALL_SCOPE,
+      "UTC",
       SIG(),
     );
 
@@ -97,6 +138,7 @@ describe("goalSeries", () => {
       PERIOD,
       "2026-05-01",
       ALL_SCOPE,
+      "UTC",
       SIG(),
     );
 
@@ -163,6 +205,7 @@ describe("goalSeries", () => {
       PERIOD,
       "2026-03-04",
       ALL_SCOPE,
+      "UTC",
       SIG(),
     );
 

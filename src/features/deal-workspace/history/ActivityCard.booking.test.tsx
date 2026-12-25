@@ -49,7 +49,6 @@ const activity = (booking?: ActivityBooking | null): CalendarActivity => ({
   dealId: "d1",
   personId: null,
   orgId: null,
-  overdue: false,
   ownerName: "Nick",
   booking,
 });

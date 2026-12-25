@@ -24,19 +24,19 @@ const row: LeadRow = {
 
 describe("leadRowsToCsv", () => {
   it("emits a header row from the visible columns", () => {
-    const csv = leadRowsToCsv([], cols, "USD");
+    const csv = leadRowsToCsv([], cols, "USD", "UTC");
     expect(csv).toBe("Title,Labels,Owner");
   });
 
   it("quotes fields containing a comma and joins the stored label names", () => {
-    const csv = leadRowsToCsv([row], cols, "USD");
+    const csv = leadRowsToCsv([row], cols, "USD", "UTC");
     const [, dataLine] = csv.split("\n");
     expect(dataLine).toBe('"Acme, Inc lead","Hot, Warm",Nick');
   });
 
   it("neutralizes spreadsheet formula injection in a leading =/+/-/@ cell", () => {
     const evil: LeadRow = { ...row, title: '=HYPERLINK("http://evil","x")', ownerName: "@cmd" };
-    const csv = leadRowsToCsv([evil], cols, "USD");
+    const csv = leadRowsToCsv([evil], cols, "USD", "UTC");
     const dataLine = csv.split("\n")[1] ?? "";
     expect(dataLine.includes("'=HYPERLINK")).toBe(true);
     expect(dataLine.endsWith("'@cmd")).toBe(true);

@@ -61,7 +61,6 @@ const ACTIVITY: CalendarActivity = {
   dealId: null,
   personId: "p1",
   orgId: null,
-  overdue: false,
   ownerName: "Nick",
 };
 

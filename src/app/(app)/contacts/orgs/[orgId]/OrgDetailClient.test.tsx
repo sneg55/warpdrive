@@ -68,7 +68,6 @@ vi.mock("@/lib/trpc-client", () => ({
             open: 0,
             byType: {},
             lastActivityAt: null,
-            inactiveDays: null,
           },
         }),
       },

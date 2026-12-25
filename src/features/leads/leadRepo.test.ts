@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { leads } from "@/db/schema/leads";
 import { withTestDb } from "@/db/testing";
 import { seedUser } from "@/db/testing/factories";
+import { zonedDayStart, zonedYmd } from "@/lib/zonedDay";
 import { getLeadById, listLeads, listLeadsForExport } from "./leadRepo";
 
 function visSession(userId: string, isAdmin = false) {
@@ -162,6 +163,42 @@ describe("listLeads filters", () => {
         sig(),
       );
       expect(noneRes.rows.map((r) => r.id)).toEqual([none.id]);
+    });
+  });
+
+  it.each([
+    "Pacific/Kiritimati",
+    "Pacific/Pago_Pago",
+    "Asia/Kolkata",
+  ])("bounds the next-activity buckets by the day in %s", async (zone) => {
+    await withTestDb(async (db) => {
+      const owner = await seedUser(db);
+      const today = zonedYmd(new Date(), zone);
+      const seedAt = (title: string, daysLater: number, offsetMs: number) =>
+        insertLead(db, owner.id, {
+          title,
+          nextActivityAt: new Date(zonedDayStart(today, daysLater, zone).getTime() + offsetMs),
+        });
+      await seedAt("yesterday end", 0, -1);
+      await seedAt("today start", 0, 0);
+      await seedAt("today end", 1, -1);
+      await seedAt("tomorrow start", 1, 0);
+      await seedAt("week end", 7, -1);
+      await seedAt("next week", 7, 0);
+      const titles = async (nextActivity: "overdue" | "today" | "week") => {
+        const filters = { nextActivity };
+        const args = { ...listArgs, filters };
+        const { rows } = await listLeads(db, visSession(owner.id), args, sig(), zone);
+        return rows.map((r) => r.title).sort();
+      };
+      expect(await titles("overdue")).toEqual(["yesterday end"]);
+      expect(await titles("today")).toEqual(["today end", "today start"]);
+      expect(await titles("week")).toEqual([
+        "today end",
+        "today start",
+        "tomorrow start",
+        "week end",
+      ]);
     });
   });
 

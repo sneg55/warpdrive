@@ -148,7 +148,7 @@ it("serves a full month-grid window across the month boundary (visibility-filter
       ["leading", "2026-06-01T09:00:00Z"],
       ["late sunday", "2026-06-14T22:30:00Z"],
       ["trailing", "2026-07-12T08:00:00Z"],
-      ["outside", "2026-07-13T08:00:00Z"],
+      ["outside", "2026-07-14T08:00:00Z"],
     ] as const) {
       await db.insert(activities).values({
         typeId: type.id,

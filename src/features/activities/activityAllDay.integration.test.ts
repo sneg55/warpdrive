@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { activities, activityTypes } from "@/db/schema";
 import { withTestDb } from "@/db/testing";
 import { seedUser } from "@/db/testing/factories";
-import { localPartsFromIso } from "@/features/deal-workspace/composer/composerHelpers";
 import type { PermSetUser } from "@/features/permissions/effective";
+import { localZone } from "@/test/localZone";
 import { listActivityRows } from "./activityRows";
 import { noFilter } from "./activityRowsTestHelpers";
-import { composeDueAt } from "./activityTime";
+import { composeDueAt, isoToZonedParts } from "./activityTime";
 import { getActivityForEdit } from "./getForEdit";
 import { createActivity } from "./repo";
 
@@ -27,7 +27,7 @@ describe("an activity saved with no time", () => {
       const signal = new AbortController().signal;
       const user = await seedUser(db, { name: "Owner" });
       const type = await callType(db);
-      const due = composeDueAt("2026-08-31", "");
+      const due = composeDueAt("2026-08-31", "", localZone());
 
       const created = await createActivity(
         db,
@@ -46,8 +46,10 @@ describe("an activity saved with no time", () => {
       const loaded = await getActivityForEdit(db, makeActor(user.id), created.value.id, signal);
       if (loaded.ok === false) throw new Error("getActivityForEdit failed");
       expect(loaded.value.allDay).toBe(true);
-      expect(localPartsFromIso(loaded.value.dueAt, loaded.value.allDay).time).toBe("");
-      expect(localPartsFromIso(loaded.value.dueAt, loaded.value.allDay).date).toBe("2026-08-31");
+      expect(isoToZonedParts(loaded.value.dueAt, loaded.value.allDay, localZone()).time).toBe("");
+      expect(isoToZonedParts(loaded.value.dueAt, loaded.value.allDay, localZone()).date).toBe(
+        "2026-08-31",
+      );
     });
   });
 
@@ -56,7 +58,7 @@ describe("an activity saved with no time", () => {
       const signal = new AbortController().signal;
       const user = await seedUser(db, { name: "Owner" });
       const type = await callType(db);
-      const due = composeDueAt("2026-08-31", "09:15");
+      const due = composeDueAt("2026-08-31", "09:15", localZone());
 
       const created = await createActivity(
         db,
@@ -75,7 +77,9 @@ describe("an activity saved with no time", () => {
       const loaded = await getActivityForEdit(db, makeActor(user.id), created.value.id, signal);
       if (loaded.ok === false) throw new Error("getActivityForEdit failed");
       expect(loaded.value.allDay).toBe(false);
-      expect(localPartsFromIso(loaded.value.dueAt, loaded.value.allDay).time).toBe("09:15");
+      expect(isoToZonedParts(loaded.value.dueAt, loaded.value.allDay, localZone()).time).toBe(
+        "09:15",
+      );
     });
   });
 
@@ -84,7 +88,7 @@ describe("an activity saved with no time", () => {
       const signal = new AbortController().signal;
       const user = await seedUser(db, { name: "Owner" });
       const type = await callType(db);
-      const due = composeDueAt("2026-08-31", "");
+      const due = composeDueAt("2026-08-31", "", localZone());
       await db.insert(activities).values({
         typeId: type.id,
         subject: "Ping",

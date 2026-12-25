@@ -13,7 +13,6 @@ import {
 } from "@/db/schema";
 import { leads } from "@/db/schema/leads";
 import type { CalendarActivity } from "@/features/activities/calendar";
-import { isActivityOverdue } from "@/features/activities/overdue";
 import { linkedParentVisible } from "@/features/activities/parentLinkVisibility";
 import { listChangeLogForViewer } from "@/features/collaboration/changeLog";
 import {
@@ -86,7 +85,6 @@ export async function leadTimeline(
   }));
   signal.throwIfAborted();
 
-  const now = Date.now();
   const activityRows = await db
     .select({
       id: activities.id,
@@ -153,7 +151,6 @@ export async function leadTimeline(
       personName: personOk ? row.personName : null,
       orgId: orgOk ? row.orgVisibleId : null,
       orgName: orgOk ? row.orgName : null,
-      overdue: isActivityOverdue(row.dueAt, row.allDay, row.done, now),
       ownerName: row.ownerName,
     });
   }

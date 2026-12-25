@@ -20,6 +20,7 @@ import { type Person, persons } from "@/db/schema/persons";
 import { isCustomFieldSortKey } from "@/features/custom-fields/sortKey";
 import { customFieldOrderBy, resolveCustomFieldSort } from "@/features/custom-fields/sortSql";
 import { isUuidParam } from "@/lib/isUuidParam";
+import { FALLBACK_ZONE, localDayStart } from "@/lib/localDayRange";
 import { assertNever } from "@/types/result";
 import type { DealVisibilitySession } from "@/types/session";
 import { compileLeadFilter, LEAD_FILTER_CONFIG } from "./leadFilter";
@@ -148,17 +149,19 @@ function sortColumn(field: LeadBuiltinSortField): SQL {
   }
 }
 
-function nextActivityClause(bucket: LeadNextActivityBucket): SQL {
+function nextActivityClause(bucket: LeadNextActivityBucket, zone: string): SQL {
   const col = leads.nextActivityAt;
+  const dayStart = (daysAhead: number): SQL =>
+    localDayStart(sql`(now() AT TIME ZONE ${zone})::date + ${daysAhead}::int`, zone);
   switch (bucket) {
     case "none":
       return sql`${col} IS NULL`;
     case "overdue":
-      return sql`${col} < date_trunc('day', now())`;
+      return sql`${col} < ${dayStart(0)}`;
     case "today":
-      return sql`${col} >= date_trunc('day', now()) AND ${col} < date_trunc('day', now()) + interval '1 day'`;
+      return sql`${col} >= ${dayStart(0)} AND ${col} < ${dayStart(1)}`;
     case "week":
-      return sql`${col} >= date_trunc('day', now()) AND ${col} < date_trunc('day', now()) + interval '7 days'`;
+      return sql`${col} >= ${dayStart(0)} AND ${col} < ${dayStart(7)}`;
     default:
       return assertNever(bucket);
   }
@@ -177,13 +180,13 @@ async function leadOrderBy(
   return sort.dir === "asc" ? asc(col) : desc(col);
 }
 
-function buildFilters(parsed: LeadListParsed, currentUserId: string): SQL[] {
+function buildFilters(parsed: LeadListParsed, currentUserId: string, zone: string): SQL[] {
   const conds: SQL[] = [];
   const { ownerIds, labelKeys, nextActivity, condition } = parsed.filters;
   if (ownerIds !== undefined && ownerIds.length > 0) conds.push(inArray(leads.ownerId, ownerIds));
   if (labelKeys !== undefined && labelKeys.length > 0)
     conds.push(arrayOverlaps(leads.labels, labelKeys));
-  if (nextActivity !== undefined) conds.push(nextActivityClause(nextActivity));
+  if (nextActivity !== undefined) conds.push(nextActivityClause(nextActivity, zone));
   if (condition !== undefined) {
     const frag = compileLeadFilter(condition, LEAD_FILTER_CONFIG, currentUserId);
     if (frag !== null) conds.push(frag);
@@ -196,6 +199,7 @@ export async function listLeads(
   session: DealVisibilitySession,
   input: LeadListInput,
   signal: AbortSignal,
+  zone: string = FALLBACK_ZONE,
 ): Promise<{ rows: LeadRow[]; total: number }> {
   signal.throwIfAborted();
   const parsed = leadListInput.parse(input);
@@ -205,7 +209,7 @@ export async function listLeads(
     isNull(leads.deletedAt),
     archiveGate,
     leadVisibilityClause(session),
-    ...buildFilters(parsed, session.userId),
+    ...buildFilters(parsed, session.userId, zone),
   );
 
   const orderBy = await leadOrderBy(db, parsed.sort, signal);
@@ -231,6 +235,7 @@ export async function listLeadsForExport(
   session: DealVisibilitySession,
   input: LeadListInput,
   signal: AbortSignal,
+  zone: string = FALLBACK_ZONE,
 ): Promise<LeadRow[]> {
   signal.throwIfAborted();
   const parsed = leadListInput.parse(input);
@@ -240,7 +245,7 @@ export async function listLeadsForExport(
     isNull(leads.deletedAt),
     archiveGate,
     leadVisibilityClause(session),
-    ...buildFilters(parsed, session.userId),
+    ...buildFilters(parsed, session.userId, zone),
   );
   const orderBy = await leadOrderBy(db, parsed.sort, signal);
 

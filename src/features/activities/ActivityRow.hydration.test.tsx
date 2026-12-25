@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useBrowserZone } from "@/lib/useBrowserZone";
-import { ViewerTimeZoneProvider } from "@/lib/useViewerZone";
+import { useViewerZone, ViewerTimeZoneProvider } from "@/lib/useViewerZone";
 import { hydrationErrors } from "@/test/hydrationMismatch";
 import { ActivityRow } from "./ActivityRow";
 import type { ActivityTableRow } from "./activityRows";
@@ -37,8 +36,8 @@ const row: ActivityTableRow = {
   orgName: null,
 };
 
-function BrowserZoneRow({ activity = row }: { activity?: ActivityTableRow }): React.ReactNode {
-  const zone = useBrowserZone();
+function ViewerZoneRow({ activity = row }: { activity?: ActivityTableRow }): React.ReactNode {
+  const zone = useViewerZone();
   return (
     <ActivityRow
       row={activity}
@@ -58,7 +57,7 @@ function tree(zone: string | null, activity: ActivityTableRow = row): React.Reac
     <ViewerTimeZoneProvider value={zone}>
       <table>
         <tbody>
-          <BrowserZoneRow activity={activity} />
+          <ViewerZoneRow activity={activity} />
         </tbody>
       </table>
     </ViewerTimeZoneProvider>
@@ -76,9 +75,12 @@ describe("ActivityRow hydration", () => {
     expect(await hydrationErrors(tree("Europe/Paris"), zones)).toEqual([]);
   });
 
-  it("does not mismatch an open activity whose overdue state flips between server and client clocks", async () => {
+  it.each([
+    null,
+    "Europe/Paris",
+  ])("does not mismatch an open activity whose overdue state flips between server and client clocks (stored zone %s)", async (zone) => {
     const open = { ...row, done: false };
-    const errors = await hydrationErrors(tree(null, open), {
+    const errors = await hydrationErrors(tree(zone, open), {
       ...zones,
       serverNow: new Date("2026-08-31T15:00:00Z"),
       clientNow: new Date("2026-08-31T16:00:00Z"),

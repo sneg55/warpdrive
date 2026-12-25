@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import type { Db } from "@/db/client";
-import { activities, activityTypes } from "@/db/schema";
+import { activities, activityTypes, userPreferences, users } from "@/db/schema";
 import { withTestDb } from "@/db/testing";
 import { seedUser } from "@/db/testing/factories";
 import { withLoggedTestDb } from "@/db/testing/queryLog";
@@ -53,6 +53,16 @@ describe("activities.dayLoad time zone", () => {
     await withTestDb(async (db) => {
       const caller = await seedLateCall(db);
       const out = await caller.activities.dayLoad({ ...RANGE, timeZone: "US/Pacific-New" });
+      expect(out.counts).toEqual({ "2026-09-03": 1 });
+    });
+  });
+
+  it("counts by the day in the saved profile zone over the zone sent with the request", async () => {
+    await withTestDb(async (db) => {
+      const caller = await seedLateCall(db);
+      const [user] = await db.select().from(users).where(eq(users.name, "Owner"));
+      await db.insert(userPreferences).values({ userId: user?.id ?? "", timezone: "Asia/Tokyo" });
+      const out = await caller.activities.dayLoad({ ...RANGE, timeZone: ARGENTINA });
       expect(out.counts).toEqual({ "2026-09-03": 1 });
     });
   });

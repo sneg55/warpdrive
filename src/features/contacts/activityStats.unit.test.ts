@@ -14,7 +14,6 @@ function activity(overrides: Partial<CalendarActivity>): CalendarActivity {
     dealId: null,
     personId: "pe1",
     orgId: null,
-    overdue: false,
     ownerName: "Nick",
     note: null,
     location: null,
@@ -24,62 +23,51 @@ function activity(overrides: Partial<CalendarActivity>): CalendarActivity {
 
 describe("computeActivityStats", () => {
   it("counts totals, done/open, per-type, and derives last-activity + inactive days", () => {
-    const now = new Date("2026-07-09T10:00:00Z");
-    const stats = computeActivityStats(
-      [
-        activity({
-          id: "a1",
-          typeKey: "call",
-          done: true,
-          dueAt: new Date("2026-07-02T10:00:00Z"),
-          allDay: false,
-        }),
-        activity({
-          id: "a2",
-          typeKey: "meeting",
-          done: false,
-          dueAt: new Date("2026-07-05T10:00:00Z"),
-          allDay: false,
-        }),
-        activity({
-          id: "a3",
-          typeKey: "call",
-          done: true,
-          dueAt: new Date("2026-07-01T10:00:00Z"),
-          allDay: false,
-        }),
-      ],
-      now,
-    );
+    const stats = computeActivityStats([
+      activity({
+        id: "a1",
+        typeKey: "call",
+        done: true,
+        dueAt: new Date("2026-07-02T10:00:00Z"),
+        allDay: false,
+      }),
+      activity({
+        id: "a2",
+        typeKey: "meeting",
+        done: false,
+        dueAt: new Date("2026-07-05T10:00:00Z"),
+        allDay: false,
+      }),
+      activity({
+        id: "a3",
+        typeKey: "call",
+        done: true,
+        dueAt: new Date("2026-07-01T10:00:00Z"),
+        allDay: false,
+      }),
+    ]);
 
     expect(stats.total).toBe(3);
     expect(stats.done).toBe(2);
     expect(stats.open).toBe(1);
     expect(stats.byType).toEqual({ call: 2, meeting: 1 });
     expect(stats.lastActivityAt).toEqual(new Date("2026-07-02T10:00:00Z"));
-    expect(stats.inactiveDays).toBe(7);
   });
 
-  it("returns null last-activity and inactive days when there is no completed activity", () => {
-    const now = new Date("2026-07-09T10:00:00Z");
-    const stats = computeActivityStats([activity({ id: "a1", done: false })], now);
+  it("returns a null last activity when there is no completed activity", () => {
+    const stats = computeActivityStats([activity({ id: "a1", done: false })]);
     expect(stats.total).toBe(1);
     expect(stats.done).toBe(0);
     expect(stats.lastActivityAt).toBeNull();
-    expect(stats.inactiveDays).toBeNull();
   });
 
   it("ranks most-active users by activity count, descending (spec B2 Overview)", () => {
-    const now = new Date("2026-07-09T10:00:00Z");
-    const stats = computeActivityStats(
-      [
-        activity({ id: "a1", ownerName: "Ann" }),
-        activity({ id: "a2", ownerName: "Ann" }),
-        activity({ id: "a3", ownerName: "Bob" }),
-        activity({ id: "a4", ownerName: null }),
-      ],
-      now,
-    );
+    const stats = computeActivityStats([
+      activity({ id: "a1", ownerName: "Ann" }),
+      activity({ id: "a2", ownerName: "Ann" }),
+      activity({ id: "a3", ownerName: "Bob" }),
+      activity({ id: "a4", ownerName: null }),
+    ]);
     expect(stats.mostActiveUsers).toEqual([
       { name: "Ann", count: 2 },
       { name: "Bob", count: 1 },

@@ -4,6 +4,7 @@ import type { Goal } from "@/db/schema/goals";
 import { dealVisibilityClause } from "@/features/deals/visibility";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { activityVisibilityPredicate } from "@/features/stats/activityVisibilitySql";
+import { withinLocalDays } from "@/lib/localDayRange";
 import type { OwnerScope } from "@/types/stats";
 import type { GoalPeriod } from "./goalPeriod";
 import {
@@ -27,12 +28,11 @@ async function dealTotals(
   goal: Goal,
   period: GoalPeriod,
   scope: OwnerScope,
+  zone: string,
   signal: AbortSignal,
 ): Promise<Totals> {
-  const from = sql`${period.start}::date`;
-  const toExclusive = sql`${period.end}::date + INTERVAL '1 day'`;
   const { at, state } = dealEvent(goal);
-  const windowClause = sql`${state} ${at} >= ${from} AND ${at} < ${toExclusive}`;
+  const windowClause = sql`${state} ${withinLocalDays(at, period.start, period.end, zone)}`;
 
   const result = await db.execute(sql`
     SELECT count(*)::int AS "count",
@@ -59,12 +59,11 @@ async function activityTotals(
   goal: Goal,
   period: GoalPeriod,
   scope: OwnerScope,
+  zone: string,
   signal: AbortSignal,
 ): Promise<Totals> {
-  const from = sql`${period.start}::date`;
-  const toExclusive = sql`${period.end}::date + INTERVAL '1 day'`;
   const { at, state } = activityEvent(goal);
-  const windowClause = sql`${state} ${at} >= ${from} AND ${at} < ${toExclusive}`;
+  const windowClause = sql`${state} ${withinLocalDays(at, period.start, period.end, zone)}`;
   const dealPipelineClause =
     goal.pipelineId !== null
       ? sql`AND EXISTS (
@@ -94,12 +93,13 @@ export async function goalActual(
   goal: Goal,
   period: GoalPeriod,
   scope: OwnerScope,
+  zone: string,
   signal: AbortSignal,
 ): Promise<string> {
   signal.throwIfAborted();
   const totals =
     goal.subject === "deal"
-      ? await dealTotals(db, actor, goal, period, scope, signal)
-      : await activityTotals(db, actor, goal, period, scope, signal);
+      ? await dealTotals(db, actor, goal, period, scope, zone, signal)
+      : await activityTotals(db, actor, goal, period, scope, zone, signal);
   return goal.metric === "value" ? totals.value : String(totals.count);
 }

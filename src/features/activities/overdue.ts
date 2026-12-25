@@ -1,12 +1,13 @@
+import { zonedDayNumber } from "@/lib/zonedDay";
+
 export function isActivityOverdue(
   dueAt: Date | null,
   allDay: boolean,
   done: boolean,
-  now: number,
+  now: Date,
+  zone: string,
 ): boolean {
   if (done || dueAt === null) return false;
-  if (!allDay) return dueAt.getTime() < now;
-  const endOfDueDay = new Date(dueAt);
-  endOfDueDay.setHours(23, 59, 59, 999);
-  return endOfDueDay.getTime() < now;
+  if (!allDay) return dueAt < now;
+  return zonedDayNumber(dueAt, zone) < zonedDayNumber(now, zone);
 }

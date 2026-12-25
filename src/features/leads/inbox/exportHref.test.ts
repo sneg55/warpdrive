@@ -8,9 +8,15 @@ const base = {
   labelKeys: [] as string[],
   nextActivity: null,
   columns: ["title", "value"],
+  timeZone: "Asia/Tokyo",
 };
 
 describe("buildLeadExportHref", () => {
+  it("carries the viewer zone", () => {
+    const href = buildLeadExportHref({ ...base, condition: null });
+    expect(new URLSearchParams(href.split("?")[1]).get("timeZone")).toBe("Asia/Tokyo");
+  });
+
   it("carries an active inline condition as a JSON `condition` param", () => {
     const href = buildLeadExportHref({
       ...base,

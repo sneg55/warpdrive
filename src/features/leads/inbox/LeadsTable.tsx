@@ -3,7 +3,6 @@ import type React from "react";
 import { customFieldCellClass } from "@/components/data-table/CustomFieldCell";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { type RecordPreview, useRecordPreview } from "@/features/navigation/recordPreviewStore";
-import { useBrowserZone } from "@/lib/useBrowserZone";
 import { useViewerZone } from "@/lib/useViewerZone";
 import type { LeadRow } from "../leadRepo";
 import type { LeadSortField } from "../schemas";
@@ -61,8 +60,7 @@ export function LeadsTable({
 }: LeadsTableProps): React.ReactNode {
   const setPreview = useRecordPreview((s) => s.setPreview);
   const colSpan = columns.length + 2;
-  const viewerZone = useViewerZone();
-  const browserZone = useBrowserZone();
+  const zone = useViewerZone();
   return (
     <table className="w-full text-sm">
       <thead className="sticky top-0 bg-muted/60 text-left text-xs uppercase text-muted-foreground">
@@ -128,14 +126,7 @@ export function LeadsTable({
                   key={col.key}
                   className={col.customField ? customFieldCellClass(col.customField) : "px-3 py-2"}
                 >
-                  <LeadCell
-                    column={col}
-                    row={row}
-                    now={now}
-                    currency={currency}
-                    viewerZone={viewerZone}
-                    browserZone={browserZone}
-                  />
+                  <LeadCell column={col} row={row} now={now} currency={currency} zone={zone} />
                 </td>
               ))}
               <td className="px-3 py-2 text-right">{renderRowActions(row)}</td>

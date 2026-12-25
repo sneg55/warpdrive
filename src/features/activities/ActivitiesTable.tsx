@@ -8,9 +8,8 @@ import { RENDER_WINDOW_STEP, useRenderWindow } from "@/components/data-table/use
 import { useRowSelection } from "@/components/data-table/useRowSelection";
 import { useRecordPreview } from "@/features/navigation/recordPreviewStore";
 import { useRowCursor } from "@/features/shortcuts/useRowCursor";
-import { browserTimeZone } from "@/lib/browserTimeZone";
 import { trpc } from "@/lib/trpc-client";
-import { useBrowserZone } from "@/lib/useBrowserZone";
+import { useViewerZone } from "@/lib/useViewerZone";
 import { ActivitiesFilters } from "./ActivitiesFilters";
 import { ActivitiesTableHead } from "./ActivitiesTableHead";
 import { ActivityBulkBar } from "./ActivityBulkBar";
@@ -49,11 +48,11 @@ export function ActivitiesTable({
   const { effective, cycle } = useColumnSort<ActivitySortField>(DEFAULT_SORT);
 
   const router = useRouter();
-  const browserZone = useBrowserZone();
+  const zone = useViewerZone();
   const setPreview = useRecordPreview((s) => s.setPreview);
   const rowsQ = trpc.activities.listRows.useQuery(
-    { ...filter, sort: effective, timeZone: browserTimeZone() },
-    { enabled: ready },
+    { ...filter, sort: effective, timeZone: zone ?? undefined },
+    { enabled: ready && zone !== null },
   );
   const typesQ = trpc.activities.listTypes.useQuery();
   const ownersQ = trpc.identity.assignableUsers.useQuery();
@@ -116,7 +115,7 @@ export function ActivitiesTable({
         donePending={rowComplete.isPending(r.id)}
         onRowClick={openRow}
         cursor={r.id === cursorId}
-        zone={browserZone}
+        zone={zone}
       />
     );
   }

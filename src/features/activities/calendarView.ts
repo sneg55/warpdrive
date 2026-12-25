@@ -33,12 +33,15 @@ export function anchorDate(anchorIso: string): Date {
 
 export function parseCalendarParams(
   raw: { view?: string; d?: string },
-  today: Date = new Date(),
+  todayIso: string,
 ): { view: CalendarViewName; anchorIso: string } {
   const view: CalendarViewName = raw.view === "month" ? "month" : "week";
-  const anchorIso =
-    raw.d !== undefined && isValidIsoDate(raw.d) ? raw.d : today.toISOString().slice(0, 10);
+  const anchorIso = raw.d !== undefined && isValidIsoDate(raw.d) ? raw.d : todayIso;
   return { view, anchorIso };
+}
+
+function withZoneSlack(range: { from: Date; to: Date }): { from: Date; to: Date } {
+  return { from: addDaysUtc(range.from, -1), to: addDaysUtc(range.to, 1) };
 }
 
 export function selectWindow(
@@ -47,12 +50,14 @@ export function selectWindow(
 ): { days: Date[]; range: { from: Date; to: Date } } {
   const anchor = anchorDate(anchorIso);
   if (view === "month") {
-    return { days: monthGridDays(anchor), range: monthGridRange(anchor) };
+    return { days: monthGridDays(anchor), range: withZoneSlack(monthGridRange(anchor)) };
   }
   const days = weekDays(anchor);
   const first = days[0] ?? anchor;
-  const last = addDaysUtc(first, 6);
-  return { days, range: { from: addDaysUtc(first, -1), to: endOfDayUtc(addDaysUtc(last, 1)) } };
+  return {
+    days,
+    range: withZoneSlack({ from: first, to: endOfDayUtc(addDaysUtc(first, 6)) }),
+  };
 }
 
 export function stepAnchorIso(view: CalendarViewName, anchorIso: string, dir: 1 | -1): string {

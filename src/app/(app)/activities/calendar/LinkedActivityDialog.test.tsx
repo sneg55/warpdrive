@@ -44,6 +44,7 @@ vi.mock("@/lib/trpc-client", () => ({
   },
 }));
 
+import { hydratePage } from "@/test/hydrationMismatch";
 import { LinkedActivityDialog } from "./LinkedActivityDialog";
 
 beforeAll(() => {
@@ -138,4 +139,13 @@ it("offers a follow-up after Mark as done, without a person the user cannot see"
 
   expect(promptAfterDone.mock.calls[0]?.[0]).toMatchObject({ dealId: "d1", personId: null });
   expect(nav.replace).toHaveBeenCalledOnce();
+});
+
+it("opens a linked activity at the visitor's time when no profile zone is stored", () => {
+  const environment = { serverZone: "UTC", clientZone: "America/New_York" };
+  const page = hydratePage(<LinkedActivityDialog activity={ACTIVITY} />, environment);
+  expect(screen.getByLabelText("Start time")).toHaveValue("05:00");
+  expect(page.errors).toEqual([]);
+  page.close();
+  vi.unstubAllEnvs();
 });

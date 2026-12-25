@@ -8,6 +8,7 @@ interface Params {
   startTime: string;
   endDate: string;
   endTime: string;
+  zone: string;
 }
 
 export function useComposerAvailability({
@@ -16,8 +17,9 @@ export function useComposerAvailability({
   startTime,
   endDate,
   endTime,
+  zone,
 }: Params): boolean {
-  const { from, to } = availabilityWindow(startDate, startTime, endDate, endTime);
+  const { from, to } = availabilityWindow(startDate, startTime, endDate, endTime, zone);
   const q = trpc.activities.availability.useQuery(
     { userId: ownerId === "" ? null : ownerId, from: from ?? "", to: to ?? from ?? "" },
     { enabled: from !== null },

@@ -8,7 +8,8 @@ import {
   weekTitle,
 } from "@/features/activities/calendarView";
 import { useLocalNow } from "@/features/activities/useLocalNow";
-import { localDayIso } from "@/features/activities/weekAgenda";
+import { useViewerZone } from "@/lib/useViewerZone";
+import { zonedYmd } from "@/lib/zonedDay";
 import { MonthView } from "./MonthView";
 import { WeekAgendaGrid } from "./WeekAgendaGrid";
 
@@ -36,7 +37,8 @@ export function CalendarClient({
   const prevIso = stepAnchorIso(view, anchorIso, -1);
   const nextIso = stepAnchorIso(view, anchorIso, 1);
   const now = useLocalNow();
-  const todayIso = now === null ? null : localDayIso(now);
+  const zone = useViewerZone();
+  const todayIso = now === null || zone === null ? null : zonedYmd(now, zone);
   const label =
     view === "month" ? monthTitle(anchorIso) : `Week of ${weekTitle(dayIsos[0] ?? anchorIso)}`;
 

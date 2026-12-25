@@ -12,6 +12,7 @@ import {
 import type { CalendarActivity } from "@/features/activities/calendar";
 import { followUpLinksOf, useFollowUpAfterDone } from "@/features/activities/followUpAfterDone";
 import { ActivityTypeIcon } from "@/features/activities/typeIcons";
+import { useActivityOverdue } from "@/features/activities/useActivityOverdue";
 import { useInvalidateActivityLists } from "@/features/activities/useInvalidateActivityLists";
 import { linkifyHtml } from "@/features/collaboration/linkify";
 import { formatUserName } from "@/features/identity/formatUserName";
@@ -21,7 +22,6 @@ import { deletionConsequence } from "@/features/scheduling/ui/deletionConsequenc
 import { settleAction } from "@/lib/actionFailure";
 import { formatDateTime } from "@/lib/formatDateTime";
 import { trpc } from "@/lib/trpc-client";
-import { useBrowserZone } from "@/lib/useBrowserZone";
 import { useViewerZone } from "@/lib/useViewerZone";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { useDealActionError } from "../DealActionErrorProvider";
@@ -46,8 +46,8 @@ export function ActivityCard({
   onChanged?: () => void;
   onEdit?: () => void;
 }): React.ReactNode {
-  const zone = useBrowserZone();
-  const viewerZone = useViewerZone();
+  const zone = useViewerZone();
+  const overdue = useActivityOverdue(activity);
   const [done, setDone] = useState(activity.done);
   const [busy, setBusy] = useState(false);
   const utils = trpc.useUtils();
@@ -146,13 +146,10 @@ export function ActivityCard({
             <span className="min-w-0 truncate">{activity.subject}</span>
           </button>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
-            {activity.overdue ? (
+            {overdue ? (
               <span className="font-semibold uppercase text-destructive">Overdue</span>
             ) : null}
-            <span
-              data-testid="activity-date"
-              className={activity.overdue ? "text-destructive" : ""}
-            >
+            <span data-testid="activity-date" className={overdue ? "text-destructive" : ""}>
               {zone === null ? "" : formatDateTime(at, zone, SHORT_MONTH_DATE_FORMAT)}
             </span>
             {activity.durationMinutes !== null ? (
@@ -183,9 +180,7 @@ export function ActivityCard({
           {done && activity.doneAt != null ? (
             <p data-testid="activity-completed" className="mt-0.5 text-xs text-success">
               Completed{" "}
-              {viewerZone === null
-                ? ""
-                : formatDateTime(activity.doneAt, viewerZone, DATE_TIME_OPTIONS)}
+              {zone === null ? "" : formatDateTime(activity.doneAt, zone, DATE_TIME_OPTIONS)}
             </p>
           ) : null}
           {activity.videoCallUrl != null && activity.videoCallUrl !== "" ? (

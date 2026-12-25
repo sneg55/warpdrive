@@ -15,7 +15,9 @@ import {
 import type { CustomFieldSortKey } from "@/features/custom-fields/sortKey";
 import { hasDateCondition } from "@/features/saved-filters/filterFields";
 import type { FilterDefinition } from "@/features/saved-filters/schemas";
+import { browserTimeZone } from "@/lib/browserTimeZone";
 import { trpc } from "@/lib/trpc-client";
+import { useViewerZone } from "@/lib/useViewerZone";
 import type { CustomFieldDef } from "@/types/customFields";
 import { BoardFilterControl } from "./BoardFilterControl";
 import { BoardSortControl } from "./BoardSortControl";
@@ -116,6 +118,7 @@ export function DealListClient({
   const columns = useColumns(catalog, initial.initialColumns);
   usePersistColumns("dealsList", columns.order);
 
+  const zone = useViewerZone();
   const isUnfiltered = activeDefinition === undefined;
   const seededForThisView = sameDefinition(
     activeDefinition,
@@ -128,6 +131,7 @@ export function DealListClient({
         pipelineId,
         archived: variant === "archived",
         definition: activeDefinition,
+        timeZone: zone ?? browserTimeZone(),
       }),
     initialData: seededForThisView
       ? {
