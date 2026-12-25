@@ -9,6 +9,7 @@ import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { ok, type Result } from "@/types/result";
 import { parseStart } from "./bookingRequest";
 import { covers, currentLink, slotRequestFor, slotTaken } from "./bookingTransaction";
+import { isSchedulerOn } from "./companySwitch";
 import { queueGoogleChange } from "./google/enqueue";
 import {
   acceptsReschedule,
@@ -23,7 +24,7 @@ import { busyWindow, googleTimes, lockHost, type SchedulingDeps, slotsAgainst } 
 import { linkUnavailable } from "./publicLink";
 import type { Interval } from "./slots";
 
-type ViewContext = Pick<ManagedBooking, "link" | "host" | "hostName">;
+type ViewContext = Pick<ManagedBooking, "link" | "host" | "hostName" | "schedulerOn">;
 
 export interface Rescheduled {
   before: Activity;
@@ -79,7 +80,7 @@ async function moveInTransaction(
   if (refused !== null) return refused;
   if (rows.activity.dueAt?.getTime() === start.getTime()) return unmoved(rows);
   const link = await currentLink(tx, linkId, signal);
-  if (link === undefined) return linkUnavailable();
+  if (link === undefined || !(await isSchedulerOn(tx, signal))) return linkUnavailable();
   const current = meetingInterval(rows.activity, rows.booking);
   if (!sameInterval(current, own)) return slotTaken();
   const wanted = {
@@ -138,6 +139,6 @@ export async function rescheduleBooking(
   if (!found.ok) return found;
   const moved = await move(db, deps, found.value, parsed.value, signal);
   if (!moved.ok) return moved;
-  const { link, host, hostName } = found.value;
-  return ok({ ...moved.value, link, host, hostName });
+  const { link, host, hostName, schedulerOn } = found.value;
+  return ok({ ...moved.value, link, host, hostName, schedulerOn });
 }

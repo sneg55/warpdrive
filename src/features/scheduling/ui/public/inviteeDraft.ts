@@ -3,6 +3,7 @@ import { SCHEDULING_LIMITS as LIMITS } from "@/constants/scheduling";
 import {
   type InviteeProblem,
   inviteeAnswer,
+  inviteeCode,
   inviteeEmail,
   inviteeName,
   problemOf,
@@ -18,9 +19,10 @@ export interface InviteeDraft {
   name: string;
   email: string;
   answers: Record<string, string>;
+  code: string;
 }
 
-export const EMPTY_DRAFT: InviteeDraft = { name: "", email: "", answers: {} };
+export const EMPTY_DRAFT: InviteeDraft = { name: "", email: "", answers: {}, code: "" };
 
 const NAME_MESSAGES: Record<InviteeProblem, string> = {
   missing: T.nameMissing,
@@ -46,11 +48,20 @@ const ANSWER_MESSAGES: Record<InviteeProblem, string> = {
   malformed: T.answerMissing,
 };
 
+const CODE_MESSAGES: Record<InviteeProblem, string> = {
+  missing: T.codeInvalid,
+  too_long: T.codeInvalid,
+  web_address: T.codeInvalid,
+  hidden_character: T.codeInvalid,
+  malformed: T.codeInvalid,
+};
+
 export interface FormRow {
   key: string;
   label: string;
   required: boolean;
   type: "text" | "email";
+  inputMode?: "numeric";
   autoComplete: string;
   value: string;
   rule: z.ZodType<string>;
@@ -80,7 +91,7 @@ export function formRows(fields: InviteeFields, draft: InviteeDraft): FormRow[] 
       value: draft.email,
       rule: inviteeEmail,
       messages: EMAIL_MESSAGES,
-      withValue: (before, email) => ({ ...before, email }),
+      withValue: (before, email) => ({ ...before, email, code: "" }),
     },
     ...fields.map(
       ({ id, label, required }): FormRow => ({
@@ -96,6 +107,21 @@ export function formRows(fields: InviteeFields, draft: InviteeDraft): FormRow[] 
       }),
     ),
   ];
+}
+
+export function codeRow(draft: InviteeDraft): FormRow {
+  return {
+    key: "code",
+    label: T.code,
+    required: true,
+    type: "text",
+    inputMode: "numeric",
+    autoComplete: "one-time-code",
+    value: draft.code,
+    rule: inviteeCode,
+    messages: CODE_MESSAGES,
+    withValue: (before, code) => ({ ...before, code }),
+  };
 }
 
 export function problemWith({ value, required, rule, messages }: FormRow): string | null {

@@ -12,6 +12,7 @@ import { guardWrite } from "@/server/guardWrite";
 import { createContext } from "@/server/trpc/context";
 import { type ActionResult, clientErr, toClientResult } from "@/types/actionResult";
 import { err, ok, type Result } from "@/types/result";
+import { isSchedulerOn, schedulerSwitchedOff } from "./companySwitch";
 import { readCalendarConnection } from "./google/connect";
 import { type RequeueOutcome, requeueUnsent } from "./google/job";
 import type { SavedLink } from "./linkSummary";
@@ -40,6 +41,7 @@ export async function connectCalendarStartAction(
   if (unavailable !== null) return clientErr(unavailable);
 
   const signal = SIG();
+  if (!(await isSchedulerOn(db, signal))) return clientErr(schedulerSwitchedOff().error);
   const connection = await readCalendarConnection(db, actor.id, signal);
   if (connection.state === "needs_gmail") {
     return clientErr(
@@ -69,6 +71,16 @@ async function writeAsActor<T>(
   return toClientResult(await guardWrite(label, actor.id, () => write(db, actor, SIG())));
 }
 
+function writeWhileOn<T>(
+  label: string,
+  csrfToken: string | null,
+  write: (db: Db, actor: PermSetUser, signal: AbortSignal) => Promise<Result<T, AppError>>,
+): Promise<ActionResult<T>> {
+  return writeAsActor(label, csrfToken, async (db, actor, signal) =>
+    (await isSchedulerOn(db, signal)) ? write(db, actor, signal) : schedulerSwitchedOff(),
+  );
+}
+
 function parseArgs<T>(schema: z.ZodType<T>, args: unknown): Result<T, AppError> {
   const parsed = schema.safeParse(args);
   if (parsed.success) return ok(parsed.data);
@@ -83,7 +95,7 @@ export async function createLinkAction(
   input: LinkInput,
   csrfToken: string | null = null,
 ): Promise<ActionResult<SavedLink>> {
-  return writeAsActor("createLinkAction", csrfToken, async (db, actor, signal) => {
+  return writeWhileOn("createLinkAction", csrfToken, async (db, actor, signal) => {
     const made = await createLink(db, actor, input, signal);
     return made.ok ? ok(savedLink(made.value)) : made;
   });
@@ -93,7 +105,7 @@ export async function updateLinkAction(
   args: { id: string; input: LinkInput },
   csrfToken: string | null = null,
 ): Promise<ActionResult<SavedLink>> {
-  return writeAsActor("updateLinkAction", csrfToken, async (db, actor, signal) => {
+  return writeWhileOn("updateLinkAction", csrfToken, async (db, actor, signal) => {
     const target = parseArgs(linkIdInput, args);
     if (!target.ok) return target;
     const saved = await updateLink(db, actor, target.value.id, args.input, signal);
@@ -115,7 +127,7 @@ export async function shareLinkAction(
   args: { linkId: string; dealId: string | null; personId: string | null; omitHidden?: boolean },
   csrfToken: string | null = null,
 ): Promise<ActionResult<{ url: string }>> {
-  return writeAsActor("shareLinkAction", csrfToken, async (db, actor, signal) => {
+  return writeWhileOn("shareLinkAction", csrfToken, async (db, actor, signal) => {
     const parsed = parseArgs(shareInput, args);
     if (!parsed.ok) return parsed;
     const { omitHidden, ...asked } = parsed.value;

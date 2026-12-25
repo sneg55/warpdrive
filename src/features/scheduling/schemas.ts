@@ -98,6 +98,7 @@ const commonInput = {
   footer: optionalText(LIMITS.footerMaxChars),
   activityTypeId: z.uuid(),
   inviteeFields: inviteeFieldsInput,
+  requiresEmailCode: z.boolean().default(false),
 };
 
 const bufferInput = boundedInt(LIMITS.bufferMinMinutes, LIMITS.bufferMaxMinutes).default(

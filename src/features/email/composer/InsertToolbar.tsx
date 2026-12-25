@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Combobox, type ComboboxOption } from "@/components/ui/Combobox";
 import { applyMergeFields } from "@/features/email/merge";
 import { MERGE_TOKEN_FIELDS, mergeTokenPlaceholder } from "@/features/email/mergeTokens";
+import { useSchedulerOn } from "@/features/scheduling/ui/SchedulerOnProvider";
 import { ShareLinkMenu } from "@/features/scheduling/ui/ShareLinkMenu";
 import type { SharedLink } from "@/features/scheduling/ui/useShareLink";
 import { trpc } from "@/lib/trpc-client";
@@ -69,6 +70,7 @@ export function InsertToolbar({
   dealId = null,
   shareTarget,
 }: InsertToolbarProps): React.ReactNode {
+  const schedulerOn = useSchedulerOn();
   const shared = shareTarget ?? { dealId, personId };
   const [selectedTemplateId, setSelectedTemplateId] = useState("");
   const [saveOpen, setSaveOpen] = useState(false);
@@ -161,7 +163,7 @@ export function InsertToolbar({
 
       <InsertFieldMenu items={fields} onInsert={(v) => onInsertField?.(v)} />
 
-      {onInsertLink !== undefined && (
+      {schedulerOn && onInsertLink !== undefined && (
         <ShareLinkMenu
           appearance="toolbar"
           omitHidden

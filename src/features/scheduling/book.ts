@@ -5,6 +5,7 @@ import { err, ok, type Result } from "@/types/result";
 import { type Booked, findRepeat } from "./bookingInsert";
 import { type BookingRequest, type ParsedBooking, parseBookingRequest } from "./bookingRequest";
 import { bookInTransaction, slotRequestFor } from "./bookingTransaction";
+import { checkEmailCode } from "./emailCodeStore";
 import { busyWindow, googleTimes, type SchedulingDeps } from "./offered";
 import { loadPublicLink, type PublicLink } from "./publicLink";
 import type { BookingViewSource } from "./publicView";
@@ -32,6 +33,11 @@ async function bookOnLink(
   const repeat = await findRepeat(db, share.id, key, signal);
   if (!repeat.ok) return repeat;
   if (repeat.value !== null) return ok(repeat.value);
+  const { email, code } = request;
+  const verified = link.requiresEmailCode
+    ? await checkEmailCode(db, { linkId: link.id, email, code, now: deps.now() }, signal)
+    : ok(null);
+  if (!verified.ok) return verified;
   const slot = slotRequestFor(link, host.id, request.start);
   const google = await googleTimes(deps, { ...slot, own: null, fresh: true }, signal);
   if (!google.ok) {
@@ -43,6 +49,7 @@ async function bookOnLink(
     share,
     host,
     request,
+    emailCodeId: verified.value,
     google: google.value,
     asked: busyWindow(slot),
     now: deps.now,
@@ -55,7 +62,7 @@ async function bookOnLink(
   }
 }
 
-type BookedOnLink = Booked & Pick<BookingViewSource, "link" | "host" | "hostName">;
+type BookedOnLink = Booked & Pick<BookingViewSource, "link" | "host" | "hostName" | "schedulerOn">;
 
 export async function book(
   db: Db,
@@ -72,5 +79,5 @@ export async function book(
   const made = await bookOnLink(db, deps, found.value, parsed.value, signal);
   if (!made.ok) return made;
   const { link, host } = found.value;
-  return ok({ ...made.value, link, host, hostName: host.name });
+  return ok({ ...made.value, link, host, hostName: host.name, schedulerOn: true });
 }

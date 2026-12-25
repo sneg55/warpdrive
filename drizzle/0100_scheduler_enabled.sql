@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "scheduler_enabled" boolean DEFAULT true NOT NULL;

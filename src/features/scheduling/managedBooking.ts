@@ -7,6 +7,7 @@ import { can } from "@/features/permissions/can";
 import { type HydratedActor, hydrateActor } from "@/server/hydrateActor";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { err, ok, type Result } from "@/types/result";
+import { isSchedulerOn } from "./companySwitch";
 
 export interface ManagedRows {
   booking: SchedulingBooking;
@@ -17,6 +18,7 @@ export interface ManagedBooking extends ManagedRows {
   link: SchedulingLink;
   host: HydratedActor | null;
   hostName: string;
+  schedulerOn: boolean;
 }
 
 export async function loadManagedBooking(
@@ -42,7 +44,7 @@ export async function loadManagedBooking(
     return err(new AppError(ERROR_IDS.SCHED_BOOKING_NOT_FOUND, "booking not found"));
   }
   const host = await hydrateActor(db, found.booking.hostId, signal);
-  return ok({ ...found, host });
+  return ok({ ...found, host, schedulerOn: await isSchedulerOn(db, signal) });
 }
 
 export async function lockManagedRows(
@@ -90,9 +92,11 @@ export function rescheduleRefusal(rows: ManagedRows, now: Date) {
 export function acceptsReschedule({
   link,
   host,
+  schedulerOn,
 }: {
   link: Pick<SchedulingLink, "deletedAt">;
   host: HydratedActor | null;
+  schedulerOn: boolean;
 }): boolean {
-  return link.deletedAt === null && host !== null && can(host, "activity.create");
+  return schedulerOn && link.deletedAt === null && host !== null && can(host, "activity.create");
 }

@@ -19,6 +19,7 @@ export interface PublicLinkView {
   companyName: string | null;
   footer: string | null;
   videoMode: VideoMode;
+  requiresEmailCode: boolean;
   inviteeFields: { id: string; label: string; required: boolean }[];
 }
 
@@ -41,6 +42,7 @@ export interface BookingViewSource {
   link: Pick<SchedulingLink, "deletedAt">;
   host: HydratedActor | null;
   hostName: string;
+  schedulerOn: boolean;
 }
 
 export function publicLinkView({ link, host }: PublicLink): PublicLinkView {
@@ -54,6 +56,7 @@ export function publicLinkView({ link, host }: PublicLink): PublicLinkView {
     companyName: link.companyName,
     footer: link.footer,
     videoMode: link.videoMode,
+    requiresEmailCode: link.requiresEmailCode,
     inviteeFields: fields.map(({ id, label, required }) => ({ id, label, required })),
   };
 }

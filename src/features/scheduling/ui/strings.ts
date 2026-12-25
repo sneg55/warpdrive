@@ -148,6 +148,9 @@ export const SCHEDULER_STRINGS = {
     noticeUnit: "Minimum notice unit",
     noticeUnits: { minutes: "minutes", hours: "hours", days: "days" },
     daysAhead: "Days ahead",
+    emailCode: "Ask for an email code",
+    emailCodeHint:
+      "Invitees enter a code sent to their address from your Gmail before the meeting is booked. This stops strangers from sending your invites to other people.",
   },
   hours: {
     heading: "Weekly hours",

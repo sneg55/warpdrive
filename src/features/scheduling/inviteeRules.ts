@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SCHEDULING_LIMITS as LIMITS } from "@/constants/scheduling";
+import { EMAIL_CODE_DIGITS, SCHEDULING_LIMITS as LIMITS } from "@/constants/scheduling";
 
 const PROBLEMS = ["missing", "too_long", "web_address", "hidden_character", "malformed"] as const;
 
@@ -37,6 +37,11 @@ export const inviteeAnswer = wellFormedText
   .trim()
   .max(LIMITS.answerMaxChars, because("too_long"))
   .refine((value) => !value.includes(NULL_CHARACTER), because("hidden_character"));
+
+export const inviteeCode = z
+  .string()
+  .trim()
+  .regex(new RegExp(`^\\d{${EMAIL_CODE_DIGITS}}$`), because("malformed"));
 
 export function problemOf(rule: z.ZodType<string>, value: string): InviteeProblem | null {
   const parsed = rule.safeParse(value);

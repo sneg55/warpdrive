@@ -206,6 +206,9 @@ export const SETTINGS_STRINGS = {
   requireLostReason: "Require a lost reason",
   requireLostReasonHelp:
     "When on, a deal can only be marked as lost with one of the reasons below. Has no effect while the list is empty.",
+  schedulerEnabled: "Meeting scheduler",
+  schedulerEnabledHelp:
+    "When off, nobody can create or share booking links, and the links people already have stop working. Meetings that are already booked stay, and invitees can still cancel them.",
   addLabel: "Add label",
   labelName: "Label name",
   color: "Color",

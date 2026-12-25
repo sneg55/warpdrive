@@ -19,6 +19,8 @@ export const RATE_LIMITS = {
     limit: SCHEDULING_LIMITS.bookingAndChangeRequestsPerHourPerLink,
     windowMs: HOUR,
   },
+  bookingCodeIp: { limit: SCHEDULING_LIMITS.emailCodeRequestsPerHourPerIp, windowMs: HOUR },
+  bookingCodeLink: { limit: SCHEDULING_LIMITS.emailCodeRequestsPerHourPerLink, windowMs: HOUR },
 } as const;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;

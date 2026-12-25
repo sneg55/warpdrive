@@ -6,6 +6,7 @@ import type { SchedulingLink, SchedulingShare } from "@/db/schema/scheduling";
 import { can } from "@/features/permissions/can";
 import { type HydratedActor, hydrateActor } from "@/server/hydrateActor";
 import { err, ok, type Result } from "@/types/result";
+import { isSchedulerOn } from "./companySwitch";
 
 export interface PublicLink {
   share: SchedulingShare;
@@ -22,7 +23,7 @@ export async function loadPublicLink(
   token: string,
   signal: AbortSignal,
 ): Promise<Result<PublicLink, AppError>> {
-  signal.throwIfAborted();
+  if (!(await isSchedulerOn(db, signal))) return linkUnavailable();
   const [found] = await db
     .select({
       share: getTableColumns(schedulingShares),

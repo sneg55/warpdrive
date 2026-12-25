@@ -6,7 +6,13 @@ import {
   SCHEDULING_LIMITS as LIMITS,
 } from "@/constants/scheduling";
 import { err, ok, type Result } from "@/types/result";
-import { inviteeAnswer, inviteeEmail, inviteeName, wellFormedText } from "./inviteeRules";
+import {
+  inviteeAnswer,
+  inviteeCode,
+  inviteeEmail,
+  inviteeName,
+  wellFormedText,
+} from "./inviteeRules";
 import { zoneInput } from "./schemas";
 
 export interface BookingRequest {
@@ -16,6 +22,7 @@ export interface BookingRequest {
   timeZone: string;
   answers: { fieldId: string; value: string }[];
   idempotencyKey: string;
+  code?: string;
 }
 
 function hasBookableYear(instant: Date): boolean {
@@ -40,6 +47,7 @@ const bookingRequestInput = z.object({
   timeZone: wellFormedText.pipe(zoneInput),
   answers: z.array(answer).max(LIMITS.inviteeFieldsMax),
   idempotencyKey: z.uuid(),
+  code: inviteeCode.optional(),
 });
 
 export type ParsedBooking = z.output<typeof bookingRequestInput>;

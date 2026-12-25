@@ -1,10 +1,14 @@
 import { redirect } from "next/navigation";
 import { EMAIL_CONNECT_PARAM } from "@/constants/emailConnect";
+import { isSchedulerOn } from "@/features/scheduling/companySwitch";
 import { SchedulerClient } from "@/features/scheduling/ui/SchedulerClient";
 import { SCHEDULER_STRINGS } from "@/features/scheduling/ui/strings";
 import { createContext } from "@/server/trpc/context";
 import { createCaller } from "@/server/trpc/root";
 import { ActivitiesToggle } from "../ActivitiesToggle";
+
+const READ_TIMEOUT_MS = 5_000;
+const ACTIVITIES_PATH = "/activities/list";
 
 export const metadata = { title: SCHEDULER_STRINGS.title };
 
@@ -15,6 +19,8 @@ export default async function SchedulerPage({
 }): Promise<React.ReactNode> {
   const ctx = await createContext();
   if (ctx.actor === null) redirect("/login");
+  if (!(await isSchedulerOn(ctx.db, AbortSignal.timeout(READ_TIMEOUT_MS))))
+    redirect(ACTIVITIES_PATH);
   const { scheduling } = createCaller(ctx);
   const [params, links, unsent] = await Promise.all([
     searchParams,

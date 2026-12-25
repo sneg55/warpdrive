@@ -1,4 +1,4 @@
-import { and, count, eq, gt, isNull } from "drizzle-orm";
+import { and, count, eq, gt, isNull, or } from "drizzle-orm";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { SCHEDULING_LIMITS } from "@/constants/scheduling";
 import { activities, schedulingBookings, schedulingLinks } from "@/db/schema";
@@ -8,6 +8,8 @@ import { err, ok, type Result } from "@/types/result";
 import { type Booked, findRepeat, insertBooking } from "./bookingInsert";
 import { resolveBookingRecords } from "./bookingRecords";
 import { matchAnswers, type ParsedBooking } from "./bookingRequest";
+import { isSchedulerOn } from "./companySwitch";
+import { codeRequired, codeWrong, spendEmailCode } from "./emailCodeStore";
 import { busyWindow, isLinkClosed, linkClosed, lockHost, slotsAgainst } from "./offered";
 import { linkUnavailable, type PublicLink } from "./publicLink";
 import { inviteeFieldsSchema } from "./schemas";
@@ -15,6 +17,7 @@ import { type Interval, parseColumn } from "./slots";
 
 interface Attempt extends Pick<PublicLink, "share" | "host"> {
   request: ParsedBooking;
+  emailCodeId: string | null;
   google: Interval[];
   asked: Interval;
   now: () => Date;
@@ -43,6 +46,11 @@ export async function currentLink(tx: DbOrTx, linkId: string, signal: AbortSigna
   return link;
 }
 
+const bookedOrCancelledByInvitee = or(
+  eq(schedulingBookings.status, "booked"),
+  eq(schedulingBookings.cancelledBy, "invitee"),
+);
+
 async function upcomingFor(
   tx: DbOrTx,
   a: { hostId: string; email: string; now: Date },
@@ -57,7 +65,7 @@ async function upcomingFor(
       and(
         eq(schedulingBookings.hostId, a.hostId),
         eq(schedulingBookings.inviteeEmail, a.email),
-        eq(schedulingBookings.status, "booked"),
+        bookedOrCancelledByInvitee,
         gt(activities.dueAt, a.now),
       ),
     );
@@ -67,7 +75,7 @@ async function upcomingFor(
 
 export async function bookInTransaction(
   tx: DbOrTx,
-  { share, host, request, google, asked, now }: Attempt,
+  { share, host, request, emailCodeId, google, asked, now }: Attempt,
   signal: AbortSignal,
 ): Promise<Result<Booked, AppError>> {
   await lockHost(tx, host.id);
@@ -76,7 +84,8 @@ export async function bookInTransaction(
   if (!repeat.ok) return repeat;
   if (repeat.value !== null) return ok(repeat.value);
   const link = await currentLink(tx, share.linkId, signal);
-  if (link === undefined) return linkUnavailable();
+  if (link === undefined || !(await isSchedulerOn(tx, signal))) return linkUnavailable();
+  if (link.requiresEmailCode && emailCodeId === null) return codeRequired();
   const fields = parseColumn(inviteeFieldsSchema, link.inviteeFields, link.id);
   const answers = matchAnswers(fields, request.answers);
   if (!answers.ok) return answers;
@@ -97,6 +106,9 @@ export async function bookInTransaction(
   if (!slots.some((slot) => slot.getTime() === request.start.getTime())) return slotTaken();
   const target = { email: request.email, dealId: share.dealId, personId: share.personId };
   const records = await resolveBookingRecords(tx, host, target, signal);
+  if (emailCodeId !== null && !(await spendEmailCode(tx, emailCodeId, at, signal))) {
+    return codeWrong();
+  }
   return insertBooking(
     tx,
     { shareId: share.id, hostId: host.id, link, request, answers: answers.value, records },

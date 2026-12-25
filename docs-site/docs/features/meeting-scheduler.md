@@ -11,7 +11,9 @@ becomes an [activity](./activities.md) in Warpdrive and an event on your Google 
 and Google emails the invite. The invitee needs no account.
 
 The scheduler is at `/activities/scheduler`, the **Meeting scheduler** tab next to
-**List** and **Calendar**. It lists your own links.
+**List** and **Calendar**. It lists your own links. An administrator can turn the scheduler
+off for the whole company, see
+[Company settings](../administration/company-settings.md#meeting-scheduler).
 
 ## Connecting Google Calendar
 
@@ -50,6 +52,8 @@ Both kinds have these settings:
 - **Location**, **Description**, **Company name** and **Footer**.
 - **Questions for the invitee**: up to 10 single-line questions, each optional or
   required. Name and email are always asked.
+- **Ask for an email code**, off by default, see
+  [Checking the invitee's email](#checking-the-invitees-email).
 
 A general link also has:
 
@@ -203,6 +207,22 @@ checked, you are asked once to look at the event yourself. The activity then sho
 If Google refuses to create a Meet link, the invite goes out without one and you are
 notified.
 
+## Checking the invitee's email
+
+Anybody who has a booking link can book with any email address, and Google then emails the
+invite to that address. To make sure the invitee owns it, turn on **Ask for an email code**
+on the link. It is off by default, and you can turn it on for links you already shared.
+
+With it on, the invitee fills in the form and chooses **Email me a code**. Warpdrive emails
+a 6-digit code from your Gmail. The meeting is booked, and the invite sent, only after they
+enter it.
+
+- A code works once, for one link and one address, and expires after 10 minutes. After 5
+  wrong tries it stops working and the invitee has to ask for a new one.
+- The email holds the code and your name, and nothing the visitor typed. You find it in
+  your Gmail's Sent mail and in the Warpdrive inbox.
+- Moving or cancelling a meeting needs no code.
+
 ## Limits on public booking
 
 | What | Per visitor address | Per link |
@@ -210,8 +230,14 @@ notified.
 | Loading times | 60 a minute | 300 a minute |
 | Opening a booking page | Counted with loading times | No limit |
 | Booking, rescheduling and cancelling | 10 an hour | 30 an hour |
+| Asking for an email code | 10 an hour | 30 an hour |
 
-An invitee email address can hold at most 3 upcoming meetings with the same owner.
+One mailbox gets at most 3 codes an hour, across all links. `jane+work@example.com` counts
+as `jane@example.com`, and dots in a Gmail address make no difference.
+
+An invitee email address can book at most 3 upcoming meetings with the same owner. A meeting
+the invitee cancelled still counts until its time has passed, so nobody can keep booking and
+cancelling to fill someone else's inbox with invites. A meeting you cancelled does not count.
 
 :::important
 **Behind a proxy**, the visitor's address must be the last entry of the

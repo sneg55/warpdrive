@@ -18,6 +18,7 @@ vi.mock("@/lib/trpc-client", () => ({
 }));
 vi.mock("./SaveAsTemplateDialog", () => ({ SaveAsTemplateDialog: () => null }));
 
+import { SchedulerOnProvider } from "@/features/scheduling/ui/SchedulerOnProvider";
 import { InsertToolbar } from "./InsertToolbar";
 
 afterEach(cleanup);
@@ -33,5 +34,16 @@ describe("InsertToolbar, the meeting scheduler button", () => {
       expect(classes).toContain(TOOLBAR_BUTTON_CLASS);
       expect(classes).not.toMatch(/\bh-8\b|text-sm|font-semibold/);
     }
+  });
+
+  it("is left out when the company has turned the scheduler off", () => {
+    render(
+      <SchedulerOnProvider on={false}>
+        <InsertToolbar onSubjectChange={vi.fn()} onBodyChange={vi.fn()} onInsertLink={vi.fn()} />
+      </SchedulerOnProvider>,
+    );
+
+    expect(screen.queryByRole("button", { name: "Meeting scheduler" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Insert field" })).toBeVisible();
   });
 });

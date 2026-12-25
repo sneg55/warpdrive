@@ -42,6 +42,7 @@ describe("a new draft", () => {
       footer: null,
       activityTypeId: TYPE,
       inviteeFields: [],
+      requiresEmailCode: false,
       timeZone: "Asia/Tokyo",
       weeklyHours: {
         1: nineToFive,

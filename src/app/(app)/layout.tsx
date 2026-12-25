@@ -26,6 +26,8 @@ import { IdentifyUser } from "@/features/observability/IdentifyUser";
 import { timed } from "@/features/observability/serverTiming";
 import { RealtimeUrlProvider } from "@/features/realtime/RealtimeUrlProvider";
 import { VersionBanner } from "@/features/release/ui/VersionBanner";
+import { isSchedulerOn } from "@/features/scheduling/companySwitch";
+import { SchedulerOnProvider } from "@/features/scheduling/ui/SchedulerOnProvider";
 import { CommandPalette } from "@/features/search/ui/CommandPalette";
 import { BaseCurrencyProvider } from "@/features/settings/BaseCurrencyProvider";
 import { readBaseCurrency } from "@/features/settings/readBaseCurrency";
@@ -45,10 +47,11 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
   const hasCsrf = jar.get(CSRF_COOKIE) !== undefined;
   const navExpanded = jar.get(NAV_PREF_COOKIE)?.value === "1";
   const actorId = ctx.actor.id;
-  const [prefs, baseCurrency] = await timed("layout.prefs", () =>
+  const [prefs, baseCurrency, schedulerOn] = await timed("layout.prefs", () =>
     Promise.all([
       getPreferencesForActor(db, actorId),
       readBaseCurrency(db, AbortSignal.timeout(8000)),
+      isSchedulerOn(db, AbortSignal.timeout(8000)),
     ]),
   );
   return (
@@ -73,31 +76,33 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
                 <XDmsEnabledProvider enabled={isXDmsEnabled()}>
                   <BaseCurrencyProvider currency={baseCurrency}>
                     <VideoCallLinkBaseProvider base={env.VIDEO_CALL_LINK_BASE ?? null}>
-                      <FollowUpPromptProvider>
-                        <div data-density={prefs.density} className="flex h-screen flex-col">
-                          <CsrfRefresher hasCsrf={hasCsrf} />
-                          {ctx.actor.type === "admin" && <VersionBanner />}
-                          <ReconnectBanner />
-                          <TopBar
-                            userId={ctx.actor.id}
-                            userName={ctx.actor.name}
-                            avatarUrl={ctx.actor.avatarUrl}
-                            appearance={parseAppearance(prefs.ui.appearance)}
-                          />
-                          <div className="flex min-h-0 flex-1">
-                            <LeftNav
-                              initialExpanded={navExpanded}
-                              inboxBadge={<InboxNavBadge selfActorId={ctx.actor.id} />}
+                      <SchedulerOnProvider on={schedulerOn}>
+                        <FollowUpPromptProvider>
+                          <div data-density={prefs.density} className="flex h-screen flex-col">
+                            <CsrfRefresher hasCsrf={hasCsrf} />
+                            {ctx.actor.type === "admin" && <VersionBanner />}
+                            <ReconnectBanner />
+                            <TopBar
+                              userId={ctx.actor.id}
+                              userName={ctx.actor.name}
+                              avatarUrl={ctx.actor.avatarUrl}
+                              appearance={parseAppearance(prefs.ui.appearance)}
                             />
-                            <main className="min-w-0 flex-1 overflow-auto bg-muted/70 p-6">
-                              {children}
-                            </main>
+                            <div className="flex min-h-0 flex-1">
+                              <LeftNav
+                                initialExpanded={navExpanded}
+                                inboxBadge={<InboxNavBadge selfActorId={ctx.actor.id} />}
+                              />
+                              <main className="min-w-0 flex-1 overflow-auto bg-muted/70 p-6">
+                                {children}
+                              </main>
+                            </div>
+                            <CommandPalette />
+                            <GlobalShortcuts />
+                            <Toaster />
                           </div>
-                          <CommandPalette />
-                          <GlobalShortcuts />
-                          <Toaster />
-                        </div>
-                      </FollowUpPromptProvider>
+                        </FollowUpPromptProvider>
+                      </SchedulerOnProvider>
                     </VideoCallLinkBaseProvider>
                   </BaseCurrencyProvider>
                 </XDmsEnabledProvider>

@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
+  bigserial,
+  boolean,
   check,
   date,
   index,
@@ -56,6 +58,7 @@ export const schedulingLinks = pgTable(
       .notNull()
       .references(() => activityTypes.id),
     inviteeFields: jsonb("invitee_fields").$type<InviteeField[]>().notNull().default([]),
+    requiresEmailCode: boolean("requires_email_code").notNull().default(false),
     timeZone: text("time_zone").notNull(),
     weeklyHours: jsonb("weekly_hours").$type<WeeklyHours>(),
     bufferBeforeMinutes: integer("buffer_before_minutes")
@@ -159,6 +162,28 @@ export const schedulingBookings = pgTable(
     index("scheduling_bookings_link_idx").on(t.linkId),
     index("scheduling_bookings_host_idx").on(t.hostId),
     index("scheduling_bookings_invitee_email_idx").on(t.inviteeEmail),
+  ],
+);
+
+export const schedulingEmailCodes = pgTable(
+  "scheduling_email_codes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sequence: bigserial("sequence", { mode: "number" }).notNull(),
+    linkId: uuid("link_id")
+      .notNull()
+      .references(() => schedulingLinks.id),
+    email: citext("email").notNull(),
+    mailbox: citext("mailbox").notNull(),
+    codeHash: text("code_hash").notNull(),
+    wrongGuesses: integer("wrong_guesses").notNull().default(0),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("scheduling_email_codes_link_email_idx").on(t.linkId, t.email),
+    index("scheduling_email_codes_mailbox_idx").on(t.mailbox),
   ],
 );
 

@@ -6,7 +6,13 @@ const NO_GOOGLE = SCHEDULER_STRINGS.connection.needsGmail.google_not_configured;
 const NO_GMAIL = SCHEDULER_STRINGS.connection.needsGmail.no_mailbox;
 const CONNECT_FIRST = "Connect Google Calendar on the Meeting scheduler page first.";
 
+const SWITCHED_OFF = {
+  [ERROR_IDS.SCHED_SWITCHED_OFF]:
+    "The meeting scheduler has been turned off for your company. Reload the page.",
+};
+
 const LINK_ERRORS = {
+  ...SWITCHED_OFF,
   [ERROR_IDS.SCHED_CALENDAR_NOT_CONNECTED]: CONNECT_FIRST,
   [ERROR_IDS.SCHED_LINK_NOT_FOUND]: SCHEDULER_STRINGS.editor.gone,
   [ERROR_IDS.ACTIVITY_TYPE_INVALID]: SCHEDULER_STRINGS.problems.archivedType,
@@ -36,6 +42,7 @@ export const SHARE_COPY: ActionFailureCopy = {
   unconfirmed: "the link was shared",
   check: "Choose it again.",
   byErrorId: {
+    ...SWITCHED_OFF,
     [ERROR_IDS.SCHED_LINK_NOT_FOUND]: "This link was deleted. Choose another one.",
     [ERROR_IDS.DEAL_NOT_FOUND]: "You can no longer see this deal. Reload the page.",
     [ERROR_IDS.CONTACT_NOT_FOUND]: "You can no longer see this person. Reload the page.",
@@ -48,6 +55,7 @@ export const CONNECT_COPY: ActionFailureCopy = {
   unconfirmed: "that Google can be opened",
   check: "Try again.",
   byErrorId: {
+    ...SWITCHED_OFF,
     [ERROR_IDS.GMAIL_NOT_CONFIGURED]: NO_GOOGLE,
     [ERROR_IDS.SCHED_CALENDAR_NOT_CONNECTED]: NO_GMAIL,
   },

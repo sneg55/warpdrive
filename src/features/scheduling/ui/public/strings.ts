@@ -1,5 +1,5 @@
 import { ERROR_IDS } from "@/constants/errorIds";
-import { SCHEDULING_LIMITS } from "@/constants/scheduling";
+import { EMAIL_CODE_DIGITS, SCHEDULING_LIMITS } from "@/constants/scheduling";
 import type { PublicFailure } from "./publicApi";
 
 export const PUBLIC_STRINGS = {
@@ -13,11 +13,15 @@ export const PUBLIC_STRINGS = {
   failed: "Something went wrong. Try again.",
   taken: "That time was just taken. Pick another one.",
   invalid: "Check the details and try again.",
+  codeWrong: "That code is wrong or has expired. Try again or get a new one.",
+  tooManyCodes:
+    "Too many codes were sent to this address. Use the newest one, or try again in an hour.",
+  codeNotSent: "The code could not be sent. Try again.",
   questionsChanged: "The questions have changed. Please check your answers.",
   cancelled: "This meeting was cancelled.",
   started: "This meeting has already started.",
   tooManyBookings: (hostName: string) =>
-    `You already have ${SCHEDULING_LIMITS.upcomingBookingsMaxPerInvitee} upcoming meetings with ${hostName}. Cancel or move one of them first.`,
+    `You've already booked ${SCHEDULING_LIMITS.upcomingBookingsMaxPerInvitee} upcoming meetings with ${hostName}, counting any you cancelled. You can book again once one of those times has passed.`,
   tryAgain: "Try again",
   duration: (minutes: number) => `${minutes} min`,
   video: { none: null, google_meet: "Google Meet", fixed_url: "Video call" },
@@ -38,6 +42,12 @@ export const PUBLIC_STRINGS = {
     email: "Email",
     submit: (slot: string) => `Book ${slot}`,
     submitting: "Booking",
+    sendCode: "Email me a code",
+    sendingCode: "Sending the code",
+    resendCode: "Send a new code",
+    code: "Code",
+    codeSent: (email: string) => `We sent a ${EMAIL_CODE_DIGITS}-digit code to ${email}.`,
+    codeInvalid: `Enter the ${EMAIL_CODE_DIGITS}-digit code.`,
     nameMissing: "Enter your name.",
     emailMissing: "Enter your email address.",
     emailInvalid: "Enter a valid email address.",
@@ -86,6 +96,9 @@ const MESSAGE_BY_ID: ReadonlyMap<string | null, string> = new Map<string | null,
   [ERROR_IDS.SCHED_LINK_CLOSED, PUBLIC_STRINGS.closed],
   [ERROR_IDS.SCHED_BOOKING_CANCELLED, PUBLIC_STRINGS.cancelled],
   [ERROR_IDS.SCHED_BOOKING_STARTED, PUBLIC_STRINGS.started],
+  [ERROR_IDS.SCHED_CODE_WRONG, PUBLIC_STRINGS.codeWrong],
+  [ERROR_IDS.SCHED_TOO_MANY_CODES, PUBLIC_STRINGS.tooManyCodes],
+  [ERROR_IDS.SCHED_CODE_NOT_SENT, PUBLIC_STRINGS.codeNotSent],
   [ERROR_IDS.SCHED_RATE_LIMITED, PUBLIC_STRINGS.tooManyRequests],
 ]);
 

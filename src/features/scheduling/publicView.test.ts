@@ -82,10 +82,12 @@ describe("publicLinkView", () => {
       location: null,
       companyName: null,
       footer: null,
+      requiresEmailCode: false,
       videoMode: "fixed_url",
       inviteeFields: [{ id: "size", label: "Company size", required: false }],
     });
-    expect(Object.keys(view)).toHaveLength(9);
+    expect(Object.keys(view)).toHaveLength(10);
+    expect(view.requiresEmailCode).toBe(false);
     expect(JSON.stringify(view)).not.toContain("hidden-room");
   });
 });
@@ -112,6 +114,7 @@ describe("publicBookingView", () => {
       hostIsTold: false,
     });
     expect(flags({ link: { ...source.link, deletedAt: NOW } })).toEqual([false, true, false]);
+    expect(flags({ schedulerOn: false })).toEqual([false, true, false]);
     expect(flags(cancelled)).toEqual([false, false, true]);
     expect(flags(cancelled, started)).toEqual([false, false, true]);
     expect(flags({ activity: { ...source.activity, deletedAt: NOW } })).toEqual([

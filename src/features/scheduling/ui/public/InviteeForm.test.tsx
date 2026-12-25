@@ -23,6 +23,8 @@ function open(first: InviteeDraft = EMPTY_DRAFT, pending = false) {
         clock={CLOCK}
         draft={draft}
         onDraftChange={setDraft}
+        code={{ state: "unneeded" }}
+        onResendCode={vi.fn()}
         pending={pending}
         failure={null}
         onBack={vi.fn()}
@@ -35,7 +37,7 @@ function open(first: InviteeDraft = EMPTY_DRAFT, pending = false) {
 }
 
 const submit = () => userEvent.click(screen.getByRole("button", { name: /^Book/ }));
-const filled = { name: "Jane", email: "jane@example.com", answers: { size: "50" } };
+const filled = { name: "Jane", email: "jane@example.com", answers: { size: "50" }, code: "" };
 
 describe("InviteeForm", () => {
   it("lists name, email, then the link's fields in order, with required ones marked", () => {

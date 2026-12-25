@@ -23,6 +23,7 @@ export const linkView: PublicLinkView = {
   companyName: "Acme",
   footer: "See you soon",
   videoMode: "google_meet",
+  requiresEmailCode: false,
   inviteeFields: [
     { id: "size", label: "Company size", required: true },
     { id: "topic", label: "Topic", required: false },

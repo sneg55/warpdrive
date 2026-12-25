@@ -134,7 +134,7 @@ describe("BookingPage", () => {
     [
       "E_SCHED_006",
       429,
-      "You already have 3 upcoming meetings with Nick Sawinyh. Cancel or move one of them first.",
+      "You've already booked 3 upcoming meetings with Nick Sawinyh, counting any you cancelled. You can book again once one of those times has passed.",
     ],
     ["E_SCHED_018", 429, "Too many attempts from your network. Try again later."],
     ["E_API_999", 400, "Something went wrong. Try again."],

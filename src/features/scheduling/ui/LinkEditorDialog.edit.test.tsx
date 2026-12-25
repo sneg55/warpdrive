@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ViewerTimeZoneProvider } from "@/lib/useViewerZone";
 import type { ActionResult } from "@/types/actionResult";
@@ -131,4 +132,18 @@ it("keeps what was typed when a later refresh fails", async () => {
   server.answers.listTypes = { ...server.answers.listTypes, isError: true };
   rerender(editor());
   expect(screen.getByLabelText("Meeting name")).toHaveValue("Demo");
+});
+
+it("shows whether the link asks for an email code, and saves the change", async () => {
+  server.answers.link = { data: storedLink({ requiresEmailCode: true }) };
+  render(editor());
+  const toggle = screen.getByRole("switch", { name: "Ask for an email code" });
+  expect(toggle).toBeChecked();
+  await userEvent.click(toggle);
+  await press("Save");
+  await waitFor(() => expect(onSaved).toHaveBeenCalled());
+  expect(actions.updateLinkAction).toHaveBeenCalledWith(
+    { id: LINK_ID, input: expect.objectContaining({ requiresEmailCode: false }) },
+    "csrf",
+  );
 });

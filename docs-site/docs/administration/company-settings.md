@@ -45,6 +45,18 @@ prompt for a reason. To record one, close the deal from the deal page instead.
 `/settings/company/activities` manages the activity types available when scheduling,
 such as call, meeting, and task.
 
+## Meeting scheduler
+
+The **Meeting scheduler** switch on the same page turns the
+[meeting scheduler](../features/meeting-scheduler.md) on or off for everyone. It is on
+by default. When it is off:
+
+- The **Meeting scheduler** tab and its buttons on deals, people and the email composer
+  are hidden.
+- Booking links stop working. They work again when you turn the scheduler back on.
+- Meetings that are already booked stay, and changes to them still reach Google
+  Calendar. Invitees can cancel them but not move them.
+
 ## Pipelines
 
 `/settings/company/pipelines` lists pipelines. Stages are edited from the pipeline

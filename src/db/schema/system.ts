@@ -49,6 +49,7 @@ export const settings = pgTable(
       .default(sql`'{"deal":"group","person":"all","organization":"all"}'::jsonb`),
     emailTrackingDefaultEnabled: boolean("email_tracking_default_enabled").notNull().default(false),
     requireLostReason: boolean("require_lost_reason").notNull().default(false),
+    schedulerEnabled: boolean("scheduler_enabled").notNull().default(true),
     bootstrappedAt: timestamp("bootstrapped_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })

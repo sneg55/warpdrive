@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { BLOCK_CLASS } from "@/features/observability/replayMasking";
 import { useCopyToClipboard } from "@/lib/clipboard/useCopyToClipboard";
 import { cn } from "@/lib/utils";
+import { useSchedulerOn } from "./SchedulerOnProvider";
 import { ShareLinkMenu } from "./ShareLinkMenu";
 import { ShareNotice } from "./ShareNotice";
 import { SCHEDULER_STRINGS } from "./strings";
@@ -21,6 +22,7 @@ export function RecordShareButton({
 }): React.ReactNode {
   const { copy } = useCopyToClipboard();
   const [uncopied, setUncopied] = useState<string | null>(null);
+  const schedulerOn = useSchedulerOn();
 
   async function deliver(url: string): Promise<void> {
     const result = await copy(url);
@@ -28,6 +30,7 @@ export function RecordShareButton({
     if (result.ok) toast.success(dealId === null ? T.copiedForPerson : T.copiedForDeal);
   }
 
+  if (!schedulerOn) return null;
   return (
     <ShareNotice
       open={uncopied !== null}

@@ -160,6 +160,32 @@ describe("book refuses what it cannot serve", () => {
     expect(await refusal(deps, token, { ...fourth, email: "other@example.com" })).toBe("booked");
   });
 
+  it("still counts an upcoming meeting the invitee cancelled", async () => {
+    const { host, link, token, deps } = await setup();
+    const seed = { linkId: link.id, hostId: host.id, typeId: meeting };
+    const cancelled = { status: "cancelled", cancelledBy: "invitee" } as const;
+    for (const time of ["10:00", "11:00", "12:00"]) {
+      await insertBooking(h.db, { ...seed, ...cancelled, dueAt: new Date(at(time)) });
+    }
+
+    expect(await refusal(deps, token, { start: at("13:00") })).toBe(
+      ERROR_IDS.SCHED_TOO_MANY_BOOKINGS,
+    );
+  });
+
+  it("does not count a cancelled meeting that has passed or that the host cancelled", async () => {
+    const { host, link, token, deps } = await setup();
+    const seed = { linkId: link.id, hostId: host.id, typeId: meeting };
+    const byInvitee = { status: "cancelled", cancelledBy: "invitee" } as const;
+    const byHost = { status: "cancelled", cancelledBy: "owner" } as const;
+    for (const time of ["10:00", "11:00", "12:00"]) {
+      await insertBooking(h.db, { ...seed, ...byInvitee, dueAt: new Date(at(time, "01")) });
+      await insertBooking(h.db, { ...seed, ...byHost, dueAt: new Date(at(time)) });
+    }
+
+    expect(await refusal(deps, token, { start: at("13:00") })).toBe("booked");
+  });
+
   it("counts the per-email limit for each host on its own", async () => {
     const full = await setup();
     const seed = { linkId: full.link.id, hostId: full.host.id, typeId: meeting };

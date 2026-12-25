@@ -18,11 +18,12 @@ export interface BookingDetails {
   timeZone: string;
   answers: { fieldId: string; value: string }[];
   idempotencyKey: string;
+  code?: string;
 }
 
 const refusalSchema = z.object({ error: z.object({ id: z.string() }) });
 const slotsSchema = z.object({ slots: z.array(z.iso.datetime()) });
-const cancelledSchema = z.object({ ok: z.literal(true) });
+const doneSchema = z.object({ ok: z.literal(true) });
 const bookingSchema = z.object({
   booking: z.object({
     meetingName: z.string(),
@@ -89,6 +90,16 @@ export async function fetchSlots(
   return answer.ok ? ok(answer.value.slots) : answer;
 }
 
+export async function requestEmailCode(
+  token: string,
+  email: string,
+  signal: AbortSignal,
+): Promise<PublicAnswer<true>> {
+  const path = `${bookingApiPath(token)}/code`;
+  const answer = await ask({ path, init: post({ email }), schema: doneSchema }, signal);
+  return answer.ok ? ok(true) : answer;
+}
+
 export async function bookMeeting(
   token: string,
   details: BookingDetails,
@@ -114,6 +125,6 @@ export async function cancelMeeting(
   signal: AbortSignal,
 ): Promise<PublicAnswer<true>> {
   const path = `${manageApiPath(token)}/cancel`;
-  const answer = await ask({ path, init: post(), schema: cancelledSchema }, signal);
+  const answer = await ask({ path, init: post(), schema: doneSchema }, signal);
   return answer.ok ? ok(true) : answer;
 }

@@ -20,6 +20,7 @@ export const REQUEST_TIMEOUT_MS = 20_000;
 const LIMITS_BY_KIND = {
   slots: { ip: "bookingSlotsIp", link: "bookingSlotsLink" },
   write: { ip: "bookingWriteIp", link: "bookingWriteLink" },
+  code: { ip: "bookingCodeIp", link: "bookingCodeLink" },
 } as const satisfies Record<string, { ip: RateLimitName; link: RateLimitName }>;
 
 const SHOWN_IDS: ReadonlySet<ErrorId> = new Set<ErrorId>([
@@ -32,6 +33,10 @@ const SHOWN_IDS: ReadonlySet<ErrorId> = new Set<ErrorId>([
   ERROR_IDS.SCHED_BOOKING_CANCELLED,
   ERROR_IDS.SCHED_BOOKING_STARTED,
   ERROR_IDS.SCHED_RATE_LIMITED,
+  ERROR_IDS.SCHED_CODE_REQUIRED,
+  ERROR_IDS.SCHED_CODE_WRONG,
+  ERROR_IDS.SCHED_TOO_MANY_CODES,
+  ERROR_IDS.SCHED_CODE_NOT_SENT,
   ERROR_IDS.API_MEDIA_TYPE,
   ERROR_IDS.API_BODY_MALFORMED,
   ERROR_IDS.API_BODY_NUL_CHARACTER,

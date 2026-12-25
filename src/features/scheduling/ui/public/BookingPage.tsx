@@ -16,6 +16,7 @@ import { SlotPicker } from "./SlotPicker";
 import { changeFailureMessage } from "./strings";
 import { Unavailable } from "./Unavailable";
 import { useBookMeeting } from "./useBookMeeting";
+import { useEmailCode } from "./useEmailCode";
 import { type BookableWindow, useSlotPicker } from "./useSlotPicker";
 import { useStepHistory } from "./useStepHistory";
 
@@ -56,20 +57,36 @@ export function BookingPage({
     return true;
   });
 
+  function explain(refused: PublicFailure): void {
+    setFailure(refused);
+    if (refused.id === ERROR_IDS.SCHED_QUESTIONS_CHANGED) {
+      reloadQuestions(() => router.refresh());
+    }
+    if (refused.id === ERROR_IDS.SCHED_LINK_CLOSED) {
+      setRefusedAsClosed(true);
+      leaveStep();
+    }
+  }
+
+  const email = draft.email.trim();
+  const emailCode = useEmailCode(token, {
+    needed: view.requiresEmailCode,
+    onSent: () => setDraft((before) => ({ ...before, code: "" })),
+    onFailure: explain,
+  });
+  const code = emailCode.stateFor(email);
+
   const { pending, book } = useBookMeeting(token, (answer, sentStart) => {
     if (answer.ok) {
       setBooked(answer.value);
       leaveStep();
       return;
     }
-    setFailure(answer.error);
-    if (answer.error.id === ERROR_IDS.SCHED_QUESTIONS_CHANGED) {
-      reloadQuestions(() => router.refresh());
+    if (answer.error.id === ERROR_IDS.SCHED_CODE_REQUIRED) {
+      emailCode.demand(email);
+      return;
     }
-    if (answer.error.id === ERROR_IDS.SCHED_LINK_CLOSED) {
-      setRefusedAsClosed(true);
-      leaveStep();
-    }
+    explain(answer.error);
     if (answer.error.id === ERROR_IDS.SCHED_SLOT_TAKEN) {
       picker.dropTaken(sentStart);
       setStart(null);
@@ -108,6 +125,11 @@ export function BookingPage({
         clock={picker.clock}
         draft={draft}
         onDraftChange={setDraft}
+        code={code}
+        onResendCode={() => {
+          setFailure(null);
+          emailCode.request(email);
+        }}
         pending={pending || reloading}
         failure={message}
         onBack={() => {
@@ -116,12 +138,17 @@ export function BookingPage({
         }}
         onSubmit={() => {
           setFailure(null);
+          if (code.state === "unsent") {
+            emailCode.request(email);
+            return;
+          }
           book({
             start,
             name: draft.name.trim(),
-            email: draft.email.trim(),
+            email,
             timeZone: zone,
             answers: answersOf(view.inviteeFields, draft),
+            ...(code.state === "sent" ? { code: draft.code.trim() } : {}),
           });
         }}
       />

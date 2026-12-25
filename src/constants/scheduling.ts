@@ -16,6 +16,7 @@ export const SCHEDULING_PAGE_PATH = "/activities/scheduler";
 export const BOOKING_PAGE_PREFIX = "/book/";
 export const MANAGE_PAGE_PREFIX = "/booking/";
 export const SHARE_TOKEN_BYTES = 32;
+export const EMAIL_CODE_DIGITS = 6;
 export const SHARE_CODE_CHARS = 10;
 export const SHARE_CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 export const MEET_POLL_ATTEMPTS = 5;
@@ -93,6 +94,11 @@ export const SCHEDULING_LIMITS = {
   bookingAndChangeRequestsPerHourPerIp: 10,
   bookingAndChangeRequestsPerHourPerLink: 30,
   upcomingBookingsMaxPerInvitee: 3,
+  emailCodeMinutes: 10,
+  emailCodeWrongGuessesMax: 5,
+  emailCodesPerHourPerMailbox: 3,
+  emailCodeRequestsPerHourPerIp: 10,
+  emailCodeRequestsPerHourPerLink: 30,
   inviteeNameMaxChars: 100,
   answerMaxChars: 500,
 } as const;

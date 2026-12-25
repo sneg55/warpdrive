@@ -39,6 +39,7 @@ export interface LinkDraft {
   activityTypeId: string;
   typeWasArchived: boolean;
   inviteeFields: InviteeField[];
+  requiresEmailCode: boolean;
   timeZone: string;
   week: WeekDraft;
   bufferBefore: string;
@@ -97,6 +98,7 @@ export function newDraft(
     activityTypeId: defaults.activityTypeId ?? "",
     typeWasArchived: false,
     inviteeFields: [],
+    requiresEmailCode: false,
     timeZone: defaults.timeZone,
     week: workingWeek(),
     bufferBefore: String(LIMITS.bufferDefaultMinutes),
@@ -130,6 +132,7 @@ export function draftOfLink(link: StoredLink & { activityTypeArchived: boolean }
     activityTypeId: activityTypeArchived ? "" : link.activityTypeId,
     typeWasArchived: activityTypeArchived,
     inviteeFields: link.inviteeFields,
+    requiresEmailCode: link.requiresEmailCode,
     timeZone: link.timeZone,
     week,
     bufferBefore: String(link.bufferBeforeMinutes),
@@ -175,6 +178,7 @@ export function toLinkInput(draft: LinkDraft): LinkInput {
     footer: draft.footer,
     activityTypeId: draft.activityTypeId,
     inviteeFields: draft.inviteeFields,
+    requiresEmailCode: draft.requiresEmailCode,
   };
   if (draft.kind === "specific") {
     return { ...common, kind: "specific", offeredStarts: draft.offeredStarts };

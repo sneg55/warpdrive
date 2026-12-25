@@ -7,7 +7,7 @@ const good = { name: "Jane Doe", email: "jane@example.com", size: "50" };
 
 function formMessage(patch: Partial<typeof good>): string | null {
   const { name, email, size } = { ...good, ...patch };
-  const rows = formRows(FIELDS, { name, email, answers: { size } });
+  const rows = formRows(FIELDS, { name, email, answers: { size }, code: "" });
   return rows.map(problemWith).find((problem) => problem !== null) ?? null;
 }
 

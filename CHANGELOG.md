@@ -2,6 +2,17 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.46.0 - 2026-12-25
+
+### Added
+
+- **scheduler**: let a booking link ask invitees for an emailed code
+- **scheduler**: add a company switch that turns the meeting scheduler off
+
+### Fixed
+
+- **scheduler**: count cancelled meetings toward the per-invitee booking cap
+
 ## 2.45.1 - 2026-12-25
 
 ### Fixed

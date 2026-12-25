@@ -14,7 +14,7 @@ const P = SCHEDULER_STRINGS.problems;
 type InputOf<K extends LinkInput["kind"]> = Extract<LinkInput, { kind: K }>;
 export type ProblemField = Exclude<
   keyof InputOf<"general"> | keyof InputOf<"specific">,
-  "kind" | "inviteeFields"
+  "kind" | "inviteeFields" | "requiresEmailCode"
 >;
 
 export interface LinkProblems {

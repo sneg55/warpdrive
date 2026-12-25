@@ -8,6 +8,7 @@ export interface SettingsPatch {
   companyName?: string | null;
   emailTrackingDefaultEnabled?: boolean;
   requireLostReason?: boolean;
+  schedulerEnabled?: boolean;
 }
 
 export async function syncBaseCurrency(
@@ -45,6 +46,7 @@ export async function updateSettings(
     set.emailTrackingDefaultEnabled = patch.emailTrackingDefaultEnabled;
   }
   if (patch.requireLostReason !== undefined) set.requireLostReason = patch.requireLostReason;
+  if (patch.schedulerEnabled !== undefined) set.schedulerEnabled = patch.schedulerEnabled;
 
   const [row] = await db
     .insert(settings)

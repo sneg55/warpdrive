@@ -20,6 +20,7 @@ function link(overrides: Partial<SchedulingLink> = {}): SchedulingLink {
     footer: null,
     activityTypeId: "type",
     inviteeFields: [],
+    requiresEmailCode: false,
     timeZone: "UTC",
     weeklyHours: hours(["1"], [540, 660]),
     bufferBeforeMinutes: 0,

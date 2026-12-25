@@ -1,6 +1,7 @@
 "use client";
 import type React from "react";
 import { Select } from "@/components/ui/Select";
+import { ToggleField } from "@/components/ui/ToggleField";
 import { VIDEO_MODE } from "@/constants/scheduling";
 import { Field, LongTextField, TextField } from "./Field";
 import { InviteeFieldsEditor } from "./InviteeFieldsEditor";
@@ -109,6 +110,16 @@ export function DetailsFields({
         problems={problems.questions}
         onChange={(inviteeFields) => change({ inviteeFields })}
       />
+      <div className="space-y-1">
+        <ToggleField
+          control="switch"
+          label={T.emailCode}
+          checked={draft.requiresEmailCode}
+          onCheckedChange={(requiresEmailCode) => change({ requiresEmailCode })}
+          className="text-sm font-medium"
+        />
+        <p className="text-sm text-muted-foreground">{T.emailCodeHint}</p>
+      </div>
     </div>
   );
 }

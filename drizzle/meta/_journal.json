@@ -701,6 +701,20 @@
       "when": 1798213670035,
       "tag": "0099_sent_message_id",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1798227799005,
+      "tag": "0100_scheduler_enabled",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1798228166184,
+      "tag": "0101_scheduling_email_codes",
+      "breakpoints": true
     }
   ]
 }

@@ -5,11 +5,15 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const signedIn = vi.hoisted(() => ({ actor: null as { id: string } | null }));
 const seen = vi.hoisted(() => vi.fn());
+const company = vi.hoisted(() => ({ schedulerOn: true }));
 
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
     throw new TypeError(`redirected to ${path}`);
   },
+}));
+vi.mock("@/features/scheduling/companySwitch", () => ({
+  isSchedulerOn: () => Promise.resolve(company.schedulerOn),
 }));
 vi.mock("@/server/trpc/context", () => ({ createContext: () => Promise.resolve(signedIn) }));
 vi.mock("@/server/trpc/root", () => ({
@@ -30,6 +34,7 @@ vi.mock("@/features/scheduling/ui/SchedulerClient", () => ({
 import SchedulerPage, { metadata } from "./page";
 
 beforeEach(() => {
+  company.schedulerOn = true;
   signedIn.actor = { id: "u1" };
 });
 afterEach(() => {
@@ -64,4 +69,9 @@ it("ignores a repeated or missing connect value", async () => {
 it("sends a signed-out visitor to the login page", async () => {
   signedIn.actor = null;
   await expect(page()).rejects.toThrow("redirected to /login");
+});
+
+it("goes to the activity list when the company has turned the scheduler off", async () => {
+  company.schedulerOn = false;
+  await expect(page()).rejects.toThrow("redirected to /activities/list");
 });
