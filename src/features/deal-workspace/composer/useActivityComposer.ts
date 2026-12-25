@@ -57,7 +57,9 @@ export function useActivityComposer(props: ActivityComposerProps) {
     personName,
   );
 
-  const zone = useResolvedZone();
+  const currentZone = useResolvedZone();
+  const [openedZone] = useState(currentZone);
+  const zone = editing === null ? currentZone : openedZone;
   const [opened, setOpened] = useState(() => (editing === null ? null : draftOf(editing, zone)));
 
   const [typeId, setTypeId] = useState(opened?.typeId ?? "");
@@ -100,7 +102,14 @@ export function useActivityComposer(props: ActivityComposerProps) {
     setLinks((prev) => ({ ...prev, [kind]: id }));
   }
 
-  const busy = useComposerAvailability({ ownerId, startDate, startTime, endDate, endTime });
+  const busy = useComposerAvailability({
+    ownerId,
+    startDate,
+    startTime,
+    endDate,
+    endTime,
+    zone,
+  });
 
   const effectiveTypeId = typeId === "" ? (types[0]?.id ?? "") : typeId;
   const typeName = types.find((t) => t.id === effectiveTypeId)?.name ?? "";

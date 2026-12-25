@@ -40,7 +40,8 @@ export function ActivityEditModal({
   onSaved,
   onMarkedDone,
 }: Props): React.ReactNode {
-  const zone = useResolvedZone();
+  const currentZone = useResolvedZone();
+  const [zone] = useState(currentZone);
   const typesQ = trpc.activities.listTypes.useQuery();
   const invalidateActivityLists = useInvalidateActivityLists();
   const types = typesQ.data ?? [];

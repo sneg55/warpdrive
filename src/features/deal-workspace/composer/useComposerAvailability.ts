@@ -1,6 +1,5 @@
 "use client";
 import { trpc } from "@/lib/trpc-client";
-import { useResolvedZone } from "@/lib/useViewerZone";
 import { availabilityWindow } from "./composerHelpers";
 
 interface Params {
@@ -9,6 +8,7 @@ interface Params {
   startTime: string;
   endDate: string;
   endTime: string;
+  zone: string;
 }
 
 export function useComposerAvailability({
@@ -17,8 +17,8 @@ export function useComposerAvailability({
   startTime,
   endDate,
   endTime,
+  zone,
 }: Params): boolean {
-  const zone = useResolvedZone();
   const { from, to } = availabilityWindow(startDate, startTime, endDate, endTime, zone);
   const q = trpc.activities.availability.useQuery(
     { userId: ownerId === "" ? null : ownerId, from: from ?? "", to: to ?? from ?? "" },
