@@ -2,6 +2,16 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.45.0 - 2026-12-25
+
+### Added
+
+- **settings**: add an Export data page
+
+### Fixed
+
+- **dates**: make the profile timezone the single source of truth
+
 ## 2.44.0 - 2026-12-25
 
 ### Added
