@@ -1,3 +1,5 @@
+import { unescapeFormula } from "./csvSafe";
+
 export interface ParsedCsv {
   headers: string[];
   rows: Record<string, string>[];
@@ -75,11 +77,11 @@ export function parseCsv(text: string): ParsedCsv {
   const records = splitRecords(text).filter((r) => !isBlank(r));
   const [headerRow, ...dataRows] = records;
   if (headerRow === undefined) return { headers: [], rows: [] };
-  const headers = headerRow.map((h) => h.trim());
+  const headers = headerRow.map((h) => unescapeFormula(h.trim()));
   const rows = dataRows.map((cells) => {
     const obj: Record<string, string> = {};
     headers.forEach((header, idx) => {
-      obj[header] = (cells[idx] ?? "").trim();
+      obj[header] = unescapeFormula((cells[idx] ?? "").trim());
     });
     return obj;
   });

@@ -1,4 +1,5 @@
 import { DOCS_SITE_URL } from "./docs";
+import { EXPORT_STRINGS } from "./exportStrings";
 import { IMPORTER_STRINGS } from "./importerStrings";
 
 export const SETTINGS_STRINGS = {
@@ -153,6 +154,7 @@ export const SETTINGS_STRINGS = {
   emailTemplates: "Email templates",
   signatures: "Signatures",
   importData: "Import data",
+  exportData: "Export data",
   companyGeneral: "General",
   companyName: "Company name",
   baseCurrency: "Base currency",
@@ -261,4 +263,5 @@ export const SETTINGS_STRINGS = {
     none: "None",
   },
   importer: IMPORTER_STRINGS,
+  exporter: EXPORT_STRINGS,
 } as const;
