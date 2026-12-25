@@ -19,6 +19,7 @@ import type { PermSetUser } from "@/features/permissions/effective";
 import { assertReferenceVisible } from "@/features/permissions/referenceCheck";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { err, ok, type Result } from "@/types/result";
+import { doneColumns } from "./activityDone";
 import { recomputeDealActivityDates } from "./nextActivity";
 import { scheduleReminder } from "./reminders";
 import { type ActivityCreateInput, activityCreateInput } from "./schemas";
@@ -246,7 +247,7 @@ export async function completeActivity(
 
     const [row] = await tx
       .update(activities)
-      .set({ done, doneAt: done ? new Date() : null })
+      .set(doneColumns(done))
       .where(and(eq(activities.id, id), eq(activities.done, !done)))
       .returning();
 

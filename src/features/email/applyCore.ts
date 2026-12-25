@@ -9,6 +9,7 @@ import { upsertAppliedThread } from "./applyThread";
 import { mailboxVisibility } from "./mailboxVisibility";
 import { sanitizeParsedMessage } from "./messageSanitize";
 import type { ParsedMessage } from "./mimeParse";
+import { keepPrivateSendPrivate, sentAsPrivate } from "./sentAsPrivate";
 
 export interface ApplyArgs {
   db: Db;
@@ -61,9 +62,16 @@ export async function applyOne(
   args.touchedThreadIds?.add(parsed.threadId);
 
   const inserted = await args.db.transaction(async (tx) => {
+    const isPrivateSend = await sentAsPrivate(tx, args.accountId, parsed, args.signal);
     const thread = await upsertAppliedThread(
       tx,
-      { accountId: args.accountId, visible, importedAt: args.importedAt, signal: args.signal },
+      {
+        accountId: args.accountId,
+        visible,
+        importedAt: args.importedAt,
+        isPrivateSend,
+        signal: args.signal,
+      },
       parsed,
     );
     const direction =
@@ -88,6 +96,7 @@ export async function applyOne(
     args.signal.throwIfAborted();
     const insertedRow = msgRows.rows[0] as { id: string } | undefined;
     const inserted = insertedRow !== undefined;
+    await keepPrivateSendPrivate(tx, { threadId, inserted, isPrivateSend }, args.signal);
     let row = insertedRow;
     if (row === undefined) {
       const updated = await tx.execute(sql`

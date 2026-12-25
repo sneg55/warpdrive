@@ -58,10 +58,16 @@ describe("what an edited activity is saved with", () => {
     ["emptied note", { note: "<p></p>" }, { note: null }],
     ["video call", { videoCallUrl: "" }, { videoCallUrl: null }],
     ["assignee", { ownerId: "u2" }, { assigneeId: "u2" }],
+    ["done state", { done: true }, { done: true }],
     ["guests", { participants: ["p1"] }, { guestPersonIds: ["p1"] }],
     ["links", { links: { deal: "d1", person: null, org: null } }, { orgId: null }],
   ])("is only the %s when only that changed", (_name, change, fields) => {
     expect(sent({}, change)).toEqual({ id: "a1", ...fields });
+  });
+
+  it("reopens an activity that was opened as done", () => {
+    expect(sent({ done: true }, { done: false })).toEqual({ id: "a1", done: false });
+    expect(sent({ done: true }, {})).toBeNull();
   });
 
   it("is the start alone when a start without an end moves", () => {

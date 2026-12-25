@@ -140,13 +140,18 @@ async function upsertThread(
     signal: AbortSignal;
   },
 ): Promise<Result<string, AppError>> {
+  const madePrivate = args.visibility === "private";
   const existing = await db.execute(
     sql`SELECT id FROM email_threads WHERE account_id=${args.accountId} AND provider_thread_id=${args.providerThreadId}`,
   );
   args.signal.throwIfAborted();
   const found = existing.rows[0] as { id: string } | undefined;
   if (found !== undefined) {
-    await db.execute(sql`UPDATE email_threads SET updated_at=now() WHERE id=${found.id}`);
+    await db.execute(sql`
+      UPDATE email_threads SET updated_at=now(),
+        visibility = CASE WHEN ${madePrivate} THEN 'private'::email_visibility ELSE visibility END
+      WHERE id=${found.id}
+    `);
     args.signal.throwIfAborted();
     return ok(found.id);
   }
@@ -156,14 +161,14 @@ async function upsertThread(
       ? { personId: null, dealId: null }
       : await resolveNewThreadLink(db, args.fromEmail, args.link, args.signal);
 
-  const visibility = args.visibility ?? null;
   const created = await db.execute(sql`
     INSERT INTO email_threads (provider_thread_id, account_id, subject, person_id, deal_id, visibility, last_message_at)
     VALUES (
       ${args.providerThreadId}, ${args.accountId}, ${args.subject}, ${personId}, ${dealId},
-      COALESCE(${visibility}::email_visibility, 'private'), now()
+      ${args.visibility ?? "shared"}::email_visibility, now()
     )
-    ON CONFLICT (account_id, provider_thread_id) DO UPDATE SET updated_at=now()
+    ON CONFLICT (account_id, provider_thread_id) DO UPDATE SET updated_at=now(),
+      visibility = CASE WHEN ${madePrivate} THEN 'private'::email_visibility ELSE email_threads.visibility END
     RETURNING id
   `);
   args.signal.throwIfAborted();

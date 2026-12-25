@@ -1,5 +1,5 @@
 import PostalMime, { type Address } from "postal-mime";
-import type { ParsedMessage } from "../mimeParse";
+import { joinHeaders, type ParsedMessage } from "../mimeParse";
 import { bodySnippet } from "../snippetText";
 
 export interface ImapThreadHeaders {
@@ -90,6 +90,8 @@ export async function parseImapSource(ref: ImapSourceRef): Promise<ParsedMessage
     providerUid: ref.uid,
     providerReferences: email.references ?? null,
     providerInReplyTo: email.inReplyTo ?? null,
+    messageIdHeader: email.messageId ?? null,
+    ancestorIdHeaders: joinHeaders(email.inReplyTo, email.references),
     ...(ref.direction === undefined ? {} : { direction: ref.direction }),
   };
 }

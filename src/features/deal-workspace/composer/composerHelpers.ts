@@ -120,6 +120,7 @@ export function buildActivityUpdateInput(
   const changes = {
     ...Object.fromEntries(fields),
     ...changedTimes(opened, d, zone),
+    ...(d.done === opened.done ? {} : { done: d.done }),
     ...(sameIds(opened.participants, d.participants) ? {} : { guestPersonIds: d.participants }),
   };
   return Object.keys(changes).length === 0 ? null : { id, ...changes };
