@@ -5,6 +5,7 @@ import {
   ACTIVITY_CREATE_COPY,
   ACTIVITY_SAVE_COPY,
 } from "@/features/activities/activityFailureCopy";
+import { followUpLinksOf, useFollowUpAfterDone } from "@/features/activities/followUpAfterDone";
 import type { EditableActivity } from "@/features/activities/getForEdit";
 import { useInvalidateActivityLists } from "@/features/activities/useInvalidateActivityLists";
 import { normalizeVideoCallUrl } from "@/features/activities/videoCallUrl";
@@ -42,6 +43,7 @@ export function useActivityComposer(props: ActivityComposerProps) {
   const editing = props.editing ?? null;
 
   const invalidateActivityLists = useInvalidateActivityLists();
+  const promptAfterDone = useFollowUpAfterDone();
   const types = trpc.activities.listTypes.useQuery().data ?? [];
   const owners = trpc.identity.assignableUsers.useQuery().data ?? [];
   const orgPeople = trpc.contacts.listPeopleForOrg.useQuery(
@@ -185,6 +187,7 @@ export function useActivityComposer(props: ActivityComposerProps) {
     }
     if (editing === null) resetForNext();
     onCreated();
+    if (editing !== null && changes?.done === true) promptAfterDone(followUpLinksOf(editing));
   }
 
   function duplicate(): void {

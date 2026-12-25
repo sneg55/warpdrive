@@ -4,6 +4,7 @@ import type { Db } from "@/db/client";
 import { dealFollowers, deals } from "@/db/schema";
 import type { CreateNotificationInput } from "@/types/notification";
 import { enqueueEmailNotification } from "./emailDispatch";
+import { messageReaders } from "./messageReaders";
 import { createNotification, fanOut } from "./produce";
 
 export async function deliver(
@@ -211,7 +212,8 @@ export async function notifyDealEmailReceived(
   if (dealRow === undefined) return;
 
   const fIds = await followerIds(db, args.dealId, null, args.signal);
-  const ids = fIds.includes(dealRow.ownerId) ? fIds : [...fIds, dealRow.ownerId];
+  const interested = fIds.includes(dealRow.ownerId) ? fIds : [...fIds, dealRow.ownerId];
+  const ids = await messageReaders(db, interested, args.messageId, args.signal);
 
   const type = "deal_email_received" satisfies NotificationType;
   const results = await fanOut(

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AGENTIC_FOLDER } from "@/constants/email";
-import { type ParsedMessage, parseAddress, splitAddresses } from "../mimeParse";
+import { joinHeaders, type ParsedMessage, parseAddress, splitAddresses } from "../mimeParse";
 import { bodySnippet } from "../snippetText";
 import type { ChangeEmail } from "./agenticSchemas";
 
@@ -53,6 +53,8 @@ export function agenticParse(e: ChangeEmail, mailbox: string): ParsedMessage {
     sentAt: sentAt(e.date),
     participants: [fromEmail, ...toEmails, ...ccEmails].filter((a) => a.length > 0),
     direction: isSent ? "outbound" : "inbound",
+    messageIdHeader: e.message_id,
+    ancestorIdHeaders: joinHeaders(e.in_reply_to, e.email_references),
     attachments: e.attachments
       .filter((a) => a.filename !== "")
       .map((a) => ({

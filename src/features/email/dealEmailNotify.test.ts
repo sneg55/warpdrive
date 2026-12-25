@@ -167,6 +167,32 @@ describe("inbound email on a deal-linked thread", () => {
     });
   });
 
+  it("tells only the mailbox owner about a reply on a thread marked private", async () => {
+    await withTestDb(async (db) => {
+      const s = await seed(db, "all");
+      const follower = await seedUser(db);
+      await db.execute(
+        sql`INSERT INTO deal_followers (deal_id, user_id) VALUES (${s.dealId}, ${follower.id})`,
+      );
+      await db.execute(sql`
+        INSERT INTO email_threads (provider_thread_id, account_id, deal_id, person_id, visibility)
+        VALUES ('t1', ${s.accountId}, ${s.dealId}, ${s.personId}, 'private')
+      `);
+      const fake = new FakeGmailClient();
+      const subject = "Between us";
+      const message = { id: "m1", threadId: "t1", from: CONTACT_EMAIL, to: OWNER_EMAIL, subject };
+      fake.messages.set("m1", inboundMsg(message));
+
+      await applyMessageIds(
+        { db, accountId: s.accountId, owner: s.owner, provider: gmailProvider(fake), signal },
+        ["m1"],
+      );
+
+      expect(await notificationsFor(db, follower.id)).toHaveLength(0);
+      expect(await notificationsFor(db, s.ownerId)).toHaveLength(1);
+    });
+  });
+
   it("suppresses a follower who cannot see the deal", async () => {
     await withTestDb(async (db) => {
       const s = await seed(db, "owner");

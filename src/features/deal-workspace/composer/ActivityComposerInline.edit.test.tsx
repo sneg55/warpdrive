@@ -25,6 +25,11 @@ const { createActivityAction, editActivityAction } = vi.hoisted(() => ({
   editActivityAction: vi.fn(() => Promise.resolve({ ok: true as const, value: { id: "act-1" } })),
 }));
 vi.mock("@/features/activities/actions", () => ({ createActivityAction, editActivityAction }));
+const { promptAfterDone } = vi.hoisted(() => ({ promptAfterDone: vi.fn() }));
+vi.mock("@/features/activities/followUpAfterDone", async () => ({
+  ...(await import("@/features/activities/followUpLinks")),
+  useFollowUpAfterDone: () => promptAfterDone,
+}));
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
 vi.mock("@/features/email/composer/RichTextBodyLazy", () => ({
   RichTextBody: ({ onChange }: { onChange: (h: string) => void }) => (
@@ -179,4 +184,55 @@ it("omits unchanged links from the patch so a withheld link does not block the s
   expect(patch).not.toHaveProperty("personId");
   expect(patch).not.toHaveProperty("dealId");
   expect(patch.orgId).toBeNull();
+});
+
+function openEditor(stored: Partial<EditableActivity> = {}) {
+  const onCreated = vi.fn();
+  render(
+    <ActivityComposerInline
+      dealId="d1"
+      personId={null}
+      orgId="o1"
+      onCreated={onCreated}
+      editing={{ ...editing(), dealTitle: "Big deal", ...stored }}
+    />,
+  );
+  return onCreated;
+}
+
+const toggleDoneAndSave = () => {
+  fireEvent.click(screen.getByRole("checkbox", { name: "Mark as done" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+};
+
+it("saves Mark as done on an existing activity, then offers a follow-up", async () => {
+  const onCreated = openEditor();
+  toggleDoneAndSave();
+
+  await vi.waitFor(() => expect(onCreated).toHaveBeenCalled());
+  expect(editActivityAction).toHaveBeenCalledWith({ id: "act-1", done: true }, "csrf");
+  expect(promptAfterDone).toHaveBeenCalledTimes(1);
+  expect(promptAfterDone.mock.calls[0]?.[0]).toMatchObject({ dealId: "d1", dealTitle: "Big deal" });
+});
+
+it("reopens a done activity without offering a follow-up", async () => {
+  const onCreated = openEditor({ done: true });
+  toggleDoneAndSave();
+
+  await vi.waitFor(() => expect(onCreated).toHaveBeenCalled());
+  expect(editActivityAction).toHaveBeenCalledWith({ id: "act-1", done: false }, "csrf");
+  expect(promptAfterDone).not.toHaveBeenCalled();
+});
+
+it("offers no follow-up when the save is refused", async () => {
+  editActivityAction.mockResolvedValueOnce({
+    ok: false,
+    error: { id: "E_DB_WRITE_TEST" },
+  } as never);
+  const onCreated = openEditor();
+  toggleDoneAndSave();
+
+  expect(await screen.findByText(/Could not save activity/)).toBeInTheDocument();
+  expect(onCreated).not.toHaveBeenCalled();
+  expect(promptAfterDone).not.toHaveBeenCalled();
 });
