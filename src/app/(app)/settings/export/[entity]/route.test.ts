@@ -85,5 +85,6 @@ describe("GET /settings/export/[entity]", () => {
     signInWith(["data.export"]);
     mocks.recordAudit.mockRejectedValue(new DOMException("down", "AbortError"));
     expect((await get("deals")).status).toBe(500);
+    expect(mocks.exportCsvStream).not.toHaveBeenCalled();
   });
 });

@@ -203,6 +203,18 @@ describe("exportCsvStream content", () => {
     });
   });
 
+  it("gives a custom field its own column when its name is taken", async () => {
+    await withTestDb(async (db) => {
+      const w = await seedWorld(db);
+      await db
+        .insert(schema.customFieldDefs)
+        .values({ targetEntity: "deal", type: "text", name: "Status", key: "status" });
+      await addDeal(db, w, "Deal", { customFields: { status: "On hold" } });
+      const [row] = await rowsOf(db, actorOf(w.alice.id), "deals");
+      expect(row).toMatchObject({ Status: "open", "Status (custom field)": "On hold" });
+    });
+  });
+
   it("keeps every email and phone, grouping unknown labels under Other", async () => {
     await withTestDb(async (db) => {
       const w = await seedWorld(db);

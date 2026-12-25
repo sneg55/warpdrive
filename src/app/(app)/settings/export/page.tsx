@@ -30,6 +30,7 @@ export default async function ExportPage(): Promise<ReactNode> {
               <span className="text-sm font-medium">{COPY.entities[entity]}</span>
               <a
                 href={`/settings/export/${entity}`}
+                download
                 aria-label={COPY.downloadLabel(COPY.entities[entity])}
                 className={buttonVariants({ variant: "outline", size: "sm" })}
               >

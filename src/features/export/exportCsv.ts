@@ -10,6 +10,7 @@ import { toVisibilityCtx } from "@/features/search/visibilitySql";
 import type { CustomFieldDef } from "@/types/customFields";
 import { organizationsSource, peopleSource } from "./contactSources";
 import { customFieldText } from "./customFieldText";
+import { customFieldHeaders } from "./exportHeaders";
 import { dealsSource, leadsSource } from "./salesSources";
 import type { ExportSource } from "./source";
 import { activitiesSource, notesSource } from "./timelineSources";
@@ -57,7 +58,9 @@ async function* csvPages(
   signal: AbortSignal,
   pageSize: number,
 ): AsyncGenerator<string, void> {
-  yield csvLine([...source.columns.map(([header]) => header), ...defs.map((def) => def.name)]);
+  const columns = source.columns.map(([header]) => header);
+  const names = defs.map((def) => def.name);
+  yield csvLine([...columns, ...customFieldHeaders(columns, names)]);
   let after: string | null = null;
   do {
     signal.throwIfAborted();

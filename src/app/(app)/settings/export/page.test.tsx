@@ -27,10 +27,11 @@ describe("ExportPage", () => {
     signInWith(["data.export"]);
     render(await ExportPage());
     expect(screen.getAllByRole("heading", { level: 1, name: "Export data" })).toHaveLength(1);
-    const hrefs = screen
-      .getAllByRole("link", { name: /^Download .* as CSV$/ })
-      .map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(EXPORT_ENTITIES.map((entity) => `/settings/export/${entity}`));
+    const links = screen.getAllByRole("link", { name: /^Download .* as CSV$/ });
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(
+      EXPORT_ENTITIES.map((entity) => `/settings/export/${entity}`),
+    );
+    for (const link of links) expect(link.hasAttribute("download")).toBe(true);
   });
 
   it("offers no download without data.export", async () => {

@@ -22,7 +22,6 @@ export async function GET(
   const { entity } = parsed.data;
 
   try {
-    const body = await exportCsvStream(db, actor, entity, req.signal);
     await recordAudit(
       db,
       {
@@ -34,6 +33,7 @@ export async function GET(
       },
       req.signal,
     );
+    const body = await exportCsvStream(db, actor, entity, req.signal);
     return new NextResponse(body, {
       status: 200,
       headers: {
