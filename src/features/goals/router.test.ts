@@ -83,6 +83,35 @@ describe("goals.list", () => {
       expect(rows).toEqual([]);
     });
   });
+
+  it("counts a completion in the month it fell in for the caller's saved profile zone", async () => {
+    await withTestDb(async (db) => {
+      const user = await seedUser(db);
+      await db.insert(schema.userPreferences).values({ userId: user.id, timezone: "Asia/Tokyo" });
+      const [type] = await db
+        .insert(schema.activityTypes)
+        .values({ key: "zone-call", name: "Call" })
+        .returning();
+      await db.insert(schema.activities).values({
+        typeId: type?.id ?? "",
+        subject: "1 November in Tokyo, 31 October in UTC",
+        done: true,
+        doneAt: new Date("2026-10-31T20:00:00Z"),
+        ownerId: user.id,
+        assigneeId: user.id,
+      });
+      await db.insert(schema.goals).values({ ...GOAL, assigneeKind: "user", assigneeId: user.id });
+
+      const caller = createCaller({
+        db,
+        session: { userId: user.id, sessionId: "test-session" },
+        actor: makeActor(user),
+      });
+      const rows = await caller.goals.list({ on: "2026-11-11", timeZone: "UTC" });
+
+      expect(rows.map((r) => r.progress?.actual)).toEqual(["1"]);
+    });
+  });
 });
 
 async function seedCompletedCalls(
