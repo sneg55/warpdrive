@@ -1,3 +1,14 @@
+export interface InsertToken {
+  text: string;
+  href?: string;
+  seq: number;
+}
+
+export interface ShareTarget {
+  dealId: string | null;
+  personId: string | null;
+}
+
 export type ComposerContext =
   | { kind: "inbox"; threadId?: string }
   | { kind: "person"; personId: string }

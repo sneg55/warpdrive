@@ -3,6 +3,7 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { ERROR_IDS } from "@/constants/errorIds";
 import { activities } from "@/db/schema/activities";
 import { activityTypes } from "@/db/schema/activityTypes";
+import { schedulingLinks } from "@/db/schema/scheduling";
 import { seedUser } from "@/db/testing/factories";
 import { makeTestDb } from "@/test/db";
 import {
@@ -104,6 +105,29 @@ it("blocks deleting a type referenced by an activity", async () => {
   const r = await deleteType(h.db, { id: t.value.id }, sig());
   expect(r.ok).toBe(false);
   if (!r.ok) expect(r.error.id).toBe(ERROR_IDS.ACTIVITY_TYPE_IN_USE);
+});
+
+it.each([
+  ["a live", null],
+  ["a soft-deleted", new Date()],
+])("blocks deleting a type used only by %s booking link", async (_state, deletedAt) => {
+  const t = await createType(h.db, { key: key(), name: "Booked" }, sig());
+  if (!t.ok) throw new Error("setup failed");
+  const u = await seedUser(h.db);
+  await h.db.insert(schedulingLinks).values({
+    ownerId: u.id,
+    kind: "specific",
+    meetingName: "Intro call",
+    activityTypeId: t.value.id,
+    timeZone: "UTC",
+    offeredStarts: ["2027-01-05T09:00:00.000Z"],
+    deletedAt,
+  });
+  const r = await deleteType(h.db, { id: t.value.id }, sig());
+  expect(r.ok).toBe(false);
+  if (!r.ok) expect(r.error.id).toBe(ERROR_IDS.ACTIVITY_TYPE_IN_USE);
+  const [kept] = await h.db.select().from(activityTypes).where(eq(activityTypes.id, t.value.id));
+  expect(kept).toBeDefined();
 });
 
 it("deletes an unused non-system type", async () => {

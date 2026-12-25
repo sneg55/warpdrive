@@ -37,6 +37,16 @@ describe("Combobox", () => {
     expect(onChange).toHaveBeenCalledWith("u2");
   });
 
+  it("keeps wheel scrolling in the list away from a dialog's scroll lock", () => {
+    const scrollLock = vi.fn();
+    document.addEventListener("wheel", scrollLock);
+    render(<Combobox value="u1" onChange={vi.fn()} options={options} ariaLabel="Owner" />);
+    fireEvent.click(screen.getByLabelText("Owner"));
+    fireEvent.wheel(screen.getByText("Bob Rep"));
+    document.removeEventListener("wheel", scrollLock);
+    expect(scrollLock).not.toHaveBeenCalled();
+  });
+
   it("hands the query to the caller and keeps every option when search is controlled", () => {
     const onChange = vi.fn();
     const onSearch = vi.fn();

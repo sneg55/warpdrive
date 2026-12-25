@@ -53,6 +53,20 @@ describe("NotificationItem", () => {
     expect(screen.getByText("New email: on a deal")).toBeInTheDocument();
   });
 
+  it("says who booked which meeting", () => {
+    const payload = {
+      event: "booked",
+      activityId: "a1",
+      meetingName: "Intro call",
+      inviteeName: "Jane Doe",
+      startsAt: "2030-01-08T10:00:00.000Z",
+    };
+    render(
+      <NotificationItem item={{ ...base, type: "meeting_booked", payload }} onOpen={() => {}} />,
+    );
+    expect(screen.getByText("Jane Doe booked Intro call")).toBeInTheDocument();
+  });
+
   it("hides the unread indicator once read", () => {
     render(
       <NotificationItem item={{ ...base, readAt: new Date().toISOString() }} onOpen={() => {}} />,

@@ -4,10 +4,10 @@ import { forwardRef } from "react";
 import { cn } from "@/lib/utils";
 
 export const TooltipProvider = RadixTooltip.Provider;
-const Tooltip = RadixTooltip.Root;
-const TooltipTrigger = RadixTooltip.Trigger;
+export const Tooltip = RadixTooltip.Root;
+export const TooltipTrigger = RadixTooltip.Trigger;
 
-const TooltipContent = forwardRef<
+export const TooltipContent = forwardRef<
   React.ElementRef<typeof RadixTooltip.Content>,
   React.ComponentPropsWithoutRef<typeof RadixTooltip.Content>
 >(({ className, sideOffset = 4, ...props }, ref) => (

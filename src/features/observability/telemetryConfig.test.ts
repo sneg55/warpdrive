@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
-import { doNotTrackEnabled, telemetryEnabled } from "./telemetryConfig";
+import { doNotTrackEnabled, isTelemetryFreePath, telemetryEnabled } from "./telemetryConfig";
+
+describe("isTelemetryFreePath", () => {
+  it.each(["/book/x", "/booking/x"])("is true for %s", (path) => {
+    expect(isTelemetryFreePath(path)).toBe(true);
+  });
+  it.each(["/deals", "/bookings", "/activities/book/x", "/"])("is false for %s", (path) => {
+    expect(isTelemetryFreePath(path)).toBe(false);
+  });
+});
 
 describe("telemetryEnabled", () => {
   it("is true with key, host, and not disabled", () => {

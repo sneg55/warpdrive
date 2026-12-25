@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { withTestDb } from "@/db/testing";
+import { seedUser } from "@/db/testing/factories";
 
 const cookieSet = vi.hoisted(() => vi.fn());
 const createContext = vi.hoisted(() => vi.fn());
@@ -80,10 +82,15 @@ describe("Gmail connect without Google configuration", () => {
     stubGoogle("client-id", "secret", "example.com");
     const { connectGmailStart } = await import("./actions");
 
-    const result = await connectGmailStart("csrf-token");
+    await withTestDb(async (db) => {
+      const user = await seedUser(db);
+      createContext.mockResolvedValue({ session: { userId: user.id }, db });
 
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(new URL(result.value.url).hostname).toBe("accounts.google.com");
-    expect(cookieSet).toHaveBeenCalled();
+      const result = await connectGmailStart("csrf-token");
+
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(new URL(result.value.url).hostname).toBe("accounts.google.com");
+      expect(cookieSet).toHaveBeenCalled();
+    });
   });
 });

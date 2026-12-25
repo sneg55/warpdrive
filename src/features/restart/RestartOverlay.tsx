@@ -6,6 +6,7 @@ import {
   AlertDialogDescription,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { isPublicBookingPath } from "@/features/scheduling/publicPaths";
 import { observeFetch } from "./fetchObserver";
 import type { RestartMonitor } from "./restartMonitor";
 import { restartMonitor } from "./restartMonitorInstance";
@@ -20,6 +21,7 @@ export function RestartOverlay({
   const subscribe = useCallback((listener: () => void) => monitor.subscribe(listener), [monitor]);
   const restarting = useSyncExternalStore(subscribe, () => monitor.isRestarting(), serverSnapshot);
   useEffect(() => {
+    if (isPublicBookingPath(window.location.pathname)) return;
     const original = window.fetch;
     const observed = observeFetch(original.bind(window), window.location.origin, () =>
       monitor.reportSuspect(),

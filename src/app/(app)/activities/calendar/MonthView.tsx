@@ -1,6 +1,8 @@
 import type { CalendarActivity } from "@/features/activities/calendar";
 import { anchorDate, calendarHref } from "@/features/activities/calendarView";
-import { groupMonthActivities, isSameMonth } from "@/features/activities/monthGrid";
+import { isSameMonth } from "@/features/activities/monthGrid";
+import { useViewerActivities } from "@/features/activities/useViewerActivities";
+import { groupByLocalDay } from "@/features/activities/weekAgenda";
 import { ActivityChip } from "./calendarChip";
 
 const WEEKDAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
@@ -16,7 +18,7 @@ function DayCell({
   iso: string;
   anchor: Date;
   items: CalendarActivity[];
-  todayIso: string;
+  todayIso: string | null;
 }): React.ReactNode {
   const day = new Date(`${iso}T00:00:00.000Z`);
   const adjacent = !isSameMonth(day, anchor);
@@ -64,11 +66,10 @@ export function MonthView({
   anchorIso: string;
   dayIsos: string[];
   activities: CalendarActivity[];
-  todayIso: string;
+  todayIso: string | null;
 }): React.ReactNode {
   const anchor = anchorDate(anchorIso);
-  const days = dayIsos.map((iso) => new Date(`${iso}T00:00:00.000Z`));
-  const grouped = groupMonthActivities(activities, days);
+  const grouped = groupByLocalDay(useViewerActivities(activities) ?? [], dayIsos, true);
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: static calendar grid, not a data <table>

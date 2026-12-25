@@ -162,6 +162,23 @@ screen, which reads like a Gmail problem but is not.
 See [Email sync](./administration/email-sync.md) for connecting mailboxes once the
 app is running.
 
+#### Google Calendar
+
+The [meeting scheduler](./features/meeting-scheduler.md) needs the Google Calendar API,
+enabled in the same Google Cloud project as the Gmail API. It uses two more scopes,
+asked for only when a user connects a calendar:
+
+- `https://www.googleapis.com/auth/calendar.freebusy`, to offer only free times.
+- `https://www.googleapis.com/auth/calendar.events.owned`, to create, update and remove
+  meeting events.
+
+For an **External** app, add both to the scope list on the OAuth consent screen. An
+**Internal** app does not need that. If the API is not enabled, the scheduler page says
+**The Google Calendar API is not turned on for this server.**
+
+When updating an existing install, make sure the `worker` service has started on the new
+version. It creates the calendar queue, and bookings fail until it exists.
+
 ### Any other OIDC provider
 
 Register a confidential client at your IdP with the redirect URI

@@ -1,5 +1,6 @@
 import { ERROR_IDS } from "@/constants/errorIds";
 import { deniedContent } from "@/features/permissions/deniedMessage";
+import { type ActionFailureCopy, actionFailureMessage } from "@/lib/actionFailure";
 import { asClientError, type ReportedError } from "@/types/reportedError";
 
 export interface ActionErrorContent {
@@ -59,9 +60,20 @@ const CONTENT: Record<string, ActionErrorContent> = {
   },
 };
 
-export function actionErrorContent(error?: ReportedError): ActionErrorContent {
+const SAME_FOR_EVERY_ACTION: ReadonlySet<string> = new Set([
+  ERROR_IDS.PERM_DENIED,
+  ERROR_IDS.AUTH_SESSION_DEAD,
+  ERROR_IDS.AUTH_CSRF,
+]);
+
+export function actionErrorContent(
+  error?: ReportedError,
+  copy?: ActionFailureCopy,
+): ActionErrorContent {
   const client = asClientError(error);
   if (client === undefined) return GENERIC;
   if (client.id === ERROR_IDS.PERM_DENIED) return deniedContent(client.denial);
-  return CONTENT[client.id] ?? GENERIC;
+  const content = CONTENT[client.id] ?? GENERIC;
+  if (copy === undefined || SAME_FOR_EVERY_ACTION.has(client.id)) return content;
+  return { title: content.title, body: actionFailureMessage(copy, client) };
 }

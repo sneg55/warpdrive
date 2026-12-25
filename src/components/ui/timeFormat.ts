@@ -16,6 +16,16 @@ function maskColonTime(trimmed: string, colonIdx: number): string {
   return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
 }
 
+const START_OF_DAY = "00:00";
+const END_OF_DAY = "24:00";
+const TYPED_END_OF_DAY = /^24(:0{0,2}|00)?$/;
+
+export function maskEndTime(raw: string): string {
+  if (TYPED_END_OF_DAY.test(raw.trim())) return END_OF_DAY;
+  const masked = maskTime(raw);
+  return masked === START_OF_DAY ? END_OF_DAY : masked;
+}
+
 export function maskTime(raw: string): string {
   const trimmed = raw.trim();
   if (trimmed === "") return "";

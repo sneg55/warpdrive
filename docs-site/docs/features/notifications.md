@@ -19,6 +19,8 @@ indicator.
   mention notification only, not a second reply notification.
 - Activity on a record you **follow**.
 - Assignment of a record or activity to you.
+- Someone booking, moving or cancelling a meeting through your
+  [booking link](./meeting-scheduler.md), or its calendar invite failing.
 - An **activity reminder** for an activity assigned to you.
 - A deal you follow or own being **won or lost**.
 - An **open** or a **link click** on an email you sent, when tracking is on. See
@@ -43,7 +45,7 @@ action updates your badge without a refresh.
 `/settings/notifications` controls which categories you receive, separately for
 in-app and email delivery. In-app is on by default for every type. Email is on by
 default only for the types worth interrupting for: mentions, comment replies,
-activity assignments and reminders, and deals won or lost. High-volume types
+activity assignments and reminders, meetings booked through a link, and deals won or lost. High-volume types
 (followed-deal updates, email opens and clicks, inbound deal email) default to
 in-app only. Notification emails are sent by the background worker.
 

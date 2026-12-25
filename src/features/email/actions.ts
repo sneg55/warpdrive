@@ -1,10 +1,7 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
-import { cookies } from "next/headers";
 import { z } from "zod";
-import { env } from "@/config/env";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { db } from "@/db/client";
 import { makeStorageClient } from "@/features/files/storage";
@@ -17,7 +14,7 @@ import { softDisconnectMailbox } from "./disconnect";
 import type { GmailClient } from "./gmailClient";
 import { mailboxAccessPredicate } from "./mailboxAccess";
 import { assertMailboxOwner } from "./mailboxOwnership";
-import { buildAuthUrl, GMAIL_OAUTH_STATE_COOKIE } from "./oauth";
+import { consentUnavailable, mailboxHadCalendar, startPersonalConsent } from "./personalConsent";
 import { gmailProvider } from "./provider/gmailProvider";
 import { resolveProvider } from "./provider/resolveProvider";
 import { sendEmail as orchestrateSend, type SendEmailInput, sendEmailInput } from "./send";
@@ -158,23 +155,13 @@ export async function connectGmailStart(
       new AppError(ERROR_IDS.AUTH_LOGIN_REJECTED, "connectGmailStart called without a session", {}),
     );
   }
-  if (!env.googleConfigured) {
-    return clientErr(
-      new AppError(ERROR_IDS.GMAIL_NOT_CONFIGURED, "Google OAuth is not configured", {}),
-    );
-  }
+  const unavailable = consentUnavailable();
+  if (unavailable !== null) return clientErr(unavailable);
 
-  const state = randomUUID();
-  const jar = await cookies();
-  jar.set(GMAIL_OAUTH_STATE_COOKIE, state, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 600,
-  });
-
-  return ok({ url: buildAuthUrl({ userId: ctx.session.userId, state }) });
+  const signal = SIG();
+  const { userId } = ctx.session;
+  const calendar = await mailboxHadCalendar(ctx.db, userId, signal);
+  return ok(await startPersonalConsent({ userId, calendar, statePrefix: "" }, signal));
 }
 
 const disconnectMailboxInput = z.object({ accountId: z.string().uuid() });

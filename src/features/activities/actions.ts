@@ -64,7 +64,9 @@ export async function completeActivityAction(
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
-  const result = await completeActivity(db, actor, input.id, input.done, SIG());
+  const result = await guardWrite("completeActivityAction", actor.id, () =>
+    completeActivity(db, actor, input.id, input.done, SIG()),
+  );
   if (!result.ok) return clientErr(result.error);
   return { ok: true, value: { id: result.value.id } };
 }
@@ -109,7 +111,9 @@ export async function deleteActivityAction(
   const { actor } = await createContext();
   if (actor === null) return { ok: false, error: { id: ERROR_IDS.AUTH_SESSION_DEAD } };
 
-  const result = await deleteActivity(db, actor, input.id, SIG());
+  const result = await guardWrite("deleteActivityAction", actor.id, () =>
+    deleteActivity(db, actor, input.id, SIG()),
+  );
   if (!result.ok) return clientErr(result.error);
   return { ok: true, value: { id: result.value.id } };
 }

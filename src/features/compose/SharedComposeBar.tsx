@@ -3,8 +3,8 @@ import Link from "next/link";
 import type React from "react";
 import { useRef, useState } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { EditableActivity } from "@/features/activities/getForEdit";
 import { ActivityComposerInline } from "@/features/deal-workspace/composer/ActivityComposerInline";
+import type { ActivitySeed } from "@/features/deal-workspace/composer/useActivitySeed";
 import {
   ActivityIcon,
   EmailIcon,
@@ -29,6 +29,7 @@ import {
   fileTabEnabled,
   noteEntityType,
 } from "./composeScope";
+import { EditorNotReady } from "./EditorNotReady";
 
 type ComposeTab = "activity" | "notes" | "email" | "files";
 
@@ -74,7 +75,7 @@ interface Props {
   emailAddress?: string;
   onActivityCreated: () => void;
   onNoteCreated: () => void;
-  editing?: EditableActivity | null;
+  editing?: ActivitySeed | null;
   resumeDraft?: DraftSummary | null;
   onResumeDraftDone?: () => void;
   onEditSaved?: () => void;
@@ -122,6 +123,7 @@ export function SharedComposeBar({
     backToActivityPrompt();
   }
 
+  const filesEntityType = fileEntityType(scope);
   const prompt = PROMPTS[activeTab];
   const showPrompt = !resuming && !expanded && prompt !== undefined;
 
@@ -143,83 +145,88 @@ export function SharedComposeBar({
         </TabsList>
       </Tabs>
 
-      {editing != null ? (
+      {editing != null && (
         <div className="p-1.5">
-          <ActivityComposerInline
-            {...activityAnchor(scope)}
-            personName={scope.personName}
-            dealTitle={scope.dealTitle}
-            orgName={scope.orgName}
-            editing={editing}
-            onCreated={() => onEditSaved?.()}
-            onCancel={() => onEditCancel?.()}
-          />
-        </div>
-      ) : showPrompt ? (
-        <ComposeCollapsedTrigger
-          label={prompt}
-          onExpand={() => openTab(tab)}
-          onPreload={preloadRichTextBody}
-        />
-      ) : (
-        <div className="p-1.5">
-          {activeTab === "activity" && (
+          {editing.state === "ready" ? (
             <ActivityComposerInline
+              key={editing.activity.id}
               {...activityAnchor(scope)}
               personName={scope.personName}
               dealTitle={scope.dealTitle}
               orgName={scope.orgName}
-              onCreated={() => {
-                setExpanded(false);
-                onActivityCreated();
-              }}
-              onCancel={() => setExpanded(false)}
+              editing={editing.activity}
+              onCreated={() => onEditSaved?.()}
+              onCancel={() => onEditCancel?.()}
             />
+          ) : (
+            <EditorNotReady seed={editing} onCancel={() => onEditCancel?.()} />
           )}
-
-          {activeTab === "notes" && (
-            <ComposeNoteTab
-              entityType={noteEntityType(scope)}
-              entityId={scope.entityId}
-              onNoteCreated={onNoteCreated}
-              onCancel={() => setExpanded(false)}
+        </div>
+      )}
+      {editing?.state !== "ready" && (
+        <div hidden={editing != null}>
+          {showPrompt ? (
+            <ComposeCollapsedTrigger
+              label={prompt}
+              onExpand={() => openTab(tab)}
+              onPreload={preloadRichTextBody}
             />
-          )}
-
-          {activeTab === "email" &&
-            emailTabEnabled(scope) &&
-            (emailAccountId !== null ? (
-              <div className="p-1.5">
-                <Composer
-                  key={resumeDraft?.id ?? "fresh"}
-                  accountId={emailAccountId}
-                  fromAddress={emailAddress}
-                  context={dealComposerContext(scope)}
-                  draft={resumeDraft == null ? undefined : toComposerDraft(resumeDraft)}
-                  onSent={onEmailSent}
-                  onClose={backToActivityPrompt}
+          ) : (
+            <div className="p-1.5">
+              {activeTab === "activity" && (
+                <ActivityComposerInline
+                  {...activityAnchor(scope)}
+                  personName={scope.personName}
+                  dealTitle={scope.dealTitle}
+                  orgName={scope.orgName}
+                  onCreated={() => {
+                    setExpanded(false);
+                    onActivityCreated();
+                  }}
+                  onCancel={() => setExpanded(false)}
                 />
-              </div>
-            ) : (
-              <p className="px-3 py-4 text-sm text-muted-foreground text-pretty">
-                Connect a Gmail mailbox in the{" "}
-                <Link href="/inbox" className="text-primary hover:underline">
-                  Inbox
-                </Link>{" "}
-                to send email from here.
-              </p>
-            ))}
+              )}
 
-          {activeTab === "files" &&
-            (() => {
-              const filesEntityType = fileEntityType(scope);
-              if (filesEntityType === null) return null;
-              return (
+              {activeTab === "notes" && (
+                <ComposeNoteTab
+                  entityType={noteEntityType(scope)}
+                  entityId={scope.entityId}
+                  onNoteCreated={onNoteCreated}
+                  onCancel={() => setExpanded(false)}
+                />
+              )}
+
+              {activeTab === "email" &&
+                emailTabEnabled(scope) &&
+                (emailAccountId !== null ? (
+                  <div className="p-1.5">
+                    <Composer
+                      key={resumeDraft?.id ?? "fresh"}
+                      accountId={emailAccountId}
+                      fromAddress={emailAddress}
+                      context={dealComposerContext(scope)}
+                      draft={resumeDraft == null ? undefined : toComposerDraft(resumeDraft)}
+                      onSent={onEmailSent}
+                      onClose={backToActivityPrompt}
+                    />
+                  </div>
+                ) : (
+                  <p className="px-3 py-4 text-sm text-muted-foreground text-pretty">
+                    Connect a Gmail mailbox in the{" "}
+                    <Link href="/inbox" className="text-primary hover:underline">
+                      Inbox
+                    </Link>{" "}
+                    to send email from here.
+                  </p>
+                ))}
+
+              {activeTab === "files" && filesEntityType !== null && (
                 <div className="p-1.5">
                   <FileAttachments entityType={filesEntityType} entityId={scope.entityId} />
                 </div>
-              );
-            })()}
+              )}
+            </div>
+          )}
         </div>
       )}
     </section>

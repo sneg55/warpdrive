@@ -1,5 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { isValidHm, maskTime } from "./timeFormat";
+import { isValidHm, maskEndTime, maskTime } from "./timeFormat";
+
+describe("maskEndTime", () => {
+  it.each([
+    "24:00",
+    "24",
+    "2400",
+    "0:00",
+    "00:00",
+    "0",
+  ])("reads %s as the end of the day", (raw) => {
+    expect(maskEndTime(raw)).toBe("24:00");
+  });
+
+  it("reads every other time as maskTime does", () => {
+    for (const raw of ["17", "9:30", "23:59", "", "24:01", "240", "2430", "25", "abc"]) {
+      expect(maskEndTime(raw)).toBe(maskTime(raw));
+    }
+  });
+});
 
 describe("timeFormat", () => {
   it("keeps a valid HH:mm", () => {

@@ -23,6 +23,9 @@ interface SelectProps {
   triggerContent?: React.ReactNode;
   triggerTitle?: string;
   disabled?: boolean;
+  id?: string;
+  invalid?: boolean;
+  ariaDescribedBy?: string;
 }
 
 const EMPTY_SENTINEL = "__empty__";
@@ -127,6 +130,9 @@ export function Select({
   triggerContent,
   triggerTitle,
   disabled,
+  id,
+  invalid,
+  ariaDescribedBy,
 }: SelectProps): React.ReactNode {
   return (
     <RadixSelect.Root
@@ -135,10 +141,14 @@ export function Select({
       disabled={disabled}
     >
       <RadixSelect.Trigger
+        id={id}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
+        aria-invalid={invalid}
+        aria-describedby={ariaDescribedBy}
         title={triggerTitle}
         className={cn(
+          "aria-invalid:border-destructive",
           "group flex w-full items-center justify-between rounded-md border bg-card px-2.5 py-1.5 text-sm outline-none transition-[border-color,box-shadow,background-color] duration-150 ease-out focus:border-ring focus:ring-2 focus:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none",
           triggerClassName,
         )}

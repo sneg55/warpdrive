@@ -129,7 +129,7 @@ export function DealActionsMenu({
           if (!o) setFlow(null);
         }}
         title="Delete this deal?"
-        description="This cannot be undone. The deal and its activity are removed for everyone."
+        description="This cannot be undone. The deal and its activity are removed for everyone. Meetings booked through a link stay on the calendar."
         confirmLabel="Delete"
         destructive
         pending={pending}

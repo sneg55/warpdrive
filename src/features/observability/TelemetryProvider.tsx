@@ -5,9 +5,15 @@ import { useEffect } from "react";
 import { markReady } from "./capture";
 import { installConsoleForwarding } from "./consoleForwarding";
 import { installGlobalHandlers } from "./errorForwarding";
+import { recordsPublicPage } from "./publicPageEvents";
 import { sessionRecordingOptions } from "./replayMasking";
 import { scrubEvent } from "./scrub";
-import { doNotTrackEnabled, type TelemetryClientConfig, telemetryEnabled } from "./telemetryConfig";
+import {
+  doNotTrackEnabled,
+  isTelemetryFreePath,
+  type TelemetryClientConfig,
+  telemetryEnabled,
+} from "./telemetryConfig";
 
 export function TelemetryProvider({
   config,
@@ -18,6 +24,7 @@ export function TelemetryProvider({
 }): React.ReactNode {
   const { key, host, release, commit, disabled, consoleForwarding } = config;
   useEffect(() => {
+    if (isTelemetryFreePath(window.location.pathname)) return;
     if (!telemetryEnabled({ key, host, disabled }) || doNotTrackEnabled()) return;
     posthog.init(key, {
       api_host: host,
@@ -28,6 +35,7 @@ export function TelemetryProvider({
       capture_performance: { web_vitals: true },
       session_recording: sessionRecordingOptions,
       before_send: (event) => {
+        if (recordsPublicPage(event, window.location.pathname)) return null;
         try {
           return scrubEvent(event);
         } catch {

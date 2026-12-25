@@ -5,13 +5,16 @@ import { useEffect, useRef } from "react";
 import { MASK_CLASS } from "@/features/observability/replayMasking";
 import { cn } from "@/lib/utils";
 import { sanitizeAuthorHtml } from "../sanitizeHtml";
+import type { InsertToken } from "./composer.types";
 import { FormatToolbar } from "./FormatToolbar";
+import { insertLink } from "./insertLink";
 import { richTextExtensions } from "./richText.extensions";
 
 interface RichTextBodyProps {
   html: string;
   onChange: (html: string) => void;
-  insertToken?: { text: string; seq: number };
+  onReady?: (html: string) => void;
+  insertToken?: InsertToken;
   contentClassName?: string;
   frameClassName?: string;
   grow?: boolean;
@@ -21,6 +24,7 @@ interface RichTextBodyProps {
 export function RichTextBody({
   html,
   onChange,
+  onReady,
   insertToken,
   contentClassName,
   frameClassName,
@@ -28,23 +32,30 @@ export function RichTextBody({
   transformPastedHTML,
 }: RichTextBodyProps): React.ReactNode {
   const lastEmittedRef = useRef<string>("");
+  const cursorPlacedRef = useRef(false);
+  const emittedBeforeRef = useRef(false);
+
+  function emit(raw: string): void {
+    const sanitized = sanitizeAuthorHtml(raw);
+    lastEmittedRef.current = sanitized;
+    if (!emittedBeforeRef.current) onReady?.(sanitized);
+    emittedBeforeRef.current = true;
+    onChange(sanitized);
+  }
 
   const editor = useEditor({
+    onFocus() {
+      cursorPlacedRef.current = true;
+    },
     immediatelyRender: false,
     extensions: richTextExtensions,
     content: html,
     editorProps: transformPastedHTML === undefined ? {} : { transformPastedHTML },
     onUpdate({ editor: e }) {
-      const raw = e.getHTML();
-      const sanitized = sanitizeAuthorHtml(raw);
-      lastEmittedRef.current = sanitized;
-      onChange(sanitized);
+      emit(e.getHTML());
     },
     onCreate({ editor: e }) {
-      const raw = e.getHTML();
-      const sanitized = sanitizeAuthorHtml(raw);
-      lastEmittedRef.current = sanitized;
-      onChange(sanitized);
+      emit(e.getHTML());
     },
   });
 
@@ -56,12 +67,18 @@ export function RichTextBody({
     } else {
       editor.commands.setContent(html);
     }
+    cursorPlacedRef.current = editor.isFocused;
   }, [html, editor]);
 
   useEffect(() => {
     if (insertToken === undefined || insertToken.text === "") return;
     if (editor === null || editor.isDestroyed) return;
-    editor.commands.insertContent({ type: "text", text: insertToken.text });
+    const { text, href } = insertToken;
+    if (href === undefined) editor.commands.insertContent({ type: "text", text });
+    else {
+      insertLink(editor, { text, href, cursorPlaced: cursorPlacedRef.current });
+      cursorPlacedRef.current = true;
+    }
   }, [insertToken, editor]);
 
   return (

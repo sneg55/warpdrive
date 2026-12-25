@@ -68,6 +68,20 @@ describe("notificationHref", () => {
     ).toBe("/deals/d1");
   });
 
+  it("opens a booked meeting's activity, not the record it hangs on", () => {
+    const payload = {
+      event: "booked",
+      activityId: "a1",
+      meetingName: "Intro call",
+      inviteeName: "Jane Doe",
+      startsAt: "2030-01-08T10:00:00.000Z",
+    };
+    const href = notificationHref(
+      item({ type: "meeting_booked", entityType: "deal", entityId: "d1", payload }),
+    );
+    expect(href).toBe("/activities/calendar?activity=a1");
+  });
+
   it("routes email notifications to their thread", () => {
     expect(
       notificationHref(

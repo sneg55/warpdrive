@@ -13,12 +13,14 @@ import {
 export function ActivityCardMenu({
   done,
   busy,
+  consequence,
   onEdit,
   onToggle,
   onDelete,
 }: {
   done: boolean;
   busy: boolean;
+  consequence: string | null;
   onEdit?: () => void;
   onToggle: () => void;
   onDelete: () => void;
@@ -50,7 +52,7 @@ export function ActivityCardMenu({
         open={confirmingDelete}
         onOpenChange={setConfirmingDelete}
         title="Delete activity?"
-        description="This cannot be undone."
+        description={[consequence, "This cannot be undone."].filter(Boolean).join(" ")}
         confirmLabel="Delete"
         destructive
         pending={busy}

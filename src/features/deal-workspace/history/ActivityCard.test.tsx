@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ACTIVITY_COMPLETE_COPY } from "@/features/activities/activityFailureCopy";
 import type { CalendarActivity } from "@/features/activities/calendar";
 import { ViewerTimeZoneProvider } from "@/lib/useViewerZone";
 import { ActivityCard } from "./ActivityCard";
@@ -181,7 +182,9 @@ describe("ActivityCard", () => {
     } as never);
     render(<ActivityCard activity={makeActivity()} at={AT} onChanged={vi.fn()} />);
     fireEvent.click(screen.getByRole("checkbox", { name: /mark as done/i }));
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
+    await waitFor(() =>
+      expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }, ACTIVITY_COMPLETE_COPY),
+    );
     expect(invalidate).toHaveBeenCalledWith(
       expect.objectContaining({ entityType: "deal", entityId: "d1" }),
     );

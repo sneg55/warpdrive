@@ -7,6 +7,7 @@ import {
 } from "@/constants/dealSidebarSections";
 import { SharedComposeBar } from "@/features/compose/SharedComposeBar";
 import type { PersonMatchCandidate } from "@/features/contacts/personOptionsRepo";
+import { useActivitySeed } from "@/features/deal-workspace/composer/useActivitySeed";
 import { DealActionErrorProvider } from "@/features/deal-workspace/DealActionErrorProvider";
 import { DealSidebar } from "@/features/deal-workspace/DealSidebar";
 import type { HistoryTab } from "@/features/deal-workspace/HistoryTypeTabs";
@@ -74,11 +75,7 @@ export function DealWorkspaceClient({
   };
 
   const [editingActivityId, setEditingActivityId] = useState<string | null>(null);
-  const editForm = trpc.activities.getForEdit.useQuery(
-    { id: editingActivityId ?? "" },
-    { enabled: editingActivityId !== null },
-  );
-  const editingActivity = editingActivityId !== null ? (editForm.data ?? null) : null;
+  const editing = useActivitySeed(editingActivityId);
 
   const [resumeDraft, setResumeDraft] = useState<DraftSummary | null>(null);
 
@@ -141,7 +138,7 @@ export function DealWorkspaceClient({
                     entityId: deal.id,
                   })
                 }
-                editing={editingActivity}
+                editing={editing}
                 onEditSaved={() => {
                   onActivityChanged();
                   setEditingActivityId(null);

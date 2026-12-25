@@ -1,10 +1,12 @@
 import { env } from "@/config/env";
 import { NOTIFICATION_EMAIL } from "@/constants/notificationEmailStrings";
 import { entityHref } from "@/features/notifications/entityHref";
+import { isMeetingNotification, meetingHref } from "@/features/notifications/meeting";
 import type { NotificationRow } from "@/types/notification";
 import { EMPTY_EMAIL_CONTEXT, type NotificationEmailContext } from "@/types/notificationEmail";
 import { assertNever } from "@/types/result";
 import { composeActivityAssigned, composeActivityReminder } from "./composeActivity";
+import { composeMeeting } from "./composeMeeting";
 import {
   composeCommentReply,
   composeDealClosed,
@@ -45,6 +47,10 @@ function compose(
       return composeCommentReply(ctx, recipientName);
     case "deal_email_received":
       return composeDealEmailReceived(ctx, recipientName);
+    case "meeting_booked":
+    case "meeting_changed":
+    case "meeting_invite_failed":
+      return composeMeeting(row, ctx);
     default:
       return assertNever(row.type);
   }
@@ -75,7 +81,10 @@ export function renderNotificationEmail(
   recipientName: string,
   ctx: NotificationEmailContext = EMPTY_EMAIL_CONTEXT,
 ): { subject: string; text: string; html: string } {
-  const path = entityHref(row.entityType, row.entityId);
+  const meetingPath = isMeetingNotification(row.type)
+    ? meetingHref(row.payload, row.entityType, row.entityId)
+    : null;
+  const path = meetingPath ?? entityHref(row.entityType, row.entityId);
   const link = path !== null ? `${env.BASE_URL}${path}` : env.BASE_URL;
   const composed = compose(row, recipientName, ctx);
   const intro = oneLine(composed.intro, LINE_MAX_CHARS);

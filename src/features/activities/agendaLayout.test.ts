@@ -3,6 +3,7 @@ import {
   allDayRowCount,
   layoutTimed,
   MAX_ALL_DAY_ROWS,
+  sideBySide,
   splitAllDay,
   splitAllDayDisplay,
 } from "./agendaLayout";
@@ -158,6 +159,24 @@ describe("layoutTimed overflow", () => {
       leftPct: 0,
       widthPct: 100,
     });
+  });
+});
+
+describe("sideBySide", () => {
+  const block = (id: string, topPx: number, endPx: number) => ({ id, topPx, endPx });
+
+  it("gives overlapping blocks a lane each and a lone block the full width", () => {
+    const placed = sideBySide([block("c", 100, 120), block("a", 0, 48), block("b", 24, 72)]);
+    expect(placed).toEqual([
+      { id: "a", topPx: 0, endPx: 48, leftPct: 0, widthPct: 50 },
+      { id: "b", topPx: 24, endPx: 72, leftPct: 50, widthPct: 50 },
+      { id: "c", topPx: 100, endPx: 120, leftPct: 0, widthPct: 100 },
+    ]);
+  });
+
+  it("hides none, however many overlap", () => {
+    const placed = sideBySide(["a", "b", "c", "d"].map((id, i) => block(id, i, 100)));
+    expect(placed.map((p) => p.leftPct)).toEqual([0, 25, 50, 75]);
   });
 });
 

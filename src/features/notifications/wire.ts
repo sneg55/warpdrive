@@ -6,7 +6,11 @@ import type { CreateNotificationInput } from "@/types/notification";
 import { enqueueEmailNotification } from "./emailDispatch";
 import { createNotification, fanOut } from "./produce";
 
-async function deliver(db: Db, input: CreateNotificationInput, signal: AbortSignal): Promise<void> {
+export async function deliver(
+  db: Db,
+  input: CreateNotificationInput,
+  signal: AbortSignal,
+): Promise<void> {
   const r = await createNotification(db, input, signal);
   if (!r.ok) {
     console.warn("notification produce failed", {

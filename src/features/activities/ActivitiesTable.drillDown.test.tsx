@@ -50,6 +50,19 @@ const SEED = {
   pipelineId: "p1",
 };
 
+it("links to the calendar and the meeting scheduler", () => {
+  useQuery.mockReturnValue({ data: [] });
+  render(<ActivitiesTable currentUserId="me" />);
+  expect(screen.getByRole("link", { name: "Calendar" })).toHaveAttribute(
+    "href",
+    "/activities/calendar",
+  );
+  expect(screen.getByRole("link", { name: "Meeting scheduler" })).toHaveAttribute(
+    "href",
+    "/activities/scheduler",
+  );
+});
+
 describe("ActivitiesTable opened from a dashboard tile", () => {
   it("queries the seeded filter on the first render, enabled", () => {
     useQuery.mockReturnValue({ data: [] });

@@ -137,7 +137,7 @@ it("prefills the composer from the activity being edited", () => {
   expect(screen.getByLabelText("Location")).toHaveValue("HQ");
 });
 
-it("saves via editActivityAction (not create) with the activity id and edited fields", async () => {
+it("saves via editActivityAction (not create) with the activity id and only the edited field", async () => {
   render(
     <ActivityComposerInline
       dealId="d1"
@@ -153,10 +153,7 @@ it("saves via editActivityAction (not create) with the activity id and edited fi
   await vi.waitFor(() => expect(editActivityAction).toHaveBeenCalled());
   expect(createActivityAction).not.toHaveBeenCalled();
   const [patch] = editActivityAction.mock.calls[0] as unknown as [Record<string, unknown>, string];
-  expect(patch.id).toBe("act-1");
-  expect(patch.subject).toBe("Renamed sync");
-  expect(patch.videoCallUrl).toBe("https://call.example.com/x");
-  expect(patch.guestPersonIds).toEqual(["p1"]);
+  expect(patch).toEqual({ id: "act-1", subject: "Renamed sync" });
 });
 
 it("omits unchanged links from the patch so a withheld link does not block the save", async () => {

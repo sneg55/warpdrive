@@ -166,6 +166,7 @@ it("Delete deal raises an in-app confirm dialog, not a native browser confirm", 
   render(<DealActionsMenu {...props} />);
   const dialog = await openDeleteConfirm(user);
   expect(within(dialog).getByText("Delete this deal?")).toBeTruthy();
+  expect(dialog.textContent).toContain("Meetings booked through a link stay on the calendar.");
   expect(nativeConfirm).not.toHaveBeenCalled();
   expect(deleteDealAction).not.toHaveBeenCalled();
 });

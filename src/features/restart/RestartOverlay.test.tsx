@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { act, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { RestartOverlay } from "./RestartOverlay";
 import { RestartMonitor } from "./restartMonitor";
 
@@ -15,6 +15,8 @@ function monitorReading(
     jitter: () => 0,
   });
 }
+
+afterEach(cleanup);
 
 describe("RestartOverlay", () => {
   it("renders nothing while the app is reachable", () => {
@@ -45,5 +47,25 @@ describe("RestartOverlay", () => {
     });
     expect(probe).toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+
+  it.each([
+    "/book/x",
+    "/booking/x",
+  ])("never covers or reloads %s, so an invitee's typing is kept", async (path) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response(null, { status: 503 }))),
+    );
+    window.history.pushState(null, "", path);
+    const probe = vi.fn(() => Promise.resolve("restarting" as const));
+    render(<RestartOverlay monitor={monitorReading("restarting", probe)} />);
+    await act(async () => {
+      await fetch("/api/booking/x", { method: "POST" });
+    });
+    window.history.pushState(null, "", "/");
+    vi.unstubAllGlobals();
+    expect(probe).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 });

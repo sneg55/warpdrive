@@ -8,6 +8,7 @@ import {
   PGBOSS_QUEUE_INTERCOM_DEAL_SEARCH_BACKFILL,
   PGBOSS_QUEUE_INTERCOM_SYNC,
   PGBOSS_QUEUE_RELEASE_CHECK,
+  PGBOSS_QUEUE_SCHEDULING_GOOGLE,
 } from "@/constants/jobNames";
 import { emailAccounts } from "@/db/schema";
 import { seedUser } from "@/db/testing/factories";
@@ -89,6 +90,7 @@ describe("registerAllJobs", () => {
       expect(queueNames).toContain(PGBOSS_QUEUE_EMAIL_SYNC);
       expect(queueNames).toContain(PGBOSS_QUEUE_EMAIL_SEND);
       expect(queueNames).toContain(PGBOSS_QUEUE_FILE_REAPER);
+      expect(queueNames).toContain(PGBOSS_QUEUE_SCHEDULING_GOOGLE);
 
       const scheduled = fakeBoss.schedules.find((s) => s.name === PGBOSS_QUEUE_FILE_REAPER);
       expect(scheduled).toBeDefined();

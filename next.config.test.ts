@@ -115,6 +115,34 @@ describe("next.config security headers", () => {
   });
 });
 
+describe("next.config public booking pages", () => {
+  it.each([
+    "/book/x",
+    "/book/nick/intro-call-k7qm2xpa9d",
+    "/booking/x",
+  ])("sends no referrer and stays out of search on %s", async (path) => {
+    const headers = await headersForPath(path);
+    expect(headers.get("referrer-policy")).toEqual(["no-referrer"]);
+    expect(headers.get("x-robots-tag")).toEqual(["noindex"]);
+  });
+
+  it.each(["/book/x", "/booking/x"])("still denies framing on %s", async (path) => {
+    expect(await cspForPath(path)).toContain("frame-ancestors 'none'");
+    expect(await cspForPath(path)).toContain("form-action 'self'");
+    expect((await headersForPath(path)).get("x-frame-options")).toEqual(["DENY"]);
+  });
+
+  it.each([
+    ORDINARY_PATH,
+    "/bookings",
+    "/activities/booking/x",
+  ])("leaves %s alone", async (path) => {
+    const headers = await headersForPath(path);
+    expect(headers.get("x-robots-tag")).toBeUndefined();
+    expect(headers.get("referrer-policy")).toEqual(["strict-origin-when-cross-origin"]);
+  });
+});
+
 describe("next.config consent-screen form-action exemption", () => {
   it("does not constrain form-action on the consent screen", async () => {
     expect(await cspForPath(CONSENT_PATH)).not.toContain("form-action");

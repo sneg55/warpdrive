@@ -3,7 +3,9 @@ import {
   composeDueAtIso,
   deriveDurationMinutes,
 } from "@/features/activities/activityTime";
+import type { EditableActivity } from "@/features/activities/getForEdit";
 import { isBlankHtml } from "@/features/activities/isBlankHtml";
+import type { ActivityUpdateInput } from "@/features/activities/schemas";
 import { normalizeVideoCallUrl } from "@/features/activities/videoCallUrl";
 import type { LinkKind, LinkTarget, LinkValue } from "./LinkChips";
 
@@ -43,51 +45,94 @@ function composedDue(d: ActivityDraft): { dueAt: string | null; allDay: boolean 
   return { dueAt: iso, allDay };
 }
 
-type StoredLinks = Pick<OwnLinks, "dealId" | "personId" | "orgId">;
-
-function changedLinks(links: LinkValue, stored: StoredLinks) {
+export function draftOf(stored: EditableActivity): ActivityDraft {
+  const start = localPartsFromIso(stored.dueAt, stored.allDay);
+  const end = localPartsFromIso(stored.endAt);
   return {
-    ...(links.deal === stored.dealId ? {} : { dealId: links.deal }),
-    ...(links.person === stored.personId ? {} : { personId: links.person }),
-    ...(links.org === stored.orgId ? {} : { orgId: links.org }),
+    typeId: stored.typeId,
+    subject: stored.subject,
+    priority: stored.priority ?? "",
+    startDate: start.date,
+    startTime: start.time,
+    endDate: end.date,
+    endTime: end.time,
+    links: { deal: stored.dealId, person: stored.personId, org: stored.orgId },
+    leadId: null,
+    location: stored.location ?? "",
+    note: stored.note ?? "",
+    videoCallUrl: stored.videoCallUrl ?? "",
+    done: stored.done,
+    ownerId: stored.assigneeId,
+    participants: stored.guestPersonIds,
   };
 }
 
-export function buildActivityUpdateInput(id: string, d: ActivityDraft, stored: StoredLinks) {
+function composedEnd(d: ActivityDraft): { endAt: string | null; durationMinutes: number | null } {
   return {
-    id,
-    typeId: d.typeId,
-    subject: d.subject.trim(),
-    priority: d.priority === "" ? null : d.priority,
-    ...composedDue(d),
     endAt: d.endDate === "" ? null : composeDueAtIso(d.endDate, d.endTime),
     durationMinutes: deriveDurationMinutes(d.startTime, d.endTime),
-    ...changedLinks(d.links, stored),
-    location: d.location.trim() === "" ? null : d.location.trim(),
-    note: isBlankHtml(d.note) ? null : d.note,
-    videoCallUrl: normalizeVideoCallUrl(d.videoCallUrl),
-    assigneeId: d.ownerId === "" ? undefined : d.ownerId,
-    guestPersonIds: d.participants,
   };
 }
 
-export function buildActivityInput(d: ActivityDraft) {
+function plainFields(d: ActivityDraft) {
   return {
     typeId: d.typeId,
     subject: d.subject.trim(),
     priority: d.priority === "" ? null : d.priority,
-    ...composedDue(d),
-    endAt: d.endDate === "" ? null : composeDueAtIso(d.endDate, d.endTime),
-    durationMinutes: deriveDurationMinutes(d.startTime, d.endTime),
     dealId: d.links.deal,
-    leadId: d.leadId,
     personId: d.links.person,
     orgId: d.links.org,
     location: d.location.trim() === "" ? null : d.location.trim(),
     note: isBlankHtml(d.note) ? null : d.note,
     videoCallUrl: normalizeVideoCallUrl(d.videoCallUrl),
-    done: d.done,
     assigneeId: d.ownerId === "" ? undefined : d.ownerId,
+  };
+}
+
+function endWithoutStart(d: ActivityDraft): { endAt: string | null; durationMinutes?: null } {
+  if (d.startTime === "" || d.endTime === "") return { ...composedEnd(d), durationMinutes: null };
+  const day = d.endDate === "" ? d.startDate : d.endDate;
+  const endAt = composeDueAtIso(day, d.endTime);
+  return day === d.startDate ? { endAt } : { endAt, durationMinutes: null };
+}
+
+function changedTimes(opened: ActivityDraft, d: ActivityDraft) {
+  const startChanged = d.startDate !== opened.startDate || d.startTime !== opened.startTime;
+  const endChanged = d.endDate !== opened.endDate || d.endTime !== opened.endTime;
+  if (!startChanged) return endChanged ? endWithoutStart(d) : {};
+  const hasEnd = d.endDate !== "" || d.endTime !== "";
+  const becomesAllDay = composedDue(d).allDay && !composedDue(opened).allDay;
+  return { ...composedDue(d), ...(endChanged || hasEnd || becomesAllDay ? composedEnd(d) : {}) };
+}
+
+function sameIds(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((id) => b.includes(id));
+}
+
+export function buildActivityUpdateInput(
+  id: string,
+  opened: ActivityDraft,
+  d: ActivityDraft,
+): ActivityUpdateInput | null {
+  const before = plainFields(opened);
+  const fields = Object.entries(plainFields(d)).filter(
+    ([key, value]) => value !== undefined && value !== before[key as keyof typeof before],
+  );
+  const changes = {
+    ...Object.fromEntries(fields),
+    ...changedTimes(opened, d),
+    ...(sameIds(opened.participants, d.participants) ? {} : { guestPersonIds: d.participants }),
+  };
+  return Object.keys(changes).length === 0 ? null : { id, ...changes };
+}
+
+export function buildActivityInput(d: ActivityDraft) {
+  return {
+    ...plainFields(d),
+    ...composedDue(d),
+    ...composedEnd(d),
+    leadId: d.leadId,
+    done: d.done,
     guestPersonIds: d.participants,
     participantUserIds: [] as string[],
     customFields: {},

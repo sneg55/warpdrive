@@ -1,5 +1,7 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { classifyTests } from "./vitest.classify.mts";
 
 const dockerfile = readFileSync(new URL("./Dockerfile", import.meta.url), "utf8");
 const deployWorkflowPath = new URL("./.github/workflows/deploy.yml", import.meta.url);
@@ -56,7 +58,17 @@ describe("runtime dependencies", () => {
 describe("smoke stage", () => {
   it("boots the runtime image itself, so a file missing from it fails the build", () => {
     expect(dockerfile).toMatch(/^FROM runtime AS smoke$/m);
-    expect(stage("smoke")).toMatch(/^RUN sh \/smoke\/image-smoke\.sh$/m);
+    expect(stage("smoke")).toMatch(/^RUN .*sh \/smoke\/image-smoke\.sh$/m);
+  });
+
+  it("has its own network, so a server on the shared builder cannot hold or answer its ports", () => {
+    expect(stage("smoke")).toMatch(/^RUN --network=none sh \/smoke\/image-smoke\.sh$/m);
+  });
+
+  it("stops what it started on every way out, because the builder keeps stray processes", () => {
+    const script = readFileSync(new URL("./scripts/image-smoke.sh", import.meta.url), "utf8");
+    expect(script).toMatch(/^trap stop_all EXIT$/m);
+    expect(script.indexOf("trap stop_all EXIT")).toBeLessThan(script.indexOf("initdb -D"));
   });
 
   it("is not the default target, so nobody ships an image with Postgres in it", () => {
@@ -75,5 +87,35 @@ describe("smoke stage", () => {
     ]) {
       expect(script).toContain(command);
     }
+  });
+});
+
+describe("files left out of the image", () => {
+  const leftOut = readFileSync(new URL("./.dockerignore", import.meta.url), "utf8")
+    .split("\n")
+    .filter((line) => line.startsWith("**/*."))
+    .map((line) => line.slice("**/*".length));
+  const isLeftOut = (path: string) => leftOut.some((suffix) => path.endsWith(suffix));
+
+  it("covers tests written in both ts and tsx", () => {
+    expect(leftOut).toEqual(expect.arrayContaining([".test.ts", ".test.tsx"]));
+  });
+
+  it("are not imported by any file that stays, or the image cannot be type checked", () => {
+    const src = new URL("./src/", import.meta.url);
+    const importEndings = leftOut.map((suffix) => `${suffix.replace(/\.tsx?$/, "")}"`);
+    const importsLeftOut = (source: string) =>
+      [...source.matchAll(/from "[^"]+"/g)].some(([specifier]) =>
+        importEndings.some((ending) => specifier.endsWith(ending)),
+      );
+    const broken = readdirSync(src, { recursive: true, encoding: "utf8" })
+      .filter((path) => /\.tsx?$/.test(path) && !isLeftOut(path))
+      .filter((path) => importsLeftOut(readFileSync(new URL(path, src), "utf8")));
+    expect(broken).toEqual([]);
+  });
+
+  it("are checked on every pull request, which runs the unit project only", () => {
+    const { unit } = classifyTests(fileURLToPath(new URL(".", import.meta.url)));
+    expect(unit).toContain("Dockerfile.test.ts");
   });
 });

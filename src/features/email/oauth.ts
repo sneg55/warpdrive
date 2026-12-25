@@ -2,18 +2,18 @@ import { timingSafeEqual } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { env } from "@/config/env";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
+import { CALENDAR_SCOPES } from "@/constants/scheduling";
 import type { Db } from "@/db/client";
 import { err, ok, type Result } from "@/types/result";
 import { encryptToken } from "./crypto";
 
 const PG_UNIQUE_VIOLATION = "23505";
 
-const SCOPES = [
-  "openid",
-  "email",
+export const GMAIL_SCOPES = [
   "https://www.googleapis.com/auth/gmail.modify",
   "https://www.googleapis.com/auth/gmail.send",
-];
+] as const;
+const SCOPES = ["openid", "email", ...GMAIL_SCOPES];
 
 export const GMAIL_OAUTH_STATE_COOKIE = "gmail_oauth_state";
 
@@ -34,7 +34,9 @@ export function buildAuthUrl(args: {
   state: string;
   team?: boolean;
   loginHint?: string;
+  calendar?: boolean;
 }): string {
+  const scopes = args.calendar === true ? [...SCOPES, ...CALENDAR_SCOPES] : SCOPES;
   const p = new URLSearchParams({
     client_id: env.GOOGLE_OAUTH_CLIENT_ID,
     redirect_uri: `${env.BASE_URL}/api/gmail/oauth/callback`,
@@ -42,7 +44,7 @@ export function buildAuthUrl(args: {
     access_type: "offline",
     prompt: args.team === true ? "select_account consent" : "consent",
     hd: env.GOOGLE_WORKSPACE_DOMAIN,
-    scope: SCOPES.join(" "),
+    scope: scopes.join(" "),
     state: args.state,
   });
   if (args.loginHint !== undefined) p.set("login_hint", args.loginHint);
@@ -77,6 +79,7 @@ export async function exchangeAndBind(args: {
   code: string;
   sessionUserId: string;
   sessionEmail: string;
+  requireGmailScopes?: boolean;
   deps: {
     exchangeCode: (code: string, signal: AbortSignal) => Promise<Result<TokenInfo, AppError>>;
     fetchIdentity: (
@@ -88,6 +91,12 @@ export async function exchangeAndBind(args: {
   const tokens = await args.deps.exchangeCode(args.code, args.signal);
   args.signal.throwIfAborted();
   if (!tokens.ok) return tokens;
+  const granted = tokens.value.scopes;
+  if (args.requireGmailScopes === true && !GMAIL_SCOPES.every((s) => granted.includes(s))) {
+    return err(
+      new AppError(ERROR_IDS.SCHED_GMAIL_SCOPES_MISSING, "gmail scopes were not granted", {}),
+    );
+  }
   const ident = await args.deps.fetchIdentity(tokens.value.accessToken, args.signal);
   args.signal.throwIfAborted();
   if (!ident.ok) return ident;

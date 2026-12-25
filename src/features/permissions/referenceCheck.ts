@@ -8,9 +8,21 @@ import type { EntityRef } from "@/types/entityRef";
 import { assertNever, err, ok, type Result } from "@/types/result";
 import type { DealVisibilitySession } from "@/types/session";
 import { canSee } from "./canSee";
+import type { PermSetUser } from "./effective";
 import type { AuthUser, VisibleDeal, VisiblePersonOrOrg } from "./types";
 
 type Db = NodePgDatabase<typeof schema>;
+
+export function visibilitySessionOf(actor: PermSetUser): DealVisibilitySession {
+  return {
+    userId: actor.id,
+    isActive: actor.isActive,
+    sessionLive: true,
+    isAdmin: actor.type === "admin",
+    visibilityGroupIds: Array.from(actor.groupIds),
+    managedUserIds: Array.from(actor.managedUserIds ?? []),
+  };
+}
 
 function toAuthUser(actor: DealVisibilitySession): AuthUser {
   return {

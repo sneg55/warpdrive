@@ -20,6 +20,7 @@ const sidebars: SidebarsConfig = {
         "features/leads",
         "features/contacts",
         "features/activities",
+        "features/meeting-scheduler",
         "features/email",
         "features/team-mailboxes",
         "features/intercom",

@@ -19,5 +19,8 @@ export const NOTIFICATION_EMAIL = {
     from: "From",
     subject: "Subject",
     to: "To",
+    meeting: "Meeting",
+    invitee: "Invitee",
+    time: "Time",
   },
 } as const;

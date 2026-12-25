@@ -5,24 +5,23 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, type SelectOption } from "@/components/ui/Select";
 import { TimePicker } from "@/components/ui/TimePicker";
 import { ACTIVITY_PRIORITIES, ACTIVITY_PRIORITY_KEYS } from "@/constants/activityPriorities";
-import { ERROR_IDS } from "@/constants/errorIds";
 import { FIELD_INPUT as FIELD } from "@/constants/formStyles";
-import { deniedContent } from "@/features/permissions/deniedMessage";
+import { ActivityBookingDetails } from "@/features/scheduling/ui/ActivityBookingDetails";
+import { actionFailureMessage, settleAction } from "@/lib/actionFailure";
 import { trpc } from "@/lib/trpc-client";
-import type { ClientError } from "@/types/actionResult";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { ActivityDatePicker } from "./ActivityDatePicker";
 import { ActivityTypeIcon } from "./ActivityTypeIcon";
 import { completeActivityAction, deleteActivityAction, editActivityAction } from "./actions";
 import { buildActivityPatch, type EditableActivity, isoToLocalParts } from "./activityEditPatch";
+import {
+  ACTIVITY_COMPLETE_COPY,
+  ACTIVITY_DELETE_COPY,
+  ACTIVITY_SAVE_COPY,
+} from "./activityFailureCopy";
 import { useInvalidateActivityLists } from "./useInvalidateActivityLists";
 
 const NO_PRIORITY_LABEL = "No priority";
-
-function failureText(prefix: string, error: ClientError): string {
-  if (error.id === ERROR_IDS.PERM_DENIED) return deniedContent(error.denial).body;
-  return `${prefix} (${error.id})`;
-}
 
 export type { EditableActivity } from "./activityEditPatch";
 
@@ -42,7 +41,8 @@ export function ActivityEditModal({
   const typesQ = trpc.activities.listTypes.useQuery();
   const invalidateActivityLists = useInvalidateActivityLists();
   const types = typesQ.data ?? [];
-  const initialParts = isoToLocalParts(activity.dueAtIso, activity.allDay);
+  const [opened] = useState(activity);
+  const initialParts = isoToLocalParts(opened.dueAtIso, opened.allDay);
 
   const [typeId, setTypeId] = useState(activity.typeId);
   const effectiveTypeId = typeId === "" ? (types[0]?.id ?? "") : typeId;
@@ -60,17 +60,17 @@ export function ActivityEditModal({
       setError("Subject is required");
       return;
     }
-    const patch = buildActivityPatch(activity, { subject, typeId, priority, date, time, location });
+    const patch = buildActivityPatch(opened, { subject, typeId, priority, date, time, location });
     if (patch === null) {
       onClose();
       return;
     }
     setPending(true);
     setError(null);
-    const r = await editActivityAction(patch, readCsrfToken());
+    const r = await settleAction(() => editActivityAction(patch, readCsrfToken()));
     if (!r.ok) {
       setPending(false);
-      setError(failureText("Could not save activity", r.error));
+      setError(actionFailureMessage(ACTIVITY_SAVE_COPY, r.error));
       return;
     }
     await invalidateActivityLists();
@@ -82,10 +82,10 @@ export function ActivityEditModal({
   async function remove(): Promise<void> {
     setPending(true);
     setError(null);
-    const r = await deleteActivityAction({ id: activity.id }, readCsrfToken());
+    const r = await settleAction(() => deleteActivityAction({ id: activity.id }, readCsrfToken()));
     if (!r.ok) {
       setPending(false);
-      setError(failureText("Could not delete activity", r.error));
+      setError(actionFailureMessage(ACTIVITY_DELETE_COPY, r.error));
       return;
     }
     await invalidateActivityLists();
@@ -98,10 +98,12 @@ export function ActivityEditModal({
     const next = !doneNow;
     setPending(true);
     setError(null);
-    const r = await completeActivityAction({ id: activity.id, done: next }, readCsrfToken());
+    const r = await settleAction(() =>
+      completeActivityAction({ id: activity.id, done: next }, readCsrfToken()),
+    );
     if (!r.ok) {
       setPending(false);
-      setError(failureText("Could not update activity", r.error));
+      setError(actionFailureMessage(ACTIVITY_COMPLETE_COPY, r.error));
       return;
     }
     await invalidateActivityLists();
@@ -120,13 +122,13 @@ export function ActivityEditModal({
     >
       <DialogContent
         aria-describedby={undefined}
-        className="max-w-md gap-0 overflow-hidden bg-card p-0"
+        className="flex max-h-[90vh] max-w-md flex-col gap-0 overflow-hidden bg-card p-0"
       >
         <DialogHeader className="border-b px-5 py-3">
           <DialogTitle className="text-base font-semibold">Edit activity</DialogTitle>
         </DialogHeader>
 
-        <div className="flex flex-col gap-3 px-5 py-4 text-sm">
+        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-5 py-4 text-sm">
           <div className="block">
             <span className="mb-1 block font-medium">Type</span>
             <Select
@@ -188,16 +190,17 @@ export function ActivityEditModal({
               className={FIELD}
             />
           </label>
-
-          {error !== null && (
-            <p
-              role="alert"
-              className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-red-700"
-            >
-              {error}
-            </p>
-          )}
+          <ActivityBookingDetails activityId={activity.id} />
         </div>
+
+        {error !== null && (
+          <p
+            role="alert"
+            className="mx-5 mb-4 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700"
+          >
+            {error}
+          </p>
+        )}
 
         <div className="flex items-center justify-between border-t px-5 py-3">
           <div className="flex items-center gap-2">

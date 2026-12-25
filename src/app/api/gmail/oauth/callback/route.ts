@@ -9,7 +9,13 @@ import {
   type EmailConnectStatus,
 } from "@/constants/emailConnect";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
+import {
+  CALENDAR_CONNECT_STATE_PREFIX,
+  GOOGLE_REQUEUE_TIMEOUT_MS,
+  SCHEDULING_PAGE_PATH,
+} from "@/constants/scheduling";
 import { TEAM_MAILBOX_INTENT_PREFIX } from "@/constants/teamMailbox";
+import type { Db } from "@/db/client";
 import { gmailOAuthDeps } from "@/features/email/gmailOAuthHttp";
 import { exchangeAndBind, GMAIL_OAUTH_STATE_COOKIE, stateMatches } from "@/features/email/oauth";
 import { enqueueInitialSync } from "@/features/email/syncScheduling";
@@ -18,13 +24,27 @@ import {
   consumeTeamMailboxIntent,
   type TeamMailboxIntent,
 } from "@/features/email/teamMailboxIntent";
+import { readCalendarConnection } from "@/features/scheduling/google/connect";
+import { requeueUnsent } from "@/features/scheduling/google/job";
 import { createContext } from "@/server/trpc/context";
 import { err, ok, type Result } from "@/types/result";
 
 const querySchema = z.object({ code: z.string().min(1), state: z.string().min(1) });
 
-function redirect(status: EmailConnectStatus): NextResponse {
-  return NextResponse.redirect(new URL(`/inbox?${EMAIL_CONNECT_PARAM}=${status}`, env.BASE_URL));
+const INBOX_PATH = "/inbox";
+
+type Landing = typeof INBOX_PATH | typeof SCHEDULING_PAGE_PATH;
+
+function landingFor(state: string | null): Landing {
+  return state?.startsWith(CALENDAR_CONNECT_STATE_PREFIX) === true
+    ? SCHEDULING_PAGE_PATH
+    : INBOX_PATH;
+}
+
+function redirect(landing: Landing, status: EmailConnectStatus): NextResponse {
+  return NextResponse.redirect(
+    new URL(`${landing}?${EMAIL_CONNECT_PARAM}=${status}`, env.BASE_URL),
+  );
 }
 
 function teamRedirect(accountId: string, status: EmailConnectStatus | null): NextResponse {
@@ -42,12 +62,18 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   }
 
   const parsed = querySchema.safeParse(Object.fromEntries(req.nextUrl.searchParams));
-  if (!parsed.success) return redirect(EMAIL_CONNECT_STATUS.error);
+  if (!parsed.success) {
+    const unvalidated = req.nextUrl.searchParams.get("state");
+    return redirect(landingFor(unvalidated), EMAIL_CONNECT_STATUS.error);
+  }
+  const landing = landingFor(parsed.data.state);
+  const calendarTrip = landing === SCHEDULING_PAGE_PATH;
 
   const jar = await cookies();
   const stateCookie = jar.get(GMAIL_OAUTH_STATE_COOKIE)?.value;
   jar.delete(GMAIL_OAUTH_STATE_COOKIE);
-  if (!stateMatches(parsed.data.state, stateCookie)) return redirect(EMAIL_CONNECT_STATUS.error);
+  if (!stateMatches(parsed.data.state, stateCookie))
+    return redirect(landing, EMAIL_CONNECT_STATUS.error);
 
   try {
     const userRes = await ctx.db.execute(
@@ -55,7 +81,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     );
     signal.throwIfAborted();
     const userRow = userRes.rows[0] as { email: string } | undefined;
-    if (userRow === undefined) return redirect(EMAIL_CONNECT_STATUS.error);
+    if (userRow === undefined) return redirect(landing, EMAIL_CONNECT_STATUS.error);
 
     const intent = await consumeTeamMailboxIntent(
       ctx.db,
@@ -64,7 +90,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       signal,
     );
     if (parsed.data.state.startsWith(TEAM_MAILBOX_INTENT_PREFIX) && intent === null)
-      return redirect(EMAIL_CONNECT_STATUS.error);
+      return redirect(landing, EMAIL_CONNECT_STATUS.error);
     const bindArgs = {
       signal,
       db: ctx.db,
@@ -75,36 +101,60 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     };
     const r =
       intent === null
-        ? await exchangeAndBind(bindArgs)
+        ? await exchangeAndBind({ ...bindArgs, requireGmailScopes: calendarTrip })
         : await exchangeTeamMailbox({
             ...bindArgs,
             actorId: ctx.session.userId,
             backfillDays: intent.backfillDays,
             reconnectAccountId: intent.reconnectAccountId,
           });
-    return await finishConnect(intent, r, signal);
+    const owner = { db: ctx.db, userId: ctx.session.userId };
+    return await finishConnect({ landing, intent, owner }, r, signal);
   } catch (e) {
-    signal.throwIfAborted();
+    if (!calendarTrip) signal.throwIfAborted();
     console.error(
       "[gmail/oauth/callback] connect failed:",
       e instanceof Error ? e.name : "unknown",
     );
-    return redirect(EMAIL_CONNECT_STATUS.error);
+    return redirect(landing, EMAIL_CONNECT_STATUS.error);
+  }
+}
+
+async function resendUnsentInvites(db: Db, userId: string): Promise<void> {
+  const signal = AbortSignal.timeout(GOOGLE_REQUEUE_TIMEOUT_MS);
+  try {
+    const connection = await readCalendarConnection(db, userId, signal);
+    if (connection.state === "ready") await requeueUnsent(db, userId, signal);
+  } catch (e) {
+    console.error(
+      "[gmail/oauth/callback] unsent invites were not queued:",
+      e instanceof Error ? e.name : "unknown",
+    );
   }
 }
 
 async function finishConnect(
-  intent: TeamMailboxIntent | null,
+  trip: {
+    landing: Landing;
+    intent: TeamMailboxIntent | null;
+    owner: { db: Db; userId: string };
+  },
   r: Result<{ accountId: string }, AppError>,
   signal: AbortSignal,
 ): Promise<NextResponse> {
+  const { landing, intent } = trip;
   if (!r.ok && intent !== null && intent.reconnectAccountId !== null)
     return teamRedirect(intent.reconnectAccountId, reconnectFailureStatus(r.error));
-  if (!r.ok) return redirect(EMAIL_CONNECT_STATUS.error);
-  const queued = await startSync(r.value.accountId, signal);
+  if (!r.ok) return redirect(landing, EMAIL_CONNECT_STATUS.error);
+  const answersAfterDeadline = landing === SCHEDULING_PAGE_PATH;
+  const queued = await startSync({ accountId: r.value.accountId, answersAfterDeadline }, signal);
   if (intent !== null)
     return teamRedirect(r.value.accountId, queued.ok ? null : EMAIL_CONNECT_STATUS.syncNotQueued);
-  return redirect(queued.ok ? EMAIL_CONNECT_STATUS.ok : EMAIL_CONNECT_STATUS.syncNotQueued);
+  await resendUnsentInvites(trip.owner.db, trip.owner.userId);
+  return redirect(
+    landing,
+    queued.ok ? EMAIL_CONNECT_STATUS.ok : EMAIL_CONNECT_STATUS.syncNotQueued,
+  );
 }
 
 function reconnectFailureStatus(error: AppError): EmailConnectStatus {
@@ -113,13 +163,17 @@ function reconnectFailureStatus(error: AppError): EmailConnectStatus {
     : EMAIL_CONNECT_STATUS.error;
 }
 
-async function startSync(accountId: string, signal: AbortSignal): Promise<Result<void, AppError>> {
+async function startSync(
+  args: { accountId: string; answersAfterDeadline: boolean },
+  signal: AbortSignal,
+): Promise<Result<void, AppError>> {
+  const { accountId } = args;
   try {
     await enqueueInitialSync(accountId);
     signal.throwIfAborted();
     return ok(undefined);
   } catch (e) {
-    signal.throwIfAborted();
+    if (!args.answersAfterDeadline) signal.throwIfAborted();
     console.error(
       "[gmail/oauth/callback] initial sync enqueue failed:",
       e instanceof Error ? e.name : "unknown",

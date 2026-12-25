@@ -57,8 +57,9 @@ export function buildActivityPatch(
     patch.priority = priority;
     changed = true;
   }
-  const { iso: dueAt, allDay } = composeDueAt(state.date, state.time);
-  if (dueAt !== activity.dueAtIso || allDay !== activity.allDay) {
+  const shown = isoToLocalParts(activity.dueAtIso, activity.allDay);
+  if (state.date !== shown.date || state.time !== shown.time) {
+    const { iso: dueAt, allDay } = composeDueAt(state.date, state.time);
     patch.dueAt = dueAt;
     patch.allDay = allDay;
     changed = true;

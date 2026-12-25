@@ -32,5 +32,6 @@ pnpm-debug.log*
 
 # Tests and docs are not needed at runtime.
 **/*.test.ts
+**/*.test.tsx
 **/*.test-helpers.ts
 docs

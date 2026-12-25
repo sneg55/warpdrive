@@ -47,6 +47,7 @@ export * from "./prospects";
 export * from "./realtime";
 export * from "./release";
 export * from "./savedFilters";
+export * from "./scheduling";
 export * from "./stages";
 export * from "./system";
 export * from "./userPreferences";

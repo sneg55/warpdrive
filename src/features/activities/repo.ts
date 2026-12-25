@@ -7,6 +7,7 @@ import {
   activityGuests,
   activityParticipants,
   deals,
+  type NewActivity,
 } from "@/db/schema";
 import { listDefs } from "@/features/custom-fields/defsRepo";
 import { buildCustomFieldsSchema } from "@/features/custom-fields/validate";
@@ -114,6 +115,23 @@ function toVisibilitySession(actor: PermSetUser) {
   };
 }
 
+export async function insertActivityRow(
+  tx: DbOrTx,
+  values: NewActivity,
+  signal: AbortSignal,
+): Promise<Result<Activity, AppError>> {
+  signal.throwIfAborted();
+  const [row] = await tx.insert(activities).values(values).returning();
+  signal.throwIfAborted();
+  if (row === undefined) {
+    return err(new AppError(ERROR_IDS.DB_INSERT_FAILED, "activity insert returned no rows", {}));
+  }
+  if (row.dealId !== null) {
+    await recomputeDealActivityDates(tx, row.dealId, signal);
+  }
+  return ok(row);
+}
+
 export async function createActivity(
   db: Db,
   actor: PermSetUser,
@@ -151,9 +169,9 @@ export async function createActivity(
     const guard = await assertDealNotArchived(tx, input.dealId, signal);
     if (!guard.ok) return guard;
 
-    const [row] = await tx
-      .insert(activities)
-      .values({
+    const inserted = await insertActivityRow(
+      tx,
+      {
         typeId: input.typeId,
         subject: input.subject,
         priority: input.priority,
@@ -173,12 +191,11 @@ export async function createActivity(
         videoCallUrl: input.videoCallUrl,
         done: input.done,
         doneAt: resolveDoneAt(input.done, options.doneAtOverride),
-      })
-      .returning();
-
-    if (row === undefined) {
-      return err(new AppError(ERROR_IDS.DB_INSERT_FAILED, "activity insert returned no rows", {}));
-    }
+      },
+      signal,
+    );
+    if (!inserted.ok) return inserted;
+    const row = inserted.value;
 
     if (input.guestPersonIds.length > 0) {
       await tx
@@ -189,10 +206,6 @@ export async function createActivity(
       await tx
         .insert(activityParticipants)
         .values(input.participantUserIds.map((userId) => ({ activityId: row.id, userId })));
-    }
-
-    if (row.dealId !== null) {
-      await recomputeDealActivityDates(tx, row.dealId, signal);
     }
 
     return ok(row);

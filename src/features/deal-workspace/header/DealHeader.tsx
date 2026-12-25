@@ -6,6 +6,7 @@ import { wsChannel } from "@/constants/wsChannels";
 import { DealCloseActions } from "@/features/deal-workspace/DealCloseActions";
 import type { DealWorkspace } from "@/features/deal-workspace/summaryRepo";
 import { PresenceBar } from "@/features/presence/ui/PresenceBar";
+import { RecordShareButton } from "@/features/scheduling/ui/RecordShareButton";
 import { BlockVisibilityButton } from "./BlockVisibilityButton";
 import { DealActionsMenu } from "./DealActionsMenu";
 import { EditableTitle } from "./EditableTitle";
@@ -51,7 +52,7 @@ export function DealHeader({
   const archived = deal.archivedAt !== null;
 
   return (
-    <div className="mb-4">
+    <div className="@container mb-4">
       <div className="mb-3 flex items-start justify-between gap-4">
         <div className="min-w-0">
           <EditableTitle
@@ -88,6 +89,7 @@ export function DealHeader({
             lostReasonText={deal.lostReason}
             scheduleFollowUpAfterWon={scheduleFollowUpAfterWon}
           />
+          {!archived && <RecordShareButton dealId={deal.id} personId={null} />}
           <BlockVisibilityButton isHidden={isHidden} onToggle={toggle} />
           <DealActionsMenu
             dealId={deal.id}

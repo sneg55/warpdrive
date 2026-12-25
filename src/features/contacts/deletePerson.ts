@@ -5,6 +5,7 @@ import { persons } from "@/db/schema";
 import { can } from "@/features/permissions/can";
 import { canSee } from "@/features/permissions/canSee";
 import { permDenied } from "@/features/permissions/denial";
+import { deleteKeepingMeetings } from "@/features/scheduling/deleteKeepingMeetings";
 import { err, ok, type Result } from "@/types/result";
 import { type ContactActor, toVisibleRecord } from "./personsRepo";
 
@@ -31,15 +32,16 @@ export async function deletePerson(
       return err(permDenied(actor, "contact.delete", toVisibleRecord(current), { id }));
     }
 
-    const [row] = await tx
-      .update(persons)
-      .set({ deletedAt: new Date() })
-      .where(and(eq(persons.id, id), isNull(persons.deletedAt)))
-      .returning({ id: persons.id });
-
-    if (row === undefined) {
-      return err(new AppError(ERROR_IDS.DB_INSERT_FAILED, "delete returned no rows", {}));
-    }
-    return ok(row);
+    const markDeleted = async () => {
+      const [row] = await tx
+        .update(persons)
+        .set({ deletedAt: new Date() })
+        .where(and(eq(persons.id, id), isNull(persons.deletedAt)))
+        .returning({ id: persons.id });
+      return row === undefined
+        ? err(new AppError(ERROR_IDS.DB_INSERT_FAILED, "delete returned no rows", {}))
+        : ok(row);
+    };
+    return deleteKeepingMeetings(tx, { kind: "person", id }, markDeleted, signal);
   });
 }

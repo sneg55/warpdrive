@@ -14,9 +14,11 @@ vi.mock("./Composer", () => ({
     threadId?: string;
     prefill?: unknown;
     context?: unknown;
+    shareTarget?: unknown;
     onClose?: () => void;
   }) => (
     <div data-testid="composer-stub" data-thread-id={props.threadId ?? ""}>
+      <pre data-testid="composer-stub-share">{JSON.stringify(props.shareTarget ?? null)}</pre>
       <pre data-testid="composer-stub-context">{JSON.stringify(props.context ?? null)}</pre>
       <pre data-testid="composer-stub-prefill">{JSON.stringify(props.prefill)}</pre>
       {props.onClose !== undefined && (
@@ -63,6 +65,23 @@ describe("ReaderActions", () => {
       dealId: "d1",
       personId: "p1",
     });
+  });
+
+  it("passes the share target through to the composer", () => {
+    render(
+      <ReaderActions
+        message={message}
+        selfEmail="me@ex.com"
+        accountId="acct-1"
+        threadId="t1"
+        initialMode="reply"
+        shareTarget={{ dealId: "d1", personId: null }}
+      />,
+    );
+
+    expect(screen.getByTestId("composer-stub-share")).toHaveTextContent(
+      '{"dealId":"d1","personId":null}',
+    );
   });
 
   it("shows the three action buttons and no composer until one is clicked", () => {

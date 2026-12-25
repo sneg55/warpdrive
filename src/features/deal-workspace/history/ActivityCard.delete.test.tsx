@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ACTIVITY_DELETE_COPY } from "@/features/activities/activityFailureCopy";
 import type { CalendarActivity } from "@/features/activities/calendar";
 import { ActivityCard } from "./ActivityCard";
 
@@ -140,7 +141,9 @@ describe("ActivityCard delete", () => {
     render(<ActivityCard activity={makeActivity()} at={AT} onChanged={vi.fn()} />);
     const dialog = await openDeleteConfirm(user);
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
+    await waitFor(() =>
+      expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }, ACTIVITY_DELETE_COPY),
+    );
     expect(invalidateDayLoad).not.toHaveBeenCalled();
   });
 
@@ -166,7 +169,9 @@ describe("ActivityCard delete", () => {
     render(<ActivityCard activity={makeActivity()} at={AT} onChanged={onChanged} />);
     const dialog = await openDeleteConfirm(user);
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
-    await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
+    await waitFor(() =>
+      expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }, ACTIVITY_DELETE_COPY),
+    );
     expect(onChanged).not.toHaveBeenCalled();
     expect(setData).not.toHaveBeenCalled();
     expect(screen.getByText("Discovery call")).toBeInTheDocument();

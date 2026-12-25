@@ -7,6 +7,8 @@ import {
   stepAnchorIso,
   weekTitle,
 } from "@/features/activities/calendarView";
+import { useLocalNow } from "@/features/activities/useLocalNow";
+import { localDayIso } from "@/features/activities/weekAgenda";
 import { MonthView } from "./MonthView";
 import { WeekAgendaGrid } from "./WeekAgendaGrid";
 
@@ -33,7 +35,8 @@ export function CalendarClient({
 }: CalendarClientProps): React.ReactNode {
   const prevIso = stepAnchorIso(view, anchorIso, -1);
   const nextIso = stepAnchorIso(view, anchorIso, 1);
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const now = useLocalNow();
+  const todayIso = now === null ? null : localDayIso(now);
   const label =
     view === "month" ? monthTitle(anchorIso) : `Week of ${weekTitle(dayIsos[0] ?? anchorIso)}`;
 

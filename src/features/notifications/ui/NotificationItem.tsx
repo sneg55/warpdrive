@@ -2,6 +2,7 @@
 
 import type { NotificationType } from "@/constants/notificationTypes";
 import { STRINGS } from "@/constants/strings";
+import { meetingText } from "@/features/notifications/meeting";
 import type { NotificationFeedItem } from "@/types/notification";
 
 const L = STRINGS.notifications.labels;
@@ -26,6 +27,9 @@ const LABEL: Record<NotificationType, (p: Record<string, unknown>) => string> = 
   comment_reply: () => L.comment_reply,
   deal_email_received: (p) =>
     `${L.deal_email_received}: ${toStr(p.subject) || L.deal_email_received_fallback}`,
+  meeting_booked: (p) => meetingText(p) ?? L.meeting_booked,
+  meeting_changed: (p) => meetingText(p) ?? L.meeting_changed,
+  meeting_invite_failed: (p) => meetingText(p) ?? L.meeting_invite_failed,
 };
 
 export function NotificationItem({

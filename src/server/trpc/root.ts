@@ -18,6 +18,7 @@ import { oauthRouter } from "@/features/oauth/router";
 import { pipelineRouter } from "@/features/pipelines/pipelineRouter";
 import { versionRouter } from "@/features/release/router";
 import { savedFiltersRouter } from "@/features/saved-filters/router";
+import { schedulingRouter } from "@/features/scheduling/router";
 import { searchRouter } from "@/features/search/router";
 import { statsRouter } from "@/features/stats/router";
 import { xDmsRouter } from "@/features/x-dms/router";
@@ -47,6 +48,7 @@ export const appRouter = router({
   notifications: notificationsRouter,
   oauth: oauthRouter,
   savedFilters: savedFiltersRouter,
+  scheduling: schedulingRouter,
   search: searchRouter,
   stats: statsRouter,
   version: versionRouter,

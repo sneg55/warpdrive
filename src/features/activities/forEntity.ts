@@ -8,6 +8,7 @@ import {
   deals,
   organizations,
   persons,
+  schedulingBookings,
   users,
 } from "@/db/schema";
 import { leads } from "@/db/schema/leads";
@@ -15,6 +16,13 @@ import { sanitizeAuthorHtml } from "@/features/email/sanitizeHtml";
 import { canSee } from "@/features/permissions/canSee";
 import type { PermSetUser } from "@/features/permissions/effective";
 import type { VisiblePersonOrOrg } from "@/features/permissions/types";
+import {
+  activeBookingOfActivity,
+  type BookingRow,
+  bookingColumns,
+  bookingHosts,
+  toActivityBooking,
+} from "@/features/scheduling/bookingForActivity";
 import type { CalendarActivity } from "./calendar";
 import { isActivityOverdue } from "./overdue";
 import { linkedParentVisible } from "./parentLinkVisibility";
@@ -25,6 +33,7 @@ interface ActivityRow {
   subject: string;
   dueAt: Date | null;
   allDay: boolean;
+  endAt: Date | null;
   durationMinutes: number | null;
   typeKey: string;
   done: boolean;
@@ -58,6 +67,8 @@ interface ActivityRow {
   note: string | null;
   location: string | null;
   videoCallUrl: string | null;
+  booking: BookingRow | null;
+  hostName: string | null;
 }
 
 function toActivity(row: ActivityRow): Activity {
@@ -68,7 +79,7 @@ function toActivity(row: ActivityRow): Activity {
     priority: null,
     dueAt: row.dueAt,
     allDay: row.allDay,
-    endAt: null,
+    endAt: row.endAt,
     durationMinutes: row.durationMinutes,
     done: row.done,
     doneAt: row.doneAt,
@@ -162,6 +173,7 @@ export async function listActivitiesForEntity(
       subject: activities.subject,
       dueAt: activities.dueAt,
       allDay: activities.allDay,
+      endAt: activities.endAt,
       durationMinutes: activities.durationMinutes,
       typeKey: activityTypes.key,
       done: activities.done,
@@ -195,6 +207,8 @@ export async function listActivitiesForEntity(
       note: activities.note,
       location: activities.location,
       videoCallUrl: activities.videoCallUrl,
+      booking: bookingColumns,
+      hostName: bookingHosts.name,
     })
     .from(activities)
     .innerJoin(activityTypes, eq(activities.typeId, activityTypes.id))
@@ -206,12 +220,15 @@ export async function listActivitiesForEntity(
       organizations,
       and(eq(organizations.id, activities.orgId), isNull(organizations.deletedAt)),
     )
+    .leftJoin(schedulingBookings, activeBookingOfActivity)
+    .leftJoin(bookingHosts, eq(bookingHosts.id, schedulingBookings.hostId))
     .where(and(isNull(activities.deletedAt), fkCondition));
 
   const out: CalendarActivity[] = [];
   for (const row of rows) {
     signal.throwIfAborted();
-    const vis = await resolveActivityVisibility(db, toActivity(row), signal);
+    const stored = toActivity(row);
+    const vis = await resolveActivityVisibility(db, stored, signal);
     if (vis === null || !canSee(actor, vis)) continue;
     const personRec = linkedRecord(
       "person",
@@ -238,7 +255,19 @@ export async function listActivitiesForEntity(
       visibleTo: row.leadVisibleToUserIds,
     });
     const activity = toCalendarActivity(row, now, leadOk, personOk, orgOk);
-    if (activity !== null) out.push(activity);
+    if (activity === null) continue;
+    const { booking, hostName } = row;
+    out.push({
+      ...activity,
+      booking:
+        booking === null || hostName === null
+          ? null
+          : toActivityBooking(
+              { booking, hostName, activity: stored },
+              { actor, visibility: vis },
+              new Date(now),
+            ),
+    });
   }
   return out;
 }

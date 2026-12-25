@@ -66,6 +66,9 @@ assignee, so a follow-up can be placed on a lighter day. Load is measured agains
 personal daily activity target set on `/settings/profile`, and is informational
 only: a full day never blocks a save.
 
+To let someone outside pick the time, send a [meeting scheduler](./meeting-scheduler.md)
+link. The booking creates the activity for you.
+
 ## Completion and overdue
 
 Activities are marked done from the list, the calendar, or the record they belong to.

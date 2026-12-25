@@ -1,10 +1,8 @@
 import { expect, it } from "vitest";
-import type { CalendarActivity } from "./calendar";
 import {
   addDaysUtc,
   addMonthsUtc,
   endOfDayUtc,
-  groupMonthActivities,
   isSameMonth,
   monthGridDays,
   monthGridRange,
@@ -58,32 +56,4 @@ it("isSameMonth is true within the anchor month, false for adjacent-month cells"
   expect(isSameMonth(new Date("2026-06-01T00:00:00Z"), anchor)).toBe(true);
   expect(isSameMonth(new Date("2026-07-01T00:00:00Z"), anchor)).toBe(false);
   expect(isSameMonth(new Date("2026-05-31T00:00:00Z"), anchor)).toBe(false);
-});
-
-it("groupMonthActivities buckets by due day and KEEPS overdue items", () => {
-  const days = monthGridDays(new Date("2026-06-15T00:00:00Z"));
-  const mk = (id: string, dueIso: string, overdue: boolean): CalendarActivity => ({
-    id,
-    subject: id,
-    dueAt: new Date(dueIso),
-    allDay: false,
-    durationMinutes: null,
-    typeKey: "meeting",
-    done: false,
-    dealId: null,
-    personId: null,
-    orgId: null,
-    overdue,
-    ownerName: null,
-  });
-  const grouped = groupMonthActivities(
-    [mk("a", "2026-06-15T10:00:00Z", false), mk("b", "2026-06-15T09:00:00Z", true)],
-    days,
-  );
-  expect(
-    grouped
-      .get("2026-06-15")
-      ?.map((a) => a.id)
-      .sort(),
-  ).toEqual(["a", "b"]);
 });

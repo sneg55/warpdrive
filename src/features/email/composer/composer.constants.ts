@@ -1,5 +1,8 @@
 export const ATTACH_MAX_FILE_BYTES = 26_214_400;
 
+export const TOOLBAR_BUTTON_CLASS =
+  "rounded border border-border px-2 py-1 text-xs transition-transform hover:bg-accent active:scale-[0.96]";
+
 export const COMPOSER_STRINGS = {
   addAsActivityLabel: "Add as activity",
   addAsActivityTooltip: "Activity will be logged against this deal when the email is sent",

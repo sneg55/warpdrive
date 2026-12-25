@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Avatar } from "@/components/ui/Avatar";
 import { STRINGS } from "@/constants/strings";
 import { Composer } from "./Composer";
-import type { ComposerContext } from "./composer/composer.types";
+import type { ComposerContext, ShareTarget } from "./composer/composer.types";
 import { buildReplyPrefill, type ReplyMode, type ReplyPrefillSourceMessage } from "./replyPrefill";
 
 interface ReaderActionsProps {
@@ -16,6 +16,7 @@ interface ReaderActionsProps {
   onSent?: () => void;
   initialMode?: ReplyMode;
   context?: ComposerContext;
+  shareTarget?: ShareTarget;
 }
 
 export function ReaderActions({
@@ -26,6 +27,7 @@ export function ReaderActions({
   onSent,
   initialMode,
   context,
+  shareTarget,
 }: ReaderActionsProps): React.ReactNode {
   const [mode, setMode] = useState<ReplyMode | null>(initialMode ?? null);
 
@@ -37,6 +39,7 @@ export function ReaderActions({
         threadId={threadId}
         prefill={buildReplyPrefill(mode, message, selfEmail)}
         context={context}
+        shareTarget={shareTarget}
         onSent={onSent}
         onClose={() => setMode(null)}
       />

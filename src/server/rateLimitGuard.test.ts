@@ -1,6 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { RATE_LIMITS } from "@/constants/rateLimits";
-import { checkRateLimit, resetRateLimitsForTest, tooManyRequestsResponse } from "./rateLimitGuard";
+import {
+  checkRateLimit,
+  checkRateLimitKey,
+  resetRateLimitsForTest,
+  tooManyRequestsResponse,
+} from "./rateLimitGuard";
 
 function headersFor(ip: string): Headers {
   return new Headers({ "x-forwarded-for": ip });
@@ -61,5 +66,17 @@ describe("tooManyRequestsResponse", () => {
   test("never advertises a zero-second wait, which reads as retry immediately", () => {
     const res = tooManyRequestsResponse({ allowed: false, retryAfterSeconds: 0 });
     expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
+  });
+});
+
+describe("checkRateLimitKey", () => {
+  test("counts by the key it is given, apart from the address bucket", () => {
+    resetRateLimitsForTest();
+    for (let i = 0; i < RATE_LIMITS.oauthRegister.limit; i++) {
+      expect(checkRateLimitKey("oauthRegister", "link-a").allowed).toBe(true);
+    }
+    expect(checkRateLimitKey("oauthRegister", "link-a").allowed).toBe(false);
+    expect(checkRateLimitKey("oauthRegister", "link-b").allowed).toBe(true);
+    expect(checkRateLimit("oauthToken", headersFor("link-a")).allowed).toBe(true);
   });
 });

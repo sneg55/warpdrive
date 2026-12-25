@@ -1,6 +1,3 @@
-import type { CalendarActivity } from "./calendar";
-import { groupByDay } from "./weekGrid";
-
 export function addDaysUtc(d: Date, n: number): Date {
   const r = new Date(d);
   r.setUTCDate(r.getUTCDate() + n);
@@ -44,11 +41,4 @@ export function isSameMonth(day: Date, monthOf: Date): boolean {
   return (
     day.getUTCFullYear() === monthOf.getUTCFullYear() && day.getUTCMonth() === monthOf.getUTCMonth()
   );
-}
-
-export function groupMonthActivities(
-  activities: CalendarActivity[],
-  days: Date[],
-): Map<string, CalendarActivity[]> {
-  return groupByDay(activities, days, true);
 }

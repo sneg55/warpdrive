@@ -7,9 +7,24 @@ import { loadEditableDeal, toVisibleDeal } from "@/features/deals/dealAuth";
 import { can } from "@/features/permissions/can";
 import { permDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
+import { deleteKeepingMeetings } from "@/features/scheduling/deleteKeepingMeetings";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { publishBoardEvent } from "@/server/realtime/events";
 import { err, ok, type Result } from "@/types/result";
+
+async function markDeleted(tx: DbOrTx, dealId: string): Promise<Result<{ id: string }, AppError>> {
+  const [row] = await tx
+    .update(deals)
+    .set({ deletedAt: sql`now()` })
+    .where(eq(deals.id, dealId))
+    .returning({ id: deals.id });
+  if (row === undefined) {
+    throw new AppError(ERROR_IDS.DB_INVARIANT, "deleteDeal: UPDATE RETURNING produced undefined", {
+      dealId,
+    });
+  }
+  return ok(row);
+}
 
 export async function deleteDeal(
   db: DbOrTx,
@@ -25,20 +40,13 @@ export async function deleteDeal(
       return err(permDenied(actor, "deal.delete", visible, { dealId }));
     }
 
-    const [row] = await tx
-      .update(deals)
-      .set({ deletedAt: sql`now()` })
-      .where(eq(deals.id, dealId))
-      .returning({ id: deals.id });
-    if (row === undefined) {
-      throw new AppError(
-        ERROR_IDS.DB_INVARIANT,
-        "deleteDeal: UPDATE RETURNING produced undefined",
-        {
-          dealId,
-        },
-      );
-    }
+    const deleted = await deleteKeepingMeetings(
+      tx,
+      { kind: "deal", id: dealId },
+      () => markDeleted(tx, dealId),
+      signal,
+    );
+    if (!deleted.ok) return deleted;
 
     await recordChange(
       tx,
@@ -72,6 +80,6 @@ export async function deleteDeal(
       },
       signal,
     );
-    return ok(row);
+    return deleted;
   });
 }

@@ -43,6 +43,12 @@ describe("buildActivityPatch", () => {
     expect(buildActivityPatch(activity, unchangedState())).toBeNull();
   });
 
+  it("leaves the time out when the form cannot show all of it", () => {
+    const withSeconds = { ...activity, dueAtIso: "2026-07-15T14:30:42.000Z" };
+    const patch = buildActivityPatch(withSeconds, { ...unchangedState(), location: "HQ" });
+    expect(patch).toEqual({ id: "a1", location: "HQ" });
+  });
+
   it("includes only the subject when just the subject changed", () => {
     const patch = buildActivityPatch(activity, { ...unchangedState(), subject: "Renamed" });
     expect(patch).toEqual({ id: "a1", subject: "Renamed" });

@@ -21,8 +21,12 @@ function limiterFor(name: RateLimitName): RateLimiter {
   return created;
 }
 
+export function checkRateLimitKey(name: RateLimitName, key: string): RateLimitResult {
+  return limiterFor(name).check(key, Date.now());
+}
+
 export function checkRateLimit(name: RateLimitName, headers: Headers): RateLimitResult {
-  return limiterFor(name).check(clientKeyFromHeaders(headers), Date.now());
+  return checkRateLimitKey(name, clientKeyFromHeaders(headers));
 }
 
 export function tooManyRequestsResponse(result: RateLimitResult): Response {

@@ -4,6 +4,7 @@ import type React from "react";
 import { Avatar } from "@/components/ui/Avatar";
 import { ContactFollowersButton } from "@/features/contacts/ContactFollowersButton";
 import { ContactLabelsControl } from "@/features/contacts/ContactLabelsControl";
+import { RecordShareButton } from "@/features/scheduling/ui/RecordShareButton";
 import { ContactActionsMenu } from "./ContactActionsMenu";
 
 type FollowerRef = { id: string; name: string; avatarUrl: string | null };
@@ -35,7 +36,7 @@ function ContactDetailHeaderFrame({
   avatarClassName: string;
 }): React.ReactNode {
   return (
-    <header className="mb-4 flex flex-wrap items-start gap-3 border-b pb-4">
+    <header className="@container mb-4 flex flex-wrap items-start gap-3 border-b pb-4">
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <Avatar name={name} className={avatarClassName} />
         <div className="min-w-0">
@@ -45,6 +46,7 @@ function ContactDetailHeaderFrame({
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
+        {entityType === "person" && <RecordShareButton dealId={null} personId={entityId} />}
         <ContactFollowersButton
           entityType={entityType}
           entityId={entityId}

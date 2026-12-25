@@ -42,7 +42,7 @@ export function Composer(props: ComposerProps): React.ReactNode {
     error,
     setError,
     insertToken,
-    setInsertToken,
+    insert,
     recipientsNonce,
     attachments,
     setAttachments,
@@ -91,12 +91,14 @@ export function Composer(props: ComposerProps): React.ReactNode {
           subjectLocked={resolvedThreadId !== undefined}
           onBodyChange={setBody}
           context={context}
-          onInsertField={(text) => setInsertToken((prev) => ({ text, seq: (prev?.seq ?? 0) + 1 }))}
+          onInsertField={(text) => insert(text)}
+          onInsertLink={(link) => insert(link.name, link.url)}
           subject={subject}
           bodyHtml={body}
           recipientEmail={mergeRecipientEmail(toList, ccList, bccList)}
           personId={links.linkPersonId ?? null}
           dealId={links.linkDealId ?? null}
+          shareTarget={props.shareTarget}
         />
         <SignatureDropdown
           signatures={signatures.map((s) => ({ id: s.id, name: s.name }))}

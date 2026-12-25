@@ -24,7 +24,10 @@ interface ComboboxProps {
   placeholder?: string;
   footer?: (close: () => void) => React.ReactNode;
   triggerClassName?: string;
+  contentClassName?: string;
   disabled?: boolean;
+  invalid?: boolean;
+  ariaDescribedBy?: string;
   search?: { value: string; onChange: (query: string) => void };
 }
 
@@ -60,7 +63,10 @@ export const Combobox = forwardRef<HTMLButtonElement, ComboboxProps>(function Co
     placeholder = "Select",
     footer,
     triggerClassName,
+    contentClassName,
     disabled = false,
+    invalid,
+    ariaDescribedBy,
     search,
     ...triggerProps
   },
@@ -75,10 +81,12 @@ export const Combobox = forwardRef<HTMLButtonElement, ComboboxProps>(function Co
         {...triggerProps}
         ref={ref}
         aria-label={ariaLabel}
+        {...(invalid !== undefined && { "aria-invalid": invalid })}
+        {...(ariaDescribedBy !== undefined && { "aria-describedby": ariaDescribedBy })}
         disabled={disabled}
         className={cn(
           buttonVariants({ variant: "outline", size: "sm" }),
-          "w-full justify-between font-normal disabled:opacity-50",
+          "w-full justify-between font-normal aria-invalid:border-destructive disabled:opacity-50",
           triggerClassName,
         )}
       >
@@ -94,7 +102,11 @@ export const Combobox = forwardRef<HTMLButtonElement, ComboboxProps>(function Co
         </span>
         <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
-      <PopoverContent className="p-0">
+      <PopoverContent
+        className={cn("p-0", contentClassName)}
+        onWheel={(e) => e.stopPropagation()}
+        onTouchMove={(e) => e.stopPropagation()}
+      >
         <Command filter={matchLabel} shouldFilter={search === undefined}>
           <CommandInput
             placeholder="Search..."

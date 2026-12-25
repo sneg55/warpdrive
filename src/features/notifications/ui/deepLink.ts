@@ -1,5 +1,6 @@
 import type { NotificationType } from "@/constants/notificationTypes";
 import { entityHref } from "@/features/notifications/entityHref";
+import { isMeetingNotification, meetingHref } from "@/features/notifications/meeting";
 import type { NotificationFeedItem } from "@/types/notification";
 
 const FALLBACK: Record<NotificationType, string> = {
@@ -13,6 +14,9 @@ const FALLBACK: Record<NotificationType, string> = {
   deal_lost: "/",
   comment_reply: "/",
   deal_email_received: "/",
+  meeting_booked: "/activities/calendar",
+  meeting_changed: "/activities/calendar",
+  meeting_invite_failed: "/activities/calendar",
 };
 
 function threadHref(item: NotificationFeedItem): string | null {
@@ -21,6 +25,10 @@ function threadHref(item: NotificationFeedItem): string | null {
 }
 
 export function notificationHref(item: NotificationFeedItem): string {
+  if (isMeetingNotification(item.type)) {
+    const href = meetingHref(item.payload, item.entityType, item.entityId);
+    if (href !== null) return href;
+  }
   if (item.type === "email_open" || item.type === "email_click") {
     return threadHref(item) ?? FALLBACK[item.type];
   }

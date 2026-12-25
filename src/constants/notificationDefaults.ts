@@ -11,6 +11,9 @@ export const DEFAULT_EMAIL_BY_TYPE: Record<NotificationType, boolean> = {
   email_open: false,
   email_click: false,
   deal_email_received: false,
+  meeting_booked: true,
+  meeting_changed: true,
+  meeting_invite_failed: true,
 };
 
 export const DEFAULT_IN_APP = true;

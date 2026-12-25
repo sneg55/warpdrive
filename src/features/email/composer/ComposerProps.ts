@@ -1,5 +1,5 @@
 import type { EmailVisibility } from "../threadVisibility";
-import type { ComposerContext } from "./composer.types";
+import type { ComposerContext, ShareTarget } from "./composer.types";
 
 export interface ComposerProps {
   accountId: string;
@@ -8,6 +8,7 @@ export interface ComposerProps {
   context?: ComposerContext;
   threadId?: string;
   linkDealId?: string;
+  shareTarget?: ShareTarget;
   draft?: {
     id: string;
     accountId?: string;

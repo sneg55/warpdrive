@@ -5,6 +5,10 @@ import { useCallback, useMemo, useState } from "react";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { SHORT_MONTH_DATE_FORMAT } from "@/constants/dateFormats";
 import { completeActivityAction, deleteActivityAction } from "@/features/activities/actions";
+import {
+  ACTIVITY_COMPLETE_COPY,
+  ACTIVITY_DELETE_COPY,
+} from "@/features/activities/activityFailureCopy";
 import type { CalendarActivity } from "@/features/activities/calendar";
 import { followUpLinksOf, useFollowUpAfterDone } from "@/features/activities/followUpAfterDone";
 import { ActivityTypeIcon } from "@/features/activities/typeIcons";
@@ -12,6 +16,9 @@ import { useInvalidateActivityLists } from "@/features/activities/useInvalidateA
 import { linkifyHtml } from "@/features/collaboration/linkify";
 import { formatUserName } from "@/features/identity/formatUserName";
 import { useInterfacePrefs } from "@/features/identity/InterfacePrefsProvider";
+import { BookedByLine } from "@/features/scheduling/ui/BookedByLine";
+import { deletionConsequence } from "@/features/scheduling/ui/deletionConsequence";
+import { settleAction } from "@/lib/actionFailure";
 import { formatDateTime } from "@/lib/formatDateTime";
 import { trpc } from "@/lib/trpc-client";
 import { useBrowserZone } from "@/lib/useBrowserZone";
@@ -73,7 +80,9 @@ export function ActivityCard({
           : old.map((a) => (a.id === activity.id ? { ...a, done: next, doneAt } : a)),
       );
     }
-    const res = await completeActivityAction({ id: activity.id, done: next }, readCsrfToken());
+    const res = await settleAction(() =>
+      completeActivityAction({ id: activity.id, done: next }, readCsrfToken()),
+    );
     if (res.ok) {
       await invalidateActivityLists();
       onChanged?.();
@@ -81,7 +90,7 @@ export function ActivityCard({
     } else {
       setDone(!next);
       for (const key of entityKeys) void utils.activities.listForEntity.invalidate(key);
-      reportError(res.error);
+      reportError(res.error, ACTIVITY_COMPLETE_COPY);
     }
     setBusy(false);
   }, [
@@ -99,7 +108,9 @@ export function ActivityCard({
   const remove = useCallback(async () => {
     if (busy) return;
     setBusy(true);
-    const res = await deleteActivityAction({ id: activity.id }, readCsrfToken());
+    const res = await settleAction(() =>
+      deleteActivityAction({ id: activity.id }, readCsrfToken()),
+    );
     if (res.ok) {
       for (const key of entityKeys) {
         utils.activities.listForEntity.setData(key, (old) =>
@@ -109,7 +120,7 @@ export function ActivityCard({
       await invalidateActivityLists();
       onChanged?.();
     } else {
-      reportError(res.error);
+      reportError(res.error, ACTIVITY_DELETE_COPY);
     }
     setBusy(false);
   }, [busy, activity.id, entityKeys, utils, invalidateActivityLists, onChanged, reportError]);
@@ -190,10 +201,20 @@ export function ActivityCard({
           {activity.location != null && activity.location !== "" && (
             <div className="text-xs text-muted-foreground">{activity.location}</div>
           )}
+          {activity.booking != null && (
+            <div className="mt-1 text-xs text-muted-foreground">
+              <BookedByLine
+                activityId={activity.id}
+                booking={activity.booking}
+                onSent={() => onChanged?.()}
+              />
+            </div>
+          )}
         </div>
         <ActivityCardMenu
           done={done}
           busy={busy}
+          consequence={activity.booking == null ? null : deletionConsequence(activity.booking)}
           onEdit={onEdit}
           onToggle={() => void toggle()}
           onDelete={() => void remove()}

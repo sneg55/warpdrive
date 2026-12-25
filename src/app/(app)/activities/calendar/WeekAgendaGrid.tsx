@@ -10,6 +10,7 @@ import { calendarActivityTarget } from "@/features/activities/calendarActivityTa
 import { isoToDayLabel } from "@/features/activities/dayHeading";
 import { followUpLinksOf, useFollowUpAfterDone } from "@/features/activities/followUpAfterDone";
 import { useLocalNow } from "@/features/activities/useLocalNow";
+import { useViewerActivities } from "@/features/activities/useViewerActivities";
 import {
   AGENDA_GRID_COLS,
   groupByLocalDay,
@@ -72,7 +73,9 @@ export function WeekAgendaGrid({
   const hoursRef = useRef<HTMLDivElement>(null);
   const now = useLocalNow();
 
-  const drag = useCalendarDrag(activities, refresh);
+  const placeable = useViewerActivities(activities);
+  const inViewerZone = placeable !== null;
+  const drag = useCalendarDrag(placeable ?? NO_ITEMS, refresh);
   const { shown } = drag;
   const grouped = useMemo(() => groupByLocalDay(shown, dayIsos, true), [shown, dayIsos]);
   const selected = shown.find((a) => a.id === selectedId) ?? null;
@@ -85,11 +88,11 @@ export function WeekAgendaGrid({
   useIsomorphicLayoutEffect(() => {
     const el = scrollRef.current;
     const hours = hoursRef.current;
-    if (el === null || hours === null || anchoredWeek.current === weekKey) return;
+    if (el === null || hours === null || !inViewerZone || anchoredWeek.current === weekKey) return;
     anchoredWeek.current = weekKey;
     el.scrollTop =
       hours.offsetTop + initialScrollHour([...grouped.values()].flat()) * HOUR_HEIGHT_PX;
-  }, [weekKey, grouped]);
+  }, [weekKey, grouped, inViewerZone]);
 
   function refresh(): void {
     router.refresh();

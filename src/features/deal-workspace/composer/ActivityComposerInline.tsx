@@ -23,11 +23,7 @@ const ICON = "h-4 w-4";
 
 const NO_PRIORITY_LABEL = "No priority";
 
-interface Props extends ActivityComposerProps {
-  onCancel?: () => void;
-}
-
-export function ActivityComposerInline(props: Props): React.ReactNode {
+export function ActivityComposerInline(props: ActivityComposerProps): React.ReactNode {
   const subjectRef = useComposeInitialFocus<HTMLInputElement>();
   const {
     subjectValue,
@@ -56,6 +52,7 @@ export function ActivityComposerInline(props: Props): React.ReactNode {
     setVideoCallUrl,
     note,
     setNote,
+    noteRewrittenByEditor,
     owners,
     ownerId,
     setOwnerId,
@@ -152,6 +149,7 @@ export function ActivityComposerInline(props: Props): React.ReactNode {
           <RichTextBody
             html={note}
             onChange={setNote}
+            onReady={noteRewrittenByEditor}
             contentClassName="bg-transparent"
             transformPastedHTML={stripPastedStyles}
           />

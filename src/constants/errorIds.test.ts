@@ -39,6 +39,7 @@ describe("error IDs", () => {
       "EMAIL",
       "IMAP",
       "API",
+      "SCHED",
     ];
     for (const id of Object.values(ERROR_IDS)) {
       const m = /^E_([A-Z]+)_(\d{3})$/.exec(id);
@@ -112,5 +113,27 @@ describe("error IDs", () => {
     expect(ERROR_IDS.API_QUERY_INVALID).toBe("E_API_005");
     expect(ERROR_IDS.API_BODY_MALFORMED).toBe("E_API_006");
     expect(ERROR_IDS.API_TOKEN_TARGET_UNAVAILABLE).toBe("E_API_009");
+  });
+
+  test("the meeting scheduler has its own ids", () => {
+    expect(ERROR_IDS.SCHED_INPUT_INVALID).toBe("E_SCHED_001");
+    expect(ERROR_IDS.SCHED_LINK_NOT_FOUND).toBe("E_SCHED_002");
+    expect(ERROR_IDS.SCHED_UNAVAILABLE).toBe("E_SCHED_003");
+    expect(ERROR_IDS.SCHED_SLOT_TAKEN).toBe("E_SCHED_004");
+    expect(ERROR_IDS.SCHED_LINK_CLOSED).toBe("E_SCHED_005");
+    expect(ERROR_IDS.SCHED_TOO_MANY_BOOKINGS).toBe("E_SCHED_006");
+    expect(ERROR_IDS.SCHED_BOOKING_NOT_FOUND).toBe("E_SCHED_007");
+    expect(ERROR_IDS.SCHED_BOOKING_CANCELLED).toBe("E_SCHED_008");
+    expect(ERROR_IDS.SCHED_BOOKING_STARTED).toBe("E_SCHED_009");
+    expect(ERROR_IDS.SCHED_CALENDAR_NOT_CONNECTED).toBe("E_SCHED_010");
+    expect(ERROR_IDS.SCHED_CALENDAR_DENIED).toBe("E_SCHED_011");
+    expect(ERROR_IDS.SCHED_CALENDAR_API_DISABLED).toBe("E_SCHED_012");
+    expect(ERROR_IDS.SCHED_CALENDAR_UNAVAILABLE).toBe("E_SCHED_013");
+    expect(ERROR_IDS.SCHED_EVENT_EXISTS).toBe("E_SCHED_014");
+    expect(ERROR_IDS.SCHED_EVENT_GONE).toBe("E_SCHED_015");
+    expect(ERROR_IDS.SCHED_MEET_REFUSED).toBe("E_SCHED_016");
+    expect(ERROR_IDS.SCHED_GMAIL_SCOPES_MISSING).toBe("E_SCHED_017");
+    expect(ERROR_IDS.SCHED_RATE_LIMITED).toBe("E_SCHED_018");
+    expect(ERROR_IDS.ACTIVITY_BOOKED_NEEDS_TIME).toBe("E_ACTIVITY_008");
   });
 });

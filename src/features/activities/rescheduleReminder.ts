@@ -18,17 +18,25 @@ async function cancelQueuedReminders(activityId: string): Promise<void> {
   );
 }
 
+export async function moveReminder(
+  before: Pick<Activity, "dueAt">,
+  after: Pick<Activity, "id" | "dueAt">,
+  signal: AbortSignal,
+): Promise<void> {
+  if (before.dueAt?.getTime() === after.dueAt?.getTime()) return;
+  await cancelQueuedReminders(after.id);
+  if (after.dueAt === null || after.dueAt.getTime() <= Date.now()) return;
+  await scheduleReminder(after.id, after.dueAt, signal);
+}
+
 export async function rescheduleReminderAfterEdit(
   actorId: string,
   before: Pick<Activity, "dueAt">,
   after: Pick<Activity, "id" | "dueAt">,
   signal: AbortSignal,
 ): Promise<void> {
-  if (before.dueAt?.getTime() === after.dueAt?.getTime()) return;
   try {
-    await cancelQueuedReminders(after.id);
-    if (after.dueAt === null || after.dueAt.getTime() <= Date.now()) return;
-    await scheduleReminder(after.id, after.dueAt, signal);
+    await moveReminder(before, after, signal);
   } catch (e) {
     console.error("rescheduleReminderAfterEdit: reminder rescheduling failed", e);
     captureServerError(actorId, e, { action: "rescheduleReminderAfterEdit" });

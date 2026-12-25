@@ -7,6 +7,7 @@ import {
   emailThreads,
   files,
   notes,
+  schedulingShares,
 } from "@/db/schema";
 import { recomputeDealActivityDates } from "@/features/activities/nextActivity";
 
@@ -20,6 +21,10 @@ export async function repointDealChildren(
 ): Promise<void> {
   await tx.update(activities).set({ dealId: targetId }).where(eq(activities.dealId, sourceId));
   await recomputeDealActivityDates(tx, targetId, signal);
+  await tx
+    .update(schedulingShares)
+    .set({ dealId: targetId })
+    .where(eq(schedulingShares.dealId, sourceId));
   await tx.update(emailThreads).set({ dealId: targetId }).where(eq(emailThreads.dealId, sourceId));
   await tx
     .update(notes)

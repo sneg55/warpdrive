@@ -165,6 +165,7 @@ export function ThreadPane({
                   accountId={accountId}
                   threadId={threadId}
                   onSent={handleThreadChanged}
+                  shareTarget={{ dealId: inboxThread.dealId, personId: inboxThread.personId }}
                 />
               )}
             </div>

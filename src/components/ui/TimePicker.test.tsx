@@ -56,4 +56,18 @@ describe("TimePicker", () => {
     rerender(<TimePicker value="10:15" onChange={vi.fn()} ariaLabel="Start time" />);
     expect(screen.getByLabelText("Start time")).toHaveValue("10:15");
   });
+
+  it("keeps 24:00 on blur only when it picks the end of a period", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <TimePicker value="24:00" onChange={onChange} ariaLabel="End time" endOfPeriod />,
+    );
+    fireEvent.blur(screen.getByLabelText("End time"));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("End time")).toHaveValue("24:00");
+
+    rerender(<TimePicker value="24:00" onChange={onChange} ariaLabel="End time" />);
+    fireEvent.blur(screen.getByLabelText("End time"));
+    expect(onChange).toHaveBeenLastCalledWith("");
+  });
 });

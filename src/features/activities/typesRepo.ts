@@ -3,6 +3,7 @@ import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { activities } from "@/db/schema/activities";
 import { type ActivityType, activityTypes } from "@/db/schema/activityTypes";
+import { schedulingLinks } from "@/db/schema/scheduling";
 import { err, ok, type Result } from "@/types/result";
 
 export async function listTypes(
@@ -123,6 +124,21 @@ export async function deleteType(
       new AppError(ERROR_IDS.ACTIVITY_TYPE_IN_USE, "activity type is referenced by an activity", {
         id: input.id,
       }),
+    );
+  }
+  signal.throwIfAborted();
+  const [booked] = await db
+    .select({ id: schedulingLinks.id })
+    .from(schedulingLinks)
+    .where(eq(schedulingLinks.activityTypeId, input.id))
+    .limit(1);
+  if (booked !== undefined) {
+    return err(
+      new AppError(
+        ERROR_IDS.ACTIVITY_TYPE_IN_USE,
+        "activity type is still used by a meeting link, possibly a deleted one",
+        { id: input.id },
+      ),
     );
   }
   signal.throwIfAborted();

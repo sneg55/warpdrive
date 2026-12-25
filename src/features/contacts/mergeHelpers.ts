@@ -12,6 +12,7 @@ import {
   orgLabels,
   personLabels,
   persons,
+  schedulingShares,
 } from "@/db/schema";
 import { can } from "@/features/permissions/can";
 import { canSee } from "@/features/permissions/canSee";
@@ -75,6 +76,10 @@ export async function repointPersonFks(
     .set({ personId: survivorId })
     .where(eq(activities.personId, mergedId));
   await tx.update(deals).set({ personId: survivorId }).where(eq(deals.personId, mergedId));
+  await tx
+    .update(schedulingShares)
+    .set({ personId: survivorId })
+    .where(eq(schedulingShares.personId, mergedId));
 
   await tx
     .update(dealParticipants)

@@ -1,8 +1,8 @@
 "use client";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type React from "react";
 import { useCallback, useMemo, useState } from "react";
+import { ActivitiesToggle } from "@/app/(app)/activities/ActivitiesToggle";
 import { type ColumnSort, useColumnSort } from "@/components/data-table/useColumnSort";
 import { RENDER_WINDOW_STEP, useRenderWindow } from "@/components/data-table/useRenderWindow";
 import { useRowSelection } from "@/components/data-table/useRowSelection";
@@ -124,17 +124,7 @@ export function ActivitiesTable({
   return (
     <div className="flex h-full flex-col p-4">
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <div className="inline-flex rounded-md border bg-card p-0.5 text-sm">
-          <span className="rounded-sm bg-accent px-2 py-1 font-medium text-accent-foreground">
-            List
-          </span>
-          <Link
-            href="/activities/calendar"
-            className="rounded-sm px-2 py-1 text-muted-foreground hover:text-foreground"
-          >
-            Calendar
-          </Link>
-        </div>
+        <ActivitiesToggle active="list" className="mb-0" />
         <button
           type="button"
           onClick={() => setModalOpen(true)}

@@ -19,6 +19,13 @@ import { WebVitalsReporter } from "./WebVitalsReporter";
 
 afterEach(() => vi.clearAllMocks());
 
+it.each(["/book/x", "/booking/x"])("reports nothing on %s", (path) => {
+  window.history.pushState(null, "", path);
+  render(<WebVitalsReporter />);
+  window.history.pushState(null, "", "/");
+  expect(capture).not.toHaveBeenCalled();
+});
+
 it("reports each web vital via capture with mapped props", () => {
   render(<WebVitalsReporter />);
   expect(capture).toHaveBeenCalledWith("web_vital", {

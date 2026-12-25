@@ -72,6 +72,7 @@ export function weekTitle(dayIso: string): string {
   return `${month} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
 }
 
-export function calendarHref(view: CalendarViewName, dayIso: string): string {
-  return `/activities/calendar?view=${view}&d=${dayIso}`;
+export function calendarHref(view: CalendarViewName, dayIso: string | null): string {
+  const day = dayIso === null ? "" : `&d=${dayIso}`;
+  return `/activities/calendar?view=${view}${day}`;
 }

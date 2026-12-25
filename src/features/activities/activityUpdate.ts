@@ -16,10 +16,15 @@ import { canSee } from "@/features/permissions/canSee";
 import { permDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { assertReferenceVisible } from "@/features/permissions/referenceCheck";
+import {
+  assertBookedMeetingKeepsTime,
+  onActivityUpdated,
+} from "@/features/scheduling/activityHooks";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { err, ok, type Result } from "@/types/result";
 import { recomputeDealsActivityDates } from "./nextActivity";
 import { rescheduleReminderAfterEdit } from "./rescheduleReminder";
+import { lengthToNewEnd, resolveEndAt } from "./resolveEndAt";
 import { type ActivityUpdateInput, activityUpdateInput } from "./schemas";
 import { resolveActivityVisibility } from "./visibility";
 
@@ -36,7 +41,7 @@ function toVisibilitySession(actor: PermSetUser) {
   };
 }
 
-async function assertTypeActive(
+export async function assertTypeActive(
   tx: DbOrTx,
   typeId: string,
   signal: AbortSignal,
@@ -69,7 +74,10 @@ const PASS_THROUGH_KEYS = [
   "orgId",
 ] as const;
 
-function buildPatch(input: ParsedUpdate): Partial<typeof activities.$inferInsert> {
+function buildPatch(
+  current: Activity,
+  input: ParsedUpdate,
+): Partial<typeof activities.$inferInsert> {
   const patch: Partial<typeof activities.$inferInsert> = {};
   const sink = patch as Record<string, unknown>;
   for (const key of PASS_THROUGH_KEYS) {
@@ -81,7 +89,10 @@ function buildPatch(input: ParsedUpdate): Partial<typeof activities.$inferInsert
   } else if (input.allDay !== undefined) {
     patch.allDay = input.allDay;
   }
-  if (input.endAt !== undefined) patch.endAt = input.endAt === null ? null : new Date(input.endAt);
+  const endAt = resolveEndAt(current, input);
+  if (endAt !== undefined) patch.endAt = endAt;
+  const length = lengthToNewEnd(current, input);
+  if (length !== undefined) patch.durationMinutes = length;
   if (input.note !== undefined) {
     patch.note = input.note === null ? null : sanitizeAuthorHtml(input.note);
   }
@@ -126,7 +137,8 @@ async function assertPatchRefsVisible(
 
 function assertUpdateEndOrder(current: Activity, input: ParsedUpdate): Result<undefined, AppError> {
   const start = input.dueAt !== undefined ? toDate(input.dueAt) : current.dueAt;
-  const end = input.endAt !== undefined ? toDate(input.endAt) : current.endAt;
+  const resolved = resolveEndAt(current, input);
+  const end = resolved === undefined ? current.endAt : resolved;
   if (start === null || end === null) return ok(undefined);
   if (end.getTime() < start.getTime()) {
     return err(
@@ -162,7 +174,8 @@ export async function updateActivity(
     const [current] = await tx
       .select()
       .from(activities)
-      .where(and(eq(activities.id, input.id), isNull(activities.deletedAt)));
+      .where(and(eq(activities.id, input.id), isNull(activities.deletedAt)))
+      .for("update");
 
     if (current === undefined) {
       return err(
@@ -191,7 +204,10 @@ export async function updateActivity(
     const archivedOk = await assertRelinkDealNotArchived(tx, current, input, signal);
     if (!archivedOk.ok) return archivedOk;
 
-    const patch = buildPatch(input);
+    const patch = buildPatch(current, input);
+    const timeOk = await assertBookedMeetingKeepsTime(tx, current, patch, signal);
+    if (!timeOk.ok) return timeOk;
+
     let row = current;
     if (Object.keys(patch).length > 0) {
       const [updated] = await tx
@@ -213,6 +229,7 @@ export async function updateActivity(
     if (row.dealId !== null) affectedDeals.add(row.dealId);
     if (current.dealId !== null && current.dealId !== row.dealId) affectedDeals.add(current.dealId);
     await recomputeDealsActivityDates(tx, affectedDeals, signal);
+    await onActivityUpdated(tx, current, row, signal);
 
     return ok({ before: current, after: row });
   });

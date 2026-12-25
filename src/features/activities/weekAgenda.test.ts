@@ -49,6 +49,21 @@ describe("weekAgenda", () => {
     expect(second.topPx).toBeLessThan(first.topPx + first.heightPx);
   });
 
+  it("buckets a multi-day activity into every day it covers, and keeps or drops overdue ones", () => {
+    const dayIsos = ["2026-07-14", "2026-07-15", "2026-07-16", "2026-07-17"];
+    const conference = {
+      ...mkActivity("conference", new Date(2026, 6, 14, 9, 0)),
+      endAt: new Date(2026, 6, 16, 17, 0),
+      overdue: true,
+    };
+    const daysOf = (includeOverdue: boolean) =>
+      [...groupByLocalDay([conference], dayIsos, includeOverdue)]
+        .filter(([, items]) => items.length > 0)
+        .map(([iso]) => iso);
+    expect(daysOf(true)).toEqual(["2026-07-14", "2026-07-15", "2026-07-16"]);
+    expect(daysOf(false)).toEqual([]);
+  });
+
   it("slotDateTime returns the clicked day + zero-padded hour", () => {
     expect(slotDateTime("2026-07-15", 14)).toEqual({ date: "2026-07-15", time: "14:00" });
   });

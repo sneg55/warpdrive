@@ -42,7 +42,7 @@ export function ConfirmDialog({
 }: ConfirmDialogProps): React.ReactNode {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="max-w-md">
+      <AlertDialogContent className="max-w-[min(28rem,calc(100%-2rem))]">
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
@@ -50,7 +50,7 @@ export function ConfirmDialog({
         <AlertDialogFooter>
           <AlertDialogCancel
             disabled={pending}
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "max-md:h-11")}
           >
             {cancelLabel}
           </AlertDialogCancel>
@@ -62,6 +62,7 @@ export function ConfirmDialog({
             }}
             className={cn(
               buttonVariants({ variant: destructive ? "destructive" : "default", size: "sm" }),
+              "max-md:h-11",
             )}
           >
             {confirmLabel}

@@ -16,7 +16,7 @@ import {
   buildActivityUpdateInput,
   buildEditLinkTargets,
   buildLinkTargets,
-  localPartsFromIso,
+  draftOf,
   todayLocalDateString,
 } from "./composerHelpers";
 import type { LinkKind, LinkValue } from "./LinkChips";
@@ -32,11 +32,13 @@ export interface ActivityComposerProps {
   dealTitle?: string;
   orgName?: string;
   onCreated: () => void;
+  onCancel?: () => void;
   editing?: EditableActivity | null;
 }
 
 export function useActivityComposer(props: ActivityComposerProps) {
-  const { dealId, leadId, personId, orgId, personName, dealTitle, orgName, onCreated } = props;
+  const { dealId, leadId, personId, orgId, personName, dealTitle, orgName } = props;
+  const { onCreated, onCancel } = props;
   const editing = props.editing ?? null;
 
   const invalidateActivityLists = useInvalidateActivityLists();
@@ -52,34 +54,33 @@ export function useActivityComposer(props: ActivityComposerProps) {
     personName,
   );
 
-  const start = localPartsFromIso(editing?.dueAt ?? null, editing?.allDay ?? false);
-  const end = localPartsFromIso(editing?.endAt ?? null);
+  const [opened, setOpened] = useState(() => (editing === null ? null : draftOf(editing)));
 
-  const [typeId, setTypeId] = useState(editing?.typeId ?? "");
-  const [subject, setSubject] = useState(editing?.subject ?? "");
-  const [subjectEdited, setSubjectEdited] = useState(editing !== null);
-  const [priority, setPriority] = useState(editing?.priority ?? "");
-  const [startDate, setStartDate] = useState(
-    editing !== null ? start.date : todayLocalDateString(),
-  );
-  const [startTime, setStartTime] = useState(start.time);
-  const [endTime, setEndTime] = useState(end.time);
-  const [endDate, setEndDate] = useState(end.date);
-  const [location, setLocation] = useState(editing?.location ?? "");
-  const [note, setNote] = useState(editing?.note ?? "");
-  const [videoCallUrl, setVideoCallUrl] = useState(editing?.videoCallUrl ?? "");
-  const [ownerId, setOwnerId] = useState(editing?.assigneeId ?? "");
+  const [typeId, setTypeId] = useState(opened?.typeId ?? "");
+  const [subject, setSubject] = useState(opened?.subject ?? "");
+  const [subjectEdited, setSubjectEdited] = useState(opened !== null);
+  const [priority, setPriority] = useState(opened?.priority ?? "");
+  const [startDate, setStartDate] = useState(opened?.startDate ?? todayLocalDateString());
+  const [startTime, setStartTime] = useState(opened?.startTime ?? "");
+  const [endTime, setEndTime] = useState(opened?.endTime ?? "");
+  const [endDate, setEndDate] = useState(opened?.endDate ?? "");
+  const [location, setLocation] = useState(opened?.location ?? "");
+  const [note, setNote] = useState(opened?.note ?? "");
+  const [videoCallUrl, setVideoCallUrl] = useState(opened?.videoCallUrl ?? "");
+  const [ownerId, setOwnerId] = useState(opened?.ownerId ?? "");
   const [participants, setParticipants] = useState<string[]>(
-    editing !== null ? editing.guestPersonIds : personId !== null ? [personId] : [],
+    opened?.participants ?? (personId !== null ? [personId] : []),
   );
   const [links, setLinks] = useState<LinkValue>(
-    editing !== null
-      ? { deal: editing.dealId, person: editing.personId, org: editing.orgId }
-      : { deal: dealId, person: personId, org: orgId },
+    opened?.links ?? { deal: dealId, person: personId, org: orgId },
   );
-  const [done, setDone] = useState(editing?.done ?? false);
+  const [done, setDone] = useState(opened?.done ?? false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+
+  function noteRewrittenByEditor(html: string): void {
+    if (opened !== null && note === opened.note) setOpened({ ...opened, note: html });
+  }
 
   const pageLinks = { dealId, personId, orgId, dealTitle, personName, orgName };
   const linkTargets =
@@ -154,12 +155,20 @@ export function useActivityComposer(props: ActivityComposerProps) {
       setError("Enter a valid video call link");
       return;
     }
+    const changes =
+      editing !== null && opened !== null
+        ? buildActivityUpdateInput(editing.id, opened, draft())
+        : null;
+    if (editing !== null && changes === null) {
+      onCancel?.();
+      return;
+    }
     setPending(true);
     setError(null);
     const csrf = readCsrfToken();
     const r = await settleAction(() =>
-      editing !== null
-        ? editActivityAction(buildActivityUpdateInput(editing.id, draft(), editing), csrf)
+      changes !== null
+        ? editActivityAction(changes, csrf)
         : createActivityAction(buildActivityInput(draft()), csrf),
     );
     if (!r.ok) {
@@ -214,6 +223,7 @@ export function useActivityComposer(props: ActivityComposerProps) {
     setVideoCallUrl,
     note,
     setNote,
+    noteRewrittenByEditor,
     ownerId,
     setOwnerId,
     links,

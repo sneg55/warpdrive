@@ -9,6 +9,7 @@ import { registerDealSearchJobs } from "@/features/intercom/dealSearch/job";
 import { registerIntercomSyncJob } from "@/features/intercom/job";
 import { registerEmailNotificationWorker } from "@/features/notifications/email/job";
 import { registerReleaseCheckJob } from "@/features/release/job";
+import { registerGoogleSyncJob } from "@/features/scheduling/google/job";
 import { registerXSyncJob } from "@/features/x-dms/job";
 import { setBoss } from "@/jobs/boss";
 import { createBoss } from "@/jobs/createBoss";
@@ -24,6 +25,7 @@ export async function registerAllJobs(boss: PgBossType): Promise<void> {
   await registerBrevoSyncJob(boss);
   await registerDealSearchJobs(boss);
   await registerXSyncJob(boss);
+  await registerGoogleSyncJob(boss);
 }
 
 export async function startWorker(): Promise<PgBossType> {

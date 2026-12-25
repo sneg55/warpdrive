@@ -5,6 +5,7 @@ LOGS=/tmp/smoke
 PGDATA=/tmp/smoke-pg
 STARTUP_SECONDS=180
 SETTLE_SECONDS=5
+STOP_SECONDS=10
 
 export DATABASE_URL=postgres://postgres@127.0.0.1:5432/postgres
 export BASE_URL=http://localhost:3000
@@ -32,12 +33,33 @@ fail() {
 start() {
   name=$1
   shift
-  su node -s /bin/sh -c "cd /app && exec $*" > "$LOGS/$name.log" 2>&1 &
+  setsid su node -s /bin/sh -c "cd /app && exec $*" > "$LOGS/$name.log" 2>&1 &
   echo $! > "$LOGS/$name.pid"
 }
 
 running() {
   kill -0 "$(cat "$LOGS/$1.pid")" 2> /dev/null
+}
+
+stop() {
+  [ -f "$LOGS/$1.pid" ] || return 0
+  group=$(cat "$LOGS/$1.pid")
+  kill -s TERM "-$group" 2> /dev/null || return 0
+  elapsed=0
+  while kill -0 "-$group" 2> /dev/null && [ "$elapsed" -lt "$STOP_SECONDS" ]; do
+    sleep 1
+    elapsed=$((elapsed + 1))
+  done
+  kill -s KILL "-$group" 2> /dev/null || true
+}
+
+stop_all() {
+  for name in app ws worker; do
+    stop "$name"
+  done
+  if [ -f "$PGDATA/postmaster.pid" ]; then
+    su postgres -s /bin/sh -c "pg_ctl -D $PGDATA -m immediate -w stop" > /dev/null 2>&1 || true
+  fi
 }
 
 wait_for() {
@@ -53,6 +75,7 @@ wait_for() {
 }
 
 mkdir -p "$LOGS"
+trap stop_all EXIT
 install -d -o postgres -g postgres "$PGDATA" /run/postgresql
 su postgres -s /bin/sh -c "initdb -D $PGDATA --auth=trust" > "$LOGS/postgres.log" 2>&1 || fail "initdb failed"
 su postgres -s /bin/sh -c "pg_ctl -D $PGDATA -o '-c listen_addresses=127.0.0.1' -w start" >> "$LOGS/postgres.log" 2>&1 \
@@ -74,4 +97,3 @@ for name in app ws worker; do
 done
 
 echo "image smoke: migrate, app, ws and worker all start"
-su postgres -s /bin/sh -c "pg_ctl -D $PGDATA -m immediate stop" > /dev/null

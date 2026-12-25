@@ -36,6 +36,8 @@ interface DatePickerProps {
   onMonthChange?: (month: Date) => void;
   onOpenChange?: (open: boolean) => void;
   onPresetRange?: (range: YmdRange) => void;
+  invalid?: boolean;
+  ariaDescribedBy?: string;
 }
 
 export function DatePicker({
@@ -51,6 +53,8 @@ export function DatePicker({
   onMonthChange,
   onOpenChange,
   onPresetRange,
+  invalid,
+  ariaDescribedBy,
 }: DatePickerProps): React.ReactNode {
   const [open, setOpenState] = useState(defaultOpen);
   const setOpen = (next: boolean): void => {
@@ -71,10 +75,16 @@ export function DatePicker({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         aria-label={ariaLabel}
+        aria-invalid={invalid}
+        aria-describedby={ariaDescribedBy}
         onMouseEnter={preloadDayPicker}
         onFocus={preloadDayPicker}
         className={
-          triggerClassName ?? cn(buttonVariants({ variant: "outline", size: "sm" }), "font-normal")
+          triggerClassName ??
+          cn(
+            buttonVariants({ variant: "outline", size: "sm" }),
+            "font-normal aria-invalid:border-destructive",
+          )
         }
       >
         {label === "" ? (

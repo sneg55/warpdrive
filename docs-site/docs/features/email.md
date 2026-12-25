@@ -172,6 +172,9 @@ place on a deal or a contact.
 
 ![The composer](/img/screenshots/email/compose.png)
 
+The **Meeting scheduler** button in the composer toolbar inserts a
+[booking link](./meeting-scheduler.md#sharing-a-link).
+
 ### Merge fields
 
 A message body can contain `{{token}}` placeholders that are substituted at send time

@@ -6,6 +6,7 @@ import { can } from "@/features/permissions/can";
 import { canSee } from "@/features/permissions/canSee";
 import { permDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
+import { hostsBookedMeeting, onActivityDeleted } from "@/features/scheduling/activityHooks";
 import { err, ok, type Result } from "@/types/result";
 import { recomputeDealActivityDates } from "./nextActivity";
 import { resolveActivityVisibility } from "./visibility";
@@ -20,7 +21,8 @@ export async function deleteActivity(
     const [current] = await tx
       .select()
       .from(activities)
-      .where(and(eq(activities.id, id), isNull(activities.deletedAt)));
+      .where(and(eq(activities.id, id), isNull(activities.deletedAt)))
+      .for("update");
 
     if (current === undefined) {
       return err(new AppError(ERROR_IDS.ACTIVITY_NOT_FOUND, "activity not found", { id }));
@@ -32,7 +34,9 @@ export async function deleteActivity(
       return err(new AppError(ERROR_IDS.ACTIVITY_NOT_FOUND, "activity not found", { id }));
     }
 
-    if (!can(actor, "activity.delete", vis)) {
+    const mayDelete =
+      can(actor, "activity.delete", vis) || (await hostsBookedMeeting(tx, actor, id, signal));
+    if (!mayDelete) {
       return err(permDenied(actor, "activity.delete", vis, { id }));
     }
 
@@ -49,6 +53,7 @@ export async function deleteActivity(
     if (row.dealId !== null) {
       await recomputeDealActivityDates(tx, row.dealId, signal);
     }
+    await onActivityDeleted(tx, row.id, signal);
 
     return ok({ id: row.id });
   });

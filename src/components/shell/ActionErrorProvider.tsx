@@ -9,12 +9,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ERROR_IDS } from "@/constants/errorIds";
-import { withActionTelemetry } from "@/features/observability/resultSeam";
+import { type Reporter, withActionTelemetry } from "@/features/observability/resultSeam";
+import type { ActionFailureCopy } from "@/lib/actionFailure";
 import type { ClientError } from "@/types/actionResult";
-import { asClientError, type ReportedError } from "@/types/reportedError";
+import { asClientError } from "@/types/reportedError";
 import { actionErrorContent } from "./actionError";
 
-export type ReportActionError = (error?: ReportedError) => void;
+export type ReportActionError = Reporter;
 
 const ActionErrorContext = createContext<ReportActionError>(() => {});
 
@@ -23,20 +24,23 @@ export function useActionError(): ReportActionError {
 }
 
 export function ActionErrorProvider({ children }: { children: React.ReactNode }): React.ReactNode {
-  const [error, setError] = useState<ClientError | null>(null);
+  const [failure, setFailure] = useState<{ error: ClientError; copy?: ActionFailureCopy } | null>(
+    null,
+  );
   const report: ReportActionError = withActionTelemetry(
-    (e) => setError(asClientError(e) ?? { id: ERROR_IDS.UI_ERROR_UNIDENTIFIED }),
+    (e, copy) =>
+      setFailure({ error: asClientError(e) ?? { id: ERROR_IDS.UI_ERROR_UNIDENTIFIED }, copy }),
     "app",
   );
-  const content = actionErrorContent(error ?? undefined);
+  const content = actionErrorContent(failure?.error, failure?.copy);
 
   return (
     <ActionErrorContext.Provider value={report}>
       {children}
       <Dialog
-        open={error !== null}
+        open={failure !== null}
         onOpenChange={(open) => {
-          if (!open) setError(null);
+          if (!open) setFailure(null);
         }}
       >
         <DialogContent>

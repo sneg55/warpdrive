@@ -9,6 +9,7 @@ import { setBoss } from "@/jobs/boss";
 import { makeTestDb, type TestDb } from "@/test/db";
 import { updateActivity } from "./activityUpdate";
 import { createActivity } from "./repo";
+import { moveReminder } from "./rescheduleReminder";
 
 const DUE = "2099-03-10T15:00:00.000Z";
 const LATER = "2099-03-12T09:30:00.000Z";
@@ -87,6 +88,17 @@ describe("the reminder of an edited activity", () => {
     await updateActivity(ctx.db, actor, { id, subject: "Renamed", dueAt: DUE }, signal);
     expect(send).not.toHaveBeenCalled();
     expect(await queuedReminderTimes(id)).toHaveLength(1);
+  });
+
+  it("lets a caller see the failure when it moves the reminder itself", async () => {
+    const id = await seedActivity(DUE);
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(boss, "send").mockRejectedValueOnce(new Error("queue down"));
+    const after = { id, dueAt: new Date(LATER) };
+    await expect(moveReminder({ dueAt: new Date(DUE) }, after, signal)).rejects.toThrow(
+      "queue down",
+    );
+    expect(logged).not.toHaveBeenCalled();
   });
 
   it("does not fail the saved edit when the job queue is unavailable", async () => {

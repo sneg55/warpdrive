@@ -1,12 +1,30 @@
 import { redirect } from "next/navigation";
+import { z } from "zod";
+import { ACTIVITY_LINK_PARAM } from "@/constants/activityLink";
 import { STRINGS } from "@/constants/strings";
+import type { Db } from "@/db/client";
 import { calendarRange } from "@/features/activities/calendar";
 import { parseCalendarParams, selectWindow } from "@/features/activities/calendarView";
+import { type EditableActivity, getActivityForEdit } from "@/features/activities/getForEdit";
+import type { PermSetUser } from "@/features/permissions/effective";
 import { createContext } from "@/server/trpc/context";
 import { ActivitiesToggle } from "../ActivitiesToggle";
 import { FilterableCalendar } from "./FilterableCalendar";
+import { LinkedActivityDialog } from "./LinkedActivityDialog";
 
 export const metadata = { title: STRINGS.titles.calendar };
+
+async function readLinkedActivity(
+  db: Db,
+  actor: PermSetUser,
+  linked: string | string[] | undefined,
+  signal: AbortSignal,
+): Promise<EditableActivity | null> {
+  const id = z.uuid().safeParse(linked);
+  if (!id.success) return null;
+  const activity = await getActivityForEdit(db, actor, id.data, signal);
+  return activity.ok ? activity.value : null;
+}
 
 export default async function CalendarPage({
   searchParams,
@@ -24,7 +42,12 @@ export default async function CalendarPage({
     d: typeof sp.d === "string" ? sp.d : undefined,
   });
   const { days, range } = selectWindow(view, anchorIso);
-  const activities = await calendarRange(ctx.db, ctx.actor, range, AbortSignal.timeout(10_000));
+  const signal = AbortSignal.timeout(10_000);
+  const linked = sp[ACTIVITY_LINK_PARAM];
+  const [activities, linkedActivity] = await Promise.all([
+    calendarRange(ctx.db, ctx.actor, range, signal),
+    readLinkedActivity(ctx.db, ctx.actor, linked, signal),
+  ]);
 
   return (
     <div className="p-4">
@@ -36,6 +59,9 @@ export default async function CalendarPage({
         dayIsos={days.map((d) => d.toISOString().slice(0, 10))}
         activities={activities}
       />
+      {linked !== undefined && (
+        <LinkedActivityDialog key={String(linked)} activity={linkedActivity} />
+      )}
     </div>
   );
 }

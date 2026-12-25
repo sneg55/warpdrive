@@ -44,6 +44,24 @@ looks like a Gmail permission problem but is an OAuth client configuration probl
 
 See [Installation](../setup.md) for creating the client.
 
+The [meeting scheduler](../features/meeting-scheduler.md) needs two more scopes:
+
+| Scope | Why |
+| --- | --- |
+| `https://www.googleapis.com/auth/calendar.freebusy` | Read when you are busy, so only free times are offered. |
+| `https://www.googleapis.com/auth/calendar.events.owned` | Create, update and remove the meeting events on your calendar. |
+
+They are asked for only when a user connects a calendar. Reconnecting a mailbox that
+already has them asks for them again. Enable the Google Calendar API in the same Google
+Cloud project as the Gmail API. For an **External** app, also add both scopes to the
+list on the OAuth consent screen. An **Internal** app does not need that. If the API is
+not enabled, the scheduler page says **The Google Calendar API is not turned on for this
+server.**
+
+After updating Warpdrive, make sure the worker has started on the new version. It
+creates the calendar queue, and bookings fail until it exists. Invites are sent only
+while the worker is running.
+
 ### Offline access
 
 Warpdrive requests offline access with forced consent on every connection, because it

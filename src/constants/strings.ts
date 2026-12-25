@@ -2,6 +2,7 @@ import { DEAL_SIDEBAR_STRINGS } from "./dealSidebarStrings";
 import { ENRICHMENT_STRINGS } from "./enrichmentStrings";
 import { INBOX_STRINGS } from "./inboxStrings";
 import { MARKETING_STRINGS } from "./marketingStrings";
+import { NOTIFICATION_STRINGS } from "./notificationStrings";
 import { SETTINGS_STRINGS } from "./settingsStrings";
 import { SUPPORT_STRINGS } from "./supportStrings";
 
@@ -97,48 +98,7 @@ export const STRINGS = {
   inbox: INBOX_STRINGS,
   support: SUPPORT_STRINGS,
   marketing: MARKETING_STRINGS,
-  notifications: {
-    title: "Notifications",
-    markAllRead: "Mark all read",
-    seeAll: "See all activity",
-    today: "Today",
-    earlier: "Earlier",
-    empty: "No notifications yet.",
-    labels: {
-      mention: "You were mentioned",
-      activity_assigned: "Activity assigned",
-      activity_reminder: "Reminder",
-      deal_followed_update: "Update",
-      deal_followed_update_fallback: "a followed deal changed",
-      email_open: "Your email was opened",
-      email_click: "A link in your email was clicked",
-      deal_won: "A deal you follow was won",
-      deal_lost: "A deal you follow was lost",
-      comment_reply: "New reply to a comment",
-      deal_email_received: "New email",
-      deal_email_received_fallback: "on a deal",
-      fallback: "Notification",
-    },
-    preferences: {
-      pageTitle: "Notification preferences",
-      loading: "Loading preferences...",
-      columnInApp: "In-app",
-      columnEmail: "Email",
-      saveError: "Failed to save preference. Please try again.",
-      typeLabels: {
-        mention: "Mentions",
-        activity_assigned: "Activity assigned to me",
-        activity_reminder: "Activity reminders",
-        deal_followed_update: "Followed-deal updates",
-        email_open: "Email opened",
-        email_click: "Email link clicked",
-        deal_won: "Deal won",
-        deal_lost: "Deal lost",
-        comment_reply: "Comment replies",
-        deal_email_received: "New email on my deals",
-      },
-    },
-  },
+  notifications: NOTIFICATION_STRINGS,
   dashboard: {
     title: "Performance",
     ownerScopeLabel: "Owner",
@@ -282,6 +242,8 @@ export const STRINGS = {
       "To reschedule, press Space, move with the arrow keys, then press Space to drop or Escape to cancel.",
     dropped: "Dropped",
     resize: (subject: string): string => `Change duration of ${subject}`,
+    linkedGone: "This activity no longer exists.",
+    linkedGoneClose: "Back to calendar",
   },
   titles: {
     calendar: "Calendar",

@@ -45,11 +45,14 @@ export function splitAllDay(items: CalendarActivity[]): {
   return { allDay, timed };
 }
 
-interface Extent {
-  activity: CalendarActivity;
+interface Block {
   topPx: number;
-  heightPx: number;
   endPx: number;
+}
+
+interface Extent extends Block {
+  activity: CalendarActivity;
+  heightPx: number;
 }
 
 function extents(items: CalendarActivity[]): Extent[] {
@@ -64,9 +67,9 @@ function extents(items: CalendarActivity[]): Extent[] {
     );
 }
 
-function clusters(sorted: Extent[]): Extent[][] {
-  const out: Extent[][] = [];
-  let current: Extent[] = [];
+function clusters<B extends Block>(sorted: B[]): B[][] {
+  const out: B[][] = [];
+  let current: B[] = [];
   let clusterEnd = Number.NEGATIVE_INFINITY;
   for (const e of sorted) {
     if (current.length > 0 && e.topPx >= clusterEnd) {
@@ -81,7 +84,7 @@ function clusters(sorted: Extent[]): Extent[][] {
   return out;
 }
 
-function assignLanes(cluster: Extent[]): { lanes: number[]; laneCount: number } {
+function assignLanes(cluster: Block[]): { lanes: number[]; laneCount: number } {
   const laneEnds: number[] = [];
   const lanes = cluster.map((e) => {
     const lane = laneEnds.findIndex((end) => e.topPx >= end);
@@ -90,6 +93,21 @@ function assignLanes(cluster: Extent[]): { lanes: number[]; laneCount: number } 
     return index;
   });
   return { lanes, laneCount: laneEnds.length };
+}
+
+export function sideBySide<B extends Block>(
+  blocks: B[],
+): (B & { leftPct: number; widthPct: number })[] {
+  const sorted = [...blocks].sort((a, b) => a.topPx - b.topPx || b.endPx - a.endPx);
+  return clusters(sorted).flatMap((cluster) => {
+    const { lanes, laneCount } = assignLanes(cluster);
+    const widthPct = 100 / laneCount;
+    return cluster.map((block, i) => ({
+      ...block,
+      leftPct: widthPct * (lanes[i] ?? 0),
+      widthPct,
+    }));
+  });
 }
 
 function layoutCluster(

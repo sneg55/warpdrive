@@ -9,6 +9,7 @@ import { persons } from "@/db/schema/persons";
 import { pipelines } from "@/db/schema/pipelines";
 import { canSee } from "@/features/permissions/canSee";
 import type { PermSetUser } from "@/features/permissions/effective";
+import type { ActivityBooking } from "@/features/scheduling/bookingForActivity";
 import { buildActivityVisibility } from "./activityVisibility";
 import { isActivityOverdue } from "./overdue";
 import { linkedParentVisible } from "./parentLinkVisibility";
@@ -38,6 +39,7 @@ export interface CalendarActivity {
   videoCallUrl?: string | null;
   personName?: string | null;
   orgName?: string | null;
+  booking?: ActivityBooking | null;
 }
 
 interface CalendarRow {

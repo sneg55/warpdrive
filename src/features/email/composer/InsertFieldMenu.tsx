@@ -4,6 +4,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/Popover";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TOOLBAR_BUTTON_CLASS } from "./composer.constants";
 
 interface InsertFieldItem {
   label: string;
@@ -37,10 +38,7 @@ export function InsertFieldMenu({
   const shown = tab === null ? items : items.filter((i) => i.category === tab);
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        type="button"
-        className="rounded border border-border px-2 py-1 text-xs transition-transform hover:bg-accent active:scale-[0.96]"
-      >
+      <PopoverTrigger type="button" className={TOOLBAR_BUTTON_CLASS}>
         {label}
       </PopoverTrigger>
       <PopoverContent align="start" className="w-60 p-0">

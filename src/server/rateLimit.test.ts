@@ -41,6 +41,31 @@ describe("createRateLimiter", () => {
     for (let i = 0; i < 5_000; i++) limiter.check(`ip-${i}`, i);
     expect(limiter.size()).toBeLessThanOrEqual(10);
   });
+
+  test("keeps a blocked key blocked while others are added past the cap", () => {
+    const limiter = createRateLimiter({ limit: 2, windowMs: 1_000, maxKeys: 10 });
+    limiter.check("abuser", 0);
+    limiter.check("abuser", 0);
+    for (let i = 0; i < 100; i++) limiter.check(`ip-${i}`, 1);
+    expect(limiter.check("abuser", 2).allowed).toBe(false);
+    expect(limiter.size()).toBeLessThanOrEqual(10);
+  });
+
+  test("forgets the oldest window first when the cap is reached", () => {
+    const limiter = createRateLimiter({ limit: 2, windowMs: 1_000, maxKeys: 3 });
+    for (const [key, at] of [
+      ["first", 0],
+      ["second", 1],
+      ["third", 2],
+      ["fourth", 3],
+    ] as const) {
+      limiter.check(key, at);
+    }
+    limiter.check("second", 4);
+    expect(limiter.check("second", 5).allowed).toBe(false);
+    limiter.check("first", 6);
+    expect(limiter.check("first", 7).allowed).toBe(true);
+  });
 });
 
 describe("clientKeyFromHeaders", () => {

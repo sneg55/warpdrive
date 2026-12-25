@@ -1,30 +1,42 @@
 import Link from "next/link";
 import type React from "react";
+import { SCHEDULING_PAGE_PATH } from "@/constants/scheduling";
 import { cn } from "@/lib/utils";
 
-export function ActivitiesToggle({ active }: { active: "list" | "calendar" }): React.ReactNode {
+const SEGMENTS = [
+  { key: "list", href: "/activities/list", label: "List" },
+  { key: "calendar", href: "/activities/calendar", label: "Calendar" },
+  { key: "scheduler", href: SCHEDULING_PAGE_PATH, label: "Meeting scheduler" },
+] as const;
+
+export function ActivitiesToggle({
+  active,
+  className,
+}: {
+  active: (typeof SEGMENTS)[number]["key"];
+  className?: string;
+}): React.ReactNode {
   const segment = "rounded-sm px-2.5 py-1 text-sm transition-colors";
-  const on = "bg-accent text-accent-foreground font-medium";
-  const off = "text-muted-foreground hover:text-foreground";
   return (
-    <div className="mb-3 inline-flex rounded-md border bg-card p-0.5">
-      {active === "list" ? (
-        <span className={cn(segment, on)} aria-current="page">
-          List
-        </span>
-      ) : (
-        <Link href="/activities/list" className={cn(segment, off)}>
-          List
-        </Link>
-      )}
-      {active === "calendar" ? (
-        <span className={cn(segment, on)} aria-current="page">
-          Calendar
-        </span>
-      ) : (
-        <Link href="/activities/calendar" className={cn(segment, off)}>
-          Calendar
-        </Link>
+    <div className={cn("mb-3 inline-flex rounded-md border bg-card p-0.5", className)}>
+      {SEGMENTS.map(({ key, href, label }) =>
+        key === active ? (
+          <span
+            key={key}
+            aria-current="page"
+            className={cn(segment, "bg-accent font-medium text-accent-foreground")}
+          >
+            {label}
+          </span>
+        ) : (
+          <Link
+            key={key}
+            href={href}
+            className={cn(segment, "text-muted-foreground hover:text-foreground")}
+          >
+            {label}
+          </Link>
+        ),
       )}
     </div>
   );

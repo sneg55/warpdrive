@@ -5,7 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { Combobox, type ComboboxOption } from "@/components/ui/Combobox";
 import { applyMergeFields } from "@/features/email/merge";
 import { MERGE_TOKEN_FIELDS, mergeTokenPlaceholder } from "@/features/email/mergeTokens";
+import { ShareLinkMenu } from "@/features/scheduling/ui/ShareLinkMenu";
+import type { SharedLink } from "@/features/scheduling/ui/useShareLink";
 import { trpc } from "@/lib/trpc-client";
+import type { ShareTarget } from "./composer.types";
 import { InsertFieldMenu } from "./InsertFieldMenu";
 import { type InsertFieldContext, insertFields } from "./insertFields";
 import { SaveAsTemplateDialog } from "./SaveAsTemplateDialog";
@@ -38,11 +41,13 @@ interface InsertToolbarProps {
   onBodyChange: (bodyHtml: string) => void;
   context?: InsertFieldContext;
   onInsertField?: (value: string) => void;
+  onInsertLink?: (link: SharedLink) => void;
   subject?: string;
   bodyHtml?: string;
   recipientEmail?: string;
   personId?: string | null;
   dealId?: string | null;
+  shareTarget?: ShareTarget;
 }
 
 function templateSubject(subject: string | null, locked: boolean): string | null {
@@ -56,12 +61,15 @@ export function InsertToolbar({
   onBodyChange,
   context,
   onInsertField,
+  onInsertLink,
   subject = "",
   bodyHtml = "",
   recipientEmail = "",
   personId = null,
   dealId = null,
+  shareTarget,
 }: InsertToolbarProps): React.ReactNode {
+  const shared = shareTarget ?? { dealId, personId };
   const [selectedTemplateId, setSelectedTemplateId] = useState("");
   const [saveOpen, setSaveOpen] = useState(false);
   const appliedTemplateId = useRef("");
@@ -152,6 +160,16 @@ export function InsertToolbar({
       </div>
 
       <InsertFieldMenu items={fields} onInsert={(v) => onInsertField?.(v)} />
+
+      {onInsertLink !== undefined && (
+        <ShareLinkMenu
+          appearance="toolbar"
+          omitHidden
+          dealId={shared.dealId}
+          personId={shared.personId}
+          onPicked={onInsertLink}
+        />
+      )}
 
       <SaveAsTemplateDialog
         subject={subject}

@@ -1,6 +1,7 @@
 "use client";
 import { useReportWebVitals } from "next/web-vitals";
 import { capture } from "./capture";
+import { isTelemetryFreePath } from "./telemetryConfig";
 
 interface WebVitalMetric {
   name: string;
@@ -12,6 +13,7 @@ interface WebVitalMetric {
 
 export function WebVitalsReporter(): null {
   useReportWebVitals((metric: WebVitalMetric) => {
+    if (isTelemetryFreePath(window.location.pathname)) return;
     capture("web_vital", {
       metric: metric.name,
       value: metric.value,

@@ -2,6 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { ERROR_IDS } from "@/constants/errorIds";
 
 beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn();
@@ -14,7 +15,10 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const { dayLoadQuery, invalidateDayLoad } = vi.hoisted(() => ({
+const { bookingQuery, dayLoadQuery, invalidateDayLoad } = vi.hoisted(() => ({
+  bookingQuery: vi.fn<(input: { activityId: string }) => { data: unknown; isError: boolean }>(
+    () => ({ data: null, isError: false }),
+  ),
   dayLoadQuery: vi.fn<(input: { userId: string | null }) => { data: undefined }>(() => ({
     data: undefined,
   })),
@@ -28,6 +32,7 @@ vi.mock("@/lib/trpc-client", () => ({
       },
       dayLoad: { useQuery: dayLoadQuery },
     },
+    scheduling: { bookingForActivity: { useQuery: bookingQuery } },
     useUtils: () => ({
       activities: {
         dayLoad: { invalidate: invalidateDayLoad },
@@ -43,6 +48,7 @@ const { editActivityAction, deleteActivityAction, completeActivityAction } = vi.
   completeActivityAction: vi.fn(() => Promise.resolve({ ok: true as const, value: { id: "a1" } })),
 }));
 vi.mock("./actions", () => ({ editActivityAction, deleteActivityAction, completeActivityAction }));
+vi.mock("@/features/scheduling/actions", () => ({ resendInviteAction: vi.fn() }));
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
 
 import { ActivityEditModal } from "./ActivityEditModal";
@@ -146,6 +152,42 @@ describe("ActivityEditModal", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("E_ACTIVITY_006"));
     expect(onSaved).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      ERROR_IDS.ACTIVITY_BOOKED_NEEDS_TIME,
+      "This meeting was booked through a link, so it needs a time. Delete it to cancel the meeting.",
+    ],
+    [ERROR_IDS.PERM_DENIED, "permission"],
+  ])("explains a save refused with %s in words", async (id, text) => {
+    editActivityAction.mockResolvedValueOnce({ ok: false, error: { id } } as never);
+    render(<ActivityEditModal activity={activity} onClose={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText("Subject"), { target: { value: "Renamed" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(text));
+  });
+
+  it("shows who booked the meeting, reading only this activity's booking", () => {
+    bookingQuery.mockReturnValueOnce({
+      data: {
+        inviteeName: "Jane Doe",
+        inviteeEmail: "jane@example.com",
+        hostName: "Nick Sawinyh",
+        hostIsAssignee: true,
+        invite: "sent",
+        reason: null,
+        answers: [{ fieldId: "topic", label: "Topic", value: "Renewal terms" }],
+        videoUrl: null,
+      },
+      isError: false,
+    });
+    render(<ActivityEditModal activity={activity} onClose={vi.fn()} />);
+    expect(screen.getByRole("dialog")).toHaveTextContent("Booked by Jane Doe (jane@example.com)");
+    expect(screen.getByRole("definition")).toHaveTextContent("Renewal terms");
+    expect(new Set(bookingQuery.mock.calls.map(([input]) => input.activityId))).toEqual(
+      new Set(["a1"]),
+    );
   });
 
   it("shows an error and keeps the modal open when delete fails", async () => {

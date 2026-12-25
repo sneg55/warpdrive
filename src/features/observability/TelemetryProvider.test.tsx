@@ -54,6 +54,39 @@ it("does not init when disabled", () => {
   expect(posthog.init).not.toHaveBeenCalled();
 });
 
+it.each([
+  ["/book/x", 0],
+  ["/booking/x", 0],
+  ["/deals", 1],
+])("on %s calls posthog.init %i times", (path, times) => {
+  window.history.pushState(null, "", path);
+  render(
+    <TelemetryProvider config={{ ...enabled, consoleForwarding: true }}>
+      <div>child</div>
+    </TelemetryProvider>,
+  );
+  window.history.pushState(null, "", "/");
+  expect(posthog.init).toHaveBeenCalledTimes(times);
+  expect(installConsole).toHaveBeenCalledTimes(times);
+});
+
+it("drops events once a client-side navigation reaches a public booking page", () => {
+  window.history.pushState(null, "", "/deals");
+  render(
+    <TelemetryProvider config={enabled}>
+      <div>child</div>
+    </TelemetryProvider>,
+  );
+  const options = posthog.init.mock.calls[0]?.[1] as {
+    before_send: (event: unknown) => unknown;
+  };
+  const pageview = () => ({ event: "$pageview", properties: { route: "/x" } });
+  expect(options.before_send(pageview())).toEqual(pageview());
+  window.history.pushState(null, "", "/book/x");
+  expect(options.before_send(pageview())).toBeNull();
+  window.history.pushState(null, "", "/");
+});
+
 it("installs console forwarding only when the flag is on", () => {
   render(
     <TelemetryProvider config={enabled}>

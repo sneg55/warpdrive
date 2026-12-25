@@ -5,6 +5,7 @@ import { trpc } from "@/lib/trpc-client";
 import type { EmailVisibility } from "../threadVisibility";
 import type { AttachedFile } from "./AttachmentList";
 import type { ComposerProps } from "./ComposerProps";
+import type { InsertToken } from "./composer.types";
 import { resolveComposerLinks } from "./composerLinks";
 import { dealDefaultRecipients } from "./dealRecipients";
 import { resolveComposerThreadId } from "./resolveThreadId";
@@ -39,9 +40,10 @@ export function useComposerState({
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [insertToken, setInsertToken] = useState<{ text: string; seq: number } | undefined>(
-    undefined,
-  );
+  const [insertToken, setInsertToken] = useState<InsertToken | undefined>(undefined);
+  function insert(text: string, href?: string): void {
+    setInsertToken((prev) => ({ text, href, seq: (prev?.seq ?? 0) + 1 }));
+  }
   const [recipientsNonce, setRecipientsNonce] = useState(0);
   const [attachments, setAttachments] = useState<AttachedFile[]>([]);
 
@@ -146,7 +148,7 @@ export function useComposerState({
     error,
     setError,
     insertToken,
-    setInsertToken,
+    insert,
     recipientsNonce,
     attachments,
     setAttachments,

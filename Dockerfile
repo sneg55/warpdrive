@@ -103,6 +103,6 @@ FROM runtime AS smoke
 USER root
 RUN apk add --no-cache postgresql postgresql-contrib
 COPY scripts/image-smoke.sh /smoke/image-smoke.sh
-RUN sh /smoke/image-smoke.sh
+RUN --network=none sh /smoke/image-smoke.sh
 
 FROM runtime AS release
