@@ -78,9 +78,8 @@ export function GoalForm({
     initial === undefined ? "" : goalTargetInput(initial.target),
   );
   const zone = useResolvedZone();
-  const [startsOn, setStartsOn] = useState<string>(
-    () => initial?.startsOn ?? zonedYmd(new Date(), zone),
-  );
+  const [pickedStartsOn, setStartsOn] = useState<string | null>(initial?.startsOn ?? null);
+  const startsOn = pickedStartsOn ?? zonedYmd(new Date(), zone);
   const [endsOn, setEndsOn] = useState<string | null>(initial?.endsOn ?? null);
   const setPeriod = (range: YmdRange): void => {
     setStartsOn(range.from);
