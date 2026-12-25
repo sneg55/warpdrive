@@ -22,6 +22,7 @@ import {
 } from "@/features/scheduling/activityHooks";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { err, ok, type Result } from "@/types/result";
+import { donePatch } from "./activityDone";
 import { recomputeDealsActivityDates } from "./nextActivity";
 import { rescheduleReminderAfterEdit } from "./rescheduleReminder";
 import { lengthToNewEnd, resolveEndAt } from "./resolveEndAt";
@@ -204,7 +205,9 @@ export async function updateActivity(
     const archivedOk = await assertRelinkDealNotArchived(tx, current, input, signal);
     if (!archivedOk.ok) return archivedOk;
 
-    const patch = buildPatch(current, input);
+    const completion = donePatch(actor, current, vis, input.done);
+    if (!completion.ok) return completion;
+    const patch = { ...buildPatch(current, input), ...completion.value };
     const timeOk = await assertBookedMeetingKeepsTime(tx, current, patch, signal);
     if (!timeOk.ok) return timeOk;
 

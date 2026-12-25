@@ -51,7 +51,7 @@ it("INTERACTIVE send: a private compose creates a private thread", async () => {
   });
 });
 
-it("omitting visibility falls back to the column default (shared not forced), unchanged", async () => {
+it("omitting visibility shares the thread, as the composer does", async () => {
   await withTestDb(async (db) => {
     const owner = await seedUser(db, { email: "owner-vis4@gunsnation.com" });
     const acctId = await seedAccount(
@@ -88,7 +88,7 @@ it("omitting visibility falls back to the column default (shared not forced), un
     });
     expect(r.ok).toBe(true);
     expect(await threadVisibility(db, acctId, "th-vis-4", AbortSignal.timeout(8000))).toBe(
-      "private",
+      "shared",
     );
   });
 });

@@ -21,6 +21,8 @@ export interface ParsedMessage {
   providerUid?: number | null;
   providerReferences?: string | null;
   providerInReplyTo?: string | null;
+  messageIdHeader?: string | null;
+  ancestorIdHeaders?: string | null;
 }
 
 type GmailPart = NonNullable<GmailMessage["payload"]>;
@@ -71,6 +73,11 @@ function header(headers: GmailPart["headers"], name: string): string | undefined
     if (h.name.toLowerCase() === lower) return h.value;
   }
   return undefined;
+}
+
+export function joinHeaders(...values: (string | null | undefined)[]): string | null {
+  const present = values.filter((value) => value !== null && value !== undefined);
+  return present.length === 0 ? null : present.join(" ");
 }
 
 function decodeBody(part: GmailPart): string | null {
@@ -140,5 +147,7 @@ export function parseGmailMessage(msg: GmailMessage): ParsedMessage {
     sentAt,
     participants,
     attachments: extractAttachments(payload),
+    messageIdHeader: header(headers, "Message-ID") ?? null,
+    ancestorIdHeaders: joinHeaders(header(headers, "In-Reply-To"), header(headers, "References")),
   };
 }

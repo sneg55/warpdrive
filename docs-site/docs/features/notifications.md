@@ -27,7 +27,7 @@ indicator.
   [Email](./email.md#open-and-link-tracking).
 - **Inbound email arriving on a deal** you own or follow. The notification points at
   the deal's timeline, not the mailbox thread, and is suppressed for anyone who can
-  no longer see the deal.
+  no longer see the deal, or who cannot read the email because its thread is private.
 
 ## Following
 

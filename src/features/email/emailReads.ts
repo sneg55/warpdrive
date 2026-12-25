@@ -5,6 +5,7 @@ import type { AuthUser } from "@/features/permissions/types";
 import { err, ok, type Result } from "@/types/result";
 import { type AttachmentMeta, attachmentsForMessages } from "./attachmentReads";
 import { canSeeEmail } from "./emailVisibility";
+import { type LinkedRecordNames, linkedRecordNames } from "./linkedRecordNames";
 import { canUseMailbox } from "./mailboxAccess";
 import { plainTextToSafeHtml } from "./plainText";
 import { capabilitiesFor } from "./provider/capabilities";
@@ -34,7 +35,7 @@ export interface ThreadMessage {
   tracking: TrackingEvent[];
 }
 
-export interface ThreadView {
+export interface ThreadView extends LinkedRecordNames {
   thread: InboxThread;
   messages: ThreadMessage[];
   accountId: string;
@@ -43,8 +44,6 @@ export interface ThreadView {
   ownerEmail: string;
   provider: "gmail" | "agentic_inbox";
   canTrash: boolean;
-  personName: string | null;
-  dealTitle: string | null;
 }
 
 function asStringArray(v: unknown): string[] {
@@ -131,22 +130,12 @@ export async function getThread(
   signal.throwIfAborted();
   const canCompose = await canUseMailbox(db, t.account_id, args.actor.id, signal);
 
-  let personName: string | null = null;
-  if (t.person_id !== null) {
-    const pr = (await db.execute(sql`SELECT name FROM persons WHERE id=${t.person_id}`)).rows[0] as
-      | { name: string | null }
-      | undefined;
-    personName = pr?.name ?? null;
-  }
-  signal.throwIfAborted();
-  let dealTitle: string | null = null;
-  if (t.deal_id !== null) {
-    const dr = (await db.execute(sql`SELECT title FROM deals WHERE id=${t.deal_id}`)).rows[0] as
-      | { title: string | null }
-      | undefined;
-    dealTitle = dr?.title ?? null;
-  }
-  signal.throwIfAborted();
+  const names = await linkedRecordNames(
+    db,
+    args.actor,
+    { personId: t.person_id, dealId: t.deal_id },
+    signal,
+  );
 
   return ok({
     thread: {
@@ -173,7 +162,6 @@ export async function getThread(
     provider: acctRow?.provider ?? "gmail",
     canTrash: capabilitiesFor(acctRow?.provider ?? "gmail", acctRow?.provider_capabilities ?? null)
       .canTrash,
-    personName,
-    dealTitle,
+    ...names,
   });
 }

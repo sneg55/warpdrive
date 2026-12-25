@@ -57,6 +57,7 @@ export const activityUpdateInput = z
     dealId: z.string().uuid().nullable().optional(),
     personId: z.string().uuid().nullable().optional(),
     orgId: z.string().uuid().nullable().optional(),
+    done: z.boolean().optional(),
   })
   .refine((v) => Object.keys(v).length > 1, { message: "no fields to update" });
 

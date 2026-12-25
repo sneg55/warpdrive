@@ -73,7 +73,9 @@ see your inbox, and you do not see theirs.
 
 Sharing happens in two ways. A thread linked to a deal or a contact appears on that
 deal or contact for everyone who can see it, so link a conversation to the record
-instead of forwarding it. A [team mailbox](./team-mailboxes.md) is the exception to
+instead of forwarding it. Warpdrive links a new thread by itself when it knows the
+address. To keep a thread to yourself, open its lock menu and choose **Private**. New
+replies then stay private too. A [team mailbox](./team-mailboxes.md) is the exception to
 the private inbox: its members see every thread in a **Team** section of the Inbox,
 with one shared read state.
 :::
