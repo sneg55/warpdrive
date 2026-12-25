@@ -16,15 +16,27 @@ import { SettingsNav } from "./SettingsNav";
 
 afterEach(cleanup);
 
+function renderNav(props: Partial<React.ComponentProps<typeof SettingsNav>>): void {
+  render(
+    <SettingsNav
+      isAdmin={false}
+      canManageCompany={false}
+      canImport={false}
+      canExport={false}
+      {...props}
+    />,
+  );
+}
+
 describe("SettingsNav", () => {
   it("renders a leading icon on each nav item (Pipedrive parity)", () => {
-    render(<SettingsNav isAdmin={true} canManageCompany={true} canImport={true} />);
+    renderNav({ isAdmin: true, canManageCompany: true, canImport: true });
     const profile = screen.getByRole("link", { name: /Personal preferences/ });
     expect(profile.querySelector("svg")).not.toBeNull();
   });
 
   it("marks the active item with the Pipedrive blue treatment (not the neutral gray)", () => {
-    render(<SettingsNav isAdmin={true} canManageCompany={true} canImport={true} />);
+    renderNav({ isAdmin: true, canManageCompany: true, canImport: true });
     const active = screen.getByRole("link", { name: /Users/ });
     expect(active.getAttribute("aria-current")).toBe("page");
     expect(active.className).toMatch(/text-blue-700/);
@@ -33,14 +45,14 @@ describe("SettingsNav", () => {
   });
 
   it("renders idle items in the foreground color, not muted gray (PD near-black)", () => {
-    render(<SettingsNav isAdmin={true} canManageCompany={true} canImport={true} />);
+    renderNav({ isAdmin: true, canManageCompany: true, canImport: true });
     const idle = screen.getByRole("link", { name: /Notifications/ });
     expect(idle.getAttribute("aria-current")).toBeNull();
     expect(idle.className).toContain("text-foreground");
   });
 
   it("links Connected apps from every account settings menu", () => {
-    render(<SettingsNav isAdmin={false} canManageCompany={false} canImport={false} />);
+    renderNav({ isAdmin: false, canManageCompany: false, canImport: false });
     expect(screen.getByRole("link", { name: /Connected apps/ })).toHaveAttribute(
       "href",
       "/settings/connections",
@@ -48,7 +60,7 @@ describe("SettingsNav", () => {
   });
 
   it("shows Enrichment to a real admin", () => {
-    render(<SettingsNav isAdmin={true} canManageCompany={true} canImport={false} />);
+    renderNav({ isAdmin: true, canManageCompany: true, canImport: false });
     expect(screen.getByRole("link", { name: /Enrichment/ })).toHaveAttribute(
       "href",
       "/settings/enrichment",
@@ -56,15 +68,27 @@ describe("SettingsNav", () => {
   });
 
   it("hides Enrichment from a manager who is not an admin, keeping the rest of the section", () => {
-    render(<SettingsNav isAdmin={false} canManageCompany={true} canImport={false} />);
+    renderNav({ isAdmin: false, canManageCompany: true, canImport: false });
     expect(screen.getByRole("link", { name: /Users/ })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Enrichment/ })).toBeNull();
   });
 
   it("renders no company section for a user with neither admin nor manage", () => {
-    render(<SettingsNav isAdmin={false} canManageCompany={false} canImport={false} />);
+    renderNav({ isAdmin: false, canManageCompany: false, canImport: false });
     expect(screen.queryByText("Company overview")).toBeNull();
     expect(screen.queryByRole("link", { name: /Users/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /Enrichment/ })).toBeNull();
+  });
+
+  it("links Export data only for a user who can export", () => {
+    renderNav({ canManageCompany: true, canImport: true });
+    expect(screen.queryByRole("link", { name: "Export data" })).toBeNull();
+    cleanup();
+    renderNav({ canExport: true });
+    expect(screen.getByRole("link", { name: "Export data" })).toHaveAttribute(
+      "href",
+      "/settings/export",
+    );
+    expect(screen.queryByRole("link", { name: "Import data" })).toBeNull();
   });
 });
