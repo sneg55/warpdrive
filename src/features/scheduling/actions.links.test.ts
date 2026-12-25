@@ -1,6 +1,7 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ERROR_IDS } from "@/constants/errorIds";
+import type { Db } from "@/db/client";
 import { schedulingBookings } from "@/db/schema";
 import { seedUser } from "@/db/testing/factories";
 import { makeTestDb } from "@/test/db";
@@ -23,6 +24,7 @@ import {
   deleteLinkAction,
   resendUnsentAction,
   shareLinkAction,
+  upcomingMeetingsAction,
   updateLinkAction,
 } from "./actions";
 import {
@@ -35,6 +37,7 @@ import {
   typeId,
 } from "./linkFixtures.test-helpers";
 import { createLink } from "./linksRepo";
+import { recordFixtures } from "./recordFixtures.test-helpers";
 
 let h: Awaited<ReturnType<typeof makeTestDb>>;
 
@@ -59,8 +62,20 @@ const calls = () => {
     deleteLinkAction({ id: nowhere }, "t"),
     shareLinkAction({ linkId: nowhere, dealId: null, personId: null }, "t"),
     resendUnsentAction("t"),
+    upcomingMeetingsAction({ activityIds: [nowhere] }, "t"),
   ];
 };
+
+async function rejectWritesTo(db: Db, tables: string[]): Promise<void> {
+  await db.execute(sql`
+    CREATE FUNCTION probe_reject() RETURNS trigger LANGUAGE plpgsql
+    AS 'BEGIN RAISE EXCEPTION ''probe''; END'`);
+  for (const table of tables) {
+    await db.execute(sql`
+      CREATE TRIGGER probe_reject BEFORE INSERT OR UPDATE ON ${sql.identifier(table)}
+      FOR EACH ROW EXECUTE FUNCTION probe_reject()`);
+  }
+}
 
 describe("link actions", () => {
   it("creates, edits, shares and deletes a link", async () => {
@@ -132,6 +147,35 @@ describe("link actions", () => {
     expect(await shareLinkAction({ linkId: nowhere, dealId: "nope", personId: null }, "t")).toEqual(
       invalid,
     );
+  });
+
+  it("answers a write that throws with an id instead of throwing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const own = await makeTestDb();
+    const owner = await seedOwner(own.db);
+    const input = generalInput(await typeId(own.db));
+    const link = await createLink(own.db, owner, input, signal);
+    if (!link.ok) throw new Error(link.error.id);
+    const { id } = link.value;
+    const personId = await (await recordFixtures(own.db)).person({ ownerId: owner.id });
+    await rejectWritesTo(own.db, ["scheduling_links", "scheduling_shares"]);
+    harness.db = own.db;
+    harness.actor = owner;
+
+    try {
+      for (const write of [
+        () => createLinkAction(input, "t"),
+        () => updateLinkAction({ id, input }, "t"),
+        () => deleteLinkAction({ id }, "t"),
+        () => shareLinkAction({ linkId: id, dealId: null, personId }, "t"),
+      ]) {
+        expect(await write()).toEqual({ ok: false, error: { id: ERROR_IDS.DB_WRITE_FAILED } });
+      }
+    } finally {
+      harness.db = h.db;
+      vi.restoreAllMocks();
+      await own.close();
+    }
   });
 
   it("refuses a failed CSRF check and a signed-out caller", async () => {

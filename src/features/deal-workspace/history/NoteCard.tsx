@@ -24,8 +24,14 @@ import {
   updateNoteAction,
 } from "@/features/collaboration/actions";
 import { LinkifiedText } from "@/features/collaboration/LinkifiedText";
+import {
+  NOTE_DELETE_COPY,
+  NOTE_PIN_COPY,
+  NOTE_SAVE_COPY,
+} from "@/features/collaboration/noteFailureCopy";
 import { useDealActionError } from "@/features/deal-workspace/DealActionErrorProvider";
 import { MentionTextarea } from "@/features/mentions/MentionTextarea";
+import { settleAction } from "@/lib/actionFailure";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { AttributionLine } from "./AttributionLine";
 import { NoteComments } from "./NoteComments";
@@ -61,11 +67,13 @@ export function NoteCard({
     const next = !isPinned;
     setBusy(true);
     setPinned(next);
-    const res = await togglePinAction({ noteId: id, pinned: next }, readCsrfToken());
+    const res = await settleAction(() =>
+      togglePinAction({ noteId: id, pinned: next }, readCsrfToken()),
+    );
     if (res.ok) onChanged?.();
     else {
       setPinned(!next);
-      reportError(res.error);
+      reportError(res.error, NOTE_PIN_COPY);
     }
     setBusy(false);
   }, [busy, isPinned, id, onChanged, reportError]);
@@ -74,26 +82,28 @@ export function NoteCard({
     const trimmed = draft.trim();
     if (trimmed === "" || busy) return;
     setBusy(true);
-    const res = await updateNoteAction({ noteId: id, body: trimmed }, readCsrfToken());
+    const res = await settleAction(() =>
+      updateNoteAction({ noteId: id, body: trimmed }, readCsrfToken()),
+    );
     setBusy(false);
     if (res.ok) {
       setEditing(false);
       onChanged?.();
     } else {
-      reportError(res.error);
+      reportError(res.error, NOTE_SAVE_COPY);
     }
   }, [draft, busy, id, onChanged, reportError]);
 
   const confirmDelete = useCallback(async () => {
     if (busy) return;
     setBusy(true);
-    const res = await deleteNoteAction({ noteId: id }, readCsrfToken());
+    const res = await settleAction(() => deleteNoteAction({ noteId: id }, readCsrfToken()));
     setBusy(false);
     if (res.ok) {
       setConfirmOpen(false);
       onChanged?.();
     } else {
-      reportError(res.error);
+      reportError(res.error, NOTE_DELETE_COPY);
     }
   }, [busy, id, onChanged, reportError]);
 

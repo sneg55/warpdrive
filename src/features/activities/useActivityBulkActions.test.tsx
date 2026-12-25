@@ -69,7 +69,7 @@ function renderActions(ids: readonly string[]) {
 describe("useActivityBulkActions", () => {
   it("deletes every selected activity and refreshes the list once", async () => {
     const { result } = renderActions(["a1", "a2"]);
-    await act(() => result.current.bulkDelete());
+    await act(() => result.current.bulkDelete(["a1", "a2"]));
     expect(deleteActivityAction).toHaveBeenCalledTimes(2);
     expect(deleteActivityAction).toHaveBeenCalledWith({ id: "a1" }, "csrf");
     expect(invalidateListRows).toHaveBeenCalledTimes(1);
@@ -78,14 +78,14 @@ describe("useActivityBulkActions", () => {
 
   it("invalidates the day load once for a whole successful bulk delete", async () => {
     const { result } = renderActions(["a1", "a2", "a3"]);
-    await act(() => result.current.bulkDelete());
+    await act(() => result.current.bulkDelete(["a1", "a2", "a3"]));
     expect(invalidateDayLoad).toHaveBeenCalledTimes(1);
   });
 
   it("leaves the day load alone when every delete is denied", async () => {
     deleteActivityAction.mockResolvedValue({ ok: false, error: { id: "E_PERM_001" } });
     const { result } = renderActions(["a1", "a2"]);
-    await act(() => result.current.bulkDelete());
+    await act(() => result.current.bulkDelete(["a1", "a2"]));
     expect(result.current.error).not.toBeNull();
     expect(invalidateDayLoad).not.toHaveBeenCalled();
     expect(invalidateListRows).not.toHaveBeenCalled();
@@ -95,7 +95,7 @@ describe("useActivityBulkActions", () => {
   it("still invalidates the day load when only some deletes succeed", async () => {
     deleteActivityAction.mockResolvedValueOnce({ ok: false, error: { id: "E_PERM_001" } });
     const { result } = renderActions(["a1", "a2"]);
-    await act(() => result.current.bulkDelete());
+    await act(() => result.current.bulkDelete(["a1", "a2"]));
     expect(invalidateDayLoad).toHaveBeenCalledTimes(1);
   });
 
@@ -161,7 +161,7 @@ describe("useActivityBulkActions", () => {
 
   it("does nothing when the selection is empty", async () => {
     const { result } = renderActions([]);
-    await act(() => result.current.bulkDelete());
+    await act(() => result.current.bulkDelete([]));
     expect(deleteActivityAction).not.toHaveBeenCalled();
     expect(invalidateListRows).not.toHaveBeenCalled();
     expect(invalidateDayLoad).not.toHaveBeenCalled();

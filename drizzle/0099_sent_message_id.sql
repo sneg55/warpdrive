@@ -1,0 +1,2 @@
+ALTER TABLE "email_send_attempts" ADD COLUMN "sent_message_id_header" text;--> statement-breakpoint
+CREATE INDEX "email_send_attempts_sent_msgid_idx" ON "email_send_attempts" USING btree ("sent_message_id_header");

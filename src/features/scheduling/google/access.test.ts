@@ -104,3 +104,96 @@ describe("resolveCalendarVia", () => {
     expect(await accountOf(userId)).toEqual(before);
   });
 });
+
+describe("callers asking for one mailbox at the same time", () => {
+  function heldTokenEndpoint() {
+    const waiting: ((response: Response) => void)[] = [];
+    const signals: (AbortSignal | null | undefined)[] = [];
+    vi.stubGlobal("fetch", (_url: string, init?: RequestInit) => {
+      signals.push(init?.signal);
+      return new Promise<Response>((resolve, reject) => {
+        waiting.push(resolve);
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason as Error));
+      });
+    });
+    const answer = ([status, payload]: [number, unknown]) => {
+      for (const resolve of waiting.splice(0)) {
+        resolve(new Response(JSON.stringify(payload), { status }));
+      }
+    };
+    const asked = (times: number) =>
+      vi.waitFor(() => {
+        expect(signals).toHaveLength(times);
+      });
+    return { answer, asked, signals };
+  }
+
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+
+  it("share one refresh, even through separate requests", async () => {
+    const userId = await seedConnected();
+    const { answer, asked, signals } = heldTokenEndpoint();
+    const callers = Array.from({ length: 5 }, () => resolveCalendarVia(h.db)(userId, signal));
+    await asked(1);
+    await settle();
+    answer(goodToken);
+
+    const clients = await Promise.all(callers);
+
+    expect(clients.map((client) => client.ok)).toEqual([true, true, true, true, true]);
+    expect(signals).toHaveLength(1);
+  });
+
+  it("keep their own refresh for another mailbox", async () => {
+    const people = [await seedConnected(), await seedConnected()];
+    const { answer, asked } = heldTokenEndpoint();
+    const callers = people.map((userId) => resolveCalendarVia(h.db)(userId, signal));
+    await asked(2);
+    answer(goodToken);
+
+    expect((await Promise.all(callers)).every((client) => client.ok)).toBe(true);
+  });
+
+  it("are not failed by one of them giving up, not even the one who started it", async () => {
+    const userId = await seedConnected();
+    const { answer, asked } = heldTokenEndpoint();
+    const first = new AbortController();
+    const leaving = resolveCalendarVia(h.db)(userId, first.signal);
+    await asked(1);
+    const staying = resolveCalendarVia(h.db)(userId, signal);
+    await settle();
+
+    first.abort();
+    await expect(leaving).rejects.toMatchObject({ name: "AbortError" });
+    answer(goodToken);
+
+    expect(await staying).toMatchObject({ ok: true });
+  });
+
+  it("stop the refresh once nobody waits for it", async () => {
+    const userId = await seedConnected();
+    const { answer, asked, signals } = heldTokenEndpoint();
+    const only = new AbortController();
+    const leaving = resolveCalendarVia(h.db)(userId, only.signal);
+    await asked(1);
+
+    only.abort();
+    await expect(leaving).rejects.toMatchObject({ name: "AbortError" });
+    expect(signals[0]?.aborted).toBe(true);
+
+    const next = resolveCalendarVia(h.db)(userId, signal);
+    await asked(2);
+    answer(goodToken);
+    expect(await next).toMatchObject({ ok: true });
+  });
+
+  it("ask again after a refresh that failed", async () => {
+    const userId = await seedConnected();
+    google([500, {}]);
+    const failed = { ok: false, error: { id: ERROR_IDS.SCHED_CALENDAR_UNAVAILABLE } };
+    expect(await resolveCalendarVia(h.db)(userId, signal)).toMatchObject(failed);
+
+    google(goodToken);
+    expect(await resolveCalendarVia(h.db)(userId, signal)).toMatchObject({ ok: true });
+  });
+});

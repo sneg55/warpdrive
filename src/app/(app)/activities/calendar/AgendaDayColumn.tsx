@@ -32,7 +32,7 @@ export const AgendaDayColumn = memo(function AgendaDayColumn({
 }: AgendaDayColumnProps): React.ReactNode {
   const zone = useResolvedZone();
   const { timed } = splitAllDay(items);
-  const { placements, overflows } = layoutTimed(timed, zone);
+  const { placements, overflows } = layoutTimed(timed, iso, zone);
   const ref = useRef<HTMLDivElement>(null);
   const { setNodeRef, isOver } = useDroppable({ id: `day:${iso}`, data: { iso, allDay: false } });
   const [focusHour, setFocusHour] = useState(DEFAULT_START_HOUR);

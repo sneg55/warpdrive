@@ -12,6 +12,7 @@ import {
   toInboxThread,
 } from "./threadShape";
 import { unreadPredicate } from "./unreadPredicate";
+import { joinVisibleSender } from "./visibleSender";
 
 export interface InboxCursor {
   lastMessageAt: string | null;
@@ -83,13 +84,14 @@ export function quickFilterPredicate(filter: InboxFilter): SQL {
 
 async function scanCandidates(
   db: Db,
-  actorId: string,
+  actor: AuthUser,
   filter: InboxFilter,
   cursor: InboxCursor | null,
   chunk: number,
   signal: AbortSignal,
   mailbox?: string,
 ): Promise<ThreadRow[]> {
+  const actorId = actor.id;
   const rows = (
     await db.execute(sql`
       SELECT ${replyStatusProjection}, t.id, t.subject, t.last_message_at, t.person_id, t.deal_id, t.visibility, t.account_id,
@@ -106,7 +108,7 @@ async function scanCandidates(
         (${unreadPredicate}) AS unread
       FROM email_threads t
         JOIN email_accounts a ON a.id = t.account_id
-        LEFT JOIN persons p ON p.id = t.person_id
+        ${joinVisibleSender(actor)}
         LEFT JOIN email_thread_reads r ON a.kind='personal' AND r.thread_id = t.id AND r.user_id = ${actorId}
         LEFT JOIN LATERAL (
           SELECT m.from_email, m.to_emails, m.snippet
@@ -157,7 +159,7 @@ export async function listInbox(
   while (threads.length < limit && !exhausted) {
     const rows = await scanCandidates(
       db,
-      args.actor.id,
+      args.actor,
       args.filter,
       cursor,
       INBOX_SCAN_CHUNK,

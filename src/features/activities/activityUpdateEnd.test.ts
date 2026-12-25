@@ -82,6 +82,31 @@ it.each<[string, object, number | null]>([
   });
 });
 
+it.each<[string, object, string]>([
+  ["a length alone", { durationMinutes: 75 }, "2026-07-10T10:15:00.000Z"],
+  [
+    "a new start and a length",
+    { dueAt: "2026-07-10T11:00:00.000Z", durationMinutes: 75 },
+    "2026-07-10T12:15:00.000Z",
+  ],
+  ["a cleared length", { durationMinutes: null }, END],
+  ["its own end next to a length", { endAt: END, durationMinutes: 75 }, END],
+])("keeps the stored end in step when sent %s", async (_, patch, expected) => {
+  const { actor, id } = await seedMeeting({ dueAt: START, endAt: END });
+  expect(await updateActivity(ctx.db, actor, { id, ...patch }, SIG())).toMatchObject({
+    ok: true,
+    value: { endAt: new Date(expected) },
+  });
+});
+
+it("stores no end for a length alone when there was none", async () => {
+  const { actor, id } = await seedMeeting({ dueAt: START, endAt: null });
+  expect(await updateActivity(ctx.db, actor, { id, durationMinutes: 75 }, SIG())).toMatchObject({
+    ok: true,
+    value: { endAt: null, durationMinutes: 75 },
+  });
+});
+
 it("moves the end with the start when no end is sent", async () => {
   const end = await endAfterUpdate(
     { dueAt: START, endAt: END },

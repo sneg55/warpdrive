@@ -93,7 +93,12 @@ describe("agenticProvider", () => {
       signal: signal(),
     });
     expect(sent).toEqual(
-      ok({ kind: "sent", providerMessageId: "sent-1", providerThreadId: "t-9" }),
+      ok({
+        kind: "sent",
+        providerMessageId: "sent-1",
+        providerThreadId: "t-9",
+        messageIdHeader: "sent-1@fake",
+      }),
     );
     expect(fake.sendBodies()[0]).toEqual({
       to: ["jane@acme.com"],

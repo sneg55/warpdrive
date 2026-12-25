@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { activities, deals } from "@/db/schema";
 import { recomputeDealActivityDates } from "@/features/activities/nextActivity";
 import { makeTestDb, type TestDb } from "@/test/db";
+import { someoneWaitsForALock } from "@/test/lockWaits";
 import { book } from "./book";
 import { at, bookingRequest, startBoss } from "./bookingFixtures.test-helpers";
 import { signal, typeId } from "./linkFixtures.test-helpers";
@@ -23,18 +24,6 @@ afterAll(async () => {
   await h.close();
 });
 
-async function someoneWaitsForALock() {
-  await vi.waitFor(
-    async () => {
-      const waiting = await h.pool.query(
-        "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
-      );
-      expect(waiting.rowCount).toBeGreaterThan(0);
-    },
-    { timeout: 10_000, interval: 20 },
-  );
-}
-
 describe("deleting a deal while its meeting is being written", () => {
   it("waits for an edit of the meeting instead of deadlocking with it", async () => {
     const m = await meetingOnRecords(h.db, meeting);
@@ -43,7 +32,7 @@ describe("deleting a deal while its meeting is being written", () => {
     await h.db.transaction(async (tx) => {
       await tx.select().from(activities).where(eq(activities.id, m.activity.id)).for("update");
       deletion = deletions["a deal"].run(h.db, m);
-      await someoneWaitsForALock();
+      await someoneWaitsForALock(h.pool);
       await recomputeDealActivityDates(tx, m.dealId, signal);
     });
 
@@ -59,7 +48,7 @@ describe("deleting a deal while its meeting is being written", () => {
     const late = await h.db.transaction(async (tx) => {
       const booked = await book(tx, m.deps, m.share.token, request, signal);
       deletion = deletions["a deal"].run(h.db, m);
-      await someoneWaitsForALock();
+      await someoneWaitsForALock(h.pool);
       return booked;
     });
 
@@ -77,7 +66,7 @@ describe("deleting a deal while its meeting is being written", () => {
     await h.db.transaction(async (tx) => {
       await tx.update(deals).set({ deletedAt: new Date() }).where(eq(deals.id, m.dealId));
       booking = book(h.db, m.deps, m.share.token, request, signal);
-      await someoneWaitsForALock();
+      await someoneWaitsForALock(h.pool);
     });
 
     const booked = await booking;

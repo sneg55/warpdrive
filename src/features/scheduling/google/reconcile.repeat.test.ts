@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { activities } from "@/db/schema";
+import { ERROR_IDS } from "@/constants/errorIds";
+import { activities, schedulingBookings } from "@/db/schema";
 import { makeTestDb, type TestDb } from "@/test/db";
 import { at } from "../bookingFixtures.test-helpers";
 import { typeId } from "../linkFixtures.test-helpers";
@@ -70,6 +71,18 @@ describe("running again when Google already matches", () => {
   });
 });
 
+it("patches the event when only the description differs", async () => {
+  const m = await made();
+  await m.reconcile();
+  const description = "Bring the contract.";
+  await h.db.update(schedulingBookings).set({ description }).where(eq(schedulingBookings.id, m.id));
+
+  await m.reconcile();
+
+  expect(m.calendar.sends).toEqual(["insert", "patch"]);
+  expect(m.calendar.events.get(m.eventId)?.description).toContain(description);
+});
+
 describe("a replacement event for a Meet booking", () => {
   it("gets its own conference, and the activity and booking take its link", async () => {
     const m = await deletedInGoogle();
@@ -109,6 +122,65 @@ describe("a replacement event for a Meet booking", () => {
     await m.reconcile(false, withClient(m.deps, racing));
 
     expect((await m.now()).activity.videoCallUrl).toBe(TYPED);
+  });
+});
+
+describe("a replacement event whose Meet link Google refuses", () => {
+  async function refusedReplacement() {
+    const m = await deletedInGoogle();
+    m.calendar.refuseConference("status");
+    return m;
+  }
+
+  it("takes the deleted event's link off the activity and the booking", async () => {
+    const m = await refusedReplacement();
+    expect((await m.now()).activity.videoCallUrl).toBe(meetOf(m.eventId));
+
+    expect(await m.reconcile()).toMatchObject({ ok: true });
+
+    const { booking, activity } = await m.now();
+    expect(activity.videoCallUrl).toBeNull();
+    expect(booking).toMatchObject({
+      googleMeetUrl: null,
+      googleStatus: "synced",
+      googleErrorId: ERROR_IDS.SCHED_MEET_REFUSED,
+    });
+  });
+
+  it("keeps a link the owner typed while Google was refusing", async () => {
+    const m = await refusedReplacement();
+    const racing: CalendarClient = {
+      ...m.calendar,
+      insert: async (id, body, signal) => {
+        await typeUrl(m.activity.id);
+        return m.calendar.insert(id, body, signal);
+      },
+    };
+
+    await m.reconcile(false, withClient(m.deps, racing));
+
+    expect((await m.now()).activity.videoCallUrl).toBe(TYPED);
+  });
+
+  it("leaves the link to the newer change when the refusal comes from an older job", async () => {
+    const m = await refusedReplacement();
+    const overtaken: CalendarClient = {
+      ...m.calendar,
+      insert: async (id, body, signal) => {
+        const googleRevision = (await m.revision()) + 1;
+        await h.db
+          .update(schedulingBookings)
+          .set({ googleRevision })
+          .where(eq(schedulingBookings.id, m.id));
+        return m.calendar.insert(id, body, signal);
+      },
+    };
+
+    await m.reconcile(false, withClient(m.deps, overtaken));
+
+    const { booking, activity } = await m.now();
+    expect(activity.videoCallUrl).toBe(meetOf(m.eventId));
+    expect(booking.googleMeetUrl).toBe(meetOf(m.eventId));
   });
 });
 

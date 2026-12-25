@@ -62,6 +62,9 @@ vi.mock("./actions", () => ({
   completeActivityAction: (input: { id: string; done: boolean }) => complete(input),
   deleteActivityAction: (input: { id: string }) => deleteActivity(input),
 }));
+vi.mock("@/features/scheduling/actions", () => ({
+  upcomingMeetingsAction: () => Promise.resolve({ ok: true, value: [] }),
+}));
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "tok" }));
 
 import type { ClientError } from "@/types/actionResult";

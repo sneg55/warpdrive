@@ -49,6 +49,11 @@ describe("freeBusy", () => {
     });
   });
 
+  it("reads an empty busy list without errors as free", async () => {
+    reply(200, { calendars: { primary: { busy: [] } } });
+    expect(await client.freeBusy(range, signal)).toEqual({ ok: true, value: [] });
+  });
+
   it("fails on a per-calendar error instead of reporting the calendar as free", async () => {
     reply(200, {
       calendars: { primary: { busy: [], errors: [{ domain: "global", reason: "notFound" }] } },

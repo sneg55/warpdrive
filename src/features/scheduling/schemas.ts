@@ -171,6 +171,7 @@ export type ParsedLinkInput = z.output<typeof linkInput>;
 
 export const linkIdInput = z.object({ id: z.uuid() });
 export const bookedActivityInput = z.object({ activityId: z.uuid() });
+export const selectedActivitiesInput = z.object({ activityIds: z.array(z.uuid()).min(1) });
 
 export const shareInput = z.object({
   linkId: z.uuid(),

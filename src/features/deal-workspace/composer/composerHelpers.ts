@@ -1,23 +1,17 @@
-import {
-  composeDueAt,
-  composeDueAtIso,
-  deriveDurationMinutes,
-  isoToZonedParts,
-} from "@/features/activities/activityTime";
+import { composeDueAt, composeDueAtIso } from "@/features/activities/activityTime";
 import type { EditableActivity } from "@/features/activities/getForEdit";
 import { isBlankHtml } from "@/features/activities/isBlankHtml";
 import type { ActivityUpdateInput } from "@/features/activities/schemas";
 import { normalizeVideoCallUrl } from "@/features/activities/videoCallUrl";
+import { type ShownTimes, shownTimesOf, storableLength } from "./composerTimes";
 import type { LinkKind, LinkTarget, LinkValue } from "./LinkChips";
 
-export interface ActivityDraft {
+const TIME_KEYS = ["dueAt", "endAt", "durationMinutes"] as const;
+
+export interface ActivityDraft extends ShownTimes {
   typeId: string;
   subject: string;
   priority: string;
-  startDate: string;
-  startTime: string;
-  endDate: string;
-  endTime: string;
   links: LinkValue;
   leadId: string | null;
   location: string;
@@ -34,16 +28,11 @@ function composedDue(d: ActivityDraft, zone: string): { dueAt: string | null; al
 }
 
 export function draftOf(stored: EditableActivity, zone: string): ActivityDraft {
-  const start = isoToZonedParts(stored.dueAt, stored.allDay, zone);
-  const end = isoToZonedParts(stored.endAt, false, zone);
   return {
     typeId: stored.typeId,
     subject: stored.subject,
     priority: stored.priority ?? "",
-    startDate: start.date,
-    startTime: start.time,
-    endDate: end.date,
-    endTime: end.time,
+    ...shownTimesOf(stored, zone),
     links: { deal: stored.dealId, person: stored.personId, org: stored.orgId },
     leadId: null,
     location: stored.location ?? "",
@@ -61,7 +50,7 @@ function composedEnd(
 ): { endAt: string | null; durationMinutes: number | null } {
   return {
     endAt: d.endDate === "" ? null : composeDueAtIso(d.endDate, d.endTime, zone),
-    durationMinutes: deriveDurationMinutes(d.startTime, d.endTime),
+    durationMinutes: storableLength(d, zone),
   };
 }
 
@@ -81,26 +70,54 @@ function plainFields(d: ActivityDraft) {
 }
 
 function endWithoutStart(
+  opened: ActivityDraft,
   d: ActivityDraft,
   zone: string,
-): { endAt: string | null; durationMinutes?: null } {
+): Pick<ActivityUpdateInput, "endAt" | "durationMinutes"> {
   if (d.startTime === "" || d.endTime === "")
     return { ...composedEnd(d, zone), durationMinutes: null };
-  const day = d.endDate === "" ? d.startDate : d.endDate;
-  const endAt = composeDueAtIso(day, d.endTime, zone);
-  return day === d.startDate ? { endAt } : { endAt, durationMinutes: null };
+  const datePicked = d.endDate !== "" && d.endDate !== opened.endDate;
+  const { durationMinutes } = composedEnd(d, zone);
+  if (!datePicked && lastDay(d) === d.startDate && durationMinutes !== null)
+    return { durationMinutes };
+  return { endAt: composeDueAtIso(lastDay(d), d.endTime, zone) };
 }
 
-function changedTimes(opened: ActivityDraft, d: ActivityDraft, zone: string) {
-  const startChanged = d.startDate !== opened.startDate || d.startTime !== opened.startTime;
-  const endChanged = d.endDate !== opened.endDate || d.endTime !== opened.endTime;
-  if (!startChanged) return endChanged ? endWithoutStart(d, zone) : {};
+function lastDay(d: ActivityDraft): string {
+  return d.endDate === "" && d.endTime !== "" ? d.startDate : d.endDate;
+}
+
+type SentKeys = ReadonlySet<string>;
+
+function changedTimes(opened: ActivityDraft, d: ActivityDraft, zone: string, resend: SentKeys) {
+  const startChanged =
+    resend.has("dueAt") || d.startDate !== opened.startDate || d.startTime !== opened.startTime;
+  const endChanged =
+    resend.has("endAt") ||
+    resend.has("durationMinutes") ||
+    lastDay(d) !== lastDay(opened) ||
+    d.endTime !== opened.endTime;
+  if (!startChanged) return endChanged ? endWithoutStart(opened, d, zone) : {};
   const hasEnd = d.endDate !== "" || d.endTime !== "";
   const becomesAllDay = composedDue(d, zone).allDay && !composedDue(opened, zone).allDay;
   return {
     ...composedDue(d, zone),
     ...(endChanged || hasEnd || becomesAllDay ? composedEnd(d, zone) : {}),
   };
+}
+
+export function missingFrom(d: ActivityDraft): string | null {
+  if (d.subject.trim() === "") return "Subject is required";
+  if (d.typeId === "") return "Activity type unavailable";
+  if (d.startDate.trim() === "") return "Date is required";
+  if (d.endTime !== "" && d.startTime === "" && d.endDate === "")
+    return "An end time needs a start time";
+  const badLink = d.videoCallUrl.trim() !== "" && normalizeVideoCallUrl(d.videoCallUrl) === null;
+  return badLink ? "Enter a valid video call link" : null;
+}
+
+export function changesTimes(input: ActivityUpdateInput): boolean {
+  return TIME_KEYS.some((key) => key in input);
 }
 
 function sameIds(a: string[], b: string[]): boolean {
@@ -112,16 +129,20 @@ export function buildActivityUpdateInput(
   opened: ActivityDraft,
   d: ActivityDraft,
   zone: string,
+  resend: SentKeys = new Set(),
 ): ActivityUpdateInput | null {
   const before = plainFields(opened);
   const fields = Object.entries(plainFields(d)).filter(
-    ([key, value]) => value !== undefined && value !== before[key as keyof typeof before],
+    ([key, value]) =>
+      value !== undefined && (resend.has(key) || value !== before[key as keyof typeof before]),
   );
+  const sameDone = d.done === opened.done && !resend.has("done");
+  const sameGuests = sameIds(opened.participants, d.participants) && !resend.has("guestPersonIds");
   const changes = {
     ...Object.fromEntries(fields),
-    ...changedTimes(opened, d, zone),
-    ...(d.done === opened.done ? {} : { done: d.done }),
-    ...(sameIds(opened.participants, d.participants) ? {} : { guestPersonIds: d.participants }),
+    ...changedTimes(opened, d, zone, resend),
+    ...(sameDone ? {} : { done: d.done }),
+    ...(sameGuests ? {} : { guestPersonIds: d.participants }),
   };
   return Object.keys(changes).length === 0 ? null : { id, ...changes };
 }

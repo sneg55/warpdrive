@@ -55,6 +55,29 @@ it("returns only in-range activities the actor can see, with the joined typeKey"
   });
 });
 
+it.each([
+  ["runs into the range", 120, ["Night shift"]],
+  ["ends before it", 30, []],
+])("treats an activity stored with a length that %s like one with an end", async (_, durationMinutes, subjects) => {
+  await withTestDb(async (db) => {
+    const user = await seedUser(db);
+    const [type] = await db.select().from(activityTypes).where(eq(activityTypes.key, "meeting"));
+    if (type === undefined) throw new Error("activity type 'meeting' not found");
+    await db.insert(activities).values({
+      typeId: type.id,
+      subject: "Night shift",
+      ownerId: user.id,
+      assigneeId: user.id,
+      dueAt: new Date("2026-06-30T23:00:00Z"),
+      durationMinutes,
+    });
+
+    const range = { from: new Date("2026-07-01T00:00:00Z"), to: new Date("2026-07-06T00:00:00Z") };
+    const rows = await calendarRange(db, makeActor(user.id), range, new AbortController().signal);
+    expect(rows.map((r) => r.subject)).toEqual(subjects);
+  });
+});
+
 it("includes a multi-day activity whose span overlaps the range even when it starts before it", async () => {
   await withTestDb(async (db) => {
     const user = await seedUser(db);

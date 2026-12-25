@@ -2,6 +2,7 @@
 import type React from "react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { formatUserName } from "@/features/identity/formatUserName";
 import { actionFailureMessage, settleAction } from "@/lib/actionFailure";
 import { readCsrfToken } from "@/utils/csrfCookie";
@@ -27,6 +28,7 @@ export function BookedByLine({
   const hostName = formatUserName(booking.hostName);
   const beingResent = booking.invite === "not_sent" && booking.revision === resentRevision;
   const invite = beingResent ? "sending" : booking.invite;
+  const withoutMeet = invite === "sent" && booking.reason === ERROR_IDS.SCHED_MEET_REFUSED;
 
   async function sendAgain(): Promise<void> {
     setPending(true);
@@ -68,7 +70,7 @@ export function BookedByLine({
           )}
         </div>
       ) : (
-        <p>{T.invite[invite]}</p>
+        <p>{withoutMeet ? T.sentWithoutMeet : T.invite[invite]}</p>
       )}
       {failure !== null && (
         <p role="alert" className="text-destructive">

@@ -49,7 +49,7 @@ async function meetRefused(
   job: SyncJob,
   signal: AbortSignal,
 ): Outcome {
-  if (await markMeetRefused(db, job, signal)) {
+  if (await markMeetRefused(db, { ...job, activityId: activity.id }, signal)) {
     await notifyHost(db, { event: "meet_refused", booking, activity, signal });
   }
   return ok(undefined);

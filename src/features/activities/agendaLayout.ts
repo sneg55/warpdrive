@@ -55,10 +55,10 @@ interface Extent extends Block {
   heightPx: number;
 }
 
-function extents(items: CalendarActivity[], zone: string): Extent[] {
+function extents(items: CalendarActivity[], dayIso: string, zone: string): Extent[] {
   return items
     .map((activity) => {
-      const { topPx, heightPx } = placeBlock(activity.dueAt, activity.durationMinutes, zone);
+      const { topPx, heightPx } = placeBlock(activity, dayIso, zone);
       return { activity, topPx, heightPx, endPx: topPx + heightPx };
     })
     .sort(
@@ -147,6 +147,7 @@ function layoutCluster(
 
 export function layoutTimed(
   items: CalendarActivity[],
+  dayIso: string,
   zone: string,
 ): {
   placements: TimedPlacement[];
@@ -154,7 +155,7 @@ export function layoutTimed(
 } {
   const placements: TimedPlacement[] = [];
   const overflows: TimedOverflow[] = [];
-  for (const cluster of clusters(extents(items, zone)))
+  for (const cluster of clusters(extents(items, dayIso, zone)))
     layoutCluster(cluster, placements, overflows);
   return { placements, overflows };
 }

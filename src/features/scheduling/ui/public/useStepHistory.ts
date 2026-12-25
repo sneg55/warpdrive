@@ -11,16 +11,21 @@ function stepInHistory(): string | null {
   return typeof step === "string" ? step : null;
 }
 
-function startSteps(): void {
-  window.history.scrollRestoration = "manual";
-  if (stepInHistory() === null) return;
+function writeStep(step: string | null): void {
   const state: unknown = window.history.state;
-  window.history.replaceState({ ...(state as object), [STEP_KEY]: null }, "");
+  window.history.replaceState({ ...(state as object | null), [STEP_KEY]: step }, "");
 }
 
 class StepTracker {
   private shown: string | null = null;
   private ownStepBack = false;
+  private started = false;
+
+  start = (): void => {
+    window.history.scrollRestoration = "manual";
+    if (!this.started) this.leave();
+    this.started = true;
+  };
 
   enter = (step: string): void => {
     this.shown = step;
@@ -34,13 +39,19 @@ class StepTracker {
     window.history.back();
   };
 
+  restoreAfterRouterRefresh = (): void => {
+    if (this.shown !== null && stepInHistory() === null) writeStep(this.shown);
+  };
+
   travelled = (follow: (step: string | null) => boolean): void => {
     if (this.ownStepBack) {
       this.ownStepBack = false;
       return;
     }
     const reached = stepInHistory();
-    if (reached !== this.shown && follow(reached)) this.shown = reached;
+    if (reached === this.shown) return;
+    if (follow(reached)) this.shown = reached;
+    else this.leave();
   };
 }
 
@@ -49,8 +60,9 @@ export function useStepHistory(followTravel: (step: string | null) => boolean) {
   const follow = useRef(followTravel);
   useIsomorphicLayoutEffect(() => {
     follow.current = followTravel;
+    steps.restoreAfterRouterRefresh();
   });
-  useEffect(startSteps, []);
+  useEffect(() => steps.start(), [steps]);
   useEffect(() => {
     const travelled = (): void => steps.travelled((step) => follow.current(step));
     window.addEventListener("popstate", travelled);

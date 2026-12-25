@@ -4,7 +4,22 @@ import type { Db } from "@/db/client";
 import { activities } from "@/db/schema/activities";
 import { type ActivityType, activityTypes } from "@/db/schema/activityTypes";
 import { schedulingLinks } from "@/db/schema/scheduling";
+import { pgErrorCode, pgErrorConstraint } from "@/lib/pgErrorCode";
 import { err, ok, type Result } from "@/types/result";
+
+const PG_FOREIGN_KEY_VIOLATION = "23503";
+const TYPE_USE_CONSTRAINTS = new Set<string | undefined>([
+  "activities_type_id_activity_types_id_fk",
+  "scheduling_links_activity_type_id_activity_types_id_fk",
+  "goals_activity_type_id_activity_types_id_fk",
+]);
+
+function isTypeUse(error: unknown): boolean {
+  return (
+    pgErrorCode(error) === PG_FOREIGN_KEY_VIOLATION &&
+    TYPE_USE_CONSTRAINTS.has(pgErrorConstraint(error))
+  );
+}
 
 export async function listTypes(
   db: Db,
@@ -142,6 +157,15 @@ export async function deleteType(
     );
   }
   signal.throwIfAborted();
-  await db.delete(activityTypes).where(eq(activityTypes.id, input.id));
+  try {
+    await db.delete(activityTypes).where(eq(activityTypes.id, input.id));
+  } catch (error) {
+    if (!isTypeUse(error)) throw error;
+    return err(
+      new AppError(ERROR_IDS.ACTIVITY_TYPE_IN_USE, "activity type was taken into use just now", {
+        id: input.id,
+      }),
+    );
+  }
   return ok(true);
 }

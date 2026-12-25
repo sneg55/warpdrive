@@ -2,7 +2,13 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ERROR_IDS } from "@/constants/errorIds";
+import {
+  NOTE_DELETE_COPY,
+  NOTE_PIN_COPY,
+  NOTE_SAVE_COPY,
+} from "@/features/collaboration/noteFailureCopy";
 import {
   INTERFACE_PREFS_DEFAULT,
   InterfacePrefsProvider,
@@ -128,7 +134,9 @@ it("surfaces the error and keeps editing open when saving an edit is denied", as
   await user.click(screen.getByRole("button", { name: /more actions/i }));
   await user.click(screen.getByRole("menuitem", { name: /edit/i }));
   await user.click(screen.getByRole("button", { name: /save/i }));
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
+  await waitFor(() =>
+    expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }, NOTE_SAVE_COPY),
+  );
   expect(onChanged).not.toHaveBeenCalled();
   expect(screen.getByRole("textbox", { name: /note/i })).toBeInTheDocument();
 });
@@ -141,7 +149,9 @@ it("surfaces the error when deleting is denied (no silent swallow)", async () =>
   await user.click(screen.getByRole("button", { name: /more actions/i }));
   await user.click(screen.getByRole("menuitem", { name: /delete/i }));
   await user.click(screen.getByRole("button", { name: /^delete$/i }));
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
+  await waitFor(() =>
+    expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }, NOTE_DELETE_COPY),
+  );
   expect(onChanged).not.toHaveBeenCalled();
 });
 
@@ -151,7 +161,9 @@ it("rolls back the pin and surfaces the error when pinning is denied", async () 
   render(<NoteCard {...base} onChanged={() => {}} />);
   const pinBtn = screen.getByRole("button", { name: /pin note/i });
   await user.click(pinBtn);
-  await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
+  await waitFor(() =>
+    expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }, NOTE_PIN_COPY),
+  );
   expect(screen.getByRole("button", { name: /pin note/i })).toHaveAttribute(
     "aria-pressed",
     "false",
@@ -166,4 +178,51 @@ it("offers a comment thread on a note that belongs to a commentable record", () 
 it("offers no comment thread when the note carries no entity scope", () => {
   render(<NoteCard {...base} />);
   expect(screen.queryByRole("button", { name: "Comment" })).not.toBeInTheDocument();
+});
+
+describe("when the connection drops", () => {
+  const UNCONFIRMED = { id: ERROR_IDS.UI_ACTION_UNCONFIRMED };
+  const lost = () => Promise.reject(new TypeError("connection lost"));
+  beforeEach(() => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  });
+
+  it("reports a pin that never comes back, shows the old state and frees the button", async () => {
+    togglePin.mockImplementationOnce(lost);
+    render(<NoteCard {...base} />);
+    await userEvent.click(screen.getByRole("button", { name: "Pin note" }));
+
+    await waitFor(() =>
+      expect(reportError).toHaveBeenCalledExactlyOnceWith(UNCONFIRMED, NOTE_PIN_COPY),
+    );
+    expect(screen.getByRole("button", { name: "Pin note" })).toBeEnabled();
+  });
+
+  it("reports an edit that never comes back, keeps the text and frees Save", async () => {
+    updateNote.mockImplementationOnce(lost);
+    render(<NoteCard {...base} />);
+    await userEvent.click(screen.getByRole("button", { name: /more actions/i }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Note" }), " again");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(reportError).toHaveBeenCalledExactlyOnceWith(UNCONFIRMED, NOTE_SAVE_COPY),
+    );
+    expect(screen.getByRole("textbox", { name: "Note" })).toHaveValue("Called the buyer again");
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+  });
+
+  it("reports a delete that never comes back and frees Delete", async () => {
+    deleteNote.mockImplementationOnce(lost);
+    render(<NoteCard {...base} />);
+    await userEvent.click(screen.getByRole("button", { name: /more actions/i }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+    await waitFor(() =>
+      expect(reportError).toHaveBeenCalledExactlyOnceWith(UNCONFIRMED, NOTE_DELETE_COPY),
+    );
+    expect(screen.getByRole("button", { name: "Delete" })).toBeEnabled();
+  });
 });

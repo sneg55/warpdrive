@@ -79,7 +79,9 @@ describe.each(["Asia/Tokyo", "UTC"])("activities for a New York profile in a %s 
     );
     expect(days.get("2026-07-15")).toHaveLength(1);
     expect(days.get("2026-07-16")).toHaveLength(0);
-    expect(placeBlock(dueAt, 60, PROFILE_ZONE).topPx).toBe(21 * HOUR_HEIGHT_PX);
+    expect(placeBlock(calendarActivity(dueAt), "2026-07-15", PROFILE_ZONE).topPx).toBe(
+      21 * HOUR_HEIGHT_PX,
+    );
   });
 
   it("drags across the spring transition without changing the wall time", () => {

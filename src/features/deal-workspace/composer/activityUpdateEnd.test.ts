@@ -95,21 +95,44 @@ describe("the end an edited activity is saved with", () => {
     expect(input).not.toHaveProperty("durationMinutes");
   });
 
-  it.each([
-    ["with its date", { endDate: "2026-08-03", endTime: "10:20" }],
-    ["as a time alone", { endTime: "10:20" }],
-  ])("leaves the start and the length to the server when it is added %s", (_, change) => {
-    expect(sent({}, change)).toEqual({
+  it("is an instant when it is added with its date, leaving the length to the server", () => {
+    expect(sent({}, { endDate: "2026-08-03", endTime: "10:20" })).toEqual({
       id: "a1",
       endAt: new Date(2026, 7, 3, 10, 20).toISOString(),
     });
   });
 
-  it("has no length when it is on another day", () => {
-    expect(sent({}, { endDate: "2026-08-04", endTime: "15:00" })).toEqual({
+  it.each<[string, Partial<EditableActivity>]>([
+    ["there was no end", {}],
+    ["only a length was stored", { durationMinutes: 45 }],
+    ["an end on the same day was stored", timed],
+  ])("is a length from the shown start when only a time is typed and %s", (_, stored) => {
+    expect(sent(stored, { endTime: "10:20" })).toEqual({ id: "a1", durationMinutes: 20 });
+  });
+
+  it.each<[string, Partial<ActivityDraft>]>([
+    ["picked", { endDate: "2026-08-03" }],
+    ["taken away", { endDate: "" }],
+  ])("is not sent when only the start's own date is %s", (how, change) => {
+    const stored = how === "picked" ? { durationMinutes: 45 } : timed;
+    expect(sent(stored, change)).toBeNull();
+  });
+
+  it.each([
+    ["more than a day later", "15:00", new Date(2026, 7, 4, 15, 0)],
+    ["the next night", "00:30", new Date(2026, 7, 4, 0, 30)],
+  ])("is an instant alone when it is %s", (_, endTime, end) => {
+    expect(sent({}, { endDate: "2026-08-04", endTime })).toEqual({
       id: "a1",
-      endAt: new Date(2026, 7, 4, 15, 0).toISOString(),
-      durationMinutes: null,
+      endAt: end.toISOString(),
+    });
+  });
+
+  it("stays an instant when only its time changes on another day", () => {
+    const stored = { endAt: new Date(2026, 7, 4, 15, 0).toISOString() };
+    expect(sent(stored, { endTime: "16:00" })).toEqual({
+      id: "a1",
+      endAt: new Date(2026, 7, 4, 16, 0).toISOString(),
     });
   });
 

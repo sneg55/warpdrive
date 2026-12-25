@@ -1,6 +1,6 @@
 import { and, eq, getTableColumns, isNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { type ErrorId, isErrorId } from "@/constants/errorIds";
+import { ERROR_IDS, type ErrorId, isErrorId } from "@/constants/errorIds";
 import type { BookingAnswer } from "@/constants/scheduling";
 import type { Db } from "@/db/client";
 import { type Activity, activities, schedulingBookings, users } from "@/db/schema";
@@ -58,20 +58,32 @@ export const bookingColumns = {
 
 export type BookingRow = Pick<SchedulingBooking, keyof typeof bookingColumns>;
 
+export function inviteOf(
+  booking: Pick<BookingRow, "googleStatus" | "updatedAt">,
+  now: Date,
+): ActivityBooking["invite"] {
+  return gaveUp(booking, now) ? "not_sent" : INVITE_STATE[booking.googleStatus];
+}
+
+function reasonShown(invite: ActivityBooking["invite"], errorId: string | null): ErrorId | null {
+  const isTold =
+    invite === "not_sent" || (invite === "sent" && errorId === ERROR_IDS.SCHED_MEET_REFUSED);
+  return isTold && isErrorId(errorId) ? errorId : null;
+}
+
 export function toActivityBooking(
   { booking, hostName, activity }: { booking: BookingRow; hostName: string; activity: Activity },
   { actor, visibility }: { actor: PermSetUser; visibility: VisibleActivity },
   now: Date,
 ): ActivityBooking {
-  const invite = gaveUp(booking, now) ? "not_sent" : INVITE_STATE[booking.googleStatus];
-  const { googleErrorId } = booking;
+  const invite = inviteOf(booking, now);
   return {
     inviteeName: booking.inviteeName,
     inviteeEmail: booking.inviteeEmail,
     hostName,
     hostIsAssignee: booking.hostId === activity.assigneeId,
     invite,
-    reason: invite === "not_sent" && isErrorId(googleErrorId) ? googleErrorId : null,
+    reason: reasonShown(invite, booking.googleErrorId),
     revision: booking.googleRevision,
     canResend: startsAfter(activity, now) && can(actor, "activity.edit", visibility),
     isOver: activity.dueAt !== null && meetingIsOver(activity, booking, now),

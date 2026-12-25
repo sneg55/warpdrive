@@ -16,6 +16,7 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.clearAllMocks();
 });
 
@@ -73,6 +74,7 @@ function lastPayload(): Payload {
 }
 
 it("submits an end date for a multi-day activity", async () => {
+  vi.useFakeTimers({ now: new Date(2026, 7, 3, 12), toFake: ["Date"] });
   render(<ActivityComposerInline dealId="d1" personId={null} orgId="o1" onCreated={vi.fn()} />);
   fireEvent.change(screen.getByLabelText("Subject"), { target: { value: "Conf" } });
   fireEvent.click(screen.getByLabelText("End date"));

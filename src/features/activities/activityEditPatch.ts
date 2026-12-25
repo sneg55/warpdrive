@@ -50,6 +50,10 @@ export function buildActivityPatch(
     const { iso: dueAt, allDay } = composeDueAt(state.date, state.time, zone);
     patch.dueAt = dueAt;
     patch.allDay = allDay;
+    if (allDay && !activity.allDay) {
+      patch.endAt = null;
+      patch.durationMinutes = null;
+    }
     changed = true;
   }
   const location = state.location.trim() === "" ? null : state.location.trim();

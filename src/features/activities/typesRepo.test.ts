@@ -1,11 +1,14 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { ERROR_IDS } from "@/constants/errorIds";
 import { activities } from "@/db/schema/activities";
 import { activityTypes } from "@/db/schema/activityTypes";
+import { goals } from "@/db/schema/goals";
 import { schedulingLinks } from "@/db/schema/scheduling";
 import { seedUser } from "@/db/testing/factories";
+import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { makeTestDb } from "@/test/db";
+import { someoneWaitsForALock } from "@/test/lockWaits";
 import {
   createType,
   deleteType,
@@ -128,6 +131,71 @@ it.each([
   if (!r.ok) expect(r.error.id).toBe(ERROR_IDS.ACTIVITY_TYPE_IN_USE);
   const [kept] = await h.db.select().from(activityTypes).where(eq(activityTypes.id, t.value.id));
   expect(kept).toBeDefined();
+});
+
+it.each([
+  [
+    "an activity",
+    (tx: DbOrTx, typeId: string, userId: string) =>
+      tx.insert(activities).values({ typeId, subject: "s", ownerId: userId, assigneeId: userId }),
+  ],
+  [
+    "a meeting link",
+    (tx: DbOrTx, typeId: string, userId: string) =>
+      tx.insert(schedulingLinks).values({
+        ownerId: userId,
+        kind: "specific",
+        meetingName: "Intro call",
+        activityTypeId: typeId,
+        timeZone: "UTC",
+        offeredStarts: ["2027-01-05T09:00:00.000Z"],
+      }),
+  ],
+])("says a type is in use when %s takes it after the check", async (_what, use) => {
+  const t = await createType(h.db, { key: key(), name: "Raced" }, sig());
+  if (!t.ok) throw new Error("setup failed");
+  const u = await seedUser(h.db);
+  const outcome = await h.db.transaction(async (tx) => {
+    await use(tx, t.value.id, u.id);
+    const deletion = deleteType(h.db, { id: t.value.id }, sig()).catch((e: unknown) => e);
+    await someoneWaitsForALock(h.pool);
+    return { deletion };
+  });
+  expect(await outcome.deletion).toMatchObject({
+    ok: false,
+    error: { id: ERROR_IDS.ACTIVITY_TYPE_IN_USE },
+  });
+});
+
+it.each([
+  ["a live", null],
+  ["a soft-deleted", new Date()],
+])("blocks deleting a type used only by %s goal", async (_state, deletedAt) => {
+  const t = await createType(h.db, { key: key(), name: "Counted" }, sig());
+  if (!t.ok) throw new Error("setup failed");
+  await h.db.insert(goals).values({
+    subject: "activity",
+    action: "completed",
+    metric: "count",
+    assigneeKind: "company",
+    activityTypeId: t.value.id,
+    interval: "monthly",
+    target: "5",
+    startsOn: "2027-01-01",
+    deletedAt,
+  });
+  expect(await deleteType(h.db, { id: t.value.id }, sig())).toMatchObject({
+    ok: false,
+    error: { id: ERROR_IDS.ACTIVITY_TYPE_IN_USE },
+  });
+});
+
+it("does not call a rejection by another constraint a type in use", async () => {
+  const t = await createType(h.db, { key: key(), name: "Probed" }, sig());
+  if (!t.ok) throw new Error("setup failed");
+  await h.db.execute(sql`CREATE TABLE probe_type_use (type_id uuid REFERENCES activity_types(id))`);
+  await h.db.execute(sql`INSERT INTO probe_type_use VALUES (${t.value.id})`);
+  await expect(deleteType(h.db, { id: t.value.id }, sig())).rejects.toThrow();
 });
 
 it("deletes an unused non-system type", async () => {

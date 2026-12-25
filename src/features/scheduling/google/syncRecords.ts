@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, getTableColumns, isNull, ne, or } from "drizzle-orm";
+import { and, eq, getTableColumns, isNull, or } from "drizzle-orm";
 import { ERROR_IDS, type ErrorId } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { type Activity, activities, schedulingBookings, users } from "@/db/schema";
@@ -53,20 +53,35 @@ export async function markSynced(db: Db, at: Revision, signal: AbortSignal): Pro
   signal.throwIfAborted();
 }
 
-export async function markMeetRefused(db: Db, at: Revision, signal: AbortSignal): Promise<boolean> {
+type ActivityRevision = Revision & { activityId: string };
+
+export async function markMeetRefused(
+  db: Db,
+  at: ActivityRevision,
+  signal: AbortSignal,
+): Promise<boolean> {
   signal.throwIfAborted();
-  const refused = ERROR_IDS.SCHED_MEET_REFUSED;
-  const unrecorded = or(
-    isNull(schedulingBookings.googleErrorId),
-    ne(schedulingBookings.googleErrorId, refused),
-  );
-  const newly = await db
-    .update(schedulingBookings)
-    .set({ googleStatus: "synced", googleErrorId: refused })
-    .where(and(stillAt(at), unrecorded))
-    .returning({ id: schedulingBookings.id });
+  const newly = await db.transaction(async (tx) => {
+    const itsActivity = eq(activities.id, at.activityId);
+    const [activity] = await tx.select().from(activities).where(itsActivity).for("update");
+    const [booking] = await tx.select().from(schedulingBookings).where(stillAt(at)).for("update");
+    if (booking === undefined) return false;
+    const { googleMeetUrl } = booking;
+    const isDeadLink = googleMeetUrl !== null && activity?.videoCallUrl === googleMeetUrl;
+    if (isDeadLink) await tx.update(activities).set({ videoCallUrl: null }).where(itsActivity);
+    const googleErrorId = ERROR_IDS.SCHED_MEET_REFUSED;
+    await tx
+      .update(schedulingBookings)
+      .set({
+        googleStatus: "synced",
+        googleErrorId,
+        googleMeetUrl: isDeadLink ? null : googleMeetUrl,
+      })
+      .where(stillAt(at));
+    return booking.googleErrorId !== googleErrorId;
+  });
   signal.throwIfAborted();
-  return newly.length > 0;
+  return newly;
 }
 
 export async function markFailed(
@@ -102,7 +117,7 @@ export async function replaceEventId(
 
 export async function recordMeetUrl(
   db: Db,
-  at: Revision & { activityId: string },
+  at: ActivityRevision,
   url: string,
   signal: AbortSignal,
 ): Promise<void> {

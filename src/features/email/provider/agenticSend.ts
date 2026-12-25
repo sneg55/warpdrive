@@ -58,7 +58,12 @@ export function agenticSendOutcome(
   const r = sent.value;
   switch (r.status) {
     case "sent":
-      return { kind: "sent", providerMessageId: r.id, providerThreadId: r.thread_id ?? r.id };
+      return {
+        kind: "sent",
+        providerMessageId: r.id,
+        providerThreadId: r.thread_id ?? r.id,
+        messageIdHeader: r.message_id,
+      };
     case "retry_later":
       return {
         kind: "retry_later",

@@ -28,7 +28,7 @@ export interface ActivityBulkActions {
   error: string | null;
   progress: BulkActivityProgress | null;
   bulkMarkDone: () => Promise<void>;
-  bulkDelete: () => Promise<void>;
+  bulkDelete: (ids: readonly string[]) => Promise<void>;
 }
 
 export function useActivityBulkActions(selection: RowSelection): ActivityBulkActions {
@@ -39,10 +39,10 @@ export function useActivityBulkActions(selection: RowSelection): ActivityBulkAct
 
   async function run(
     kind: BulkActivityRunKind,
+    ids: readonly string[],
     action: (id: string) => Promise<{ ok: boolean }>,
     failureError: string,
   ): Promise<void> {
-    const ids = [...selection.selected];
     if (ids.length === 0 || inFlight.current) return;
     inFlight.current = true;
     setProgress({ kind, done: 0, total: ids.length });
@@ -71,10 +71,11 @@ export function useActivityBulkActions(selection: RowSelection): ActivityBulkAct
     bulkMarkDone: () =>
       run(
         "markDone",
+        [...selection.selected],
         (id) => completeActivityAction({ id, done: true }, readCsrfToken()),
         BULK_MARK_DONE_ERROR,
       ),
-    bulkDelete: () =>
-      run("delete", (id) => deleteActivityAction({ id }, readCsrfToken()), BULK_DELETE_ERROR),
+    bulkDelete: (ids) =>
+      run("delete", ids, (id) => deleteActivityAction({ id }, readCsrfToken()), BULK_DELETE_ERROR),
   };
 }

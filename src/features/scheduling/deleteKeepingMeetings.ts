@@ -10,7 +10,7 @@ const LINK_TO = {
   organization: { column: activities.orgId, cleared: { orgId: null } },
 } as const;
 
-export function hasActiveBooking(db: DbOrTx) {
+function hasActiveBooking(db: DbOrTx) {
   return exists(
     db
       .select({ id: schedulingBookings.id })

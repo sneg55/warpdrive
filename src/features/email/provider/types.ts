@@ -36,6 +36,7 @@ export type ProviderSendOutcome =
       kind: "sent";
       providerMessageId: string;
       providerThreadId: string;
+      messageIdHeader?: string;
       rejectedRecipients?: string[];
     }
   | { kind: "rejected"; error: AppError }

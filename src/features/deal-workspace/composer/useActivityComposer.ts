@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { ERROR_IDS } from "@/constants/errorIds";
 import { createActivityAction, editActivityAction } from "@/features/activities/actions";
 import {
   ACTIVITY_CREATE_COPY,
@@ -8,22 +9,24 @@ import {
 import { followUpLinksOf, useFollowUpAfterDone } from "@/features/activities/followUpAfterDone";
 import type { EditableActivity } from "@/features/activities/getForEdit";
 import { useInvalidateActivityLists } from "@/features/activities/useInvalidateActivityLists";
-import { normalizeVideoCallUrl } from "@/features/activities/videoCallUrl";
 import { actionFailureMessage, settleAction } from "@/lib/actionFailure";
 import { trpc } from "@/lib/trpc-client";
 import { useResolvedZone } from "@/lib/useViewerZone";
-import { zonedYmd } from "@/lib/zonedDay";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import {
   buildActivityInput,
   buildActivityUpdateInput,
   buildEditLinkTargets,
   buildLinkTargets,
+  changesTimes,
   draftOf,
+  missingFrom,
 } from "./composerHelpers";
+import { endsBeforeStart } from "./composerTimes";
 import type { LinkKind, LinkValue } from "./LinkChips";
 import { buildParticipantOptions } from "./participantOptions";
 import { useComposerAvailability } from "./useComposerAvailability";
+import { useComposerTimes } from "./useComposerTimes";
 
 export interface ActivityComposerProps {
   dealId: string | null;
@@ -66,11 +69,8 @@ export function useActivityComposer(props: ActivityComposerProps) {
   const [subject, setSubject] = useState(opened?.subject ?? "");
   const [subjectEdited, setSubjectEdited] = useState(opened !== null);
   const [priority, setPriority] = useState(opened?.priority ?? "");
-  const [pickedStartDate, setStartDate] = useState(opened?.startDate ?? null);
-  const startDate = pickedStartDate ?? zonedYmd(new Date(), zone);
-  const [startTime, setStartTime] = useState(opened?.startTime ?? "");
-  const [endTime, setEndTime] = useState(opened?.endTime ?? "");
-  const [endDate, setEndDate] = useState(opened?.endDate ?? "");
+  const { resetTimes, ...times } = useComposerTimes(opened, zone);
+  const { startDate, startTime, endDate, endTime } = times;
   const [location, setLocation] = useState(opened?.location ?? "");
   const [note, setNote] = useState(opened?.note ?? "");
   const [videoCallUrl, setVideoCallUrl] = useState(opened?.videoCallUrl ?? "");
@@ -84,6 +84,7 @@ export function useActivityComposer(props: ActivityComposerProps) {
   const [done, setDone] = useState(opened?.done ?? false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const unconfirmedKeys = useRef<ReadonlySet<string>>(new Set());
 
   function noteRewrittenByEditor(html: string): void {
     if (opened !== null && note === opened.note) setOpened({ ...opened, note: html });
@@ -140,10 +141,7 @@ export function useActivityComposer(props: ActivityComposerProps) {
     setSubjectEdited(false);
     setNote("");
     setLocation("");
-    setStartDate(null);
-    setStartTime("");
-    setEndTime("");
-    setEndDate("");
+    resetTimes();
     setVideoCallUrl("");
     setPriority("");
     setOwnerId("");
@@ -153,28 +151,22 @@ export function useActivityComposer(props: ActivityComposerProps) {
   }
 
   async function submit(): Promise<void> {
-    if (subjectValue.trim() === "") {
-      setError("Subject is required");
-      return;
-    }
-    if (effectiveTypeId === "") {
-      setError("Activity type unavailable");
-      return;
-    }
-    if (startDate.trim() === "") {
-      setError("Date is required");
-      return;
-    }
-    if (videoCallUrl.trim() !== "" && normalizeVideoCallUrl(videoCallUrl) === null) {
-      setError("Enter a valid video call link");
+    const missing = missingFrom(draft());
+    if (missing !== null) {
+      setError(missing);
       return;
     }
     const changes =
       editing !== null && opened !== null
-        ? buildActivityUpdateInput(editing.id, opened, draft(), zone)
+        ? buildActivityUpdateInput(editing.id, opened, draft(), zone, unconfirmedKeys.current)
         : null;
     if (editing !== null && changes === null) {
       onCancel?.();
+      return;
+    }
+    const copy = editing === null ? ACTIVITY_CREATE_COPY : ACTIVITY_SAVE_COPY;
+    if ((changes === null || changesTimes(changes)) && endsBeforeStart(times, zone)) {
+      setError(actionFailureMessage(copy, { id: ERROR_IDS.ACTIVITY_END_BEFORE_START }));
       return;
     }
     setPending(true);
@@ -186,10 +178,11 @@ export function useActivityComposer(props: ActivityComposerProps) {
         : createActivityAction(buildActivityInput(draft(), zone), csrf),
     );
     if (!r.ok) {
+      if (changes !== null && r.error.id === ERROR_IDS.UI_ACTION_UNCONFIRMED) {
+        unconfirmedKeys.current = new Set([...unconfirmedKeys.current, ...Object.keys(changes)]);
+      }
       setPending(false);
-      setError(
-        actionFailureMessage(editing !== null ? ACTIVITY_SAVE_COPY : ACTIVITY_CREATE_COPY, r.error),
-      );
+      setError(actionFailureMessage(copy, r.error));
       return;
     }
     try {
@@ -199,7 +192,9 @@ export function useActivityComposer(props: ActivityComposerProps) {
     }
     if (editing === null) resetForNext();
     onCreated();
-    if (editing !== null && changes?.done === true) promptAfterDone(followUpLinksOf(editing));
+    if (editing !== null && changes?.done === true && opened?.done === false) {
+      promptAfterDone(followUpLinksOf(editing));
+    }
   }
 
   function duplicate(): void {
@@ -219,14 +214,7 @@ export function useActivityComposer(props: ActivityComposerProps) {
     setSubjectEdited,
     effectiveTypeId,
     setTypeId,
-    startDate,
-    setStartDate,
-    startTime,
-    setStartTime,
-    endTime,
-    setEndTime,
-    endDate,
-    setEndDate,
+    ...times,
     busy,
     priority,
     setPriority,

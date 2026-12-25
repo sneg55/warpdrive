@@ -200,7 +200,7 @@ export const SETTINGS_STRINGS = {
   activityTypeName: "Activity type name",
   iconLabel: "Icon",
   deleteTypeBlocked:
-    "Can't delete: this is a system type, or an activity or a meeting link, possibly a deleted one, still uses this type.",
+    "Can't delete: this is a system type, or an activity, a goal or a meeting link, possibly a deleted one, still uses this type.",
   addLostReason: "Add lost reason",
   lostReasonName: "Lost reason",
   requireLostReason: "Require a lost reason",

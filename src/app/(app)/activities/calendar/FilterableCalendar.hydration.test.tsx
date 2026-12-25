@@ -171,6 +171,15 @@ describe("a month rendered by a server in UTC", () => {
     expect(errors).toEqual([]);
   });
 
+  it("lists an activity that runs past the visitor's midnight on both days", () => {
+    const { container } = open("month", NEW_YORK, [
+      { subject: "Late call", dueAt: new Date("2026-12-31T04:00:00Z"), durationMinutes: 120 },
+    ]);
+
+    expect(within(container).getByTestId("cell-2026-12-30")).toHaveTextContent("Late call");
+    expect(within(container).getByTestId("cell-2026-12-31")).toHaveTextContent("Late call");
+  });
+
   it.each([
     [NEW_YORK, "2026-12-30"],
     [AUCKLAND, "2026-12-31"],

@@ -5,6 +5,7 @@ import type { AuthUser } from "@/features/permissions/types";
 import { type InboxThread, toInboxThread } from "./emailReads";
 import { mailboxScopePredicate } from "./mailboxAccess";
 import { replyStatusProjection } from "./replyStatus";
+import { joinVisibleSender } from "./visibleSender";
 
 interface ThreadRow {
   id: string;
@@ -29,8 +30,8 @@ const CORRESPONDENT_SELECT_AGG = sql`
   COALESCE(MAX(co.from_email), MAX(lm.to_emails->>0), MAX(lm.from_email)) AS sender_email,
   COALESCE(NULLIF(MAX(p.name), ''), MAX(co.from_name)) AS sender_name`;
 
-const CORRESPONDENT_JOINS = sql`
-  LEFT JOIN persons p ON p.id = t.person_id
+const correspondentJoins = (actor: AuthUser): SQL => sql`
+  ${joinVisibleSender(actor)}
   LEFT JOIN LATERAL (
     SELECT lmsg.from_email, lmsg.to_emails
     FROM email_messages lmsg
@@ -93,7 +94,7 @@ export async function listArchivedThreads(
              ${actor.id}::uuid AS owner_user_id, t.follow_up_status, t.labels, t.archived_at AS cursor_at,
              ${CORRESPONDENT_SELECT}
       FROM email_threads t JOIN email_accounts a ON a.id = t.account_id
-        ${CORRESPONDENT_JOINS}
+        ${correspondentJoins(actor)}
       WHERE t.archived_at IS NOT NULL AND t.trashed_at IS NULL AND ${mailboxScopePredicate(actor.id, args.mailbox)}
         AND ${afterCursor(cursor, sql`t.archived_at`)}
       ORDER BY t.archived_at DESC, t.id DESC
@@ -126,7 +127,7 @@ export async function listSentThreads(
       FROM email_threads t
         JOIN email_accounts a ON a.id = t.account_id
         JOIN email_messages m ON m.thread_id = t.id
-        ${CORRESPONDENT_JOINS}
+        ${correspondentJoins(actor)}
       WHERE ${mailboxScopePredicate(actor.id, args.mailbox)} AND m.direction = 'outbound' AND m.sent_at IS NOT NULL
         AND t.trashed_at IS NULL
       GROUP BY t.id, t.subject, t.last_message_at, t.person_id, t.deal_id, t.visibility,

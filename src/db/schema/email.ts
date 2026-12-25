@@ -104,6 +104,7 @@ export const emailSendAttempts = pgTable(
     id: uuid("id").defaultRandom().primaryKey(),
     idempotencyKey: uuid("idempotency_key").notNull(),
     messageIdHeader: text("message_id_header").notNull(),
+    sentMessageIdHeader: text("sent_message_id_header"),
     accountId: uuid("account_id")
       .notNull()
       .references(() => emailAccounts.id),
@@ -123,6 +124,7 @@ export const emailSendAttempts = pgTable(
   (t) => [
     unique("uq_attempt_acct_key").on(t.accountId, t.idempotencyKey),
     unique("uq_attempt_msgid").on(t.messageIdHeader),
+    index("email_send_attempts_sent_msgid_idx").on(t.sentMessageIdHeader),
     foreignKey({
       columns: [t.threadId, t.accountId],
       foreignColumns: [emailThreads.id, emailThreads.accountId],

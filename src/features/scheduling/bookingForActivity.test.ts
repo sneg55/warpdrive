@@ -54,11 +54,24 @@ describe("the booking on an activity", () => {
     });
   });
 
-  it("says when the invite was sent, without an old reason", async () => {
+  it("says the invite went out without a Meet link when Google refused one", async () => {
     const { booking, read } = await made();
     await setBooking(booking.id, {
       googleStatus: "synced",
       googleErrorId: ERROR_IDS.SCHED_MEET_REFUSED,
+    });
+
+    expect(await read()).toMatchObject({
+      invite: "sent",
+      reason: ERROR_IDS.SCHED_MEET_REFUSED,
+    });
+  });
+
+  it("gives no old reason once the invite was sent", async () => {
+    const { booking, read } = await made();
+    await setBooking(booking.id, {
+      googleStatus: "synced",
+      googleErrorId: ERROR_IDS.SCHED_CALENDAR_DENIED,
     });
 
     expect(await read()).toMatchObject({ invite: "sent", reason: null });

@@ -1,7 +1,6 @@
 import { and, eq, isNotNull, isNull, ne, notExists, or, sql } from "drizzle-orm";
 import { activities, deals, organizations, persons, schedulingBookings } from "@/db/schema";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
-import { hasActiveBooking } from "./deleteKeepingMeetings";
 import type { Interval } from "./slots";
 
 function isLive(
@@ -36,7 +35,6 @@ export async function warpdriveBusy(
   const to = a.range.end.toISOString();
   const activeBooking = and(
     eq(schedulingBookings.activityId, activities.id),
-    eq(schedulingBookings.hostId, a.hostId),
     eq(schedulingBookings.status, "booked"),
   );
   const rows = await db
@@ -49,11 +47,11 @@ export async function warpdriveBusy(
         eq(activities.done, false),
         eq(activities.allDay, false),
         isNotNull(activities.dueAt),
-        or(eq(activities.assigneeId, a.hostId), isNotNull(schedulingBookings.id)),
+        or(eq(activities.assigneeId, a.hostId), eq(schedulingBookings.hostId, a.hostId)),
         a.excludeActivityId === null ? undefined : ne(activities.id, a.excludeActivityId),
         sql`${activities.dueAt} < ${to}`,
         sql`(${activityEnd} > ${from} OR ${activities.dueAt} >= ${from})`,
-        or(hasActiveBooking(db), decidingParentIsLive(db)),
+        or(isNotNull(schedulingBookings.id), decidingParentIsLive(db)),
       ),
     );
   signal.throwIfAborted();

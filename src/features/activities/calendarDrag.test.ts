@@ -127,6 +127,14 @@ describe("moveActivity", () => {
 });
 
 describe("resizeActivity", () => {
+  it("measures from the drawn edge when only an end is stored", () => {
+    const twoHours = mk(at(15, 9), { durationMinutes: null, endAt: at(15, 11) });
+    expect(resizeActivity(twoHours, HOUR_HEIGHT_PX, localZone())).toMatchObject({
+      durationMinutes: 180,
+      endAt: at(15, 12),
+    });
+  });
+
   it("snaps the end to a slot line and leaves the start alone", () => {
     const resized = resizeActivity(mk(at(15, 9)), 1.3 * HOUR_HEIGHT_PX, localZone());
     expect(resized?.dueAt).toEqual(at(15, 9));
@@ -160,8 +168,8 @@ describe("resizeActivity", () => {
   });
 
   it("moves a stored end with the edge, keeping it on its own day", () => {
-    const conference = mk(at(15, 9), { endAt: at(16, 10) });
-    expect(resizeActivity(conference, HOUR_HEIGHT_PX, localZone())?.endAt).toEqual(at(16, 11));
+    const untilMidnight = mk(at(15, 22), { durationMinutes: 120, endAt: at(16, 0) });
+    expect(resizeActivity(untilMidnight, -HOUR_HEIGHT_PX, localZone())?.endAt).toEqual(at(15, 23));
     const evening = mk(at(15, 22), { endAt: at(15, 23) });
     expect(resizeActivity(evening, 5 * HOUR_HEIGHT_PX, localZone())?.endAt).toEqual(at(15, 23, 59));
   });
@@ -176,6 +184,6 @@ describe("canResize", () => {
   it("refuses an overnight activity, whose drawn edge is not its end", () => {
     const overnight = mk(at(15, 22), { durationMinutes: null, endAt: at(16, 2) });
     expect(canResize(overnight, localZone())).toBe(false);
-    expect(canResize(mk(at(15, 9), { endAt: at(16, 10) }), localZone())).toBe(true);
+    expect(canResize(mk(at(15, 9), { endAt: at(16, 10) }), localZone())).toBe(false);
   });
 });

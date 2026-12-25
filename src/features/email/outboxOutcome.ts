@@ -6,6 +6,7 @@ import { assertNever, err, ok, type Result } from "@/types/result";
 import { markSent, type SendOutcome } from "./outboxReconcile";
 import type { ProviderSendOutcome } from "./provider/types";
 import { enqueueScheduledSendJob } from "./sendScheduling";
+import { recordSentMessageId } from "./sentAsPrivate";
 
 export interface OutcomeRun {
   accountId: string;
@@ -166,6 +167,7 @@ export async function applySendOutcome(
   switch (outcome.kind) {
     case "sent": {
       await markSent(db, attemptId, outcome.providerMessageId, run.signal);
+      await recordSentMessageId(db, attemptId, outcome.messageIdHeader, run.signal);
       const rejectedRecipients = outcome.rejectedRecipients ?? [];
       if (rejectedRecipients.length > 0) {
         console.warn("[email send] some recipients rejected", { attemptId, rejectedRecipients });

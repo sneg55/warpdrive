@@ -17,8 +17,15 @@ import { type RequeueOutcome, requeueUnsent } from "./google/job";
 import type { SavedLink } from "./linkSummary";
 import { createLink, deleteLink, updateLink } from "./linksRepo";
 import { resendInvite } from "./resendInvite";
-import { bookedActivityInput, type LinkInput, linkIdInput, shareInput } from "./schemas";
+import {
+  bookedActivityInput,
+  type LinkInput,
+  linkIdInput,
+  selectedActivitiesInput,
+  shareInput,
+} from "./schemas";
 import { shareLink, visiblePartOf } from "./sharesRepo";
+import { type UpcomingMeeting, upcomingMeetingsAmong } from "./upcomingMeetings";
 
 export async function connectCalendarStartAction(
   csrfToken: string | null,
@@ -114,6 +121,17 @@ export async function shareLinkAction(
     const { omitHidden, ...asked } = parsed.value;
     const target = omitHidden ? await visiblePartOf(db, actor, asked, signal) : asked;
     return shareLink(db, actor, target, signal);
+  });
+}
+
+export async function upcomingMeetingsAction(
+  args: { activityIds: string[] },
+  csrfToken: string | null = null,
+): Promise<ActionResult<UpcomingMeeting[]>> {
+  return writeAsActor("upcomingMeetingsAction", csrfToken, async (db, actor, signal) => {
+    const asked = parseArgs(selectedActivitiesInput, args);
+    if (!asked.ok) return asked;
+    return ok(await upcomingMeetingsAmong(db, actor, asked.value.activityIds, signal));
   });
 }
 

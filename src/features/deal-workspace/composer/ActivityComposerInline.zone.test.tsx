@@ -98,7 +98,7 @@ function openThenSwitchZone(): void {
   rerender(editorIn("Europe/Berlin"));
 }
 
-it("composes an edited end time in the zone the editor was opened in", async () => {
+it("measures an edited end time in the zone the editor was opened in", async () => {
   openThenSwitchZone();
   const end = screen.getByLabelText("End time");
   fireEvent.change(end, { target: { value: "12:00" } });
@@ -106,10 +106,7 @@ it("composes an edited end time in the zone the editor was opened in", async () 
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
   await vi.waitFor(() => expect(editActivityAction).toHaveBeenCalled());
-  expect(editActivityAction).toHaveBeenCalledWith(
-    expect.objectContaining({ id: "act-1", endAt: "2026-08-01T16:00:00.000Z" }),
-    "csrf",
-  );
+  expect(editActivityAction).toHaveBeenCalledWith({ id: "act-1", durationMinutes: 120 }, "csrf");
 });
 
 it("checks availability for the stored meeting time after the profile timezone changes", () => {

@@ -12,6 +12,7 @@ import { resolveDisplayZone } from "@/lib/displayZone";
 import { zonedYmd } from "@/lib/zonedDay";
 import { createContext } from "@/server/trpc/context";
 import { ActivitiesToggle } from "../ActivitiesToggle";
+import { BrowserTodayRedirect } from "./BrowserTodayRedirect";
 import { FilterableCalendar } from "./FilterableCalendar";
 import { LinkedActivityDialog } from "./LinkedActivityDialog";
 
@@ -49,8 +50,10 @@ export default async function CalendarPage({
     zonedYmd(new Date(), resolveDisplayZone(timezone)),
   );
   const { days, range } = selectWindow(view, anchorIso);
+  const dayIsos = days.map((d) => d.toISOString().slice(0, 10));
   const signal = AbortSignal.timeout(10_000);
   const linked = sp[ACTIVITY_LINK_PARAM];
+  const usesServerToday = sp.d === undefined && (timezone === null || timezone === "");
   const [activities, linkedActivity] = await Promise.all([
     calendarRange(ctx.db, ctx.actor, range, signal),
     readLinkedActivity(ctx.db, ctx.actor, linked, signal),
@@ -60,10 +63,13 @@ export default async function CalendarPage({
     <div className="p-4">
       <h1 className="sr-only">{STRINGS.nav.activities}</h1>
       <ActivitiesToggle active="calendar" />
+      {usesServerToday && (
+        <BrowserTodayRedirect view={view} anchorIso={anchorIso} dayIsos={dayIsos} />
+      )}
       <FilterableCalendar
         view={view}
         anchorIso={anchorIso}
-        dayIsos={days.map((d) => d.toISOString().slice(0, 10))}
+        dayIsos={dayIsos}
         activities={activities}
       />
       {linked !== undefined && (

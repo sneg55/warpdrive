@@ -108,6 +108,17 @@ describe("BookingPage and the browser's back button", () => {
     expect(window.location.pathname).toBe("/before");
   });
 
+  it("leaves the page with one press of back after a reload on the form", async () => {
+    window.history.replaceState(null, "", "/before");
+    window.history.pushState(null, "", "/book/x");
+    window.history.pushState({ publicBookingStep: NINE }, "");
+    open();
+    await settle();
+    expect(await screen.findByRole("heading", TIMES)).toBeVisible();
+    await travel("back");
+    expect(window.location.pathname).toBe("/before");
+  });
+
   it("does not go forward to a time that was just taken", async () => {
     open(refusal("E_SCHED_004", 409));
     await pickTime(TUESDAY, "09:00");

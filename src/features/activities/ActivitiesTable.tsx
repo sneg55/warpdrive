@@ -150,11 +150,11 @@ export function ActivitiesTable({
 
       {selection.count > 0 && (
         <ActivityBulkBar
-          count={selection.count}
+          selected={selection.selected}
           progress={progress}
           onClear={selection.clear}
           onMarkDone={() => void bulkMarkDone()}
-          onDelete={() => void bulkDelete()}
+          onDelete={(ids) => void bulkDelete(ids)}
         />
       )}
 

@@ -6,6 +6,13 @@ const plural = (count: number, one: string, many: string) => (count === 1 ? one 
 const wholeFrom = (unit: string, min: number, max: number) =>
   `Enter whole ${unit} from ${min} to ${max}.`;
 
+const deletingBooked = (count: number) =>
+  plural(
+    count,
+    "These activities include a booked meeting. Deleting it cancels the meeting",
+    `These activities include ${count} booked meetings. Deleting them cancels the meetings`,
+  );
+
 export const SCHEDULER_STRINGS = {
   title: "Meeting scheduler",
   sections: { general: "General availability", specific: "Specific times" },
@@ -65,6 +72,8 @@ export const SCHEDULER_STRINGS = {
       sent: "Calendar invite sent",
       not_sent: "Calendar invite not sent.",
     },
+    sentWithoutMeet:
+      "Calendar invite sent without a Google Meet link, because Google did not create one.",
     notUpdated: "Google Calendar was not updated.",
     sendAgain: "Send again",
     sending: "Sending",
@@ -72,6 +81,12 @@ export const SCHEDULER_STRINGS = {
     deleteCancels: "Deleting this activity cancels the meeting.",
     deleteCancelsAndEmails: (invitee: string) =>
       `Deleting this activity cancels the meeting and emails ${invitee}.`,
+    deleteSeveralCancels: (count: number) => `${deletingBooked(count)}.`,
+    deleteSeveralCancelsAndEmails: (count: number, invitees: string) =>
+      `${deletingBooked(count)} and emails ${invitees}.`,
+    otherInvitees: (count: number) => `${count} others`,
+    deleteSeveralUnchecked:
+      "Could not check whether any of these is a meeting booked through a link. Deleting an upcoming one cancels it and emails the invitee.",
     readFailed: "Could not check whether this meeting was booked through a link.",
   },
   row: {

@@ -4,6 +4,7 @@ import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import type { Organization, Person } from "@/db/schema";
 import { organizations, persons } from "@/db/schema";
+import { lockLinkedActivities } from "@/features/activities/lockLinkedActivities";
 import { recordChange } from "@/features/collaboration/changeLog";
 import { addedAddresses, linkOlderThreadsToPerson } from "@/features/email/linkOlderThreads";
 import { lockImportMutation } from "@/features/import/importLock";
@@ -52,6 +53,7 @@ export async function mergePersons(
     const gate = gateMerge(actor, "person", survivor, merged, args);
     if (gate.ok === false) return gate;
 
+    await lockLinkedActivities(tx, { kind: "person", id: args.mergedId }, signal);
     await repointPersonFks(tx, args.survivorId, args.mergedId);
     await repointMappings(tx, "person", args.survivorId, args.mergedId, signal);
 
@@ -129,12 +131,13 @@ export async function mergeOrgs(
     const gate = gateMerge(actor, "organization", survivor, merged, args);
     if (gate.ok === false) return gate;
 
+    await lockLinkedActivities(tx, { kind: "organization", id: args.mergedId }, signal);
     await repointOrgFks(tx, args.survivorId, args.mergedId);
     await repointMappings(tx, "organization", args.survivorId, args.mergedId, signal);
 
     const [updated] = await tx
       .update(organizations)
-      .set({ ...choices })
+      .set({ ...choices, updatedAt: new Date() })
       .where(eq(organizations.id, args.survivorId))
       .returning();
     if (updated === undefined) {

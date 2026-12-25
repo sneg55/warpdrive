@@ -5,6 +5,7 @@ import { CHANGE_FIELD_MERGED_DEAL } from "@/constants/changeLogFields";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { deals } from "@/db/schema/deals";
+import { lockLinkedActivities } from "@/features/activities/lockLinkedActivities";
 import { recordChange } from "@/features/collaboration/changeLog";
 import { loadEditableDeal } from "@/features/deals/dealAuth";
 import { lockImportMutation } from "@/features/import/importLock";
@@ -70,6 +71,7 @@ export async function mergeDeals(
   try {
     return await db.transaction(async (tx) => {
       await lockImportMutation(tx, signal);
+      await lockLinkedActivities(tx, { kind: "deal", id: input.sourceDealId }, signal);
       await casTouch(tx, input.targetDealId, input.expectedTargetUpdatedAt);
       const now = new Date();
       const [deleted] = await tx

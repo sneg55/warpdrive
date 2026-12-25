@@ -15,6 +15,7 @@ import {
 import { makeTestDb, type TestDb } from "@/test/db";
 import { localZone } from "@/test/localZone";
 import { type ActivityDraft, buildActivityUpdateInput, draftOf } from "./composerHelpers";
+import { withStart } from "./composerTimes";
 
 let h: TestDb;
 let queue: Awaited<ReturnType<typeof startBoss>>;
@@ -53,7 +54,9 @@ async function openedInComposer() {
     );
     return input === null ? null : updateActivity(h.db, actor, input, signal);
   };
-  return { booking, save };
+  const moveStart = (start: { startDate: string; startTime: string }) =>
+    save(withStart({ ...opened, hiddenLength: null }, start, localZone()));
+  return { booking, save, moveStart };
 }
 
 describe("a booked meeting saved from the composer", () => {
@@ -69,17 +72,19 @@ describe("a booked meeting saved from the composer", () => {
     expect(await jobCount(h.db, booking.id)).toBe(before);
   });
 
-  it("keeps its length when only the start moves", async () => {
-    const { booking, save } = await openedInComposer();
-    const moved = isoToZonedParts(at("14:00"), false, localZone());
+  it.each([
+    ["on the same day", new Date(at("14:00"))],
+    ["to just before midnight", new Date(2030, 0, 8, 23, 45)],
+  ])("keeps its length when only the start moves %s", async (_, start) => {
+    const { booking, moveStart } = await openedInComposer();
+    const { date, time } = isoToZonedParts(start.toISOString(), false, localZone());
 
-    expect(await save({ startDate: moved.date, startTime: moved.time })).toMatchObject({
-      ok: true,
-    });
+    expect(await moveStart({ startDate: date, startTime: time })).toMatchObject({ ok: true });
 
-    expect((await rows(h.db, booking.id)).activity).toMatchObject({
-      dueAt: new Date(at("14:00")),
-      durationMinutes: 30,
-    });
+    const { activity } = await rows(h.db, booking.id);
+    expect(activity).toMatchObject({ dueAt: start, durationMinutes: 30 });
+    expect(activity.endAt?.getTime() ?? start.getTime() + 30 * 60_000).toBe(
+      start.getTime() + 30 * 60_000,
+    );
   });
 });

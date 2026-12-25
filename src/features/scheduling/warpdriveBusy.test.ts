@@ -51,11 +51,7 @@ async function addActivity(values: Partial<typeof activities.$inferInsert> = {})
   return row!.id;
 }
 
-async function book(
-  activityId: string,
-  status: "booked" | "cancelled" = "booked",
-  bookedWith: string = hostId,
-) {
+async function book(activityId: string, status: "booked" | "cancelled" = "booked") {
   const [link] = await h.db
     .insert(schedulingLinks)
     .values({
@@ -75,7 +71,7 @@ async function book(
   await h.db.insert(schedulingBookings).values({
     linkId: link!.id,
     shareId: share!.id,
-    hostId: bookedWith,
+    hostId,
     activityId,
     status,
     inviteeName: "Jane",
@@ -147,11 +143,17 @@ describe("warpdriveBusy", () => {
     expect(await busy()).toEqual([{ start: at("08:30"), end: at("09:15") }]);
   });
 
-  it.each(["cancelled", "another host's"])("ignores the duration of a %s booking", async (kind) => {
-    const id = await addActivity({ durationMinutes: null });
-    if (kind === "cancelled") await book(id, "cancelled");
-    else await book(id, "booked", otherId);
+  it("ignores the duration of a cancelled booking", async () => {
+    await book(await addActivity({ durationMinutes: null }), "cancelled");
     expect(await busy()).toEqual([{ start: at("10:00"), end: at("10:00") }]);
+  });
+
+  it("gives a new assignee and the host the length of a booking on a reassigned activity", async () => {
+    await book(await addActivity({ durationMinutes: null, assigneeId: otherId }));
+    const booked = [{ start: at("10:00"), end: at("10:45") }];
+    const theirs = { hostId: otherId, range, excludeActivityId: null };
+    expect(await warpdriveBusy(h.db, theirs, signal)).toEqual(booked);
+    expect(await busy()).toEqual(booked);
   });
 
   it("includes what runs into the range and what has no length at its start", async () => {

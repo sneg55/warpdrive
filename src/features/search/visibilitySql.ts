@@ -1,12 +1,12 @@
 import { type SQL, sql } from "drizzle-orm";
-import type { PermSetUser } from "@/features/permissions/effective";
 import {
   type DealCols,
   dealVisibilityPredicate,
   type VisibilityCtx,
 } from "@/features/permissions/sql";
+import type { AuthUser } from "@/features/permissions/types";
 
-export function toVisibilityCtx(actor: PermSetUser): VisibilityCtx {
+export function toVisibilityCtx(actor: AuthUser): VisibilityCtx {
   return {
     userId: actor.id,
     isAdmin: actor.type === "admin",

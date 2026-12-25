@@ -127,3 +127,18 @@ it("leaves Enter to open the activity and picks it up with Space", async () => {
   expect(fireEvent.keyDown(chip, { code: "Space" })).toBe(false);
   expect(await screen.findByText("Picked up Call")).toBeInTheDocument();
 });
+
+it.each([
+  ["first", WEDNESDAY, DAY_WIDTH_PX],
+  ["last", "Thursday 16 July 2026", 2 * DAY_WIDTH_PX],
+])("moves an overnight activity by its real start from its %s day", async (_, day, dx) => {
+  const overnight = mk({ dueAt: new Date(2026, 6, 15, 22), durationMinutes: 240 });
+  render(<WeekAgendaGrid dayIsos={dayIsos} activities={[overnight]} />);
+  const chip = chipIn(day);
+  if (chip === null) throw new Error("no chip on that day");
+  await drag(chip, dx, -3 * HOUR_HEIGHT_PX);
+  expect(editActivityAction).toHaveBeenCalledWith(
+    { id: "a1", dueAt: new Date(2026, 6, 16, 19).toISOString(), allDay: false },
+    "csrf",
+  );
+});

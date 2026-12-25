@@ -3,8 +3,10 @@ import { ERROR_IDS } from "@/constants/errorIds";
 import { deleteActivity } from "@/features/activities/activityDelete";
 import { updateActivity } from "@/features/activities/activityUpdate";
 import { makeTestDb, type TestDb } from "@/test/db";
+import { err } from "@/types/result";
 import { at } from "../bookingFixtures.test-helpers";
 import { actorFor, signal, typeId } from "../linkFixtures.test-helpers";
+import type { EventBody } from "./client";
 import { handleGoogleJob } from "./job";
 import {
   calendarError,
@@ -13,6 +15,7 @@ import {
   notificationsOf,
   syncMeeting,
   unavailable,
+  withClient,
 } from "./syncFixtures.test-helpers";
 
 let h: TestDb;
@@ -48,8 +51,8 @@ async function sentMeeting(videoMode: "none" | "google_meet" = "none") {
 
 type Unsent = Awaited<ReturnType<typeof syncMeeting>>;
 
-async function runAfterTheEnd(m: Unsent, finalAttempt = false) {
-  const deps = { ...m.deps, now: () => new Date(at("10:30")) };
+async function runAfterTheEnd(m: Unsent, finalAttempt = false, using = m.deps) {
+  const deps = { ...using, now: () => new Date(at("10:30")) };
   const job = { bookingId: m.id, revision: await m.revision(), finalAttempt };
   return handleGoogleJob(h.db, deps, job, signal);
 }
@@ -179,6 +182,56 @@ describe("a meeting that ended before its invite went out", () => {
 
     expect((await m.now()).booking.googleStatus).toBe("failed");
     expect(await notificationsOf(h.db, m.host.id)).toHaveLength(1);
+  });
+
+  it.each([
+    ERROR_IDS.SCHED_CALENDAR_UNAVAILABLE,
+    ERROR_IDS.SCHED_CALENDAR_NOT_CONNECTED,
+  ])("is recorded as failed when the calendar cannot be opened at all, with %s", async (id) => {
+    const m = await syncMeeting(h.db, meeting);
+
+    await runAfterTheEnd(m, true, failing(m.deps, id));
+
+    expect((await m.now()).booking).toMatchObject({ googleStatus: "failed", googleErrorId: id });
+    expect(await notificationsOf(h.db, m.host.id)).toMatchObject([
+      { payload: { event: "not_checked" } },
+    ]);
+  });
+
+  it("is tried again, not called sent, while the calendar still has attempts left", async () => {
+    const m = await syncMeeting(h.db, meeting);
+    m.calendar.failNext("get", unavailable());
+
+    await expect(runAfterTheEnd(m)).rejects.toMatchObject({
+      id: ERROR_IDS.SCHED_CALENDAR_UNAVAILABLE,
+    });
+
+    expect((await m.now()).booking.googleStatus).toBe("pending");
+  });
+
+  it("is recorded as failed when the replacement for a deleted event never went out", async () => {
+    const m = await sentMeeting();
+    m.calendar.markDeleted(m.eventId);
+    await m.move(at("10:00", "09"));
+    const down = {
+      ...m.calendar,
+      insert: (id: string, body: EventBody, on: AbortSignal) =>
+        id === m.eventId ? m.calendar.insert(id, body, on) : Promise.resolve(err(unavailable())),
+    };
+    expect(await m.reconcile(false, withClient(m.deps, down))).toMatchObject({ ok: false });
+
+    const after = { ...m.deps, now: () => new Date(at("10:30", "09")) };
+    await handleGoogleJob(
+      h.db,
+      after,
+      { bookingId: m.id, revision: await m.revision(), finalAttempt: false },
+      signal,
+    );
+
+    expect((await m.now()).booking.googleStatus).toBe("failed");
+    expect(await notificationsOf(h.db, m.host.id)).toMatchObject([
+      { payload: { event: "invite_failed" } },
+    ]);
   });
 
   it("needs nothing when it was cancelled too", async () => {

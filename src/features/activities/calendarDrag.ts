@@ -2,9 +2,10 @@ import { shiftWallClock, zonedMinuteOfDay, zonedYmd } from "@/lib/zonedDay";
 import type { CalendarActivity } from "./calendar";
 import { anchorDate } from "./calendarView";
 import type { ActivityUpdateInput } from "./schemas";
-import { HOUR_HEIGHT_PX, HOURS, placeBlock } from "./weekAgenda";
+import { endsOnItsFirstDay, HOUR_HEIGHT_PX, HOURS, placeBlock } from "./weekAgenda";
 
 const MINUTES_PER_HOUR = 60;
+const MS_PER_MINUTE = 60_000;
 const MS_PER_DAY = 86_400_000;
 const DAY_MINUTES = HOURS.length * MINUTES_PER_HOUR;
 const SLOT_MINUTES = MINUTES_PER_HOUR;
@@ -35,8 +36,8 @@ function snapStart(a: CalendarActivity, deltaMinutes: number, zone: string): num
   const start = zonedMinuteOfDay(a.dueAt, zone);
   if (Math.abs(deltaMinutes) < SLOT_MINUTES / 2) return start;
   const snapped = Math.round((start + deltaMinutes) / SLOT_MINUTES) * SLOT_MINUTES;
-  const lastFit =
-    Math.floor((lastEndMinute(a) - (a.durationMinutes ?? 0)) / SLOT_MINUTES) * SLOT_MINUTES;
+  const lengthToFit = endsOnItsFirstDay(a, zone) ? (a.durationMinutes ?? 0) : 0;
+  const lastFit = Math.floor((lastEndMinute(a) - lengthToFit) / SLOT_MINUTES) * SLOT_MINUTES;
   const latest = Math.max(start, Math.min(lastFit, DAY_MINUTES - SLOT_MINUTES));
   return Math.max(0, Math.min(snapped, latest));
 }
@@ -74,11 +75,7 @@ export function reschedulePatch(
 }
 
 export function canResize(a: CalendarActivity, zone: string): boolean {
-  if (a.allDay) return false;
-  if (a.endAt == null || zonedYmd(a.endAt, zone) === zonedYmd(a.dueAt, zone)) return true;
-  return (
-    zonedMinuteOfDay(a.endAt, zone) === zonedMinuteOfDay(a.dueAt, zone) + (a.durationMinutes ?? 0)
-  );
+  return !a.allDay && endsOnItsFirstDay(a, zone);
 }
 
 export function resizeActivity(
@@ -88,15 +85,13 @@ export function resizeActivity(
 ): CalendarActivity | null {
   const start = zonedMinuteOfDay(a.dueAt, zone);
   const lastEnd = lastEndMinute(a);
-  const { heightPx } = placeBlock(a.dueAt, a.durationMinutes, zone);
+  const { heightPx } = placeBlock(a, zonedYmd(a.dueAt, zone), zone);
   const drawnEnd = Math.min(start + pxToMinutes(heightPx), lastEnd);
   const snapped = Math.round((drawnEnd + pxToMinutes(deltaPx)) / SLOT_MINUTES) * SLOT_MINUTES;
   const firstEnd = (Math.floor(start / SLOT_MINUTES) + 1) * SLOT_MINUTES;
   const end = Math.min(lastEnd, Math.max(firstEnd, snapped));
   if (end === drawnEnd || Math.sign(end - drawnEnd) !== Math.sign(deltaPx)) return null;
-  const endAt =
-    a.endAt == null
-      ? a.endAt
-      : notBefore(shiftWallClock(a.endAt, 0, end - zonedMinuteOfDay(a.endAt, zone), zone), a.dueAt);
-  return { ...a, durationMinutes: end - start, endAt };
+  const newEnd = shiftWallClock(a.dueAt, 0, end - start, zone);
+  const durationMinutes = Math.ceil((newEnd.getTime() - a.dueAt.getTime()) / MS_PER_MINUTE);
+  return { ...a, durationMinutes, endAt: a.endAt == null ? a.endAt : newEnd };
 }

@@ -57,6 +57,17 @@ describe("the booked by line", () => {
     expect(sendAgain()).not.toBeInTheDocument();
   });
 
+  it("says when the invite went out without a Meet link", () => {
+    render(line(booking({ reason: ERROR_IDS.SCHED_MEET_REFUSED })));
+    expect(
+      screen.getByText(
+        "Calendar invite sent without a Google Meet link, because Google did not create one.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Calendar invite sent")).not.toBeInTheDocument();
+    expect(sendAgain()).not.toBeInTheDocument();
+  });
+
   it("gives the reason an invite was not sent, naming the host", () => {
     const { container } = render(line(notSent()));
     expect(container).toHaveTextContent(

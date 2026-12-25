@@ -46,6 +46,7 @@ const EDITING = {
   dueAt: "2026-11-20T10:00:00.000Z",
   allDay: false,
   endAt: null,
+  durationMinutes: null,
   location: "",
   note: "",
   videoCallUrl: "",

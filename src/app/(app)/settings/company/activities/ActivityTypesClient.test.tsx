@@ -76,7 +76,7 @@ describe("ActivityTypesClient", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(deleteActivityTypeAction).toHaveBeenCalled());
     expect(await screen.findByText(/Can't delete/)).toHaveTextContent(
-      "an activity or a meeting link, possibly a deleted one, still uses this type",
+      "an activity, a goal or a meeting link, possibly a deleted one, still uses this type",
     );
   });
 

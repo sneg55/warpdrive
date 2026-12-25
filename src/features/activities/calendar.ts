@@ -190,7 +190,7 @@ export async function calendarRange(
       and(
         isNull(activities.deletedAt),
         lte(activities.dueAt, range.to),
-        sql`coalesce(${activities.endAt}, ${activities.dueAt}) >= ${range.from}`,
+        sql`coalesce(${activities.endAt}, ${activities.dueAt} + make_interval(mins => coalesce(${activities.durationMinutes}, 0))) >= ${range.from}`,
       ),
     );
   signal.throwIfAborted();

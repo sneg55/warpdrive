@@ -136,4 +136,23 @@ describe("all-day activities in the edit modal", () => {
     );
     expect(patch?.allDay).toBe(false);
   });
+
+  it("clears the end and the length when a timed activity becomes all-day", () => {
+    const state = { ...unchangedState(), time: "" };
+    expect(buildActivityPatch(activity, state, localZone())).toMatchObject({
+      allDay: true,
+      endAt: null,
+      durationMinutes: null,
+    });
+  });
+
+  it("leaves the end alone when an all-day activity moves to another day", () => {
+    const { date, time } = isoToZonedParts(allDayActivity.dueAtIso, true, localZone());
+    expect(date).toBe("2026-08-31");
+    const state = { ...unchangedState(), date: "2026-09-01", time };
+    const patch = buildActivityPatch(allDayActivity, state, localZone());
+    expect(patch).toMatchObject({ allDay: true });
+    expect(patch).not.toHaveProperty("endAt");
+    expect(patch).not.toHaveProperty("durationMinutes");
+  });
 });

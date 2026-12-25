@@ -66,6 +66,26 @@ it("keeps what another link booked, and what another user's link booked", async 
   expect((await busyFor(mine.owner.id, theirs.linkId)).warpdrive).toEqual([meeting]);
 });
 
+it("keeps what the same owner's other link booked", async () => {
+  const { owner, linkId } = await bookedLink();
+  const type = await typeId(h.db);
+  const other = await createLink(h.db, owner, specificInput(type), signal);
+  if (!other.ok) throw new Error(other.error.id);
+  const booking = { linkId: other.value.id, hostId: owner.id, typeId: type };
+  const dueAt = new Date(inDays(4));
+  await insertBooking(h.db, { ...booking, dueAt });
+  const otherMeeting = {
+    start: dueAt.toISOString(),
+    end: new Date(dueAt.getTime() + HALF_HOUR_MS).toISOString(),
+  };
+
+  expect((await busyFor(owner.id, linkId)).warpdrive).toEqual([otherMeeting]);
+  expect(await busyFor(owner.id, other.value.id)).toEqual({
+    warpdrive: [meeting],
+    google: [meeting],
+  });
+});
+
 it("does not free a Google time because the link once had a cancelled booking then", async () => {
   const { owner, linkId } = await bookedLink("cancelled");
 
