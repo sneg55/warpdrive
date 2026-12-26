@@ -1,6 +1,8 @@
 "use client";
-import { Button } from "@/components/ui/Button";
+import Link from "next/link";
+import { Button, buttonVariants } from "@/components/ui/Button";
 import { isTerminalImportStatus } from "@/constants/importStatus";
+import { SETUP_STRINGS } from "@/constants/setupStrings";
 import { STRINGS } from "@/constants/strings";
 import { useImportProgress } from "@/features/import/useImportProgress";
 import { trpc } from "@/lib/trpc-client";
@@ -20,9 +22,14 @@ function statusLabel(status: string): string {
 export interface CommitStepProps {
   batchId: string;
   onReset: () => void;
+  backToSetup?: boolean;
 }
 
-export function CommitStep({ batchId, onReset }: CommitStepProps): React.ReactNode {
+export function CommitStep({
+  batchId,
+  onReset,
+  backToSetup = false,
+}: CommitStepProps): React.ReactNode {
   const progress = useImportProgress(batchId);
   const batch = trpc.import.getBatch.useQuery(
     { batchId },
@@ -55,9 +62,16 @@ export function CommitStep({ batchId, onReset }: CommitStepProps): React.ReactNo
       )}
       {done && <RowWarnings rows={rows} />}
       {done && (
-        <Button type="button" variant="outline" size="sm" onClick={onReset}>
-          {IMP.startOver}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={onReset}>
+            {IMP.startOver}
+          </Button>
+          {backToSetup && (
+            <Link href="/setup" className={buttonVariants({ size: "sm" })}>
+              {SETUP_STRINGS.backToSetup}
+            </Link>
+          )}
+        </div>
       )}
     </section>
   );

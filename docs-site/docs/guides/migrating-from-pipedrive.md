@@ -9,7 +9,7 @@ Warpdrive reads Pipedrive's CSV exports directly. You export each record type fr
 
 ## Before you start
 
-1. **Invite your team first.** Owners are matched to Warpdrive users by email, then by name, so the users have to exist before you import. See [Users and teams](../administration/users-and-teams.md).
+1. **Invite your team first.** Owners are matched to Warpdrive users by email, then by name, so the users have to exist before you import. The `/setup` page warns you while you are the only user. See [Users and teams](../administration/users-and-teams.md).
 2. **Create pipelines and stages if their order matters.** The importer can create missing pipelines and stages for you (see below), but it appends new stages in the order the file first names them. If you want a specific order, create the pipelines and stages yourself, or reorder them afterwards.
 
 ## Export from Pipedrive
@@ -26,6 +26,11 @@ Import the files in this order, choosing **Pipedrive export** as the **Source** 
 4. Deals
 5. Activities
 6. Notes
+
+On a new workspace, the `/setup` page lists these files in the same order. It shows which
+ones are imported and which had rows that failed, and each **Import** button opens the
+wizard with **Pipedrive export** and the record type already chosen. Undoing an import
+unticks its file.
 
 The order matters because later files link to earlier ones. The **Note** target only appears when the source is **Pipedrive export**.
 

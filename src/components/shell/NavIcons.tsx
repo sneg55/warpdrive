@@ -4,6 +4,7 @@ import {
   ChartColumn,
   Inbox,
   Kanban,
+  ListChecks,
   Settings,
   Sprout,
   Users,
@@ -40,6 +41,10 @@ export function InboxIcon({ className }: IconProps): React.ReactNode {
 
 export function DashboardIcon({ className }: IconProps): React.ReactNode {
   return <ChartColumn aria-hidden="true" className={className ?? NAV_ICON_CLASS} />;
+}
+
+export function SetupIcon({ className }: IconProps): React.ReactNode {
+  return <ListChecks aria-hidden="true" className={className ?? NAV_ICON_CLASS} />;
 }
 
 export function SettingsIcon({ className }: IconProps): React.ReactNode {

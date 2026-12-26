@@ -216,8 +216,17 @@ curl -fsS https://<APP_DOMAIN>/api/health   # -> {"ok":true}
 `SEED_ADMIN_EMAIL` is bootstrapped as the initial administrator. Sign in with that
 account through your configured provider and it is promoted on first login.
 
-From there, invite the rest of your team from
-[Users and teams](./administration/users-and-teams.md).
+On a new workspace the first admin lands on `/setup`, a checklist that covers the
+currency, the pipeline stages, inviting the team, importing data and, optionally,
+connecting a mailbox. Some steps tick themselves, and each of the four main steps can be
+marked as done by hand. All admins share the same list. It stays in the sidebar as
+**Finish setup** until all four main steps are done or an admin chooses **Hide**, which
+hides it for the whole workspace. The page still opens at `/setup` afterwards. A
+workspace that was already in use before an upgrade does not get the checklist.
+
+If you are moving from Pipedrive, invite the rest of your team from
+[Users and teams](./administration/users-and-teams.md) before you import, then follow
+[Migrating from Pipedrive](./guides/migrating-from-pipedrive.md).
 
 ## Local development
 

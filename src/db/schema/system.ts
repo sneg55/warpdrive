@@ -11,6 +11,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { MarkedSetupSteps } from "@/constants/setup";
 import { users } from "./identity";
 
 export const labelTargetEnum = pgEnum("label_target", ["deal", "person", "organization", "lead"]);
@@ -51,6 +52,12 @@ export const settings = pgTable(
     requireLostReason: boolean("require_lost_reason").notNull().default(false),
     schedulerEnabled: boolean("scheduler_enabled").notNull().default(true),
     bootstrappedAt: timestamp("bootstrapped_at", { withTimezone: true }),
+    setupMarkedSteps: jsonb("setup_marked_steps")
+      .$type<MarkedSetupSteps>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    setupFinishedAt: timestamp("setup_finished_at", { withTimezone: true }),
+    setupHiddenAt: timestamp("setup_hidden_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()

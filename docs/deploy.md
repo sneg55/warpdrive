@@ -84,6 +84,9 @@ curl -fsS https://<APP_DOMAIN>/api/health   # -> {"ok":true}
 provider you configured; it is promoted on first login. `ALLOW_FIRST_LOGIN_ADMIN` stays `false` in
 production (the env boundary enforces this).
 
+On a new workspace the first admin lands on `/setup`, a checklist for the currency, the pipeline
+stages, the team, the data import and the mailbox.
+
 ## Operating the box
 
 - **Update to a new version:** `git pull && docker compose up -d --build`. Migrations run

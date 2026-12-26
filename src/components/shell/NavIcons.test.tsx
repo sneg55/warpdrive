@@ -11,6 +11,7 @@ import {
   LeadsIcon,
   PipelineIcon,
   SettingsIcon,
+  SetupIcon,
 } from "./NavIcons";
 
 afterEach(cleanup);
@@ -23,6 +24,7 @@ const ICONS = [
   ["InboxIcon", InboxIcon],
   ["DashboardIcon", DashboardIcon],
   ["SettingsIcon", SettingsIcon],
+  ["SetupIcon", SetupIcon],
 ] as const;
 
 describe("NavIcons", () => {
