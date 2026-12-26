@@ -220,7 +220,7 @@ function SetupNavLink({
     >
       <span className="relative">
         <SetupIcon />
-        {expanded ? null : <span className="absolute -right-3 -top-2">{count}</span>}
+        {expanded ? null : <span className="absolute -right-4 -top-3.5">{count}</span>}
       </span>
       {expanded && <span className="text-sm font-medium">{label}</span>}
       {expanded && <span className="ml-auto">{count}</span>}

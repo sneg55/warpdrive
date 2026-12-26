@@ -9,6 +9,7 @@ import { Button, buttonVariants } from "@/components/ui/Button";
 import { SETUP_STEPS, type SetupStep } from "@/constants/setup";
 import { SETUP_STRINGS as S } from "@/constants/setupStrings";
 import { importWizardHref } from "@/features/import/wizardStart";
+import { settleAction } from "@/lib/actionFailure";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { hideSetupAction, markSetupStepAction, type SetupActionResult } from "../actions";
 import type { MailboxStep } from "../mailboxStep";
@@ -41,9 +42,9 @@ export function SetupChecklist({
     router.refresh();
   }, [router]);
 
-  async function save(change: Promise<SetupActionResult>): Promise<void> {
+  async function save(change: () => Promise<SetupActionResult>): Promise<void> {
     setPending(true);
-    const r = await change;
+    const r = await settleAction(change);
     setPending(false);
     if (!r.ok) {
       reportError(r.error);
@@ -57,7 +58,8 @@ export function SetupChecklist({
     label: S[step],
     finished: state.finished,
     pending,
-    onMark: (done: boolean) => void save(markSetupStepAction({ step, done }, readCsrfToken())),
+    onMark: (done: boolean) =>
+      void save(() => markSetupStepAction({ step, done }, readCsrfToken())),
   });
   const dataOpen = state.steps.data === "open";
   const showFiles = dataOpen || state.files.some((f) => f.status !== "missing");
@@ -78,7 +80,7 @@ export function SetupChecklist({
                   variant="outline"
                   size="sm"
                   disabled={pending}
-                  onClick={() => void save(hideSetupAction(readCsrfToken()))}
+                  onClick={() => void save(() => hideSetupAction(readCsrfToken()))}
                 >
                   {S.hide}
                 </Button>

@@ -2,6 +2,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ERROR_IDS } from "@/constants/errorIds";
 import type { SetupStep } from "@/constants/setup";
 import type { MockVoidActionResult } from "@/test/actionResult";
 
@@ -16,7 +17,10 @@ const actions = vi.hoisted(() => ({
   hideSetupAction: vi.fn<(csrf: string) => Promise<MockVoidActionResult>>(),
 }));
 vi.mock("@/components/shell/ActionErrorProvider", () => ({ useActionError: () => report }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+  unstable_isUnrecognizedActionError: () => false,
+}));
 vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
 vi.mock("../actions", () => actions);
 
@@ -134,6 +138,18 @@ describe("saving", () => {
     fireEvent.click(screen.getByRole("button", { name: "Hide" }));
     await waitFor(() => expect(report).toHaveBeenCalledWith({ id: "E_PERM_001" }));
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("reports a request that never got an answer, and leaves the buttons usable", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    show();
+    actions.markSetupStepAction.mockRejectedValue(new TypeError("Failed to fetch"));
+    fireEvent.click(screen.getByRole("button", { name: "Mark as done: Check your currency" }));
+    await waitFor(() =>
+      expect(report).toHaveBeenCalledWith({ id: ERROR_IDS.UI_ACTION_UNCONFIRMED }),
+    );
+    expect(screen.getByRole("button", { name: "Hide" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Mark as done: Check your currency" })).toBeEnabled();
   });
 
   it("refreshes on opening, so the sidebar count follows an import made since", () => {
