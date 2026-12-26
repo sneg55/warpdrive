@@ -58,6 +58,14 @@ const CONTENT: Record<string, ActionErrorContent> = {
     title: "Some deals weren't moved",
     body: "Won, lost, and deals you can't edit kept their stage. The rest moved.",
   },
+  [ERROR_IDS.DEAL_BULK_OWNER_PARTIAL]: {
+    title: "Some deals kept their owner",
+    body: "You can't change the owner of some of these deals, or they no longer exist. The rest now belong to the new owner.",
+  },
+  [ERROR_IDS.DEAL_BULK_OWNER_NONE]: {
+    title: "No deal changed owner",
+    body: "You can't change the owner of these deals, or they no longer exist.",
+  },
 };
 
 const SAME_FOR_EVERY_ACTION: ReadonlySet<string> = new Set([

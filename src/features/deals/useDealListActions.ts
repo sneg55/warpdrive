@@ -5,14 +5,18 @@ import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
 import { ERROR_IDS } from "@/constants/errorIds";
+import { settleAction } from "@/lib/actionFailure";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { archiveDealAction, archiveDealsAction } from "./archiveActions";
+import { bulkOwnerAction } from "./bulkOwnerAction";
+import { BULK_OWNER_FAILURE, bulkOwnerWarning } from "./bulkOwnerCopy";
 import { bulkStageAction } from "./bulkStageAction";
 import { DEAL_LIST_QUERY_ROOT } from "./dealListQueryKey";
 
 export interface DealListActions {
   bulkStage: (dealIds: string[], toStageId: string) => Promise<boolean>;
   bulkArchive: (dealIds: string[]) => Promise<boolean>;
+  bulkOwner: (dealIds: string[], ownerId: string) => Promise<boolean>;
   unarchive: (dealId: string) => Promise<boolean>;
 }
 
@@ -53,6 +57,22 @@ export function useDealListActions(): DealListActions {
     [router, reportError, queryClient],
   );
 
+  const bulkOwner = useCallback(
+    async (dealIds: string[], ownerId: string): Promise<boolean> => {
+      const r = await settleAction(() => bulkOwnerAction({ dealIds, ownerId }, readCsrfToken()));
+      if (!r.ok) {
+        reportError(r.error, BULK_OWNER_FAILURE);
+        return false;
+      }
+      const warning = bulkOwnerWarning(r.rows);
+      if (warning !== null) reportError(warning);
+      await queryClient.invalidateQueries({ queryKey: [DEAL_LIST_QUERY_ROOT] });
+      router.refresh();
+      return warning !== ERROR_IDS.DEAL_BULK_OWNER_NONE;
+    },
+    [router, reportError, queryClient],
+  );
+
   const unarchive = useCallback(
     async (dealId: string): Promise<boolean> => {
       const r = await archiveDealAction({ dealId, archived: false }, readCsrfToken()).catch(() => ({
@@ -70,5 +90,5 @@ export function useDealListActions(): DealListActions {
     [router, reportError, queryClient],
   );
 
-  return { bulkStage, bulkArchive, unarchive };
+  return { bulkStage, bulkArchive, bulkOwner, unarchive };
 }

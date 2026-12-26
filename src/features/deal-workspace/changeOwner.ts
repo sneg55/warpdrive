@@ -1,7 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { CHANGE_FIELD_OWNER_ID } from "@/constants/changeLogFields";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
-import type { Db } from "@/db/client";
 import type { Deal } from "@/db/schema/deals";
 import { deals } from "@/db/schema/deals";
 import { users } from "@/db/schema/identity";
@@ -11,10 +10,11 @@ import { changeOwnerInput } from "@/features/deals/schemas";
 import { can } from "@/features/permissions/can";
 import { permDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
+import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { err, ok, type Result } from "@/types/result";
 
 export async function changeOwner(
-  db: Db,
+  db: DbOrTx,
   actor: PermSetUser,
   raw: unknown,
   signal: AbortSignal,

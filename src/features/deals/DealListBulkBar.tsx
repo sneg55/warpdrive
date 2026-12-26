@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
 import { Select, type SelectOption } from "@/components/ui/Select";
+import { type AssignableUser, BulkOwnerControl } from "./BulkOwnerControl";
 import { BULK_ARCHIVE_DESCRIPTION, bulkArchiveTitle } from "./bulkArchiveCopy";
 import { BULK_MOVE_DESCRIPTION, bulkMoveTitle } from "./bulkMoveCopy";
 
@@ -17,10 +18,13 @@ interface DealListBulkBarProps {
   stages: BulkBarStage[];
   onConfirmStage: (toStageId: string) => Promise<void>;
   onConfirmArchive?: () => Promise<void>;
+  assignableUsers: readonly AssignableUser[];
+  onConfirmOwner: (ownerId: string) => Promise<void>;
 }
 
 export function DealListBulkBar(props: DealListBulkBarProps): React.ReactNode {
   const { count, stages, onConfirmStage, onConfirmArchive } = props;
+  const { assignableUsers, onConfirmOwner } = props;
   const [pendingStageId, setPendingStageId] = useState<string | null>(null);
   const [archivePending, setArchivePending] = useState(false);
   const [archiving, setArchiving] = useState(false);
@@ -33,7 +37,7 @@ export function DealListBulkBar(props: DealListBulkBarProps): React.ReactNode {
         aria-label="Bulk actions"
         className="flex items-center gap-3 border-b bg-accent px-4 py-2"
       >
-        <span className="text-sm font-medium tabular-nums text-accent-foreground">
+        <span className="shrink-0 text-sm font-medium tabular-nums text-accent-foreground">
           {count} selected
         </span>
         <Select
@@ -43,6 +47,9 @@ export function DealListBulkBar(props: DealListBulkBarProps): React.ReactNode {
           placeholder="Move to stage..."
           options={stages.map<SelectOption>((s) => ({ value: s.id, label: s.name }))}
         />
+        {assignableUsers.length > 0 ? (
+          <BulkOwnerControl count={count} users={assignableUsers} onConfirm={onConfirmOwner} />
+        ) : null}
         {onConfirmArchive ? (
           <Button
             variant="outline"
