@@ -59,7 +59,7 @@ async function main(): Promise<void> {
   await addToGroup(db, userAId, restrictedGroupId);
 
   await db.q(
-    `UPDATE settings SET bootstrapped_at = now() WHERE id = true AND bootstrapped_at IS NULL`,
+    `UPDATE settings SET bootstrapped_at = now(), setup_finished_at = now() WHERE id = true AND bootstrapped_at IS NULL`,
   );
 
   const actTypeId = await ensureActivityType(db);

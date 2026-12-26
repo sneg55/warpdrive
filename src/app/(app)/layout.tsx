@@ -10,6 +10,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { env } from "@/config/env";
 import { NAV_PREF_COOKIE } from "@/constants/cookies";
 import { NONCE_HEADER } from "@/constants/securityPolicy";
+import { SETUP_STEPS } from "@/constants/setup";
 import { db } from "@/db/client";
 import { FollowUpPromptProvider } from "@/features/activities/followUpAfterDone";
 import { VideoCallLinkBaseProvider } from "@/features/activities/VideoCallLinkBaseProvider";
@@ -31,6 +32,7 @@ import { SchedulerOnProvider } from "@/features/scheduling/ui/SchedulerOnProvide
 import { CommandPalette } from "@/features/search/ui/CommandPalette";
 import { BaseCurrencyProvider } from "@/features/settings/BaseCurrencyProvider";
 import { readBaseCurrency } from "@/features/settings/readBaseCurrency";
+import { openSetupFor } from "@/features/setup/setupState";
 import { GlobalShortcuts } from "@/features/shortcuts/GlobalShortcuts";
 import { AppearanceScript } from "@/features/theme/AppearanceScript";
 import { appearanceSeedScript, parseAppearance } from "@/features/theme/appearance";
@@ -47,11 +49,12 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
   const hasCsrf = jar.get(CSRF_COOKIE) !== undefined;
   const navExpanded = jar.get(NAV_PREF_COOKIE)?.value === "1";
   const actorId = ctx.actor.id;
-  const [prefs, baseCurrency, schedulerOn] = await timed("layout.prefs", () =>
+  const [prefs, baseCurrency, schedulerOn, openSetup] = await timed("layout.prefs", () =>
     Promise.all([
       getPreferencesForActor(db, actorId),
       readBaseCurrency(db, AbortSignal.timeout(8000)),
       isSchedulerOn(db, AbortSignal.timeout(8000)),
+      openSetupFor(db, ctx.actor, AbortSignal.timeout(8000)),
     ]),
   );
   return (
@@ -92,6 +95,11 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
                               <LeftNav
                                 initialExpanded={navExpanded}
                                 inboxBadge={<InboxNavBadge selfActorId={ctx.actor.id} />}
+                                setupProgress={
+                                  openSetup === null
+                                    ? null
+                                    : { done: openSetup.done, total: SETUP_STEPS.length }
+                                }
                               />
                               <main className="min-w-0 flex-1 overflow-auto bg-muted/70 p-6">
                                 {children}

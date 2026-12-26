@@ -16,6 +16,10 @@ vi.mock("@/features/observability/serverTiming", () => ({
   timed: <T,>(_name: string, work: () => Promise<T>): Promise<T> => work(),
   timingRoute: (): Promise<void> => Promise.resolve(),
 }));
+const setup = vi.hoisted(() => ({ open: false }));
+vi.mock("@/features/setup/setupState", () => ({
+  openSetupFor: vi.fn(() => Promise.resolve(setup.open ? {} : null)),
+}));
 vi.mock("@/server/trpc/root", () => ({
   createCaller: vi.fn(() => ({ pipeline: { list: () => Promise.resolve(state.pipelines) } })),
 }));
@@ -30,12 +34,19 @@ beforeEach(() => {
   redirect.mockClear();
   state.actor = { id: "actor-1" };
   state.pipelines = [];
+  setup.open = false;
 });
 
 describe("root page", () => {
   it("sends a signed-in user straight to the first pipeline board in one hop", async () => {
     state.pipelines = [{ id: "p-first" }, { id: "p-second" }];
     expect(await landingPath()).toBe("/pipeline/p-first");
+  });
+
+  it("sends an admin to setup while it is open, even when a pipeline exists", async () => {
+    state.pipelines = [{ id: "p-first" }];
+    setup.open = true;
+    expect(await landingPath()).toBe("/setup");
   });
 
   it("sends a signed-out visitor straight to the login page", async () => {

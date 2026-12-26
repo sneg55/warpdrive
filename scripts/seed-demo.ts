@@ -73,7 +73,7 @@ async function main(): Promise<void> {
     everyoneGroupId,
   );
   await db.q(
-    `UPDATE settings SET bootstrapped_at = now() WHERE id = true AND bootstrapped_at IS NULL`,
+    `UPDATE settings SET bootstrapped_at = now(), setup_finished_at = now() WHERE id = true AND bootstrapped_at IS NULL`,
   );
   await seedInvitedUser(db, regularSetId, everyoneGroupId);
 

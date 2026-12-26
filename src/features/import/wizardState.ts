@@ -31,12 +31,19 @@ export interface WizardState {
   validation: { valid: number; invalid: number } | null;
 }
 
-export function initialWizardState(): WizardState {
+export type WizardStart = Pick<WizardState, "source" | "target">;
+
+export const DEFAULT_WIZARD_START: WizardStart = {
+  source: DEFAULT_IMPORT_SOURCE,
+  target: "organization",
+};
+
+export function initialWizardState(start: WizardStart = DEFAULT_WIZARD_START): WizardState {
   return {
     step: "upload",
-    source: DEFAULT_IMPORT_SOURCE,
+    source: start.source,
     createMissingStages: false,
-    target: "organization",
+    target: start.target,
     filename: "",
     headers: [],
     rows: [],
@@ -74,7 +81,7 @@ export type WizardAction =
     }
   | { type: "validated"; validation: { valid: number; invalid: number } }
   | { type: "goto"; step: WizardStep }
-  | { type: "reset" };
+  | { type: "reset"; start?: WizardStart };
 
 export function wizardReducer(state: WizardState, action: WizardAction): WizardState {
   switch (action.type) {
@@ -137,7 +144,7 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
     case "goto":
       return { ...state, step: action.step };
     case "reset":
-      return initialWizardState();
+      return initialWizardState(action.start);
     default:
       return assertNever(action);
   }

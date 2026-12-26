@@ -74,3 +74,15 @@ it("lists the warnings of imported rows after the commit", () => {
   expect(screen.getByText("#4")).toBeInTheDocument();
   expect(screen.queryByText("#5")).not.toBeInTheDocument();
 });
+
+it("links back to setup once the import has ended, and only when setup is open", () => {
+  getBatch.mockReturnValue({ data: { status: "importing" } });
+  getResult.mockReturnValue({ data: undefined });
+  const { rerender } = render(<CommitStep batchId="b1" onReset={vi.fn()} backToSetup />);
+  expect(screen.queryByRole("link", { name: "Back to setup" })).not.toBeInTheDocument();
+  getBatch.mockReturnValue({ data: { status: "partial" } });
+  rerender(<CommitStep batchId="b1" onReset={() => undefined} backToSetup />);
+  expect(screen.getByRole("link", { name: "Back to setup" })).toHaveAttribute("href", "/setup");
+  rerender(<CommitStep batchId="b1" onReset={() => undefined} />);
+  expect(screen.queryByRole("link", { name: "Back to setup" })).not.toBeInTheDocument();
+});

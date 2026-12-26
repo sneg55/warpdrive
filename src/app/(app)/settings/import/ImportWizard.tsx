@@ -11,6 +11,7 @@ import {
   buildColumnMapping,
   type ImportTarget,
   initialWizardState,
+  type WizardStart,
   wizardReducer,
 } from "@/features/import/wizardState";
 import { deniedContent } from "@/features/permissions/deniedMessage";
@@ -43,6 +44,8 @@ export interface ImportWizardProps {
   leadDefs: CustomFieldDef[];
   hiddenBuiltins?: Partial<Record<MappableEntity, readonly string[]>>;
   canCreateFields?: boolean;
+  start?: WizardStart;
+  backToSetup?: boolean;
 }
 
 function defsForTarget(props: ImportWizardProps, target: ImportTarget): CustomFieldDef[] {
@@ -65,7 +68,7 @@ function defsForTarget(props: ImportWizardProps, target: ImportTarget): CustomFi
 }
 
 export function ImportWizard(props: ImportWizardProps): React.ReactNode {
-  const [state, dispatch] = useReducer(wizardReducer, undefined, initialWizardState);
+  const [state, dispatch] = useReducer(wizardReducer, props.start, initialWizardState);
   const [error, setError] = useState<ReportedError | null>(null);
   const [busy, setBusy] = useState(false);
   const [createdDefs, setCreatedDefs] = useState<CustomFieldDef[]>([]);
@@ -191,7 +194,11 @@ export function ImportWizard(props: ImportWizardProps): React.ReactNode {
           />
         )}
         {state.step === "commit" && batchId !== null && (
-          <CommitStep batchId={batchId} onReset={() => dispatch({ type: "reset" })} />
+          <CommitStep
+            batchId={batchId}
+            onReset={() => dispatch({ type: "reset", start: props.start })}
+            backToSetup={props.backToSetup === true}
+          />
         )}
       </div>
     </div>

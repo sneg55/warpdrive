@@ -8,6 +8,7 @@ import { Tip } from "@/components/ui/tooltip";
 import { NAV_PREF_COOKIE } from "@/constants/cookies";
 import { DOCS_SITE_URL } from "@/constants/docs";
 import { NAV_ITEMS, type NavKey } from "@/constants/nav";
+import { SETUP_STRINGS } from "@/constants/setupStrings";
 import { STRINGS } from "@/constants/strings";
 import { isOverlayOpen, isTypingTarget } from "@/features/shortcuts/shortcutTarget";
 import { cn } from "@/lib/utils";
@@ -20,6 +21,7 @@ import {
   LeadsIcon,
   PipelineIcon,
   SettingsIcon,
+  SetupIcon,
 } from "./NavIcons";
 
 const ICONS: Record<NavKey, typeof PipelineIcon> = {
@@ -56,13 +58,19 @@ function writePref(expanded: boolean): void {
     return;
   }
 }
+interface SetupProgress {
+  done: number;
+  total: number;
+}
 interface LeftNavProps {
   initialExpanded?: boolean;
   inboxBadge?: React.ReactNode;
+  setupProgress?: SetupProgress | null;
 }
 export function LeftNav({
   initialExpanded = false,
   inboxBadge,
+  setupProgress = null,
 }: LeftNavProps = {}): React.ReactNode {
   const pathname = usePathname();
   const [expanded, setExpanded] = useState(initialExpanded);
@@ -156,6 +164,10 @@ export function LeftNav({
         );
       })}
 
+      {setupProgress !== null && (
+        <SetupNavLink expanded={expanded} active={pathname === "/setup"} progress={setupProgress} />
+      )}
+
       <DocsLink expanded={expanded} />
 
       <button
@@ -173,6 +185,48 @@ export function LeftNav({
       </button>
     </nav>
   );
+}
+
+function SetupNavLink({
+  expanded,
+  active,
+  progress,
+}: {
+  expanded: boolean;
+  active: boolean;
+  progress: SetupProgress;
+}): React.ReactNode {
+  const { done, total } = progress;
+  const label = SETUP_STRINGS.navLabel;
+  const name = `${label}, ${SETUP_STRINGS.progress(done, total)}`;
+  const count = (
+    <span
+      aria-hidden="true"
+      className="flex h-4 items-center justify-center rounded-full bg-slate-600 px-1 text-xs font-medium tabular-nums text-white"
+    >
+      {SETUP_STRINGS.navCount(done, total)}
+    </span>
+  );
+  const el = (
+    <Link
+      href="/setup"
+      aria-current={active ? "page" : undefined}
+      aria-label={name}
+      className={cn(
+        "flex items-center rounded-lg transition-colors",
+        expanded ? "h-10 gap-3 px-3" : "h-10 w-10 justify-center",
+        active ? "bg-slate-700 text-white" : "text-slate-400 hover:bg-slate-800 hover:text-white",
+      )}
+    >
+      <span className="relative">
+        <SetupIcon />
+        {expanded ? null : <span className="absolute -right-4 -top-3.5">{count}</span>}
+      </span>
+      {expanded && <span className="text-sm font-medium">{label}</span>}
+      {expanded && <span className="ml-auto">{count}</span>}
+    </Link>
+  );
+  return expanded ? el : <Tip label={name}>{el}</Tip>;
 }
 
 function DocsLink({ expanded }: { expanded: boolean }): React.ReactNode {
