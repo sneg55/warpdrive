@@ -70,8 +70,8 @@ export async function stageConversion(
                coalesce((
                  SELECT max(s2."order")
                  FROM moves m
-                 JOIN stages s2 ON s2.id = m.to_stage
-                 WHERE m.deal_id = v.id
+                 JOIN stages s2 ON s2.id IN (m.from_stage, m.to_stage)
+                 WHERE m.deal_id = v.id AND s2.pipeline_id = ${filters.pipelineId}
                ), -1)
              ) AS max_order
       FROM visible v
