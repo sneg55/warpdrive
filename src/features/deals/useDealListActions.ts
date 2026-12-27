@@ -27,7 +27,7 @@ export function useDealListActions(): DealListActions {
 
   const bulkStage = useCallback(
     async (dealIds: string[], toStageId: string): Promise<boolean> => {
-      const r = await bulkStageAction({ dealIds, toStageId }, readCsrfToken());
+      const r = await settleAction(() => bulkStageAction({ dealIds, toStageId }, readCsrfToken()));
       if (!r.ok) {
         reportError(r.error);
         return false;
@@ -44,7 +44,7 @@ export function useDealListActions(): DealListActions {
 
   const bulkArchive = useCallback(
     async (dealIds: string[]): Promise<boolean> => {
-      const r = await archiveDealsAction(dealIds, true, readCsrfToken());
+      const r = await settleAction(() => archiveDealsAction(dealIds, true, readCsrfToken()));
       if (!r.ok) {
         reportError(r.error);
         return false;
@@ -75,10 +75,9 @@ export function useDealListActions(): DealListActions {
 
   const unarchive = useCallback(
     async (dealId: string): Promise<boolean> => {
-      const r = await archiveDealAction({ dealId, archived: false }, readCsrfToken()).catch(() => ({
-        ok: false as const,
-        error: { id: ERROR_IDS.UI_ACTION_UNCONFIRMED },
-      }));
+      const r = await settleAction(() =>
+        archiveDealAction({ dealId, archived: false }, readCsrfToken()),
+      );
       if (!r.ok) {
         reportError(r.error);
         return false;

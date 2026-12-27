@@ -9,6 +9,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+const STALE_BUILD = vi.hoisted(() => new Error("Server Action was not found on the server"));
+
 const { refresh, reportError, bulkStageAction, invalidateQueries } = vi.hoisted(() => ({
   refresh: vi.fn(),
   reportError: vi.fn(),
@@ -24,6 +26,7 @@ vi.mock("@tanstack/react-query", () => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh }),
   usePathname: () => "/pipeline/p/list",
+  unstable_isUnrecognizedActionError: (e: unknown) => e === STALE_BUILD,
 }));
 vi.mock("@/components/shell/ActionErrorProvider", () => ({
   useActionError: () => reportError,
@@ -137,5 +140,28 @@ describe("DealListClient bulk stage wiring", () => {
     expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" });
     expect(invalidateQueries).not.toHaveBeenCalled();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("asks to check first, and keeps the selection, when the move got no answer", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    bulkStageAction.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<DealListClient initial={initial} />);
+
+    const applied = await listProps?.onBulkStage(["d1", "d2"], "s2");
+
+    expect(applied).toBe(false);
+    expect(reportError.mock.calls).toEqual([[{ id: ERROR_IDS.UI_ACTION_UNCONFIRMED }]]);
+    expect(invalidateQueries).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("asks for a reload when Warpdrive was updated while the page was open", async () => {
+    bulkStageAction.mockRejectedValue(STALE_BUILD);
+    render(<DealListClient initial={initial} />);
+
+    const applied = await listProps?.onBulkStage(["d1", "d2"], "s2");
+
+    expect(applied).toBe(false);
+    expect(reportError.mock.calls).toEqual([[{ id: ERROR_IDS.UI_STALE_BUILD }]]);
   });
 });

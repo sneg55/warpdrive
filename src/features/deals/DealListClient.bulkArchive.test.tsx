@@ -10,6 +10,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+const STALE_BUILD = vi.hoisted(() => new Error("Server Action was not found on the server"));
+
 const { refresh, reportError, archiveDealsAction, invalidateQueries } = vi.hoisted(() => ({
   refresh: vi.fn(),
   reportError: vi.fn(),
@@ -25,6 +27,7 @@ vi.mock("@tanstack/react-query", () => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh }),
   usePathname: () => "/pipeline/p/list",
+  unstable_isUnrecognizedActionError: (e: unknown) => e === STALE_BUILD,
 }));
 vi.mock("@/components/shell/ActionErrorProvider", () => ({
   useActionError: () => reportError,
@@ -147,6 +150,29 @@ describe("DealListClient bulk archive wiring", () => {
     await listProps?.onBulkArchive?.(["d1", "d2"]);
 
     expect(invalidateQueries).not.toHaveBeenCalled();
+  });
+
+  it("asks to check first, and keeps the selection, when the archive got no answer", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    archiveDealsAction.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<DealListClient initial={initial} />);
+
+    const applied = await listProps?.onBulkArchive?.(["d1", "d2"]);
+
+    expect(applied).toBe(false);
+    expect(reportError.mock.calls).toEqual([[{ id: ERROR_IDS.UI_ACTION_UNCONFIRMED }]]);
+    expect(invalidateQueries).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("asks for a reload when Warpdrive was updated while the page was open", async () => {
+    archiveDealsAction.mockRejectedValue(STALE_BUILD);
+    render(<DealListClient initial={initial} />);
+
+    const applied = await listProps?.onBulkArchive?.(["d1", "d2"]);
+
+    expect(applied).toBe(false);
+    expect(reportError.mock.calls).toEqual([[{ id: ERROR_IDS.UI_STALE_BUILD }]]);
   });
 
   it("passes no bulk archive handler on the archived view", () => {
