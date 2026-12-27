@@ -75,10 +75,9 @@ export function useDealListActions(): DealListActions {
 
   const unarchive = useCallback(
     async (dealId: string): Promise<boolean> => {
-      const r = await archiveDealAction({ dealId, archived: false }, readCsrfToken()).catch(() => ({
-        ok: false as const,
-        error: { id: ERROR_IDS.UI_ACTION_UNCONFIRMED },
-      }));
+      const r = await settleAction(() =>
+        archiveDealAction({ dealId, archived: false }, readCsrfToken()),
+      );
       if (!r.ok) {
         reportError(r.error);
         return false;
