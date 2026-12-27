@@ -1,7 +1,9 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
+import { CHANGE_FIELD_STAGE_ID } from "@/constants/changeLogFields";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import { deals } from "@/db/schema/deals";
 import { stages } from "@/db/schema/stages";
+import { recordChange } from "@/features/collaboration/changeLog";
 import { can } from "@/features/permissions/can";
 import { flagDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
@@ -36,7 +38,6 @@ function toVisibilitySession(session: PermSetUser): DealVisibilitySession {
 interface Stage1Row {
   id: string;
   pipelineId: string;
-  stageId: string;
   ownerId: string;
   visibilityLevel: "owner" | "group" | "all";
   visibilityGroupId: string | null;
@@ -44,26 +45,51 @@ interface Stage1Row {
   pipelineVisibilityGroupId: string | null;
 }
 
+interface StageMove {
+  dealId: string;
+  pipelineId: string;
+  toStageId: string;
+  actorId: string;
+}
+
 async function applyStageToDeal(
   db: DbOrTx,
-  dealId: string,
-  pipelineId: string,
-  currentStageId: string,
-  toStageId: string,
+  { dealId, pipelineId, toStageId, actorId }: StageMove,
+  signal: AbortSignal,
 ): Promise<BulkRowResult["outcome"]> {
   try {
-    const stageChanged = currentStageId !== toStageId;
-    const updated = await db
-      .update(deals)
-      .set({
-        stageId: toStageId,
-        ...(stageChanged ? { stageEnteredAt: new Date() } : {}),
-        updatedAt: new Date(),
-      })
-      .where(and(eq(deals.id, dealId), isNull(deals.deletedAt), eq(deals.pipelineId, pipelineId)))
-      .returning({ id: deals.id });
+    return await db.transaction(async (tx) => {
+      const [locked] = await tx
+        .select({ stageId: deals.stageId })
+        .from(deals)
+        .where(and(eq(deals.id, dealId), isNull(deals.deletedAt), eq(deals.pipelineId, pipelineId)))
+        .for("no key update");
+      if (locked === undefined) return "errored";
 
-    return updated.length === 0 ? "errored" : "applied";
+      const stageChanged = locked.stageId !== toStageId;
+      await tx
+        .update(deals)
+        .set({
+          stageId: toStageId,
+          ...(stageChanged ? { stageEnteredAt: new Date() } : {}),
+          updatedAt: new Date(),
+        })
+        .where(eq(deals.id, dealId));
+
+      await recordChange(
+        tx,
+        {
+          entityType: "deal",
+          entityId: dealId,
+          field: CHANGE_FIELD_STAGE_ID,
+          oldValue: locked.stageId,
+          newValue: toStageId,
+          actorId,
+        },
+        signal,
+      );
+      return "applied";
+    });
   } catch {
     return "errored";
   }
@@ -107,7 +133,6 @@ export async function bulkUpdateStage(
     SELECT
       d.id,
       d.pipeline_id          AS "pipelineId",
-      d.stage_id             AS "stageId",
       d.owner_id             AS "ownerId",
       d.visibility_level     AS "visibilityLevel",
       d.visibility_group_id  AS "visibilityGroupId",
@@ -158,10 +183,13 @@ export async function bulkUpdateStage(
       dealId,
       outcome: await applyStageToDeal(
         db,
-        dealId,
-        targetStage.pipelineId,
-        row.stageId,
-        input.toStageId,
+        {
+          dealId,
+          pipelineId: targetStage.pipelineId,
+          toStageId: input.toStageId,
+          actorId: session.id,
+        },
+        signal,
       ),
     });
 

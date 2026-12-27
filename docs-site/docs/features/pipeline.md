@@ -104,7 +104,8 @@ Archive view.
 
 Bulk moves require the `bulk.edit` permission, which covers deals only, and each row is then separately checked
 for visibility, target-pipeline compatibility, and edit authority. A row you cannot
-edit is skipped rather than moved.
+edit is skipped rather than moved. Every deal that changes stage gets a line in its
+history, as a single move does.
 
 Bulk archive does not use `bulk.edit`. Each deal goes through the same check as
 archiving a single deal, which needs edit authority over that deal, and deals that
