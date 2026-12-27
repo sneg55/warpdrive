@@ -6,6 +6,7 @@ import type { ColumnDef } from "@/components/data-table/columnModel";
 import { RENDER_WINDOW_STEP, useRenderWindow } from "@/components/data-table/useRenderWindow";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { formatCurrency } from "@/lib/formatCurrency";
+import type { AssignableUser } from "./BulkOwnerControl";
 import { DealListBulkBar } from "./DealListBulkBar";
 import { DealListTableBody } from "./DealListTableBody";
 import { MAX_TITLE_LEN } from "./DealTitleCell";
@@ -22,6 +23,8 @@ export interface DealListProps {
   stages: DealListStage[];
   onBulkStage: (dealIds: string[], toStageId: string) => Promise<boolean>;
   onBulkArchive?: (dealIds: string[]) => Promise<boolean>;
+  onBulkOwner?: (dealIds: string[], ownerId: string) => Promise<boolean>;
+  assignableUsers?: readonly AssignableUser[];
   visibleColumns: readonly ColumnDef[];
   columnsMenu?: React.ReactNode;
   onUnarchive?: (dealId: string) => Promise<boolean>;
@@ -30,9 +33,12 @@ export interface DealListProps {
   currency: string;
 }
 
+const NO_USERS: readonly AssignableUser[] = [];
+
 export function DealList(props: DealListProps) {
   const { pipelineId, rows, total, totalValue, stages, currency } = props;
   const { onBulkStage, onBulkArchive, onUnarchive } = props;
+  const { onBulkOwner, assignableUsers = NO_USERS } = props;
   const { visibleColumns, columnsMenu, empty, filtered = false } = props;
   const { editCell } = useInlineEdit(pipelineId);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -85,6 +91,12 @@ export function DealList(props: DealListProps) {
     if (applied) setSelected(new Set());
   }
 
+  async function confirmBulkOwner(ownerId: string): Promise<void> {
+    if (onBulkOwner === undefined) return;
+    const applied = await onBulkOwner(selectedIds, ownerId);
+    if (applied) setSelected(new Set());
+  }
+
   const bodyColSpan = 1 + visibleColumns.length + (onUnarchive ? 1 : 0);
 
   if (rows.length === 0 && empty !== undefined && !filtered) {
@@ -102,6 +114,8 @@ export function DealList(props: DealListProps) {
           stages={stages}
           onConfirmStage={confirmBulkStage}
           onConfirmArchive={onBulkArchive === undefined ? undefined : confirmBulkArchive}
+          assignableUsers={onBulkOwner === undefined ? NO_USERS : assignableUsers}
+          onConfirmOwner={confirmBulkOwner}
         />
       ) : null}
 

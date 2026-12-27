@@ -96,8 +96,9 @@ filtered result set**, not just the rows currently loaded.
 
 ### Bulk actions
 
-Select rows individually or all at once, then move the selection to another stage or
-archive it from the bulk toolbar. Archive is not offered on the Archive view.
+Select rows individually or all at once, then move the selection to another stage,
+change its owner or archive it from the bulk toolbar. Archive is not offered on the
+Archive view.
 
 ![Bulk selection with the stage picker open](/img/screenshots/pipeline/list-bulk.png)
 
@@ -108,6 +109,14 @@ edit is skipped rather than moved.
 Bulk archive does not use `bulk.edit`. Each deal goes through the same check as
 archiving a single deal, which needs edit authority over that deal, and deals that
 fail it are skipped.
+
+Changing the owner does not use `bulk.edit` either. Each deal goes through the same
+check as changing its owner on the deal page, which needs `deal.edit` and
+`deal.changeOwner` for that deal. Deals that fail it keep their owner, and a message
+says so. Only the owner changes, and every changed deal gets a line in its history.
+Won and lost deals on the Archive view can change owner too. If the new owner has been
+deactivated, nothing changes. People whose permission set has no `deal.changeOwner`
+right do not see the control.
 
 ## Archive
 

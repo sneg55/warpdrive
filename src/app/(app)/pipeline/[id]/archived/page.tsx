@@ -3,6 +3,7 @@ import { cache } from "react";
 import { STRINGS } from "@/constants/strings";
 import { DealListClient } from "@/features/deals/DealListClient";
 import { loadDealListPageData } from "@/features/deals/dealListPageData";
+import { mayChangeSomeDealOwner } from "@/features/deals/mayChangeSomeDealOwner";
 import { entityTitle } from "@/features/navigation/pageTitle";
 import { resolveVisiblePipeline } from "@/features/navigation/resolvePipeline";
 import { canManagePipelines } from "@/features/pipelines/canManagePipelines";
@@ -69,6 +70,7 @@ export default async function PipelineArchivedPage({
           refLabels: list.refLabels,
           baseCurrency,
           canManagePipelines: canManagePipelines(ctx.actor),
+          canChangeOwner: mayChangeSomeDealOwner(ctx.actor),
           initialView,
           unfilteredTotal,
         }}

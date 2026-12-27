@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ERROR_IDS } from "@/constants/errorIds";
+import { BULK_OWNER_FAILURE } from "@/features/deals/bulkOwnerCopy";
 import { actionErrorContent } from "./actionError";
 
 describe("actionErrorContent", () => {
@@ -49,6 +50,19 @@ describe("actionErrorContent", () => {
     const content = actionErrorContent(ERROR_IDS.UI_ACTION_UNCONFIRMED);
     expect(content.title).not.toBe("Couldn't complete that action");
     expect(content.title).toMatch(/confirm/i);
+  });
+
+  it("tells a partial owner change apart from one that changed nothing", () => {
+    const partial = actionErrorContent(ERROR_IDS.DEAL_BULK_OWNER_PARTIAL);
+    const none = actionErrorContent(ERROR_IDS.DEAL_BULK_OWNER_NONE);
+    expect(partial.body).toContain("The rest now belong to the new owner");
+    expect(none.title).toBe("No deal changed owner");
+    expect(none.body).not.toContain("The rest");
+  });
+
+  it("explains an owner change refused because the new owner was deactivated", () => {
+    const content = actionErrorContent(ERROR_IDS.USER_NOT_FOUND, BULK_OWNER_FAILURE);
+    expect(content.body).toMatch(/no longer active, so no deal changed owner/);
   });
 
   it("names the missing flag for a permission denial", () => {

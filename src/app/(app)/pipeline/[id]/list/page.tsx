@@ -3,6 +3,7 @@ import { cache } from "react";
 import { STRINGS } from "@/constants/strings";
 import { DealListClient } from "@/features/deals/DealListClient";
 import { loadDealListPageData } from "@/features/deals/dealListPageData";
+import { mayChangeSomeDealOwner } from "@/features/deals/mayChangeSomeDealOwner";
 import { wonDealsDrillDownSeed } from "@/features/deals/wonDealsDrillDown";
 import { entityTitle } from "@/features/navigation/pageTitle";
 import { resolveVisiblePipeline } from "@/features/navigation/resolvePipeline";
@@ -78,6 +79,7 @@ export default async function PipelineListPage({
           refLabels: list.refLabels,
           baseCurrency,
           canManagePipelines: canManagePipelines(ctx.actor),
+          canChangeOwner: mayChangeSomeDealOwner(ctx.actor),
           initialView,
           fromDrillDown: drillDownView !== null,
           unfilteredTotal,

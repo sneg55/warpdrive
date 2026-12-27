@@ -77,6 +77,11 @@ export const bulkStageInput = z.object({
   toStageId: z.string().uuid(),
 });
 
+export const bulkOwnerInput = z.object({
+  dealIds: z.array(z.string().uuid()).min(1).max(500),
+  ownerId: z.string().uuid(),
+});
+
 export const changeStageInput = z.object({
   dealId: z.string().uuid(),
   toStageId: z.string().uuid(),
@@ -99,6 +104,7 @@ export type DealCreateParsed = z.output<typeof dealCreateInput>;
 export type DealUpdateInput = z.infer<typeof dealUpdateInput>;
 export type DealMoveInput = z.infer<typeof dealMoveInput>;
 export type BulkStageInput = z.infer<typeof bulkStageInput>;
+export type BulkOwnerInput = z.infer<typeof bulkOwnerInput>;
 export type ChangeStageInput = z.infer<typeof changeStageInput>;
 export type ChangeOwnerInput = z.infer<typeof changeOwnerInput>;
 export type DeleteDealInput = z.infer<typeof deleteDealInput>;

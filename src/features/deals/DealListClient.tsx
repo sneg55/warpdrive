@@ -44,7 +44,14 @@ type PipelineOption = { id: string; name: string; stages: Array<{ id: string; na
 
 type InitialData = Omit<
   DealListProps,
-  "onBulkStage" | "onBulkArchive" | "onUnarchive" | "visibleColumns" | "columnsMenu" | "currency"
+  | "onBulkStage"
+  | "onBulkArchive"
+  | "onBulkOwner"
+  | "assignableUsers"
+  | "onUnarchive"
+  | "visibleColumns"
+  | "columnsMenu"
+  | "currency"
 > & {
   pipelines: PipelineOption[];
   baseCurrency: string;
@@ -52,6 +59,7 @@ type InitialData = Omit<
   customFieldDefs?: CustomFieldDef[];
   refLabels?: CustomFieldRefLabels;
   canManagePipelines?: boolean;
+  canChangeOwner?: boolean;
   initialView?: BoardViewState;
   fromDrillDown?: boolean;
   unfilteredTotal?: number;
@@ -92,6 +100,11 @@ export function DealListClient({
   const currency = baseCurrency;
   const actions = useDealListActions();
   const utils = trpc.useUtils();
+  const canChangeOwner = initial.canChangeOwner === true;
+  const assignableUsers = trpc.identity.assignableUsers.useQuery(undefined, {
+    enabled: canChangeOwner,
+    staleTime: 30_000,
+  }).data;
   const view = useBoardView(initial.initialView, { fromDrillDown: initial.fromDrillDown });
   const { ownerId: selectedOwnerId, savedFilter, conditions: inlineDefinition } = view;
   const {
@@ -246,6 +259,8 @@ export function DealListClient({
           currency={currency}
           onBulkStage={actions.bulkStage}
           onBulkArchive={variant === "archived" ? undefined : actions.bulkArchive}
+          onBulkOwner={canChangeOwner ? actions.bulkOwner : undefined}
+          assignableUsers={assignableUsers}
           onUnarchive={variant === "archived" ? actions.unarchive : undefined}
           filtered={emptiedByFilter}
           empty={
