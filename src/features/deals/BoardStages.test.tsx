@@ -70,6 +70,7 @@ function renderStages(cards: BoardCard[]): void {
             { id: PIPE, name: "Demo", stages: STAGES.map((s) => ({ id: s.id, name: s.name })) },
           ]}
           baseCurrency="USD"
+          stageAddDealEnabled
         />
       </DndContext>
     </QueryClientProvider>,

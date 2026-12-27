@@ -20,5 +20,6 @@ export interface BoardProps {
   initialView?: BoardViewState;
   serverNow: Date;
   canManagePipelines?: boolean;
+  stageAddDealEnabled?: boolean | undefined;
   lostReasonPolicy?: LostReasonPolicy;
 }

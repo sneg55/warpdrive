@@ -2,6 +2,12 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.49.0 - 2026-12-27
+
+### Added
+
+- **deals**: let a company hide the + Deal button in stage columns
+
 ## 2.48.2 - 2026-12-27
 
 ### Fixed

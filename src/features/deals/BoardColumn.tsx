@@ -67,12 +67,13 @@ export interface BoardColumnProps {
   pipelineId: string;
   pipelines: Array<{ id: string; name: string; stages: Array<{ id: string; name: string }> }>;
   baseCurrency: string;
+  stageAddDealEnabled: boolean;
 }
 
 export function BoardColumn(props: BoardColumnProps): React.ReactNode {
   const { stageId, stageName, order, rottingDays, cards, dealCount, totalValue, density, now } =
     props;
-  const { pipelineId, pipelines, baseCurrency } = props;
+  const { pipelineId, pipelines, baseCurrency, stageAddDealEnabled } = props;
   const { setNodeRef, isOver } = useDroppable({ id: stageId });
   const accent = accentForOrder(order);
   const [collapsed, setCollapsed] = useState(false);
@@ -99,6 +100,7 @@ export function BoardColumn(props: BoardColumnProps): React.ReactNode {
             pipelines={pipelines}
             baseCurrency={baseCurrency}
             collapsed={collapsed}
+            stageAddDealEnabled={stageAddDealEnabled}
             onToggleCollapse={() => setCollapsed((v) => !v)}
           />
         </div>
@@ -142,12 +144,14 @@ export function BoardColumn(props: BoardColumnProps): React.ReactNode {
             ))}
           </ul>
 
-          <StageAddButton
-            pipelineId={pipelineId}
-            stageId={stageId}
-            pipelines={pipelines}
-            baseCurrency={baseCurrency}
-          />
+          {stageAddDealEnabled && (
+            <StageAddButton
+              pipelineId={pipelineId}
+              stageId={stageId}
+              pipelines={pipelines}
+              baseCurrency={baseCurrency}
+            />
+          )}
         </>
       )}
     </section>

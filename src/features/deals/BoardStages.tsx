@@ -15,6 +15,7 @@ interface BoardStagesProps {
   pipelineId: string;
   pipelines: BoardProps["pipelines"];
   baseCurrency: string;
+  stageAddDealEnabled: boolean;
 }
 
 export function BoardStages({
@@ -26,6 +27,7 @@ export function BoardStages({
   pipelineId,
   pipelines,
   baseCurrency,
+  stageAddDealEnabled,
 }: BoardStagesProps): React.ReactNode {
   return (
     <ul
@@ -61,6 +63,7 @@ export function BoardStages({
               pipelineId={pipelineId}
               pipelines={pipelines}
               baseCurrency={baseCurrency}
+              stageAddDealEnabled={stageAddDealEnabled}
             />
           </li>
         );

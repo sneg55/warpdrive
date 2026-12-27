@@ -62,6 +62,13 @@ by default. When it is off:
 `/settings/company/pipelines` lists pipelines. Stages are edited from the pipeline
 itself, at `/pipeline/[id]/edit`. See [Pipeline](../features/pipeline.md).
 
+The **Add deals from any stage** switch on the pipelines settings page shows or hides
+the add controls in the board's stage columns, for everyone. It is on by default. When it
+is off, the **+ Deal** button at the bottom of each column and **Add deal to this stage**
+in the column menu are hidden. The **+ Deal** button at the top of the board stays.
+Administrators can change it, and so can users who hold both `permissions.manage` and
+`pipeline.manage`.
+
 On the stage editor you can reorder stages by dragging them. Deleting a stage that
 holds deals asks where those deals should go: the dialog shows the deal count and a
 **Move deals to** picker listing the other stages, and the deals are moved when you

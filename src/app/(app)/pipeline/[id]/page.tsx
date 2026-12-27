@@ -13,6 +13,7 @@ import { resolveVisiblePipeline } from "@/features/navigation/resolvePipeline";
 import { timed, timingRoute } from "@/features/observability/serverTiming";
 import { canManagePipelines } from "@/features/pipelines/canManagePipelines";
 import { readBaseCurrency } from "@/features/settings/readBaseCurrency";
+import { isStageAddDealOn } from "@/features/settings/readStageAddDeal";
 import { createContext } from "@/server/trpc/context";
 import { createCaller } from "@/server/trpc/root";
 
@@ -65,6 +66,7 @@ export default async function PipelineBoardPage({
       prefsPromise,
       viewPromise,
       readLostReasonPolicy(db, AbortSignal.timeout(8000)),
+      isStageAddDealOn(db, AbortSignal.timeout(8000)),
     ]);
   });
   void boardData.catch(() => {});
@@ -77,7 +79,8 @@ export default async function PipelineBoardPage({
 
   const pipeline = resolveVisiblePipeline(pipelines, id);
 
-  const [board, baseCurrency, prefs, initialView, lostReasonPolicy] = await boardData;
+  const [board, baseCurrency, prefs, initialView, lostReasonPolicy, stageAddDealEnabled] =
+    await boardData;
 
   return (
     <main aria-label={`Board ${pipeline.name}`} className="h-full">
@@ -102,6 +105,7 @@ export default async function PipelineBoardPage({
         initialView={initialView}
         canManagePipelines={canManagePipelines(actor)}
         lostReasonPolicy={lostReasonPolicy}
+        stageAddDealEnabled={stageAddDealEnabled}
       />
     </main>
   );

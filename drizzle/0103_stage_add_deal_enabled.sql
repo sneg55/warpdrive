@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "stage_add_deal_enabled" boolean DEFAULT true NOT NULL;

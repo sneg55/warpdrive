@@ -25,6 +25,7 @@ function renderMenu(overrides?: Partial<Parameters<typeof StageColumnMenu>[0]>) 
         baseCurrency="USD"
         collapsed={false}
         onToggleCollapse={onToggleCollapse}
+        stageAddDealEnabled
         {...overrides}
       />
     </QueryClientProvider>,

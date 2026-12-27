@@ -209,6 +209,9 @@ export const SETTINGS_STRINGS = {
   schedulerEnabled: "Meeting scheduler",
   schedulerEnabledHelp:
     "When off, nobody can create or share booking links, and the links people already have stop working. Meetings that are already booked stay, and invitees can still cancel them.",
+  stageAddDeal: "Add deals from any stage",
+  stageAddDealHelp:
+    "Shows a + Deal button in every stage column on the board. When it is off, deals are added with the + Deal button at the top of the page.",
   addLabel: "Add label",
   labelName: "Label name",
   color: "Color",

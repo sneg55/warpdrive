@@ -43,7 +43,7 @@ export type { BoardProps } from "./boardTypes";
 
 export function Board(props: BoardProps): React.ReactNode {
   const { pipelineId, selfActorId, stages, cards, pipelines, density, baseCurrency } = props;
-  const { serverNow } = props;
+  const { serverNow, stageAddDealEnabled = true } = props;
   const { move } = useDealMove(pipelineId);
   const { close } = useDealClose(pipelineId);
   useBoardRealtime(pipelineId, selfActorId);
@@ -215,6 +215,7 @@ export function Board(props: BoardProps): React.ReactNode {
             pipelineId={pipelineId}
             pipelines={pipelines}
             baseCurrency={baseCurrency}
+            stageAddDealEnabled={stageAddDealEnabled}
           />
         )}
 

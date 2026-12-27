@@ -26,11 +26,12 @@ export interface StageColumnMenuProps {
   baseCurrency: string;
   collapsed: boolean;
   onToggleCollapse: () => void;
+  stageAddDealEnabled: boolean;
 }
 
 export function StageColumnMenu(props: StageColumnMenuProps): React.ReactNode {
   const { pipelineId, stageId, stageName, pipelines, baseCurrency } = props;
-  const { collapsed, onToggleCollapse } = props;
+  const { collapsed, onToggleCollapse, stageAddDealEnabled } = props;
   const triggerLabel = `Stage actions: ${stageName}`;
   const qc = useQueryClient();
   const [addOpen, setAddOpen] = useState(false);
@@ -46,9 +47,11 @@ export function StageColumnMenu(props: StageColumnMenuProps): React.ReactNode {
           <Ellipsis aria-hidden="true" className="h-4 w-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-52">
-          <DropdownMenuItem onSelect={() => setAddOpen(true)}>
-            Add deal to this stage
-          </DropdownMenuItem>
+          {stageAddDealEnabled && (
+            <DropdownMenuItem onSelect={() => setAddOpen(true)}>
+              Add deal to this stage
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem asChild>
             <Link href={`/pipeline/${pipelineId}/edit`}>Edit pipeline stages</Link>
           </DropdownMenuItem>

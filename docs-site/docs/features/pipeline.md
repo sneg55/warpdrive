@@ -131,7 +131,8 @@ and lost deals appear together here.
 ## Creating deals
 
 `+ Deal` opens the Add deal dialog. A stage's own add control does the same thing with
-that stage preselected.
+that stage preselected. A company setting can
+[hide the stage controls](../administration/company-settings.md#pipelines).
 
 ![The Add deal dialog, with the contact autocomplete open](/img/screenshots/pipeline/add-deal.png)
 

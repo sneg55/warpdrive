@@ -51,6 +51,7 @@ export const settings = pgTable(
     emailTrackingDefaultEnabled: boolean("email_tracking_default_enabled").notNull().default(false),
     requireLostReason: boolean("require_lost_reason").notNull().default(false),
     schedulerEnabled: boolean("scheduler_enabled").notNull().default(true),
+    stageAddDealEnabled: boolean("stage_add_deal_enabled").notNull().default(true),
     bootstrappedAt: timestamp("bootstrapped_at", { withTimezone: true }),
     setupMarkedSteps: jsonb("setup_marked_steps")
       .$type<MarkedSetupSteps>()
