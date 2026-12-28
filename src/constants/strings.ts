@@ -52,8 +52,12 @@ export const STRINGS = {
     nameLabel: "Name",
     add: "Add",
     cancel: "Cancel",
-    mergeKeeps:
+    mergeKeepsPerson:
       "Emails, phones and labels are combined. Other details fill only what is empty on the survivor.",
+    mergeKeepsOrg: "Labels are combined. Other details fill only what is empty on the survivor.",
+    mergeLabelLimit: (max: number) =>
+      `These records have more than ${max} labels between them. Remove some labels, then merge again.`,
+    mergeFailed: (errorId: string) => `Could not merge (${errorId})`,
     timelineHeading: "Contacts timeline",
     timelineEmpty: "No recent contact activity.",
   },

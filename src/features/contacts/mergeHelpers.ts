@@ -18,7 +18,8 @@ import { can } from "@/features/permissions/can";
 import { canSee } from "@/features/permissions/canSee";
 import type { PermSetUser } from "@/features/permissions/effective";
 import type { VisiblePersonOrOrg } from "@/features/permissions/types";
-import { err, ok, type Result } from "@/types/result";
+import { err, type Result } from "@/types/result";
+import { checkCombinedLabelLimit } from "./mergeLabels";
 import { repointOrgRefs, repointPersonRefs } from "./mergeRepointRefs";
 
 export type MergeArgs = {
@@ -51,8 +52,8 @@ function toVisible(kind: "person" | "organization", row: VisibleFields): Visible
 export function gateMerge(
   actor: PermSetUser,
   kind: "person" | "organization",
-  survivor: VisibleFields,
-  merged: VisibleFields,
+  survivor: VisibleFields & { labels: string[] },
+  merged: VisibleFields & { labels: string[] },
   args: MergeArgs,
 ): Result<true, AppError> {
   const visS = toVisible(kind, survivor);
@@ -63,7 +64,7 @@ export function gateMerge(
   if (can(actor, "contact.merge", visS) === false || can(actor, "contact.merge", visM) === false) {
     return err(new AppError(ERROR_IDS.CONTACT_MERGE_FORBIDDEN, "forbidden", args));
   }
-  return ok(true);
+  return checkCombinedLabelLimit(survivor.labels, merged.labels);
 }
 
 export async function repointPersonFks(

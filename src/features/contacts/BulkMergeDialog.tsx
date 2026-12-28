@@ -3,9 +3,9 @@ import type React from "react";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, type SelectOption } from "@/components/ui/Select";
-import { STRINGS } from "@/constants/strings";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { mergeOrgsAction, mergePersonsAction } from "./actions";
+import { mergeFailureText, mergeKeepsText } from "./mergeMessages";
 
 type Record = { id: string; name: string };
 
@@ -39,7 +39,7 @@ export function BulkMergeDialog({
       const result =
         kind === "org" ? await mergeOrgsAction(args, csrf) : await mergePersonsAction(args, csrf);
       if (!result.ok) {
-        setError(`Could not merge (${result.error.id})`);
+        setError(mergeFailureText(result.error.id));
         return;
       }
       onMerged(survivorId);
@@ -62,7 +62,7 @@ export function BulkMergeDialog({
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">
             Choose which record to keep. The other is merged into it and removed.{" "}
-            {STRINGS.contacts.mergeKeeps}
+            {mergeKeepsText(kind)}
           </p>
           <div className="space-y-1">
             <span className="block text-sm font-medium">Survivor</span>

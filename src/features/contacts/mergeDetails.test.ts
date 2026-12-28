@@ -134,6 +134,21 @@ it("does not blank a value because the merged organization cleared it", async ()
   });
 });
 
+it("does not make a record refer to itself through a custom field", async () => {
+  await withTestDb(async (db) => {
+    const actor = adminActor((await seedUser(db)).id);
+    const survivorId = await seedOrg(db, actor.id, {});
+    const mergedId = await seedOrg(db, actor.id, {
+      name: "Acme Inc",
+      customFields: { parent_org: survivorId, tier: "Gold" },
+    });
+    const args = { survivorId, mergedId, fieldChoices: {} };
+    const result = await mergeOrgs(db, actor, args, signal);
+    expect(result).toMatchObject({ ok: true, value: { customFields: { tier: "Gold" } } });
+    if (result.ok) expect(result.value.customFields).not.toHaveProperty("parent_org");
+  });
+});
+
 it("finds the survivor by a label only the merged organization had", async () => {
   await withTestDb(async (db) => {
     const actor = adminActor((await seedUser(db)).id);

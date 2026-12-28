@@ -2,6 +2,8 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { ERROR_IDS } from "@/constants/errorIds";
+import type { ActionResult } from "@/types/actionResult";
 
 beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn();
@@ -33,7 +35,9 @@ vi.mock("@/lib/trpc-client", () => ({
 }));
 
 const { mergeOrgsAction, mergePersonsAction } = vi.hoisted(() => ({
-  mergeOrgsAction: vi.fn(() => Promise.resolve({ ok: true as const, value: { id: "o1" } })),
+  mergeOrgsAction: vi.fn(
+    (): Promise<ActionResult<{ id: string }>> => Promise.resolve({ ok: true, value: { id: "o1" } }),
+  ),
   mergePersonsAction: vi.fn(() => Promise.resolve({ ok: true as const, value: { id: "p1" } })),
 }));
 vi.mock("./actions", () => ({ mergeOrgsAction, mergePersonsAction }));
@@ -96,6 +100,23 @@ describe("MergeDialog", () => {
       ),
     );
     await vi.waitFor(() => expect(onMerged).toHaveBeenCalledWith("p2"));
+  });
+
+  it("says to remove labels when the two records have too many", async () => {
+    mergeOrgsAction.mockResolvedValueOnce({
+      ok: false,
+      error: { id: ERROR_IDS.CONTACT_MERGE_LABEL_LIMIT },
+    });
+    render(<MergeDialog kind="org" current={{ id: "o1", name: "Acme" }} onMerged={() => {}} />);
+    pick("Merge with", "Globex");
+    pick("Survivor", "Acme");
+    fireEvent.click(screen.getByRole("button", { name: "Merge" }));
+    expect(await screen.findByText(/more than 24 labels between them/)).toBeInTheDocument();
+  });
+
+  it("does not mention emails or phones for organizations", () => {
+    render(<MergeDialog kind="org" current={{ id: "o1", name: "Acme" }} onMerged={() => {}} />);
+    expect(screen.queryByText(/Emails, phones/)).toBeNull();
   });
 
   it("sits on a card surface with token-coloured labels", () => {

@@ -3,6 +3,7 @@ import { isCustomFieldValueEmpty } from "@/features/custom-fields/valueEmpty";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { assertReferenceVisible, visibilitySessionOf } from "@/features/permissions/referenceCheck";
 import type { Tx } from "./mergeHelpers";
+import { combineLabels } from "./mergeLabels";
 
 type Details = Record<string, unknown>;
 
@@ -22,14 +23,16 @@ function fillBlanks<T extends Details>(kept: T, merged: T): T {
   return { ...kept, ...Object.fromEntries(filled) };
 }
 
-function combineLabels(kept: string[], merged: string[]): string[] {
-  const names = new Set(kept.map((name) => name.toLowerCase()));
-  return [...kept, ...merged.filter((name) => !names.has(name.toLowerCase()))];
+function withoutReferencesTo(ids: string[], values: Details): Details {
+  return Object.fromEntries(
+    Object.entries(values).filter(([, value]) => typeof value !== "string" || !ids.includes(value)),
+  );
 }
 
 function sharedDetails(kept: Person | Organization, merged: Person | Organization) {
+  const offered = withoutReferencesTo([kept.id, merged.id], merged.customFields as Details);
   return {
-    customFields: fillBlanks(kept.customFields as Details, merged.customFields as Details),
+    customFields: fillBlanks(kept.customFields as Details, offered),
     labels: combineLabels(kept.labels, merged.labels),
   };
 }
