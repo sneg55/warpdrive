@@ -2,6 +2,12 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.49.1 - 2026-12-28
+
+### Fixed
+
+- **contacts**: keep the merged record's details when the survivor has none
+
 ## 2.49.0 - 2026-12-27
 
 ### Added

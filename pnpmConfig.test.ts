@@ -7,9 +7,6 @@ const pkg = JSON.parse(read("./package.json")) as { packageManager?: string; pnp
 const workspacePath = new URL("./pnpm-workspace.yaml", import.meta.url);
 const workspace = existsSync(workspacePath) ? readFileSync(workspacePath, "utf8") : "";
 const dockerfile = read("./Dockerfile");
-const workflowPath = new URL("./.github/workflows/deploy.yml", import.meta.url);
-const hasWorkflow = existsSync(workflowPath);
-const workflow = hasWorkflow ? readFileSync(workflowPath, "utf8") : "";
 
 const PINNED_PNPM = /^pnpm@(\d+\.\d+\.\d+)$/;
 
@@ -54,19 +51,5 @@ describe("pnpm configuration", () => {
   ])("gives %s its own workspace root so pnpm there never adopts the app's settings", (dir) => {
     const own = read(`./${dir}/pnpm-workspace.yaml`);
     expect(own).toMatch(/^packages:\n {2}- "\."$/m);
-  });
-
-  it.skipIf(!hasWorkflow)("sets up the same pnpm version in CI as package.json pins", () => {
-    const versions = [
-      ...workflow.matchAll(/pnpm\/action-setup@v\d+\n\s+with:\n\s+version: (\S+)/g),
-    ];
-    expect(versions.length).toBeGreaterThan(0);
-    for (const [, version] of versions) expect(version).toBe(pinnedVersion());
-  });
-
-  it.skipIf(!hasWorkflow)("uses a pnpm/action-setup major that can install pnpm 12", () => {
-    const majors = [...workflow.matchAll(/pnpm\/action-setup@v(\d+)/g)].map(([, m]) => Number(m));
-    expect(majors.length).toBeGreaterThan(0);
-    for (const major of majors) expect(major).toBeGreaterThanOrEqual(6);
   });
 });

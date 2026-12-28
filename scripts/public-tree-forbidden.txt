@@ -30,3 +30,5 @@ scripts/oss-changelog.sh
 scripts/oss-changelog.test.sh
 scripts/oss-coauthors.sh
 scripts/oss-coauthors.test.sh
+scripts/ci
+.github/workflows/runner-image.yml

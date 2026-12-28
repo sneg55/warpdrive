@@ -59,8 +59,51 @@ describe.skipIf(!hasDeployWorkflow)("deploy workflow", () => {
     const checks = job("checks");
     expect(checks).toMatch(/command: pnpm lint\b/);
     expect(checks).toMatch(/command: pnpm typecheck\b/);
-    expect(checks).toMatch(/command: pnpm test:unit$/m);
     expect(checks).toMatch(/run: \$\{\{ matrix\.command \}\}/);
+  });
+
+  it("splits the unit suite over every shard exactly once, so no test file is dropped", () => {
+    const shards = [...job("checks").matchAll(/command: pnpm test:unit --shard=(\d+)\/(\d+)$/gm)];
+    const total = shards.length;
+    expect(total).toBeGreaterThan(1);
+    expect(shards.map(([, index]) => Number(index)).sort((a, b) => a - b)).toEqual(
+      Array.from({ length: total }, (_, i) => i + 1),
+    );
+    for (const [, , of] of shards) expect(Number(of)).toBe(total);
+  });
+
+  it("looks for an already tested tree only on a push to main", () => {
+    expect(job("tree")).toMatch(
+      /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'$/m,
+    );
+  });
+
+  it("falls back to running the checks when the tested tree lookup fails", () => {
+    expect(job("tree")).toMatch(/continue-on-error: true/);
+    expect(job("checks")).toMatch(/if: .*!cancelled\(\)/);
+    expect(job("checks")).toMatch(/needs\.tree\.outputs\.tested != 'true'/);
+  });
+
+  it("accepts skipped checks only when the tree was already tested", () => {
+    const test = job("test");
+    expect(test).toMatch(/needs\.tree\.outputs\.tested/);
+    expect(test).toMatch(
+      /test "\$CHECKS_RESULT" = success \|\| \{ test "\$CHECKS_RESULT" = skipped && test "\$TREE_TESTED" = true; \}$/m,
+    );
+  });
+
+  it("records the tested tree only for a pull request, and only after the checks are required", () => {
+    const test = job("test");
+    expect(test.match(/if: github\.event_name == 'pull_request'$/gm)).toHaveLength(3);
+    expect(test.indexOf("Require every check to pass")).toBeLessThan(
+      test.indexOf("upload-artifact"),
+    );
+  });
+
+  it("builds on the test result itself, since a skipped check upstream would skip the build too", () => {
+    const build = job("build");
+    expect(build).toMatch(/if: .*!cancelled\(\)/);
+    expect(build).toMatch(/needs\.test\.result == 'success'/);
   });
 
   it("runs the OSS publish guard, which nothing ran and which sat red because of it", () => {
@@ -83,6 +126,20 @@ describe.skipIf(!hasDeployWorkflow)("deploy workflow", () => {
     expect(job("checks")).toMatch(/&& bash scripts\/pre-commit-secrets\.test\.sh && /);
   });
 
+  it("runs the checks on the pool whose image already holds Node, pnpm and the packages", () => {
+    const checks = job("checks");
+    expect(checks).toMatch(/runs-on: warpdrive-checks$/m);
+    expect(checks).not.toMatch(/setup-node|action-setup/);
+  });
+
+  it("unpacks the image's store before installing, and still downloads what a changed lockfile adds", () => {
+    const checks = job("checks");
+    const unpack = checks.indexOf("tar -xf /opt/warm/store.tar");
+    const install = checks.indexOf("pnpm install --frozen-lockfile --prefer-offline");
+    expect(unpack).toBeGreaterThan(-1);
+    expect(install).toBeGreaterThan(unpack);
+  });
+
   it("runs the checks side by side, so the gate takes as long as its slowest check and not their sum", () => {
     expect(job("checks")).toMatch(/^ {6}matrix:$/m);
   });
@@ -97,7 +154,7 @@ describe.skipIf(!hasDeployWorkflow)("deploy workflow", () => {
 
   it("fails the test job when a check fails, since a job skipped by a failed need reads as a pass", () => {
     const test = job("test");
-    expect(test).toMatch(/needs: checks/);
+    expect(test).toMatch(/needs: \[tree, checks\]/);
     expect(test).toMatch(/if: .*!cancelled\(\)/);
     expect(test).toMatch(/needs\.checks\.result/);
   });
