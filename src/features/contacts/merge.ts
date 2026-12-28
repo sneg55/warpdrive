@@ -12,6 +12,7 @@ import { repointMappings } from "@/features/import/repointMappings";
 import { enqueueDealSearchRefreshForPersons } from "@/features/intercom/dealSearch/enqueue";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { err, ok, type Result } from "@/types/result";
+import { orgDetailsAfterMerge, personDetailsAfterMerge } from "./mergeDetails";
 import {
   fieldChoicesSchema,
   gateMerge,
@@ -57,18 +58,30 @@ export async function mergePersons(
     await repointPersonFks(tx, args.survivorId, args.mergedId);
     await repointMappings(tx, "person", args.survivorId, args.mergedId, signal);
 
-    const emails = [...survivor.emails, ...merged.emails].map((e) => ({
+    const [kept = survivor] = await tx
+      .select()
+      .from(persons)
+      .where(eq(persons.id, args.survivorId))
+      .for("no key update");
+    const details = await personDetailsAfterMerge(tx, actor, kept, merged, signal);
+    const emails = [...kept.emails, ...merged.emails].map((e) => ({
       ...e,
       primary: e.primary === true,
     }));
-    const phones = [...survivor.phones, ...merged.phones].map((p) => ({
+    const phones = [...kept.phones, ...merged.phones].map((p) => ({
       ...p,
       primary: p.primary === true,
     }));
 
     const [updated] = await tx
       .update(persons)
-      .set({ ...choices, emails, phones, primaryEmail: derivePrimaryEmail(emails) })
+      .set({
+        ...details,
+        ...choices,
+        emails,
+        phones,
+        primaryEmail: derivePrimaryEmail(emails),
+      })
       .where(eq(persons.id, args.survivorId))
       .returning();
     if (updated === undefined) {
@@ -81,7 +94,7 @@ export async function mergePersons(
       {
         personId: updated.id,
         person: toVisibleRecord(updated),
-        addresses: addedAddresses(survivor.emails, updated.emails),
+        addresses: addedAddresses(kept.emails, updated.emails),
       },
       signal,
     );
@@ -135,9 +148,14 @@ export async function mergeOrgs(
     await repointOrgFks(tx, args.survivorId, args.mergedId);
     await repointMappings(tx, "organization", args.survivorId, args.mergedId, signal);
 
+    const [kept = survivor] = await tx
+      .select()
+      .from(organizations)
+      .where(eq(organizations.id, args.survivorId))
+      .for("no key update");
     const [updated] = await tx
       .update(organizations)
-      .set({ ...choices, updatedAt: new Date() })
+      .set({ ...orgDetailsAfterMerge(kept, merged), ...choices, updatedAt: new Date() })
       .where(eq(organizations.id, args.survivorId))
       .returning();
     if (updated === undefined) {

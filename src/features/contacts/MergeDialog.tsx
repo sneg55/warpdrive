@@ -6,6 +6,7 @@ import { Select, type SelectOption } from "@/components/ui/Select";
 import { trpc } from "@/lib/trpc-client";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { mergeOrgsAction, mergePersonsAction } from "./actions";
+import { mergeFailureText, mergeKeepsText } from "./mergeMessages";
 
 const SELECT_A_RECORD_LABEL = "Select a record";
 const SELECT_THE_SURVIVOR_LABEL = "Select the survivor";
@@ -50,7 +51,7 @@ export function MergeDialog({
       const result =
         kind === "org" ? await mergeOrgsAction(args, csrf) : await mergePersonsAction(args, csrf);
       if (!result.ok) {
-        setError(`Could not merge (${result.error.id})`);
+        setError(mergeFailureText(result.error.id));
         return;
       }
       onMerged(survivorId);
@@ -93,6 +94,8 @@ export function MergeDialog({
           />
         </div>
       </div>
+
+      <p className="text-sm text-muted-foreground">{mergeKeepsText(kind)}</p>
 
       {error !== null && <p className="text-sm text-red-600">{error}</p>}
 

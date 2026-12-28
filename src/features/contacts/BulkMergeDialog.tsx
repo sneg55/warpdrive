@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, type SelectOption } from "@/components/ui/Select";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { mergeOrgsAction, mergePersonsAction } from "./actions";
+import { mergeFailureText, mergeKeepsText } from "./mergeMessages";
 
 type Record = { id: string; name: string };
 
@@ -38,7 +39,7 @@ export function BulkMergeDialog({
       const result =
         kind === "org" ? await mergeOrgsAction(args, csrf) : await mergePersonsAction(args, csrf);
       if (!result.ok) {
-        setError(`Could not merge (${result.error.id})`);
+        setError(mergeFailureText(result.error.id));
         return;
       }
       onMerged(survivorId);
@@ -60,7 +61,8 @@ export function BulkMergeDialog({
         </DialogHeader>
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">
-            Choose which record to keep. The other is merged into it and removed.
+            Choose which record to keep. The other is merged into it and removed.{" "}
+            {mergeKeepsText(kind)}
           </p>
           <div className="space-y-1">
             <span className="block text-sm font-medium">Survivor</span>

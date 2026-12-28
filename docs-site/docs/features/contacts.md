@@ -43,6 +43,11 @@ record to merge with and which of the two survives. In the People and Organizati
 lists, select exactly two records and choose **Merge duplicates**, then pick the
 survivor.
 
+Labels, emails and phones of both are combined. If the two records have more than 24
+different labels between them, remove some before merging. Other details, custom fields included,
+stay as they are on the survivor, and the empty ones are filled from the other record. A
+person without an organization takes over the other person's, if you can see it.
+
 ## Linking
 
 A person can belong to one organization. When setting it, existing organizations are
