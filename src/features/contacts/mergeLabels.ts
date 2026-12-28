@@ -7,11 +7,19 @@ export function combineLabels(kept: string[], merged: string[]): string[] {
   return [...kept, ...merged.filter((name) => !names.has(name.toLowerCase()))];
 }
 
-export function checkCombinedLabelLimit(kept: string[], merged: string[]): Result<true, AppError> {
+type LabelLimitErrorId =
+  | typeof ERROR_IDS.CONTACT_MERGE_LABEL_LIMIT
+  | typeof ERROR_IDS.DEAL_MERGE_LABEL_LIMIT;
+
+export function checkCombinedLabelLimit(
+  kept: string[],
+  merged: string[],
+  errorId: LabelLimitErrorId = ERROR_IDS.CONTACT_MERGE_LABEL_LIMIT,
+): Result<true, AppError> {
   const count = combineLabels(kept, merged).length;
   if (count <= LABELS_PER_ENTITY_MAX) return ok(true);
   return err(
-    new AppError(ERROR_IDS.CONTACT_MERGE_LABEL_LIMIT, "too many labels", {
+    new AppError(errorId, "too many labels", {
       count,
       max: LABELS_PER_ENTITY_MAX,
     }),

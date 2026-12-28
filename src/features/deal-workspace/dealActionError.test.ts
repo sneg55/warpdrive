@@ -36,6 +36,12 @@ describe("dealActionErrorContent", () => {
     expect(body.search(/under Leads/i)).toBeLessThan(body.search(/unarchive/i));
   });
 
+  it("tells the user to remove labels when two deals have too many between them", () => {
+    const { title, body } = dealActionErrorContent(ERROR_IDS.DEAL_MERGE_LABEL_LIMIT);
+    expect(title).toBe("Too many labels");
+    expect(body).toMatch(/up to 24 labels.*Remove some, then merge again/);
+  });
+
   it("explains a missing required lost reason", () => {
     const { title, body } = dealActionErrorContent(ERROR_IDS.DEAL_LOST_REASON_MISSING);
     expect(title).toMatch(/lost reason/i);
