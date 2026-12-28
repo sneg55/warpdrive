@@ -43,6 +43,13 @@ describe("BulkMergeDialog", () => {
     await waitFor(() => expect(onMerged).toHaveBeenCalledWith("p1"));
   });
 
+  it("says before confirming what the survivor takes over", () => {
+    render(
+      <BulkMergeDialog kind="person" records={RECORDS} onMerged={vi.fn()} onClose={vi.fn()} />,
+    );
+    expect(screen.getByText(/fill only what is empty on the survivor/)).toBeInTheDocument();
+  });
+
   it("surfaces a merge failure without calling onMerged", async () => {
     mergePersonsAction.mockResolvedValue({ ok: false, error: { id: "E_PERM_001" } });
     const onMerged = vi.fn();

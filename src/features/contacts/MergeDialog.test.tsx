@@ -61,6 +61,11 @@ describe("MergeDialog", () => {
     expect(confirm).toBeEnabled();
   });
 
+  it("says before confirming what the survivor takes over", () => {
+    render(<MergeDialog kind="org" current={{ id: "o1", name: "Acme" }} onMerged={() => {}} />);
+    expect(screen.getByText(/fill only what is empty on the survivor/)).toBeInTheDocument();
+  });
+
   it("calls mergeOrgsAction with the chosen survivor and merged-away ids", async () => {
     const onMerged = vi.fn();
     render(<MergeDialog kind="org" current={{ id: "o1", name: "Acme" }} onMerged={onMerged} />);

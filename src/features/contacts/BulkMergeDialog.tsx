@@ -3,6 +3,7 @@ import type React from "react";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, type SelectOption } from "@/components/ui/Select";
+import { STRINGS } from "@/constants/strings";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { mergeOrgsAction, mergePersonsAction } from "./actions";
 
@@ -60,7 +61,8 @@ export function BulkMergeDialog({
         </DialogHeader>
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">
-            Choose which record to keep. The other is merged into it and removed.
+            Choose which record to keep. The other is merged into it and removed.{" "}
+            {STRINGS.contacts.mergeKeeps}
           </p>
           <div className="space-y-1">
             <span className="block text-sm font-medium">Survivor</span>

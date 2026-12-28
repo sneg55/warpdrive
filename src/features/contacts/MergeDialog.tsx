@@ -3,6 +3,7 @@ import type React from "react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Select, type SelectOption } from "@/components/ui/Select";
+import { STRINGS } from "@/constants/strings";
 import { trpc } from "@/lib/trpc-client";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import { mergeOrgsAction, mergePersonsAction } from "./actions";
@@ -93,6 +94,8 @@ export function MergeDialog({
           />
         </div>
       </div>
+
+      <p className="text-sm text-muted-foreground">{STRINGS.contacts.mergeKeeps}</p>
 
       {error !== null && <p className="text-sm text-red-600">{error}</p>}
 

@@ -52,6 +52,8 @@ export const STRINGS = {
     nameLabel: "Name",
     add: "Add",
     cancel: "Cancel",
+    mergeKeeps:
+      "Emails, phones and labels are combined. Other details fill only what is empty on the survivor.",
     timelineHeading: "Contacts timeline",
     timelineEmpty: "No recent contact activity.",
   },
