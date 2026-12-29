@@ -16,7 +16,7 @@ function isBlank(value: unknown): boolean {
   );
 }
 
-function fillBlanks<T extends Details>(kept: T, merged: T): T {
+export function fillBlanks<T extends Details>(kept: T, merged: T): T {
   const filled = Object.entries(merged).filter(
     ([key, value]) => isBlank(kept[key]) && !isBlank(value),
   );
@@ -29,7 +29,9 @@ function withoutReferencesTo(ids: string[], values: Details): Details {
   );
 }
 
-function sharedDetails(kept: Person | Organization, merged: Person | Organization) {
+type SharedRecord = { id: string; customFields: unknown; labels: string[] };
+
+export function sharedDetails(kept: SharedRecord, merged: SharedRecord) {
   const offered = withoutReferencesTo([kept.id, merged.id], merged.customFields as Details);
   return {
     customFields: fillBlanks(kept.customFields as Details, offered),
@@ -49,17 +51,17 @@ export function orgDetailsAfterMerge(kept: Organization, merged: Organization) {
   };
 }
 
-async function orgIdAfterMerge(
+export async function contactIdAfterMerge(
   tx: Tx,
   actor: PermSetUser,
-  kept: Person,
-  merged: Person,
+  kind: "person" | "organization",
+  ids: { kept: string | null; merged: string | null },
   signal: AbortSignal,
 ): Promise<string | null> {
-  if (kept.orgId !== null || merged.orgId === null) return kept.orgId;
-  const reference = { kind: "organization", id: merged.orgId } as const;
+  if (ids.kept !== null || ids.merged === null) return ids.kept;
+  const reference = { kind, id: ids.merged };
   const visible = await assertReferenceVisible(tx, visibilitySessionOf(actor), reference, signal);
-  return visible.ok ? merged.orgId : null;
+  return visible.ok ? ids.merged : null;
 }
 
 export async function personDetailsAfterMerge(
@@ -69,8 +71,9 @@ export async function personDetailsAfterMerge(
   merged: Person,
   signal: AbortSignal,
 ) {
+  const orgIds = { kept: kept.orgId, merged: merged.orgId };
   return {
-    orgId: await orgIdAfterMerge(tx, actor, kept, merged, signal),
+    orgId: await contactIdAfterMerge(tx, actor, "organization", orgIds, signal),
     ...sharedDetails(kept, merged),
   };
 }

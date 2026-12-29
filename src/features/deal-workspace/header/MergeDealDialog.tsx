@@ -111,8 +111,9 @@ export function MergeDealDialog({
           <DialogTitle>Merge deals</DialogTitle>
           <DialogDescription>
             Pick the deal to merge this deal into. Its activities, notes, emails, participants, and
-            followers move to that deal, this deal is deleted, and you land on the merged deal. This
-            cannot be undone.
+            followers move to that deal. That deal keeps its own details, takes over the ones it is
+            missing, such as the value, and gets the labels of both. This deal is deleted, and you
+            land on the merged deal. This cannot be undone.
           </DialogDescription>
         </DialogHeader>
         <Combobox

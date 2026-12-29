@@ -110,6 +110,11 @@ it("confirming merges this deal into the picked one and replaces the deleted dea
   await waitFor(() => expect(replace).toHaveBeenCalledWith("/deals/d2"));
 });
 
+it("says which details the picked deal takes over", () => {
+  render(<MergeDealDialog {...props} />);
+  expect(screen.getByText(/takes over the ones it is missing, such as the value/)).toBeVisible();
+});
+
 it("surfaces the error and does not refresh when the merge is denied", async () => {
   mergeDealsAction.mockResolvedValueOnce({
     ok: false as const,

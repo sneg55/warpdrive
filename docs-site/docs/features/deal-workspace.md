@@ -33,7 +33,11 @@ Delete is shown only if you hold the delete permission for the deal. Convert, Me
 Delete ask for confirmation first.
 
 **Merge** folds the current deal into the one you pick, and you land on the picked deal
-afterwards. The picker searches the deals in this pipeline by title.
+afterwards. The picker searches the deals in this pipeline by title. The picked deal
+keeps its title, stage, status, owner, and visibility, and every detail it already has. Where
+its value, expected close date, person, organization, source, or a custom field is empty, it
+takes over the current deal's. A person or organization you cannot see is left out. The labels
+of both are combined; if that is more than 24, nothing is merged until you remove some.
 
 ## Summary and inline editing
 

@@ -4,20 +4,23 @@ import { BOARD_EVENT, dealChannel, dealMovedChannel } from "@/constants/boardCha
 import { CHANGE_FIELD_MERGED_DEAL } from "@/constants/changeLogFields";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
-import { deals } from "@/db/schema/deals";
+import { type Deal, deals } from "@/db/schema/deals";
 import { lockLinkedActivities } from "@/features/activities/lockLinkedActivities";
 import { recordChange } from "@/features/collaboration/changeLog";
+import { checkCombinedLabelLimit } from "@/features/contacts/mergeLabels";
 import { loadEditableDeal } from "@/features/deals/dealAuth";
 import { runMergeHook } from "@/features/deals/dealHookRunner";
 import { lockImportMutation } from "@/features/import/importLock";
 import { repointMappings } from "@/features/import/repointMappings";
 import { enqueueDealSearchRefresh } from "@/features/intercom/dealSearch/enqueue";
+import { syncEntityLabelNames } from "@/features/labels/labelsRepo.entities";
 import type { PermSetUser } from "@/features/permissions/effective";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { publishBoardEvent } from "@/server/realtime/events";
 import { resultTransaction } from "@/server/resultTransaction";
 import { err, ok, type Result } from "@/types/result";
-import { repointDealChildren } from "./mergeReparent";
+import { dealDetailsAfterMerge } from "./mergeDealDetails";
+import { repointDealChildren, type Tx } from "./mergeReparent";
 
 export const mergeDealsInput = z.object({
   targetDealId: z.string().uuid(),
@@ -28,7 +31,7 @@ export const mergeDealsInput = z.object({
 
 class MergeConflict extends Error {}
 
-async function casTouch(tx: DbOrTx, id: string, expected: string): Promise<void> {
+async function casTouch(tx: DbOrTx, id: string, expected: string): Promise<Deal> {
   const now = new Date();
   const [row] = await tx
     .update(deals)
@@ -40,8 +43,26 @@ async function casTouch(tx: DbOrTx, id: string, expected: string): Promise<void>
         sql`date_trunc('milliseconds', ${deals.updatedAt}) = ${expected}::timestamptz`,
       ),
     )
-    .returning({ id: deals.id });
+    .returning();
   if (row === undefined) throw new MergeConflict();
+  return row;
+}
+
+async function fillKeptDeal(
+  tx: Tx,
+  actor: PermSetUser,
+  pair: { kept: Deal; merged: Deal },
+  signal: AbortSignal,
+): Promise<void> {
+  const { kept, merged } = pair;
+  const details = await dealDetailsAfterMerge(tx, actor, kept, merged, signal);
+  await tx
+    .update(deals)
+    .set({ ...details, updatedAt: kept.updatedAt })
+    .where(eq(deals.id, kept.id));
+  if (details.labels.length > kept.labels.length) {
+    await syncEntityLabelNames(tx, "deal", kept.id, details.labels, signal);
+  }
 }
 
 export async function mergeDeals(
@@ -65,6 +86,12 @@ export async function mergeDeals(
   if (!target.ok) return target;
   const source = await loadEditableDeal(db, actor, input.sourceDealId, signal);
   if (!source.ok) return source;
+  const labels = checkCombinedLabelLimit(
+    target.value.deal.labels,
+    source.value.deal.labels,
+    ERROR_IDS.DEAL_MERGE_LABEL_LIMIT,
+  );
+  if (!labels.ok) return labels;
   signal.throwIfAborted();
 
   const merge = {
@@ -78,9 +105,9 @@ export async function mergeDeals(
       await lockLinkedActivities(tx, { kind: "deal", id: input.sourceDealId }, signal);
       const allowed = await runMergeHook("beforeMerge", tx, merge, signal);
       if (!allowed.ok) return allowed;
-      await casTouch(tx, input.targetDealId, input.expectedTargetUpdatedAt);
+      const kept = await casTouch(tx, input.targetDealId, input.expectedTargetUpdatedAt);
       const now = new Date();
-      const [deleted] = await tx
+      const [merged] = await tx
         .update(deals)
         .set({ deletedAt: now, updatedAt: now })
         .where(
@@ -90,8 +117,10 @@ export async function mergeDeals(
             sql`date_trunc('milliseconds', ${deals.updatedAt}) = ${input.expectedSourceUpdatedAt}::timestamptz`,
           ),
         )
-        .returning({ id: deals.id });
-      if (deleted === undefined) throw new MergeConflict();
+        .returning();
+      if (merged === undefined) throw new MergeConflict();
+
+      await fillKeptDeal(tx, actor, { kept, merged }, signal);
 
       await repointDealChildren(tx, input.sourceDealId, input.targetDealId, signal);
       const hooked = await runMergeHook("merged", tx, merge, signal);

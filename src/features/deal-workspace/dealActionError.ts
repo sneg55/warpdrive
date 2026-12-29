@@ -1,4 +1,5 @@
 import { ERROR_IDS } from "@/constants/errorIds";
+import { LABELS_PER_ENTITY_MAX } from "@/features/labels/labelsSchema";
 import { deniedContent } from "@/features/permissions/deniedMessage";
 import { asClientError, type ReportedError } from "@/types/reportedError";
 
@@ -24,6 +25,10 @@ const CONTENT: Record<string, DealActionErrorContent> = {
   [ERROR_IDS.DEAL_NOT_FOUND]: {
     title: "Deal not available",
     body: "This deal is no longer available to you. It may have been deleted or its visibility changed.",
+  },
+  [ERROR_IDS.DEAL_MERGE_LABEL_LIMIT]: {
+    title: "Too many labels",
+    body: `A deal can have up to ${LABELS_PER_ENTITY_MAX} labels, and these two have more between them. Remove some, then merge again.`,
   },
   [ERROR_IDS.DEAL_LOST_REASON_MISSING]: {
     title: "A lost reason is required",
