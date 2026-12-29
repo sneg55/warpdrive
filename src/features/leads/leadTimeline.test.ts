@@ -177,4 +177,32 @@ describe("leadTimeline", () => {
       expect(feed.emails).toHaveLength(0);
     });
   });
+
+  it("carries the activity note for the card to render, without anything that could run", async () => {
+    await withTestDb(async (db) => {
+      const owner = await seedUser(db);
+      const [lead] = await db
+        .insert(leads)
+        .values({ title: "L", ownerId: owner.id, visibilityLevel: "all" })
+        .returning();
+      if (lead === undefined) throw new Error("seed lead failed");
+
+      const [type] = await db.select().from(activityTypes).where(eq(activityTypes.key, "email"));
+      await db.insert(activities).values({
+        typeId: type!.id,
+        subject: "First touch",
+        note: "Asked for a demo <img src=x onerror=alert(1)>next week",
+        dueAt: new Date(),
+        ownerId: owner.id,
+        assigneeId: owner.id,
+        leadId: lead.id,
+      });
+
+      const feed = await leadTimeline(db, visSession(owner.id), lead.id, sig());
+      const item = feed.items.find((i) => i.kind === "activity");
+      if (item?.kind !== "activity") throw new Error("no activity item");
+      expect(item.activity.note).toContain("Asked for a demo");
+      expect(item.activity.note).not.toContain("onerror");
+    });
+  });
 });

@@ -80,6 +80,34 @@ describe("ws per-recipient fan-out", () => {
     expect(inner.seq).toBe(0);
   });
 
+  test("tells a subscriber about a deleted deal they could see, and stays silent about one they could not", async () => {
+    const { pipelineId, stageId } = await seedPipe();
+    const hiddenDealId = await seedDeal(pipelineId, stageId, otherUserId, "1000");
+    const visibleDealId = await seedDeal(pipelineId, stageId, userId, "2000");
+    await h.db.update(deals).set({ deletedAt: new Date() });
+
+    const ws = await authed();
+    ws.send(JSON.stringify({ kind: "subscribe", channel: `pipeline:${pipelineId}` }));
+    await nextMessage(ws, "subscribed");
+
+    const eventP = nextMessage(ws, "event");
+    await publishDealMoved(`pipeline:${pipelineId}`, hiddenDealId);
+    await publishDealMoved(`pipeline:${pipelineId}`, visibleDealId);
+    const inner = (await eventP).event as { seq: number; data: { dealId: string } };
+    expect(inner.data.dealId).toBe(visibleDealId);
+    expect(inner.seq).toBe(0);
+  });
+
+  test("does not let anyone open a deleted deal's own channel", async () => {
+    const { pipelineId, stageId } = await seedPipe();
+    const dealId = await seedDeal(pipelineId, stageId, userId, "1000");
+    await h.db.update(deals).set({ deletedAt: new Date() });
+
+    const ws = await authed();
+    ws.send(JSON.stringify({ kind: "subscribe", channel: `deal:${dealId}` }));
+    expect(await nextMessage(ws, "error")).toMatchObject({ channel: `deal:${dealId}` });
+  });
+
   test("a dropped (invisible) event does NOT advance the per-socket seq", async () => {
     const { pipelineId, stageId } = await seedPipe();
     const hiddenDealId = await seedDeal(pipelineId, stageId, otherUserId, "1000");

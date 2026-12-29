@@ -92,6 +92,7 @@ export async function changeOwner(
         oldValue: deal.ownerId,
         newValue: row.ownerId,
         actorId: actor.id,
+        stampAtWrite: true,
       },
       signal,
     );

@@ -93,10 +93,11 @@ const DEAL_COLS = {
   pipelineVisibilityGroupId: sql`p.visibility_group_id`,
 };
 
-export async function authorizeDeal(
+async function canSeeDeal(
   db: Db,
   conn: WsConnection,
   id: string,
+  liveOnly: boolean,
   signal: AbortSignal,
 ): Promise<Result<true, "denied">> {
   signal.throwIfAborted();
@@ -116,7 +117,7 @@ export async function authorizeDeal(
     SELECT 1 FROM deals d
     JOIN pipelines p ON p.id = d.pipeline_id
     WHERE d.id = ${id}::uuid
-      AND d.deleted_at IS NULL
+      AND (d.deleted_at IS NULL OR NOT ${liveOnly}::boolean)
       AND p.is_archived = false
       AND ${predicate}
     LIMIT 1
@@ -124,6 +125,14 @@ export async function authorizeDeal(
   signal.throwIfAborted();
 
   return rows.rows.length > 0 ? ok(true) : err("denied");
+}
+
+function authorizeDeal(db: Db, conn: WsConnection, id: string, signal: AbortSignal) {
+  return canSeeDeal(db, conn, id, true, signal);
+}
+
+export function authorizeDealEvent(db: Db, conn: WsConnection, id: string, signal: AbortSignal) {
+  return canSeeDeal(db, conn, id, false, signal);
 }
 
 function buildUuidArray(ids: string[]) {

@@ -77,6 +77,7 @@ describe("leadTimeline linked contacts", () => {
       await db.insert(activities).values({
         typeId: type!.id,
         subject: "Qualify",
+        note: "Private Person asked for a call",
         dueAt: new Date(),
         ownerId: owner.id,
         assigneeId: owner.id,
@@ -89,6 +90,7 @@ describe("leadTimeline linked contacts", () => {
       if (item?.kind !== "activity") throw new Error("no activity item");
       expect(item.activity.personId).toBeNull();
       expect(item.activity.personName).toBeNull();
+      expect(item.activity.note).toBeNull();
     });
   });
 });

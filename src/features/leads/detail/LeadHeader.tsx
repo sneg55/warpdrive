@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import type React from "react";
 import { useState } from "react";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
+import { LeadActions } from "@/extensions/client/leadActions";
 import { addFormCustomFieldDefs } from "@/features/custom-fields/CustomFieldCreateFields";
 import { EditableHeading } from "@/features/inline-edit/EditableHeading";
 import type { InlineSaveResult } from "@/features/inline-edit/useInlineEditField";
@@ -148,6 +149,7 @@ export function LeadHeader({ lead }: { lead: LeadDetail }): React.ReactNode {
           >
             {converted ? "Converted" : "Convert to deal"}
           </button>
+          <LeadActions lead={lead} leaveForList={leaveForList} />
           <button
             type="button"
             disabled={pending}

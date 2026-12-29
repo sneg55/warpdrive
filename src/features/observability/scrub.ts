@@ -19,6 +19,10 @@ const SAFE_KEYS = new Set([
   "kind",
   "path",
   "digest",
+  "causeName",
+  "causeCode",
+  "causeHost",
+  "status",
 ]);
 
 function redactEmails(value: string): string {

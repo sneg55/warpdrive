@@ -15,6 +15,7 @@ function storageWith(csv: string): StorageClient {
     copyObject: () => Promise.resolve(ok(undefined)),
     deleteObject: () => Promise.resolve(ok(undefined)),
     getObjectBytes: () => Promise.resolve(ok(Buffer.from(csv, "utf8"))),
+    putObject: () => Promise.resolve(ok(undefined)),
   };
 }
 

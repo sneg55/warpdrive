@@ -3,6 +3,7 @@ import type { ComponentType, ReactNode } from "react";
 import type { NavKey } from "@/constants/nav";
 import type { PersonDetail } from "@/features/contacts/personsRepo";
 import type { DealWorkspace } from "@/features/deal-workspace/summaryRepo";
+import type { LeadDetail } from "@/features/leads/leadRepo";
 import type { HydratedActor } from "@/server/hydrateActor";
 
 export interface ExtensionNavItem {
@@ -36,6 +37,11 @@ export interface DealSidebarSectionProps {
 export interface PersonSidebarSectionProps {
   person: PersonDetail;
   baseCurrency: string;
+}
+
+export interface LeadActionsProps {
+  lead: LeadDetail;
+  leaveForList: () => Promise<void>;
 }
 
 export type ExtensionSection<Props> = ComponentType<Props>;

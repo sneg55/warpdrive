@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { deals } from "@/db/schema";
 import { withTestDb } from "@/db/testing";
@@ -171,5 +172,23 @@ it("resolves stageId change old/new ids to stage names in the read layer", async
     const resolved = resolveStageChangeNames(log, stageNameById);
     expect(resolved[0]?.oldValue).toBe("Demo");
     expect(resolved[0]?.newValue).toBe("Proposal");
+  });
+});
+
+it("can stamp an entry when it is written, so entries of one long transaction keep their order", async () => {
+  await withTestDb(async (db) => {
+    const signal = new AbortController().signal;
+    const user = await seedUser(db);
+    const deal = await seedDeal(db, user.id);
+    const change = { entityType: "deal", entityId: deal.id, actorId: user.id } as const;
+    await db.transaction(async (tx) => {
+      await recordChange(tx, { ...change, field: "title", oldValue: "a", newValue: "b" }, signal);
+      await tx.execute(sql`SELECT pg_sleep(0.02)`);
+      const later = { ...change, field: "ownerId", oldValue: "a", newValue: "b" };
+      await recordChange(tx, { ...later, stampAtWrite: true }, signal);
+    });
+    const [latest, first] = await listChangeLog(db, "deal", deal.id, signal);
+    expect([latest?.field, first?.field]).toEqual(["ownerId", "title"]);
+    expect(latest?.createdAt.getTime()).toBeGreaterThan(first?.createdAt.getTime() ?? Number.NaN);
   });
 });

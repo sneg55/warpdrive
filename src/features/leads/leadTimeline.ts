@@ -20,6 +20,7 @@ import {
   type HistoryItem,
   type NoteItem,
 } from "@/features/deal-workspace/historyTimeline";
+import { sanitizeAuthorHtml } from "@/features/email/sanitizeHtml";
 import type { AuthUser } from "@/features/permissions/types";
 import type { DealVisibilitySession } from "@/types/session";
 import { leadVisibilityClause } from "./visibility";
@@ -51,6 +52,15 @@ export interface LeadTimelineResult {
 }
 
 const EMPTY: LeadTimelineResult = { items: [], emails: [] };
+
+function readableNote(
+  row: { note: string | null; personId: string | null; orgId: string | null },
+  personOk: boolean,
+  orgOk: boolean,
+): string | null {
+  const contactHidden = (row.personId !== null && !personOk) || (row.orgId !== null && !orgOk);
+  return row.note === null || contactHidden ? null : sanitizeAuthorHtml(row.note);
+}
 
 export async function leadTimeline(
   db: Db,
@@ -96,6 +106,9 @@ export async function leadTimeline(
       done: activities.done,
       doneAt: activities.doneAt,
       videoCallUrl: activities.videoCallUrl,
+      note: activities.note,
+      personId: activities.personId,
+      orgId: activities.orgId,
       ownerName: users.name,
       personVisibleId: persons.id,
       personName: persons.name,
@@ -145,6 +158,7 @@ export async function leadTimeline(
       done: row.done,
       doneAt: row.doneAt,
       videoCallUrl: row.videoCallUrl,
+      note: readableNote(row, personOk, orgOk),
       dealId: null,
       leadId,
       personId: personOk ? row.personVisibleId : null,

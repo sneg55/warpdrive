@@ -23,6 +23,7 @@ export type RecordChangeArgs = {
   oldValue: unknown;
   newValue: unknown;
   actorId: string | null;
+  stampAtWrite?: boolean;
 };
 
 export async function recordChange(
@@ -34,12 +35,13 @@ export async function recordChange(
   const oldJson = JSON.stringify(args.oldValue ?? null);
   const newJson = JSON.stringify(args.newValue ?? null);
   if (oldJson === newJson) return;
+  const createdAt = args.stampAtWrite === true ? sql`clock_timestamp()` : sql`now()`;
   await db.execute(sql`
     INSERT INTO ${changeLogs}
-      (entity_type, entity_id, field, old_value, new_value, actor_id)
+      (entity_type, entity_id, field, old_value, new_value, actor_id, created_at)
     VALUES (
       ${args.entityType}, ${args.entityId}::uuid, ${args.field},
-      ${oldJson}::jsonb, ${newJson}::jsonb, ${args.actorId}
+      ${oldJson}::jsonb, ${newJson}::jsonb, ${args.actorId}, ${createdAt}
     )
   `);
 }

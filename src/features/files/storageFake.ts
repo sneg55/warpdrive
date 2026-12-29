@@ -9,7 +9,8 @@ export interface RecordedCall {
     | "presignGet"
     | "deleteObject"
     | "copyObject"
-    | "getObjectBytes";
+    | "getObjectBytes"
+    | "putObject";
   args: Record<string, unknown>;
 }
 
@@ -26,6 +27,7 @@ export class FakeStorageClient implements StorageClient {
   readonly deletedKeys: string[] = [];
   readonly failDeleteKeys = new Set<string>();
   readonly objectBytes = new Map<string, Buffer>();
+  readonly failPutKeys = new Set<string>();
 
   setMetadata(key: string, meta: ObjectMetadata): void {
     this.metadata.set(key, meta);
@@ -112,6 +114,7 @@ export class FakeStorageClient implements StorageClient {
     }
     this.metadata.delete(key);
     this.objectsByKey.delete(key);
+    this.objectBytes.delete(key);
     this.deletedKeys.push(key);
     return Promise.resolve(ok(undefined));
   }
@@ -128,5 +131,23 @@ export class FakeStorageClient implements StorageClient {
       );
     }
     return Promise.resolve(ok(bytes));
+  }
+
+  putObject(
+    key: string,
+    bytes: Uint8Array,
+    contentType: string,
+    signal: AbortSignal,
+  ): Promise<Result<void, AppError>> {
+    signal.throwIfAborted();
+    this.calls.push({ method: "putObject", args: { key, contentType, size: bytes.length } });
+    if (this.failPutKeys.has(key)) {
+      return Promise.resolve(
+        err(new AppError(ERROR_IDS.FILE_METADATA_MISMATCH, "put object failed", { key })),
+      );
+    }
+    this.objectsByKey.set(key, { size: bytes.length, contentType });
+    this.objectBytes.set(key, Buffer.from(bytes));
+    return Promise.resolve(ok(undefined));
   }
 }

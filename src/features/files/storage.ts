@@ -3,6 +3,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
 import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
@@ -46,6 +47,12 @@ export interface StorageClient {
   ): Promise<Result<void, AppError>>;
   deleteObject(key: string, signal: AbortSignal): Promise<Result<void, AppError>>;
   getObjectBytes(key: string, signal: AbortSignal): Promise<Result<Buffer, AppError>>;
+  putObject(
+    key: string,
+    bytes: Uint8Array,
+    contentType: string,
+    signal: AbortSignal,
+  ): Promise<Result<void, AppError>>;
 }
 
 const REGION_DISCOVERY_TIMEOUT_MS = 10_000;
@@ -222,6 +229,30 @@ class S3StorageClient implements StorageClient {
       return ok(Buffer.from(bytes));
     } catch (cause) {
       return err(storageErr(cause, "get object bytes failed", { key }));
+    }
+  }
+
+  async putObject(
+    key: string,
+    bytes: Uint8Array,
+    contentType: string,
+    signal: AbortSignal,
+  ): Promise<Result<void, AppError>> {
+    signal.throwIfAborted();
+    try {
+      await this.server.send(
+        new PutObjectCommand({
+          Bucket: env.S3_BUCKET,
+          Key: key,
+          Body: bytes,
+          ContentType: contentType,
+        }),
+        { abortSignal: signal },
+      );
+      signal.throwIfAborted();
+      return ok(undefined);
+    } catch (cause) {
+      return err(storageErr(cause, "put object failed", { key }));
     }
   }
 }

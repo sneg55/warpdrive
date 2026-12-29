@@ -16,6 +16,7 @@ import {
 } from "@/constants/scheduling";
 import { TEAM_MAILBOX_INTENT_PREFIX } from "@/constants/teamMailbox";
 import type { Db } from "@/db/client";
+import { googleCallbacks } from "@/extensions/server/googleCallbacks";
 import { gmailOAuthDeps } from "@/features/email/gmailOAuthHttp";
 import { exchangeAndBind, GMAIL_OAUTH_STATE_COOKIE, stateMatches } from "@/features/email/oauth";
 import { enqueueInitialSync } from "@/features/email/syncScheduling";
@@ -35,10 +36,8 @@ const INBOX_PATH = "/inbox";
 
 type Landing = typeof INBOX_PATH | typeof SCHEDULING_PAGE_PATH;
 
-function landingFor(state: string | null): Landing {
-  return state?.startsWith(CALENDAR_CONNECT_STATE_PREFIX) === true
-    ? SCHEDULING_PAGE_PATH
-    : INBOX_PATH;
+function landingFor(state: string): Landing {
+  return state.startsWith(CALENDAR_CONNECT_STATE_PREFIX) ? SCHEDULING_PAGE_PATH : INBOX_PATH;
 }
 
 function redirect(landing: Landing, status: EmailConnectStatus): NextResponse {
@@ -61,11 +60,13 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     return NextResponse.redirect(new URL("/login", env.BASE_URL));
   }
 
+  const state = req.nextUrl.searchParams.get("state") ?? "";
+  const started = googleCallbacks.find(({ statePrefix }) => state.startsWith(statePrefix));
+  if (started !== undefined)
+    return started.handle(req, { db: ctx.db, session: ctx.session }, signal);
+
   const parsed = querySchema.safeParse(Object.fromEntries(req.nextUrl.searchParams));
-  if (!parsed.success) {
-    const unvalidated = req.nextUrl.searchParams.get("state");
-    return redirect(landingFor(unvalidated), EMAIL_CONNECT_STATUS.error);
-  }
+  if (!parsed.success) return redirect(landingFor(state), EMAIL_CONNECT_STATUS.error);
   const landing = landingFor(parsed.data.state);
   const calendarTrip = landing === SCHEDULING_PAGE_PATH;
 

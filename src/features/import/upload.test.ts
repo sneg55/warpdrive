@@ -15,6 +15,7 @@ function fakeStorage(over: Partial<StorageClient> = {}): StorageClient {
     copyObject: () => Promise.resolve(ok(undefined)),
     deleteObject: () => Promise.resolve(ok(undefined)),
     getObjectBytes: () => Promise.resolve(ok(Buffer.from("Name\nA"))),
+    putObject: () => Promise.resolve(ok(undefined)),
     ...over,
   };
 }

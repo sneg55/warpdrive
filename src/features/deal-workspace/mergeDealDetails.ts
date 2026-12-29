@@ -5,8 +5,8 @@ import type { Tx } from "./mergeReparent";
 
 function sourceAfterMerge(kept: Deal, merged: Deal) {
   const otherChannel = Boolean(kept.sourceChannel) && kept.sourceChannel !== merged.sourceChannel;
-  const { sourceChannel, sourceChannelId } =
-    otherChannel || Boolean(kept.sourceChannelId) ? kept : merged;
+  const hasSourceId = Boolean(kept.sourceChannelId);
+  const { sourceChannel, sourceChannelId } = otherChannel || hasSourceId ? kept : merged;
   return { sourceChannel, sourceChannelId };
 }
 

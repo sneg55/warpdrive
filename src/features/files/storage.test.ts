@@ -138,4 +138,22 @@ describe("endpoint split", () => {
     expect(cause).toContain("127.0.0.1:1");
     expect(cause).not.toContain("browser.example.com");
   });
+
+  test("uploads an object from the server through S3_SERVER_ENDPOINT, not the browser endpoint", async () => {
+    const storage = await clientWith({
+      S3_ENDPOINT: BROWSER_ENDPOINT,
+      S3_SERVER_ENDPOINT: SERVER_ENDPOINT,
+    });
+    const result = await storage.putObject(
+      "files/a.png",
+      new Uint8Array([1, 2, 3]),
+      "image/png",
+      AbortSignal.timeout(5_000),
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    const cause = JSON.stringify(result.error.context ?? {});
+    expect(cause).toContain("127.0.0.1:1");
+    expect(cause).not.toContain("browser.example.com");
+  });
 });

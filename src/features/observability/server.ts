@@ -63,6 +63,25 @@ export function captureServerTiming(timing: ServerTimingEvent): void {
   }
 }
 
+const FORWARDED_CONTEXT_KEYS = ["causeName", "causeCode", "causeHost", "status"] as const;
+
+function appErrorOf(error: unknown): AppError | null {
+  if (error instanceof AppError) return error;
+  if (error !== null && typeof error === "object" && "cause" in error) {
+    return error.cause instanceof AppError ? error.cause : null;
+  }
+  return null;
+}
+
+function forwardedContext(appError: AppError | null): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of FORWARDED_CONTEXT_KEYS) {
+    const value = appError?.context?.[key];
+    if (value !== undefined) out[key] = value;
+  }
+  return out;
+}
+
 export function captureServerError(
   actorId: string | null,
   error: unknown,
@@ -72,20 +91,13 @@ export function captureServerError(
   if (signal?.aborted === true) return;
   const c = getClient();
   if (c === null) return;
-  const errorId =
-    error instanceof AppError
-      ? error.id
-      : error !== null &&
-          typeof error === "object" &&
-          "cause" in error &&
-          error.cause instanceof AppError
-        ? error.cause.id
-        : "";
+  const appError = appErrorOf(error);
+  const errorId = appError?.id ?? "";
   try {
     c.captureException(
       sanitizeErrorEmails(error),
       actorId ?? "anonymous",
-      scrubProperties({ ...props, errorId }),
+      scrubProperties({ ...props, ...forwardedContext(appError), errorId }),
     );
   } catch (e) {
     console.warn("[telemetry] server capture failed", e);

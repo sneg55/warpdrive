@@ -60,6 +60,29 @@ it("captureServerError extracts the AppError id from a wrapped cause", () => {
   );
 });
 
+it("captureServerError forwards the cause summary from a wrapped AppError context", () => {
+  const cause = new AppError(ERROR_IDS.GMAIL_INITIAL_SYNC_NOT_QUEUED, "x", {
+    accountId: "a1",
+    causeName: "TypeError",
+    causeCode: "EAI_AGAIN",
+    causeHost: "backend.example",
+    status: 503,
+    secret: "nope",
+  });
+  captureServerError("u1", { cause });
+  expect(captureExceptionFn).toHaveBeenCalledWith(
+    expect.anything(),
+    "u1",
+    expect.objectContaining({
+      causeName: "TypeError",
+      causeCode: "EAI_AGAIN",
+      causeHost: "backend.example",
+      status: 503,
+    }),
+  );
+  expect(captureExceptionFn.mock.calls[0]?.[2]).not.toHaveProperty("secret");
+});
+
 it("captureServerTiming sends one anonymous server_timing event with the timings as given", () => {
   captureServerTiming({
     kind: "page",
