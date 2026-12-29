@@ -45,6 +45,15 @@ describe("build metadata (APP_COMMIT)", () => {
   });
 });
 
+describe("migrations", () => {
+  it("ships the core and extension migration folders the migrate job reads", () => {
+    const runtime = stage("runtime");
+    expect(runtime).toMatch(/^COPY --from=build \/app\/drizzle \.\/drizzle$/m);
+    expect(runtime).toMatch(/^COPY --from=build \/app\/drizzle-extension \.\/drizzle-extension$/m);
+    expect(existsSync(new URL("./drizzle-extension", import.meta.url))).toBe(true);
+  });
+});
+
 describe("runtime dependencies", () => {
   it("takes only node_modules from the prod-deps source, leaving the pnpm store and caches behind", () => {
     expect(dockerfile).toMatch(/^FROM \$\{PROD_DEPS_IMAGE:-prod-deps\} AS prod-deps-src$/m);

@@ -7,7 +7,7 @@ import {
 } from "@/constants/search";
 import type { Db } from "@/db/client";
 import { buildUuidArray, type VisibilityCtx } from "@/features/permissions/sql";
-import type { SearchResult } from "@/types/search";
+import type { DealSearchResult, SearchResult } from "@/types/search";
 import { contentSourcesFor } from "./contentSources";
 import { fieldMatchSql } from "./fieldMatch";
 import { resolveOptionIds } from "./optionIds";
@@ -27,6 +27,10 @@ interface ContentRow extends FieldRow {
   matched_text: string;
 }
 
+type DealExtra = Pick<DealSearchResult, "status">;
+
+type PickExtra<E> = (row: FieldRow & E) => E;
+
 function rowsOf<T>(result: unknown): T[] {
   return (result as { rows: T[] }).rows;
 }
@@ -40,10 +44,13 @@ export interface SectionQuery {
   signal: AbortSignal;
 }
 
-async function fieldHits(q: SectionQuery): Promise<SearchResult[]> {
+async function fieldHits<E extends object>(
+  q: SectionQuery,
+  pickExtra: PickExtra<E>,
+): Promise<(SearchResult & E)[]> {
   const def = SECTION_DEFS[q.section];
   const result = await q.db.execute(sql`
-    SELECT r.id, ${def.primary} AS primary, ${def.secondary} AS secondary
+    SELECT r.id, ${def.primary} AS primary, ${def.secondary} AS secondary ${def.extraColumns}
     FROM ${def.from}
     WHERE ${def.base} AND ${fieldMatchSql(q.section, q.pattern, q.rawQuery)}
       AND ${def.visibility(q.ctx)}
@@ -51,7 +58,13 @@ async function fieldHits(q: SectionQuery): Promise<SearchResult[]> {
     LIMIT ${SEARCH_PER_SECTION}
   `);
   q.signal.throwIfAborted();
-  return rowsOf<FieldRow>(result).map((r) => ({ ...r, match: null }));
+  return rowsOf<FieldRow & E>(result).map((r) => ({
+    ...pickExtra(r),
+    id: r.id,
+    primary: r.primary,
+    secondary: r.secondary,
+    match: null,
+  }));
 }
 
 function unionOfSources(q: SectionQuery, optionIds: string[][]): SQL | null {
@@ -61,11 +74,12 @@ function unionOfSources(q: SectionQuery, optionIds: string[][]): SQL | null {
   return parts.length === 0 ? null : sql.join(parts, sql` UNION ALL `);
 }
 
-async function contentHits(
+async function contentHits<E extends object>(
   q: SectionQuery,
+  pickExtra: PickExtra<E>,
   excludeIds: string[],
   limit: number,
-): Promise<SearchResult[]> {
+): Promise<(SearchResult & E)[]> {
   const optionIds = await resolveOptionIds(q.db, q.pattern, q.signal);
   const union = unionOfSources(q, optionIds);
   if (union === null) return [];
@@ -74,7 +88,7 @@ async function contentHits(
     WITH hits AS (${union})
     SELECT * FROM (
       SELECT DISTINCT ON (r.id) r.id, ${def.primary} AS primary, ${def.secondary} AS secondary,
-             h.source, h.label, h.matched_text, h.matched_at
+             h.source, h.label, h.matched_text, h.matched_at ${def.extraColumns}
       FROM ${def.from}
       JOIN hits h ON h.record_id = r.id
       WHERE ${def.base} AND ${def.visibility(q.ctx)}
@@ -85,7 +99,8 @@ async function contentHits(
     LIMIT ${limit}
   `);
   q.signal.throwIfAborted();
-  return rowsOf<ContentRow>(result).map((r) => ({
+  return rowsOf<ContentRow & E>(result).map((r) => ({
+    ...pickExtra(r),
     id: r.id,
     primary: r.primary,
     secondary: r.secondary,
@@ -97,14 +112,28 @@ async function contentHits(
   }));
 }
 
-export async function searchSection(q: SectionQuery): Promise<SearchResult[]> {
-  const fields = await fieldHits(q);
+async function sectionHits<E extends object>(
+  q: SectionQuery,
+  pickExtra: PickExtra<E>,
+): Promise<(SearchResult & E)[]> {
+  const fields = await fieldHits(q, pickExtra);
   const remaining = SEARCH_PER_SECTION - fields.length;
   if (!q.pattern.searchContent || remaining <= 0) return fields;
   const content = await contentHits(
     q,
+    pickExtra,
     fields.map((f) => f.id),
     remaining,
   );
   return [...fields, ...content];
+}
+
+export function searchDeals(q: Omit<SectionQuery, "section">): Promise<DealSearchResult[]> {
+  return sectionHits<DealExtra>({ ...q, section: "deal" }, (row) => ({ status: row.status }));
+}
+
+export function searchSection(
+  q: SectionQuery & { section: Exclude<SearchSection, "deal"> },
+): Promise<SearchResult[]> {
+  return sectionHits(q, () => ({}));
 }

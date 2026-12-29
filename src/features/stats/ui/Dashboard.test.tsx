@@ -63,6 +63,22 @@ describe("Dashboard heading", () => {
   });
 });
 
+describe("Dashboard header section", () => {
+  it("renders the given section right after the title", () => {
+    render(
+      <Dashboard
+        today="2026-03-01"
+        canViewOthers
+        currency="USD"
+        headerSection={<p>Extra tabs</p>}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Performance" }).nextElementSibling).toBe(
+      screen.getByText("Extra tabs"),
+    );
+  });
+});
+
 describe("Dashboard timezone", () => {
   it("sends the browser zone so the server can count the viewer's local days", () => {
     render(<Dashboard today="2026-03-01" canViewOthers currency="USD" />);

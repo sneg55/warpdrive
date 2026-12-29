@@ -9,6 +9,7 @@ import {
   normalizeDealSidebarSections,
 } from "@/constants/dealSidebarSections";
 import { STRINGS } from "@/constants/strings";
+import { DealSidebarSection } from "@/extensions/client/dealSidebar";
 import type { PersonMatchCandidate } from "@/features/contacts/personOptionsRepo";
 import { useDealActionError } from "@/features/deal-workspace/DealActionErrorProvider";
 import { updateDealAction } from "@/features/deals/updateAction";
@@ -282,6 +283,7 @@ export function DealSidebar({
         onSave={saveOrgLink}
       />
       {sectionPrefs.map((section) => (section.visible ? renderedSections[section.id] : null))}
+      <DealSidebarSection workspace={workspace} baseCurrency={baseCurrency} />
     </aside>
   );
 }

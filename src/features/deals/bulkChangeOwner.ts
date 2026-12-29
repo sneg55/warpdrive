@@ -1,13 +1,13 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, inArray, isNull } from "drizzle-orm";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import { deals } from "@/db/schema/deals";
-import { users } from "@/db/schema/identity";
 import { changeOwner } from "@/features/deal-workspace/changeOwner";
 import type { PermSetUser } from "@/features/permissions/effective";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { err, ok, type Result } from "@/types/result";
 import { loadEditableDeal } from "./dealAuth";
+import { lockActiveUser } from "./lockActiveUser";
 import type { BulkOwnerInput } from "./schemas";
 
 export interface BulkOwnerRow {
@@ -19,15 +19,6 @@ interface LockedDeal {
   id: string;
   ownerId: string;
   updatedAt: Date;
-}
-
-async function lockActiveUser(tx: DbOrTx, userId: string): Promise<boolean> {
-  const rows = await tx
-    .select({ id: users.id })
-    .from(users)
-    .where(and(eq(users.id, userId), eq(users.isActive, true)))
-    .for("share");
-  return rows.length > 0;
 }
 
 async function lockDeals(tx: DbOrTx, dealIds: string[]): Promise<Map<string, LockedDeal>> {

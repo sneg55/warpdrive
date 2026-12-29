@@ -87,6 +87,7 @@ COPY --chown=node:node --from=build /app/.next ./.next
 COPY --from=build /app/public ./public
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/drizzle ./drizzle
+COPY --from=build /app/drizzle-extension ./drizzle-extension
 COPY package.json next.config.ts ./
 # Declared after the COPYs on purpose: this value changes every commit, and an earlier layer would
 # invalidate the node_modules/.next copies on every build. Serves the dynamically rendered pages,

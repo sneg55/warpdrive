@@ -6,6 +6,7 @@
   },
   "ignorePatterns": [
     "drizzle/**",
+    "drizzle-extension/**",
     ".next/**",
     "dist/**",
     "**/parity-tools/**",
@@ -46,6 +47,7 @@
       "files": [
         "next.config.ts",
         "drizzle.config.ts",
+        "drizzle.extension.config.ts",
         "vitest.config.mts",
         "postcss.config.mjs",
         "eslint.config.mjs",

@@ -44,7 +44,9 @@ describe("SearchResultsList", () => {
     render(
       <SearchResultsList
         results={{
-          deals: [{ id: "d1", primary: "Acme renewal", secondary: "25000", match: null }],
+          deals: [
+            { status: "open", id: "d1", primary: "Acme renewal", secondary: "25000", match: null },
+          ],
           people: [],
           organizations: [{ id: "o1", primary: "Acme Inc", secondary: "acme.com", match: null }],
           leads: [],
@@ -75,7 +77,7 @@ describe("SearchResultsList", () => {
     render(
       <SearchResultsList
         results={{
-          deals: [{ id: "d1", primary: "Big deal", secondary: null, match: null }],
+          deals: [{ status: "open", id: "d1", primary: "Big deal", secondary: null, match: null }],
           people: [],
           organizations: [],
           leads: [],
@@ -85,6 +87,7 @@ describe("SearchResultsList", () => {
     );
     screen.getByText("Big deal").click();
     expect(onSelect).toHaveBeenCalledWith("deal", {
+      status: "open",
       id: "d1",
       primary: "Big deal",
       secondary: null,
@@ -119,7 +122,9 @@ describe("SearchResultsList", () => {
     render(
       <SearchResultsList
         results={{
-          deals: [{ id: "d1", primary: "Acme renewal", secondary: null, match: null }],
+          deals: [
+            { status: "open", id: "d1", primary: "Acme renewal", secondary: null, match: null },
+          ],
           people: [],
           organizations: [],
           leads: [],
@@ -134,7 +139,7 @@ describe("SearchResultsList", () => {
     render(
       <SearchResultsList
         results={{
-          deals: [{ id: "d1", primary: "Deal A", secondary: null, match: null }],
+          deals: [{ status: "open", id: "d1", primary: "Deal A", secondary: null, match: null }],
           people: [],
           organizations: [],
           leads: [{ id: "l1", primary: "Lead B", secondary: null, match: null }],

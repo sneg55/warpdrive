@@ -13,6 +13,7 @@
       "!**/.claude",
       "!docs-site",
       "!**/drizzle",
+      "!**/drizzle-extension",
       "!**/.next",
       "!**/dist",
       "!**/node_modules",

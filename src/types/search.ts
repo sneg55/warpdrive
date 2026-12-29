@@ -1,3 +1,4 @@
+import type { DealStatus } from "@/constants/dealStatus";
 import type { SearchMatchSource } from "@/constants/search";
 
 export interface SearchMatch {
@@ -13,8 +14,12 @@ export interface SearchResult {
   match: SearchMatch | null;
 }
 
+export interface DealSearchResult extends SearchResult {
+  status: DealStatus;
+}
+
 export interface SearchResults {
-  deals: SearchResult[];
+  deals: DealSearchResult[];
   people: SearchResult[];
   organizations: SearchResult[];
   leads: SearchResult[];

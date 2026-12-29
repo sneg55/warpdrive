@@ -108,3 +108,115 @@ test("archive_lead returns not-found for a lead the actor cannot see", async () 
     }
   });
 });
+
+test("convert_deal_to_lead creates an inbox lead and archives the deal", async () => {
+  await withTestDb(async (db) => {
+    const user = await seedUser(db, { isAdmin: true });
+    const seeded = await seedPipelineWithStages(db, ["Open"]);
+    const actor = await hydrateActor(db, user.id, AbortSignal.timeout(5_000));
+    expect(actor).not.toBeNull();
+    if (actor === null) return;
+
+    const [deal] = await db
+      .insert(deals)
+      .values({
+        title: "Stuck deal",
+        pipelineId: seeded.pipeline.id,
+        stageId: seeded.stages[0]!.id,
+        ownerId: user.id,
+        visibilityLevel: "all",
+      })
+      .returning();
+    if (deal === undefined) return;
+
+    const server = new McpServer({ name: "write-tools-test", version: "1.0.0" });
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
+
+    const result = await tools.invoke("convert_deal_to_lead", {
+      dealId: deal.id,
+      expectedUpdatedAt: deal.updatedAt.toISOString(),
+    });
+    expect(result.isError).not.toBe(true);
+
+    const [afterDeal] = await db.select().from(deals).where(eq(deals.id, deal.id));
+    expect(afterDeal?.archivedAt).not.toBeNull();
+    const created = await db.select().from(leads).where(eq(leads.title, "Stuck deal"));
+    expect(created).toHaveLength(1);
+    expect(created[0]?.archivedAt).toBeNull();
+    expect(created[0]?.ownerId).toBe(user.id);
+  });
+});
+
+test("convert_deal_to_lead refuses a stale expectedUpdatedAt", async () => {
+  await withTestDb(async (db) => {
+    const user = await seedUser(db, { isAdmin: true });
+    const seeded = await seedPipelineWithStages(db, ["Open"]);
+    const actor = await hydrateActor(db, user.id, AbortSignal.timeout(5_000));
+    expect(actor).not.toBeNull();
+    if (actor === null) return;
+
+    const [deal] = await db
+      .insert(deals)
+      .values({
+        title: "Raced deal",
+        pipelineId: seeded.pipeline.id,
+        stageId: seeded.stages[0]!.id,
+        ownerId: user.id,
+        visibilityLevel: "all",
+      })
+      .returning();
+    if (deal === undefined) return;
+
+    const server = new McpServer({ name: "write-tools-test", version: "1.0.0" });
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
+
+    const result = await tools.invoke("convert_deal_to_lead", {
+      dealId: deal.id,
+      expectedUpdatedAt: "2000-01-01T00:00:00.000Z",
+    });
+    expect(result.isError).toBe(true);
+    const [afterDeal] = await db.select().from(deals).where(eq(deals.id, deal.id));
+    expect(afterDeal?.archivedAt).toBeNull();
+    const created = await db.select().from(leads).where(eq(leads.title, "Raced deal"));
+    expect(created).toHaveLength(0);
+  });
+});
+
+test("convert_deal_to_lead assigns the lead to ownerId when given", async () => {
+  await withTestDb(async (db) => {
+    const user = await seedUser(db, { isAdmin: true });
+    const previousRep = await seedUser(db);
+    const newOwner = await seedUser(db);
+    const seeded = await seedPipelineWithStages(db, ["Open"]);
+    const actor = await hydrateActor(db, user.id, AbortSignal.timeout(5_000));
+    expect(actor).not.toBeNull();
+    if (actor === null) return;
+
+    const [deal] = await db
+      .insert(deals)
+      .values({
+        title: "Reassigned deal",
+        pipelineId: seeded.pipeline.id,
+        stageId: seeded.stages[0]!.id,
+        ownerId: previousRep.id,
+        visibilityLevel: "all",
+      })
+      .returning();
+    if (deal === undefined) return;
+
+    const server = new McpServer({ name: "write-tools-test", version: "1.0.0" });
+    const tools = registerWriteTools(server, () => buildAppContext(db, actor, `mcp:`), db);
+
+    const result = await tools.invoke("convert_deal_to_lead", {
+      dealId: deal.id,
+      expectedUpdatedAt: deal.updatedAt.toISOString(),
+      ownerId: newOwner.id,
+    });
+    expect(result.isError).not.toBe(true);
+
+    const [afterDeal] = await db.select().from(deals).where(eq(deals.id, deal.id));
+    expect(afterDeal?.ownerId).toBe(previousRep.id);
+    const created = await db.select().from(leads).where(eq(leads.title, "Reassigned deal"));
+    expect(created[0]?.ownerId).toBe(newOwner.id);
+  });
+});

@@ -11,10 +11,12 @@ import { deals } from "@/db/schema/deals";
 import { leads } from "@/db/schema/leads";
 import { recordChange } from "@/features/collaboration/changeLog";
 import { listDefs } from "@/features/custom-fields/defsRepo";
-import { loadEditableDeal } from "@/features/deals/dealAuth";
+import { loadEditableDeal, toVisibleDeal } from "@/features/deals/dealAuth";
+import { lockActiveUser } from "@/features/deals/lockActiveUser";
 import { syncEntityLabelNames } from "@/features/labels/labelsRepo.entities";
 import { carryCustomFields } from "@/features/leads/convertCustomFields";
-import { flagDenied } from "@/features/permissions/denial";
+import { can } from "@/features/permissions/can";
+import { flagDenied, permDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { publishBoardEvent } from "@/server/realtime/events";
 import { err, ok, type Result } from "@/types/result";
@@ -31,13 +33,16 @@ export async function convertDealToLead(
   actor: PermSetUser,
   raw: unknown,
   signal: AbortSignal,
+  leadOwnerId?: string,
 ): Promise<Result<{ leadId: string }, AppError>> {
   const input = convertDealToLeadInput.parse(raw);
   signal.throwIfAborted();
 
   const editable = await loadEditableDeal(db, actor, input.dealId, signal);
   if (!editable.ok) return editable;
-  const deal = editable.value.deal;
+  const { deal, pipelineVisibilityGroupId } = editable.value;
+  const requestedOwnerId = leadOwnerId?.toLowerCase();
+  const newOwnerId = requestedOwnerId === deal.ownerId ? undefined : requestedOwnerId;
 
   if (deal.archivedAt !== null) {
     return err(
@@ -49,6 +54,10 @@ export async function convertDealToLead(
 
   if (actor.type !== "admin" && !actor.flags.has("deal.create")) {
     return err(flagDenied("deal.create", { userId: actor.id }));
+  }
+  const visibleDeal = toVisibleDeal(deal, pipelineVisibilityGroupId);
+  if (newOwnerId !== undefined && !can(actor, "deal.changeOwner", visibleDeal)) {
+    return err(permDenied(actor, "deal.changeOwner", visibleDeal, { dealId: deal.id }));
   }
   signal.throwIfAborted();
 
@@ -64,6 +73,14 @@ export async function convertDealToLead(
 
   try {
     return await db.transaction(async (tx) => {
+      if (newOwnerId !== undefined && !(await lockActiveUser(tx, newOwnerId))) {
+        return err(
+          new AppError(ERROR_IDS.USER_NOT_FOUND, "New owner not found or inactive", {
+            ownerId: newOwnerId,
+          }),
+        );
+      }
+      signal.throwIfAborted();
       const [lead] = await tx
         .insert(leads)
         .values({
@@ -76,7 +93,7 @@ export async function convertDealToLead(
           customFields,
           sourceChannel: deal.sourceChannel,
           sourceChannelId: deal.sourceChannelId,
-          ownerId: deal.ownerId,
+          ownerId: newOwnerId ?? deal.ownerId,
           visibilityLevel: deal.visibilityLevel,
           visibilityGroupId: deal.visibilityGroupId,
           visibleToUserIds: deal.visibleToUserIds,

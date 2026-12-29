@@ -1,3 +1,4 @@
+import { extensionRouters } from "@/extensions/server/routers";
 import { activitiesRouter } from "@/features/activities/router";
 import { brevoRouter } from "@/features/brevo/router";
 import { collaborationRouter } from "@/features/collaboration/router";
@@ -27,6 +28,7 @@ import { realtimeRouter } from "./routers/realtime";
 import { router } from "./trpc";
 
 export const appRouter = router({
+  ...extensionRouters,
   identity: identityRouter,
   realtime: realtimeRouter,
   pipeline: pipelineRouter,

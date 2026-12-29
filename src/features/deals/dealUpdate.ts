@@ -9,10 +9,12 @@ import type { PermSetUser } from "@/features/permissions/effective";
 import { assertReferenceVisible } from "@/features/permissions/referenceCheck";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { publishBoardEvent } from "@/server/realtime/events";
+import { resultTransaction } from "@/server/resultTransaction";
 import { err, ok, type Result } from "@/types/result";
 import type { DealVisibilitySession } from "@/types/session";
 import { loadEditableDeal } from "./dealAuth";
 import { validateDealCustomFieldsPartial } from "./dealCustomFieldsValidation";
+import { runAfterWonHook, runWonHook } from "./dealHookRunner";
 import { logDealUpdateChanges } from "./dealUpdateChangeLog";
 import { resolveLostReason } from "./lostReasonPolicy";
 import { type DealUpdateInput, dealUpdateInput } from "./schemas";
@@ -105,7 +107,7 @@ export async function updateDeal(
     };
   }
 
-  return db.transaction(async (tx) => {
+  const result = await resultTransaction<typeof before>(db, async (tx) => {
     const targetsVisible = await assertContactTargetsVisible(tx, session, input, signal);
     if (targetsVisible.ok === false) return targetsVisible;
 
@@ -161,6 +163,13 @@ export async function updateDeal(
       await syncEntityLabelNames(tx, "deal", row.id, row.labels, signal);
     }
 
+    const hooked = await runWonHook(
+      tx,
+      { before, after: row, actorId: session.id, origin: "user" },
+      signal,
+    );
+    if (!hooked.ok) return hooked;
+
     await publishBoardEvent(
       tx,
       {
@@ -172,6 +181,11 @@ export async function updateDeal(
       signal,
     );
 
-    return ok(row);
+    return hooked;
   });
+  if (result.ok) {
+    const change = { before, after: result.value, actorId: session.id, origin: "user" } as const;
+    await runAfterWonHook(db, change);
+  }
+  return result;
 }

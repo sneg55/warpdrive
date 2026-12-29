@@ -5,8 +5,9 @@ import { SearchResultsSkeleton } from "@/components/shell/skeletons";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { SEARCH_MATCH_SEPARATOR } from "@/constants/search";
 import { STRINGS } from "@/constants/strings";
+import { DealStatusBadge } from "@/features/deal-workspace/DealStatusBadge";
 import { trpc } from "@/lib/trpc-client";
-import type { SearchResult, SearchResults } from "@/types/search";
+import type { DealSearchResult, SearchResult, SearchResults } from "@/types/search";
 import { OPEN_SEARCH_EVENT } from "./events";
 import { useActiveIndex } from "./useActiveIndex";
 import { useSearchHotkey } from "./useSearchHotkey";
@@ -73,7 +74,7 @@ function Section({
   onSelect,
 }: {
   heading: string;
-  items: SearchResult[];
+  items: (SearchResult | DealSearchResult)[];
   empty: string;
   activeId?: string;
   onSelect: (r: SearchResult) => void;
@@ -112,6 +113,11 @@ function Section({
                   </span>
                 )}
               </span>
+              {"status" in r ? (
+                <span className="shrink-0">
+                  <DealStatusBadge status={r.status} />
+                </span>
+              ) : null}
               {r.secondary != null ? (
                 <span className="shrink-0 text-xs text-muted-foreground">{r.secondary}</span>
               ) : null}
@@ -151,9 +157,13 @@ export function CommandPalette() {
 
   const typed = q.trim().length > 0;
   const searched = debounced.trim().length > 0;
-  const { data, error } = trpc.search.query.useQuery({ q: debounced }, { enabled: searched });
+  const { data, error, isFetching } = trpc.search.query.useQuery(
+    { q: debounced },
+    { enabled: searched, staleTime: 0, refetchOnWindowFocus: false },
+  );
   const failed = error != null;
-  const pending = typed && !failed && (data === undefined || q.trim() !== debounced.trim());
+  const pending =
+    typed && !failed && (data === undefined || isFetching || q.trim() !== debounced.trim());
 
   const results = data ?? EMPTY_RESULTS;
   const { flat, active, moveDown, moveUp } = useActiveIndex(results);

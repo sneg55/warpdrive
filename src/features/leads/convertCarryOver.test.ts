@@ -91,7 +91,7 @@ describe("convertLead carries the lead's history onto the deal", () => {
     });
   });
 
-  it("copies the lead's activities onto the deal with their participants", async () => {
+  it("copies the lead's finished activities onto the deal with their participants", async () => {
     await withTestDb(async (db) => {
       const owner = await seedUser(db);
       const mate = await seedUser(db);
@@ -108,6 +108,8 @@ describe("convertLead carries the lead's history onto the deal", () => {
           assigneeId: owner.id,
           leadId: lead.id,
           note: "ask about the feed",
+          done: true,
+          doneAt: new Date(),
         })
         .returning();
       await db

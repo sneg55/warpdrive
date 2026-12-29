@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { makeEmptyDb } from "@/test/db";
 import { applyMigrations } from "./migrate";
+import { makeMigrationFolders, writeMigrationFolder } from "./testing/migrationFolders";
 
 let h: Awaited<ReturnType<typeof makeEmptyDb>>;
 
@@ -27,7 +28,31 @@ test("applyMigrations builds the trigram search indexes", async () => {
   expect(r.rows).toHaveLength(1);
 });
 
-test("applyMigrations honors an explicit migrations folder", async () => {
-  const result = await applyMigrations(h.db, undefined, "/nonexistent/drizzle/folder");
+test("applyMigrations honors explicit migration folders", async () => {
+  const folders = { core: "/nonexistent/drizzle/folder", extension: "/nonexistent/extension" };
+  const result = await applyMigrations(h.db, undefined, folders);
   expect(result.ok).toBe(false);
+});
+
+test("applyMigrations runs extension migrations after core", async () => {
+  const folders = makeMigrationFolders();
+  writeMigrationFolder(folders.core, [
+    { tag: "0000_users", when: 1, sql: "CREATE TABLE users (id uuid PRIMARY KEY);" },
+  ]);
+  writeMigrationFolder(folders.extension, [
+    {
+      tag: "0000_badges",
+      when: 1,
+      sql: "CREATE TABLE badges (user_id uuid REFERENCES users(id));",
+    },
+  ]);
+  const empty = await makeEmptyDb();
+  try {
+    await applyMigrations(empty.db, undefined, folders);
+    const badges = await empty.db.execute(sql`SELECT to_regclass('public.badges') AS found`);
+    expect(badges.rows).toEqual([{ found: "badges" }]);
+  } finally {
+    await empty.close();
+    await empty.drop();
+  }
 });

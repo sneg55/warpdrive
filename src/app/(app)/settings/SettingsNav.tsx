@@ -4,7 +4,6 @@ import {
   Building2,
   Download,
   Eye,
-  type LucideIcon,
   Mail,
   MailCheck,
   Plug,
@@ -23,15 +22,12 @@ import { SecondaryNavLink } from "@/components/navigation/SecondaryNavLink";
 import { ENRICHMENT_STRINGS } from "@/constants/enrichmentStrings";
 import { SETTINGS_STRINGS } from "@/constants/settingsStrings";
 import { STRINGS } from "@/constants/strings";
+import { extensionSettingsNavItems } from "@/extensions/client/settingsNav";
+import type { SettingsNavAccess, SettingsNavItem } from "@/types/extensionUi";
 
-interface NavItem {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-}
 interface NavSection {
   title: string;
-  items: NavItem[];
+  items: SettingsNavItem[];
 }
 
 const MY_ACCOUNT: NavSection = {
@@ -62,46 +58,41 @@ const COMPANY: NavSection = {
   ],
 };
 
-const ENRICHMENT_ITEM: NavItem = {
+const ENRICHMENT_ITEM: SettingsNavItem = {
   href: "/settings/enrichment",
   label: ENRICHMENT_STRINGS.nav,
   icon: Sparkles,
 };
 
-export function SettingsNav({
-  isAdmin,
-  canManageCompany,
-  canImport,
-  canExport,
-}: {
-  isAdmin: boolean;
-  canManageCompany: boolean;
-  canImport: boolean;
-  canExport: boolean;
-}): React.ReactNode {
+export function SettingsNav(access: SettingsNavAccess): React.ReactNode {
+  const { isAdmin, canManageCompany, canImport, canExport } = access;
   const pathname = usePathname();
-  const importItem: NavItem = {
+  const importItem: SettingsNavItem = {
     href: "/settings/import",
     label: STRINGS.settings.importData,
     icon: Download,
   };
-  const exportItem: NavItem = {
+  const exportItem: SettingsNavItem = {
     href: "/settings/export",
     label: STRINGS.settings.exportData,
     icon: Upload,
   };
-  const dataItems = [...(canImport ? [importItem] : []), ...(canExport ? [exportItem] : [])];
+  const trailingItems = [
+    ...extensionSettingsNavItems(access),
+    ...(canImport ? [importItem] : []),
+    ...(canExport ? [exportItem] : []),
+  ];
   const companyItems = [
     ...COMPANY.items,
     ...(isAdmin
       ? [ENRICHMENT_ITEM, { href: "/settings/team-mailboxes", label: "Team mailboxes", icon: Mail }]
       : []),
-    ...dataItems,
+    ...trailingItems,
   ];
   const sections = canManageCompany
     ? [MY_ACCOUNT, { title: COMPANY.title, items: companyItems }]
-    : dataItems.length > 0
-      ? [MY_ACCOUNT, { title: COMPANY.title, items: dataItems }]
+    : trailingItems.length > 0
+      ? [MY_ACCOUNT, { title: COMPANY.title, items: trailingItems }]
       : [MY_ACCOUNT];
 
   return (

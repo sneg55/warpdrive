@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { DealStatus } from "@/constants/dealStatus";
 import * as schema from "@/db/schema";
 import type { withTestDb } from "@/db/testing";
 import { seedPipelineWithStages, seedUser } from "@/db/testing/factories";
@@ -58,12 +59,13 @@ export async function addDeal(
   db: TestDb,
   w: World,
   title: string,
-  o: Owned & { customFields?: Record<string, unknown> } = {},
+  o: Owned & { customFields?: Record<string, unknown>; status?: DealStatus } = {},
 ): Promise<string> {
   const [row] = await db
     .insert(schema.deals)
     .values({
       title,
+      status: o.status ?? "open",
       ownerId: o.ownerId ?? w.alice.id,
       visibilityLevel: o.visibility ?? "all",
       pipelineId: w.pipelineId,

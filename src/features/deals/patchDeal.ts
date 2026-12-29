@@ -7,6 +7,7 @@ import type { PermSetUser } from "@/features/permissions/effective";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { err, ok, type Result } from "@/types/result";
 import { loadEditableDeal } from "./dealAuth";
+import { runAfterWonHook } from "./dealHookRunner";
 import { updateDeal } from "./dealUpdate";
 import type { DealUpdateInput } from "./schemas";
 
@@ -76,10 +77,13 @@ export async function patchDealAtomically(
   input: DealPatchInput,
   signal: AbortSignal,
 ): Promise<Result<PatchedDeal, AppError>> {
+  let patched: PatchedDeal;
   try {
-    return ok(await db.transaction((tx) => applyPatch(tx, actor, dealId, input, signal)));
+    patched = await db.transaction((tx) => applyPatch(tx, actor, dealId, input, signal));
   } catch (e) {
     if (e instanceof PatchRollback) return err(e.error);
     throw e;
   }
+  await runAfterWonHook(db, { ...patched, actorId: actor.id, origin: "user" });
+  return ok(patched);
 }

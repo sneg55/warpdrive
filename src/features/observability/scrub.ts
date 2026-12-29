@@ -1,6 +1,7 @@
 const REDACTED = "[redacted]";
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const PII_KEY_RE = /email|name|subject|body|content|phone|address/i;
+const FAILED_QUERY_RE = /(Failed query: [\s\S]*?\nparams: )[\s\S]*/;
 const SAFE_KEYS = new Set([
   "release",
   "commit",
@@ -24,14 +25,21 @@ function redactEmails(value: string): string {
   return value.replace(EMAIL_RE, "[email]");
 }
 
+function redactQueryParams(message: string): string {
+  return message.replace(FAILED_QUERY_RE, `$1${REDACTED}`);
+}
+
 export function sanitizeErrorEmails(error: unknown): unknown {
   if (error instanceof Error) {
-    const sanitized = new Error(redactEmails(error.message));
+    const message = redactQueryParams(error.message);
+    const sanitized = new Error(redactEmails(message));
     sanitized.name = error.name;
-    if (typeof error.stack === "string") sanitized.stack = redactEmails(error.stack);
+    if (typeof error.stack === "string") {
+      sanitized.stack = redactEmails(error.stack.replace(error.message, () => message));
+    }
     return sanitized;
   }
-  if (typeof error === "string") return redactEmails(error);
+  if (typeof error === "string") return redactEmails(redactQueryParams(error));
   return error;
 }
 

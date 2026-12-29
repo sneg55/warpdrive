@@ -8,10 +8,13 @@ import { deals } from "@/db/schema";
 import type { Deal } from "@/db/schema/deals";
 import { recordChange } from "@/features/collaboration/changeLog";
 import { loadEditableDeal } from "@/features/deals/dealAuth";
+import { runAfterWonHook } from "@/features/deals/dealHookRunner";
 import { resolveLostReason } from "@/features/deals/lostReasonPolicy";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { publishBoardEvent } from "@/server/realtime/events";
+import { resultTransaction } from "@/server/resultTransaction";
 import { ok, type Result } from "@/types/result";
+import { applyWon } from "./applyWon";
 import type { markLostInput } from "./dealCloseSchemas";
 import { lostStatusValue } from "./lostStatusValue";
 
@@ -21,53 +24,27 @@ export async function markWon(
   dealId: string,
   signal: AbortSignal,
 ): Promise<Result<Deal, AppError>> {
-  return db.transaction(async (tx) => {
+  const result = await resultTransaction<{ before: Deal; after: Deal }>(db, async (tx) => {
     const editable = await loadEditableDeal(tx, actor, dealId, signal);
     if (editable.ok === false) return editable;
 
-    const current = editable.value.deal;
-    const oldStatus = current.status;
-    if (oldStatus === "won") return ok(current);
+    const before = editable.value.deal;
+    if (before.status === "won") return ok({ before, after: before });
 
-    const [row] = await tx
-      .update(deals)
-      .set({
-        status: "won",
-        wonTime: new Date(),
-        lostTime: null,
-        lostReason: null,
-        lostReasonId: null,
-      })
-      .where(and(eq(deals.id, dealId), ne(deals.status, "won")))
-      .returning();
-    if (row === undefined) return ok(current);
-
-    await recordChange(
+    const won = await applyWon(
       tx,
-      {
-        entityType: "deal",
-        entityId: dealId,
-        field: "status",
-        oldValue: oldStatus,
-        newValue: "won",
-        actorId: actor.id,
-      },
+      dealId,
+      { actorId: actor.id, wonTime: new Date(), origin: "user" },
       signal,
     );
-
-    await publishBoardEvent(
-      tx,
-      {
-        channel: dealChannel(dealId),
-        type: BOARD_EVENT.dealUpdated,
-        actorId: actor.id,
-        data: { dealId },
-      },
-      signal,
-    );
-
-    return ok(row);
+    if (!won.ok) return won;
+    if (won.value !== null) return ok(won.value);
+    const current = await loadEditableDeal(tx, actor, dealId, signal);
+    return current.ok ? ok({ before: current.value.deal, after: current.value.deal }) : current;
   });
+  if (!result.ok) return result;
+  await runAfterWonHook(db, { ...result.value, actorId: actor.id, origin: "user" });
+  return ok(result.value.after);
 }
 
 export async function reopenDeal(
