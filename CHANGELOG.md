@@ -2,6 +2,14 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.50.0 - 2026-12-28
+
+### Added
+
+- MCP tools to reassign a deal and turn it back into a lead, and server render errors in PostHog
+- **search**: show each deal's status in search results, plus two small UI fixes
+- **leads**: converting a lead gives its deal, open tasks and contact to the person converting
+
 ## 2.49.1 - 2026-12-28
 
 ### Fixed

@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from "drizzle-orm/errors";
 import { describe, expect, it } from "vitest";
 import { sanitizeErrorEmails, scrubEvent, scrubProperties } from "./scrub";
 
@@ -31,6 +32,26 @@ describe("sanitizeErrorEmails", () => {
     const out = sanitizeErrorEmails(new Error("failed for jane@acme.com"));
     expect(out).toBeInstanceOf(Error);
     expect((out as Error).message).toBe("failed for [email]");
+  });
+
+  it("drops query parameters from a database error's message and stack", () => {
+    const failed = new DrizzleQueryError(
+      'update "deals" set "lost_reason" = $1',
+      ["they chose\nAcme for $& price"],
+      new Error("timeout"),
+    );
+    const out = sanitizeErrorEmails(failed) as Error;
+    expect(out.message).toBe(
+      'Failed query: update "deals" set "lost_reason" = $1\nparams: [redacted]',
+    );
+    expect(out.stack).toContain("params: [redacted]\n    at ");
+    expect(out.stack).not.toContain("Acme");
+  });
+
+  it("drops query parameters when another error repeats the database message", () => {
+    const failed = new DrizzleQueryError("select 1", ["secret note"], new Error("timeout"));
+    const out = sanitizeErrorEmails(new Error(failed.message)) as Error;
+    expect(`${out.message}${out.stack}`).not.toContain("secret note");
   });
 
   it("redacts emails from a bare string", () => {

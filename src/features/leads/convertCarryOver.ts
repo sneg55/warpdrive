@@ -1,12 +1,22 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
-import { activities, activityGuests, activityParticipants, emailThreads } from "@/db/schema";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import {
+  type Activity,
+  activities,
+  activityGuests,
+  activityParticipants,
+  emailThreads,
+} from "@/db/schema";
 import { recomputeDealActivityDates } from "@/features/activities/nextActivity";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
 
-export async function carryLeadHistoryToDeal(
-  tx: DbOrTx,
-  args: { leadId: string; dealId: string; signal: AbortSignal },
-): Promise<void> {
+interface CarryArgs {
+  leadId: string;
+  dealId: string;
+  converterId: string;
+  signal: AbortSignal;
+}
+
+export async function carryLeadHistoryToDeal(tx: DbOrTx, args: CarryArgs): Promise<void> {
   args.signal.throwIfAborted();
 
   await tx.execute(sql`
@@ -17,7 +27,7 @@ export async function carryLeadHistoryToDeal(
   `);
   args.signal.throwIfAborted();
 
-  await copyActivities(tx, args);
+  await carryActivities(tx, args);
   await recomputeDealActivityDates(tx, args.dealId, args.signal);
 
   await tx
@@ -27,16 +37,30 @@ export async function carryLeadHistoryToDeal(
   args.signal.throwIfAborted();
 }
 
-async function copyActivities(
-  tx: DbOrTx,
-  args: { leadId: string; dealId: string; signal: AbortSignal },
-): Promise<void> {
-  const source = await tx
+async function carryActivities(tx: DbOrTx, args: CarryArgs): Promise<void> {
+  const live = await tx
     .select()
     .from(activities)
-    .where(and(eq(activities.leadId, args.leadId), isNull(activities.deletedAt)));
+    .where(and(eq(activities.leadId, args.leadId), isNull(activities.deletedAt)))
+    .orderBy(asc(activities.id))
+    .for("update");
   args.signal.throwIfAborted();
+  const openIds = live.filter((act) => !act.done).map((act) => act.id);
+  if (openIds.length > 0) {
+    await tx
+      .update(activities)
+      .set({ leadId: null, dealId: args.dealId, assigneeId: args.converterId })
+      .where(inArray(activities.id, openIds));
+    args.signal.throwIfAborted();
+  }
+  await copyActivities(
+    tx,
+    live.filter((act) => act.done),
+    args,
+  );
+}
 
+async function copyActivities(tx: DbOrTx, source: Activity[], args: CarryArgs): Promise<void> {
   for (const act of source) {
     const [copy] = await tx
       .insert(activities)

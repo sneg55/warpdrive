@@ -2,6 +2,7 @@
 import { X } from "lucide-react";
 import type React from "react";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import {
   ACTIVITY_DONE_BASIS_CHIP,
   ACTIVITY_DONE_BASIS_CHIP_REMOVE,
@@ -58,14 +59,16 @@ export function ActivityScopeChips({
         <li key={chip.key}>
           <Badge variant="secondary" className="gap-1 py-1">
             <span className="max-w-56 truncate">{chip.label}</span>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               aria-label={chip.removeLabel}
               onClick={() => onChange(chip.next)}
-              className="rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-4 w-4 rounded text-muted-foreground hover:bg-transparent hover:text-foreground"
             >
               <X aria-hidden="true" className="h-3 w-3" />
-            </button>
+            </Button>
           </Badge>
         </li>
       ))}

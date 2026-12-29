@@ -113,10 +113,8 @@ export function DatePicker({
               today={today}
               defaultMonth={selected}
               onSelect={(day) => {
-                if (day !== undefined) {
-                  onChange(toYmd(day));
-                  setOpen(false);
-                }
+                if (day !== undefined) onChange(toYmd(day));
+                setOpen(false);
               }}
               captionLayout="dropdown"
               startMonth={startMonth}

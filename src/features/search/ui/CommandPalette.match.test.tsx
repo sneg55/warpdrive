@@ -22,6 +22,7 @@ describe("SearchResultsList content hits", () => {
           ...EMPTY,
           deals: [
             {
+              status: "open",
               id: "d1",
               primary: "Maya (Prop Desk)",
               secondary: "",
@@ -48,6 +49,7 @@ describe("SearchResultsList content hits", () => {
           ...EMPTY,
           deals: [
             {
+              status: "open",
               id: "d1",
               primary: "Deal",
               secondary: null,
@@ -66,11 +68,11 @@ describe("SearchResultsList content hits", () => {
       <SearchResultsList
         results={{
           ...EMPTY,
-          deals: [{ id: "d1", primary: "Deal", secondary: null, match: null }],
+          deals: [{ status: "open", id: "d1", primary: "Deal", secondary: null, match: null }],
         }}
         onSelect={() => {}}
       />,
     );
-    expect(screen.getByRole("option").textContent).toBe("Deal");
+    expect(screen.getByRole("option").textContent).toBe("DealOpen");
   });
 });

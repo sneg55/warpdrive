@@ -729,6 +729,13 @@
       "when": 1798375703223,
       "tag": "0103_stage_add_deal_enabled",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1798505871142,
+      "tag": "0104_merge_converted_lead_tasks",
+      "breakpoints": true
     }
   ]
 }

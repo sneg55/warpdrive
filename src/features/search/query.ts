@@ -5,7 +5,7 @@ import type { Result } from "@/types/result";
 import { err, ok } from "@/types/result";
 import type { SearchResults } from "@/types/search";
 import { buildSearchPattern } from "./pattern";
-import { searchSection } from "./sectionSearch";
+import { searchDeals, searchSection } from "./sectionSearch";
 import { toVisibilityCtx } from "./visibilitySql";
 
 export async function searchAll(
@@ -28,7 +28,7 @@ export async function searchAll(
     rawQuery,
     signal,
   };
-  const deals = await searchSection({ ...base, section: "deal" });
+  const deals = await searchDeals(base);
   const people = await searchSection({ ...base, section: "person" });
   const organizations = await searchSection({ ...base, section: "organization" });
   const leads = await searchSection({ ...base, section: "lead" });

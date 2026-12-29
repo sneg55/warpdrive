@@ -50,13 +50,16 @@ Converting a lead creates a deal from it, carrying across its value, contacts,
 labels, and custom fields, and takes the lead out of the active list. If the deal side
 has fields to fill in, the convert dialog asks for them first.
 
-The lead's history comes along too: its notes are copied onto the deal with their
-authors and original dates, all of its activities are copied onto the deal (completed ones keep their done state
-and time), and its
-email threads show on both records. Intercom support conversations for the lead's
-person appear in the lead's history when Intercom is configured; see
-[Intercom](./intercom.md). The archived lead keeps its own copy, so the
-trail survives on both sides.
+Whoever converts the lead owns the new deal. If the lead's contact belonged to the
+lead's owner, the contact moves to them too. A contact that belongs to anyone else
+keeps its owner.
+
+The lead's history comes along too. Its notes and completed activities are copied onto
+the deal with their authors, dates, and done state. Its open activities move to the deal
+and are assigned to the person converting. Its email threads show on both records.
+Intercom support conversations for the lead's person appear in the lead's history when
+Intercom is configured; see [Intercom](./intercom.md). The archived lead keeps its own
+notes and completed activities, so the trail survives on both sides.
 
 Conversion is the point at which something enters the pipeline, which is what keeps
 pipeline totals meaningful.

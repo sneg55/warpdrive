@@ -9,6 +9,7 @@ export interface SectionDef {
   base: SQL;
   primary: SQL;
   secondary: SQL;
+  extraColumns: SQL;
   visibility: (ctx: VisibilityCtx) => SQL;
 }
 
@@ -19,6 +20,7 @@ export const SECTION_DEFS: Record<SearchSection, SectionDef> = {
     base: sql`r.deleted_at IS NULL AND p.is_archived = false`,
     primary: sql`r.title`,
     secondary: sql`coalesce(r.value::text, '')`,
+    extraColumns: sql`, r.status AS status`,
     visibility: (ctx) => dealRecordVisibility(ctx, "r", "p"),
   },
   person: {
@@ -27,6 +29,7 @@ export const SECTION_DEFS: Record<SearchSection, SectionDef> = {
     base: sql`r.deleted_at IS NULL`,
     primary: sql`r.name`,
     secondary: sql`r.primary_email::text`,
+    extraColumns: sql.empty(),
     visibility: (ctx) => recordVisibility(ctx, "r"),
   },
   organization: {
@@ -35,6 +38,7 @@ export const SECTION_DEFS: Record<SearchSection, SectionDef> = {
     base: sql`r.deleted_at IS NULL`,
     primary: sql`r.name`,
     secondary: sql`r.domain`,
+    extraColumns: sql.empty(),
     visibility: (ctx) => recordVisibility(ctx, "r"),
   },
   lead: {
@@ -43,6 +47,7 @@ export const SECTION_DEFS: Record<SearchSection, SectionDef> = {
     base: sql`r.deleted_at IS NULL AND r.archived_at IS NULL`,
     primary: sql`r.title`,
     secondary: sql`coalesce(r.value::text, '')`,
+    extraColumns: sql.empty(),
     visibility: (ctx) => recordVisibility(ctx, "r"),
   },
 };

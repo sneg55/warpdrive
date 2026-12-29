@@ -28,6 +28,15 @@ describe("DatePicker", () => {
     expect(onChange).toHaveBeenCalledWith("2026-07-15");
   });
 
+  it("closes without changing the value when the selected day is picked again", async () => {
+    const onChange = vi.fn();
+    render(<DatePicker value="2026-07-04" onChange={onChange} ariaLabel="Start date" />);
+    fireEvent.click(screen.getByLabelText("Start date"));
+    fireEvent.click(await screen.findByText("4"));
+    expect(screen.queryByRole("grid")).not.toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("clears via the Clear control", () => {
     const onChange = vi.fn();
     render(<DatePicker value="2026-07-04" onChange={onChange} ariaLabel="Start date" />);

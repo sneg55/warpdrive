@@ -1,5 +1,12 @@
+import type { Instrumentation } from "next";
 import { startAppBoss } from "@/jobs/appInstrumentation";
 import { setBoss } from "@/jobs/boss";
+
+export const onRequestError: Instrumentation.onRequestError = async (error, request, context) => {
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  const { captureRequestError } = await import("@/features/observability/requestError");
+  captureRequestError(error, request, context);
+};
 
 export async function register(): Promise<void> {
   const runtime = process.env.NEXT_RUNTIME;

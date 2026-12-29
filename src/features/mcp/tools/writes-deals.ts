@@ -1,9 +1,23 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
 import type { Db } from "@/db/client";
-import { createDealWithVisibilityFromParsed } from "@/features/deals/createdVisibility";
+import { changeOwner } from "@/features/deal-workspace/changeOwner";
+import { convertDealToLead, convertDealToLeadInput } from "@/features/deal-workspace/convertToLead";
+import {
+  createDealWithVisibilityFromParsed,
+  isDealVisibleToSession,
+} from "@/features/deals/createdVisibility";
 import { moveDeal, updateDeal } from "@/features/deals/dealActions";
-import { dealCreateInput, dealMoveInput, dealUpdateInput } from "@/features/deals/schemas";
-import { createLeadWithVisibilityFromParsed } from "@/features/leads/createdVisibility";
+import {
+  changeOwnerInput,
+  dealCreateInput,
+  dealMoveInput,
+  dealUpdateInput,
+} from "@/features/deals/schemas";
+import {
+  createLeadWithVisibilityFromParsed,
+  isLeadVisibleToSession,
+} from "@/features/leads/createdVisibility";
 import { archiveLead } from "@/features/leads/leadActions";
 import { convertLead } from "@/features/leads/leadConvert";
 import { updateLead } from "@/features/leads/leadUpdate";
@@ -14,6 +28,7 @@ import {
   leadUpdateInput,
 } from "@/features/leads/schemas";
 import { buildEntityCreateSession, toPermSetUser } from "@/server/actorContext";
+import { ok } from "@/types/result";
 import {
   type GetCtx,
   getToolActor,
@@ -23,6 +38,10 @@ import {
   toolError,
   toolResult,
 } from "./types";
+
+const convertDealToLeadMcpInput = convertDealToLeadInput.extend({
+  ownerId: z.string().uuid().optional(),
+});
 
 export function registerDealWriteTools(
   server: McpServer,
@@ -56,6 +75,23 @@ export function registerDealWriteTools(
     },
   });
   registerTool(server, registry, {
+    name: "change_deal_owner",
+    description: "Reassign a deal to another user",
+    inputSchema: changeOwnerInput,
+    run: async (input, signal) => {
+      const actor = getToolActor(getCtx);
+      if (!actor.ok) return toolError(actor.error);
+      const session = await buildEntityCreateSession(db, actor.value, signal);
+      const outcome = await db.transaction(async (tx) => {
+        const changed = await changeOwner(tx, toPermSetUser(actor.value), input, signal);
+        if (!changed.ok) return changed;
+        const visible = await isDealVisibleToSession(tx, session, changed.value.id, signal);
+        return ok(visible ? changed.value : { ownerChanged: true });
+      });
+      return resultToTool(outcome);
+    },
+  });
+  registerTool(server, registry, {
     name: "move_deal_stage",
     description: "Move a deal to another stage",
     inputSchema: dealMoveInput,
@@ -63,6 +99,25 @@ export function registerDealWriteTools(
       const actor = getToolActor(getCtx);
       if (!actor.ok) return toolError(actor.error);
       return resultToTool(await moveDeal(db, toPermSetUser(actor.value), input, signal));
+    },
+  });
+  registerTool(server, registry, {
+    name: "convert_deal_to_lead",
+    description:
+      "Turn a deal back into a Leads-Inbox lead: creates a lead carrying the deal's fields, then archives the deal. The lead keeps the deal's owner unless ownerId is given. Returns the new leadId when you can see the lead.",
+    inputSchema: convertDealToLeadMcpInput,
+    run: async ({ ownerId, ...input }, signal) => {
+      const actor = getToolActor(getCtx);
+      if (!actor.ok) return toolError(actor.error);
+      const session = await buildEntityCreateSession(db, actor.value, signal);
+      const user = toPermSetUser(actor.value);
+      const outcome = await db.transaction(async (tx) => {
+        const converted = await convertDealToLead(tx, user, input, signal, ownerId);
+        if (!converted.ok) return converted;
+        const visible = await isLeadVisibleToSession(tx, session, converted.value.leadId, signal);
+        return ok(visible ? converted.value : { converted: true });
+      });
+      return resultToTool(outcome);
     },
   });
   registerTool(server, registry, {

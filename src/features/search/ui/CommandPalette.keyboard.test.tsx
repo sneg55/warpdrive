@@ -52,7 +52,7 @@ function openAndSearch(query: string) {
 
 describe("CommandPalette keyboard navigation", () => {
   const MIXED_RESULTS: SearchResults = {
-    deals: [{ id: "d1", primary: "Deal A", secondary: null, match: null }],
+    deals: [{ status: "open", id: "d1", primary: "Deal A", secondary: null, match: null }],
     people: [],
     organizations: [],
     leads: [{ id: "l1", primary: "Lead B", secondary: null, match: null }],
@@ -109,7 +109,7 @@ describe("CommandPalette keyboard navigation", () => {
     fireEvent.keyDown(input, { key: "ArrowDown" });
 
     setResults({
-      deals: [{ id: "d3", primary: "Only Deal", secondary: null, match: null }],
+      deals: [{ status: "open", id: "d3", primary: "Only Deal", secondary: null, match: null }],
       people: [],
       organizations: [],
       leads: [],
@@ -131,7 +131,7 @@ describe("CommandPalette keyboard navigation", () => {
     fireEvent.keyDown(input, { key: "ArrowDown" });
 
     setResults({
-      deals: [{ id: "d9", primary: "New Deal", secondary: null, match: null }],
+      deals: [{ status: "open", id: "d9", primary: "New Deal", secondary: null, match: null }],
       people: [],
       organizations: [],
       leads: [{ id: "l9", primary: "New Lead", secondary: null, match: null }],

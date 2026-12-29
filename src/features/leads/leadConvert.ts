@@ -21,6 +21,7 @@ import { publishBoardEvent } from "@/server/realtime/events";
 import type { EntityType } from "@/types/entityRef";
 import { err, ok, type Result } from "@/types/result";
 import { carryLeadHistoryToDeal } from "./convertCarryOver";
+import { handLeadOwnersContactToConverter } from "./convertContactOwner";
 import { carryCustomFields, overlayCustomFields } from "./convertCustomFields";
 import { resolveConvertReferences } from "./convertReferences";
 import type { LeadSession } from "./leadActions";
@@ -191,7 +192,7 @@ export async function convertLead(
           personId: refs.value.personId,
           orgId: refs.value.orgId,
           customFields: customFields.value,
-          ownerId: lead.ownerId,
+          ownerId: session.userId,
           visibilityLevel: level,
           visibilityGroupId,
         })
@@ -203,7 +204,12 @@ export async function convertLead(
       await syncEntityLabelNames(tx, "deal", deal.id, lead.labels, signal);
       if (refs.value.personId !== null) await enqueueDealSearchRefresh(tx, [deal.id], signal);
 
-      await carryLeadHistoryToDeal(tx, { leadId: lead.id, dealId: deal.id, signal });
+      await carryLeadHistoryToDeal(tx, {
+        leadId: lead.id,
+        dealId: deal.id,
+        converterId: session.userId,
+        signal,
+      });
 
       const [updated] = await tx
         .update(leads)
@@ -217,6 +223,15 @@ export async function convertLead(
         )
         .returning({ id: leads.id });
       if (updated === undefined) throw new ConvertConflict();
+
+      if (refs.value.personId !== null) {
+        await handLeadOwnersContactToConverter(tx, {
+          personId: refs.value.personId,
+          leadOwnerId: lead.ownerId,
+          converterId: session.userId,
+          signal,
+        });
+      }
 
       await recordChange(
         tx,

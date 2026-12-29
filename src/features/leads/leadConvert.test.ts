@@ -81,6 +81,28 @@ describe("convertLead", () => {
     });
   });
 
+  it("gives the created deal to the user who converts, not the lead's owner", async () => {
+    await withTestDb(async (db) => {
+      const leadOwner = await seedUser(db);
+      const converter = await seedUser(db);
+      const pipe = await seedPipelineWithStages(db, ["Qualify"]);
+      await seedSettings(db, { defaultPipelineId: pipe.pipeline.id });
+      const lead = await insertLead(db, leadOwner.id);
+
+      const r = await convertLead(
+        db,
+        session(converter.id),
+        { leadId: lead.id, expectedUpdatedAt: lead.updatedAt.toISOString() },
+        sig(),
+      );
+
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      const [deal] = await db.select().from(deals).where(eq(deals.id, r.value.dealId));
+      expect(deal?.ownerId).toBe(converter.id);
+    });
+  });
+
   it("derives the created deal's visibility server-side from settings", async () => {
     await withTestDb(async (db) => {
       const owner = await seedUser(db);
