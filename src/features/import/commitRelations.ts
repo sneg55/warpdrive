@@ -15,6 +15,7 @@ import { applyCreateLead } from "./commitLead";
 import { applyCreateNote } from "./commitNote";
 import { createRowNote, type NotableEntity, writeOrgFields } from "./entityLinks";
 import type { ImportContext } from "./externalIds";
+import { runImportedWonHook } from "./importedWonHook";
 import { resolveMappedOrgLink, resolveMappedPersonLink } from "./mappedLinks";
 import { reassignRowOwners } from "./rowOwners";
 import type { ImportTarget } from "./wizardState";
@@ -120,6 +121,9 @@ export async function createWithRelations(
       }
       const created = { target, primaryId: entityId, side };
       const ownerWarnings = await reassignRowOwners(sp, actor, ctx, created, mapped, signal);
+      if (target === "deal") {
+        unwrap(await runImportedWonHook(sp, { dealId: entityId, actorId: actor.id }, signal));
+      }
       return ok({ entityId, side, warnings: [...primary.warnings, ...ownerWarnings] });
     });
   } catch (e) {

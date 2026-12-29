@@ -4,6 +4,7 @@ import type React from "react";
 import { useState } from "react";
 import { CONTACT_SIDEBAR_STRINGS } from "@/constants/contactSidebarStrings";
 import { STRINGS } from "@/constants/strings";
+import { PersonSidebarSection } from "@/extensions/client/personSidebar";
 import type { PersonDetail } from "@/features/contacts/personsRepo";
 import { CollapsibleSection } from "@/features/deal-workspace/CollapsibleSection";
 import { PersonOrgField } from "@/features/deal-workspace/sidebar/PersonOrgField";
@@ -85,6 +86,8 @@ export function PersonSidebar({
       />
 
       <ContactOverviewSection entityType="person" entityId={person.id} />
+
+      <PersonSidebarSection person={person} baseCurrency={baseCurrency} />
 
       <CollapsibleSection title={sections.deals}>
         <ListPanel

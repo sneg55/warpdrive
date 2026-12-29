@@ -2,6 +2,17 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.51.0 - 2026-12-28
+
+### Added
+
+- **extensions**: separate migrations folder and history for extensions
+- **extensions**: extension points for navigation, routers, jobs, page sections and deal events
+
+### Fixed
+
+- **db**: list the core tables in the schema index, since a nested barrel breaks the production build
+
 ## 2.50.0 - 2026-12-28
 
 ### Added

@@ -7,16 +7,18 @@ import { useEffect, useState } from "react";
 import { Tip } from "@/components/ui/tooltip";
 import { NAV_PREF_COOKIE } from "@/constants/cookies";
 import { DOCS_SITE_URL } from "@/constants/docs";
-import { NAV_ITEMS, type NavKey } from "@/constants/nav";
+import { type CoreNavKey, NAV_ITEMS } from "@/constants/nav";
 import { SETUP_STRINGS } from "@/constants/setupStrings";
 import { STRINGS } from "@/constants/strings";
 import { isOverlayOpen, isTypingTarget } from "@/features/shortcuts/shortcutTarget";
 import { cn } from "@/lib/utils";
+import type { NavBadges } from "@/types/extensionUi";
 import {
   ActivitiesIcon,
   ContactsIcon,
   DashboardIcon,
   DocsIcon,
+  ExtensionIcon,
   InboxIcon,
   LeadsIcon,
   PipelineIcon,
@@ -24,7 +26,7 @@ import {
   SetupIcon,
 } from "./NavIcons";
 
-const ICONS: Record<NavKey, typeof PipelineIcon> = {
+const ICONS: Record<CoreNavKey, typeof PipelineIcon> = {
   pipeline: PipelineIcon,
   leads: LeadsIcon,
   contacts: ContactsIcon,
@@ -33,11 +35,11 @@ const ICONS: Record<NavKey, typeof PipelineIcon> = {
   dashboard: DashboardIcon,
   settings: SettingsIcon,
 };
-const ITEMS = NAV_ITEMS.map((item) => ({
-  ...item,
-  label: STRINGS.nav[item.key],
-  Icon: ICONS[item.key],
-}));
+const ITEMS = NAV_ITEMS.map((item) => {
+  if ("icon" in item) return { ...item, icon: <ExtensionIcon icon={item.icon} /> };
+  const Icon = ICONS[item.key];
+  return { ...item, label: STRINGS.nav[item.key], icon: <Icon /> };
+});
 const EXPAND_AT_MIN_WIDTH = 1024;
 function readPref(): boolean | null {
   try {
@@ -64,12 +66,12 @@ interface SetupProgress {
 }
 interface LeftNavProps {
   initialExpanded?: boolean;
-  inboxBadge?: React.ReactNode;
+  badges?: NavBadges;
   setupProgress?: SetupProgress | null;
 }
 export function LeftNav({
   initialExpanded = false,
-  inboxBadge,
+  badges = {},
   setupProgress = null,
 }: LeftNavProps = {}): React.ReactNode {
   const pathname = usePathname();
@@ -127,6 +129,7 @@ export function LeftNav({
     >
       {ITEMS.map((item) => {
         const active = pathname === item.section || pathname.startsWith(`${item.section}/`);
+        const badge = badges[item.key];
         const el = (
           <Link
             key={item.href}
@@ -142,17 +145,15 @@ export function LeftNav({
             )}
           >
             <span className="relative">
-              <item.Icon />
-              {item.key === "inbox" && !expanded ? (
-                <span className="absolute -right-2 -top-2">{inboxBadge}</span>
+              {item.icon}
+              {badge !== undefined && !expanded ? (
+                <span className="absolute -right-2 -top-2">{badge}</span>
               ) : null}
             </span>
             <span className={cn("text-sm font-medium", expanded ? "" : "sr-only")}>
               {item.label}
             </span>
-            {item.key === "inbox" && expanded ? (
-              <span className="ml-auto">{inboxBadge}</span>
-            ) : null}
+            {badge !== undefined && expanded ? <span className="ml-auto">{badge}</span> : null}
           </Link>
         );
         return expanded ? (

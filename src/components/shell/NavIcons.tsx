@@ -5,6 +5,7 @@ import {
   Inbox,
   Kanban,
   ListChecks,
+  type LucideIcon,
   Settings,
   Sprout,
   Users,
@@ -14,6 +15,10 @@ import type React from "react";
 type IconProps = { className?: string };
 
 const NAV_ICON_CLASS = "h-[18px] w-[18px] shrink-0";
+
+export function ExtensionIcon({ icon: Icon }: { icon: LucideIcon }): React.ReactNode {
+  return <Icon aria-hidden="true" className={NAV_ICON_CLASS} />;
+}
 
 export function DocsIcon({ className }: IconProps): React.ReactNode {
   return <BookOpen aria-hidden="true" className={className ?? NAV_ICON_CLASS} />;

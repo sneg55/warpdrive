@@ -1,5 +1,6 @@
 import type { PgBoss as PgBossType } from "pg-boss";
 import { env } from "@/config/env";
+import { registerExtensionJobs } from "@/extensions/server/jobs";
 import { registerReminderWorker } from "@/features/activities/reminders";
 import { registerBrevoSyncJob } from "@/features/brevo/job";
 import { registerEmailJobs } from "@/features/email/workerJobs";
@@ -26,6 +27,7 @@ export async function registerAllJobs(boss: PgBossType): Promise<void> {
   await registerDealSearchJobs(boss);
   await registerXSyncJob(boss);
   await registerGoogleSyncJob(boss);
+  await registerExtensionJobs(boss);
 }
 
 export async function startWorker(): Promise<PgBossType> {

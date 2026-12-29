@@ -1,5 +1,6 @@
 import { STRINGS } from "@/constants/strings";
 import { db } from "@/db/client";
+import { DashboardHeaderSection } from "@/extensions/server/dashboard";
 import { getPreferencesForActor } from "@/features/identity/preferencesForActor";
 import { can } from "@/features/permissions/can";
 import { loadDashboardConfig } from "@/features/stats/stageNames";
@@ -34,6 +35,7 @@ export default async function DashboardPage(): Promise<React.ReactNode> {
         today={today}
         currency={currency}
         defaultPipelineId={defaultPipelineId}
+        headerSection={<DashboardHeaderSection actor={ctx.actor} />}
       />
     </main>
   );

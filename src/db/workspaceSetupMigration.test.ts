@@ -7,6 +7,7 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { syncBaseCurrency } from "@/features/settings/settingsRepo";
 import { makeEmptyDb } from "@/test/db";
 import { applyMigrations } from "./migrate";
+import { makeMigrationFolders } from "./testing/migrationFolders";
 
 const DRIZZLE = fileURLToPath(new URL("../../drizzle", import.meta.url));
 const SETUP_MIGRATION = "0102_workspace_setup";
@@ -51,7 +52,9 @@ async function setupRow(h: EmptyDb) {
 const upgrade = async (h: EmptyDb) =>
   expect(await applyMigrations(h.db)).toMatchObject({ ok: true });
 const atPreviousVersion = async (h: EmptyDb) =>
-  expect(await applyMigrations(h.db, undefined, before)).toMatchObject({ ok: true });
+  expect(
+    await applyMigrations(h.db, undefined, { ...makeMigrationFolders(), core: before }),
+  ).toMatchObject({ ok: true });
 
 test("a workspace whose first admin has signed in counts as set up after the upgrade", async () => {
   await withEmptyDb(async (h) => {

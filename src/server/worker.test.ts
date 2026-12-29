@@ -1,3 +1,4 @@
+import type { PgBoss } from "pg-boss";
 import { describe, expect, it, vi } from "vitest";
 import {
   PGBOSS_QUEUE_BREVO_SYNC,
@@ -76,6 +77,13 @@ function makeFakeBoss() {
   };
 }
 
+vi.mock("@/extensions/server/jobs", () => ({
+  registerExtensionJobs: async (boss: PgBoss) => {
+    await boss.createQueue("gadgets.sync");
+    await boss.schedule("gadgets.sync", "*/5 * * * *");
+  },
+}));
+
 describe("registerAllJobs", () => {
   it("creates all three queues and schedules the reaper", async () => {
     const h = await makeTestDb();
@@ -95,6 +103,9 @@ describe("registerAllJobs", () => {
       const scheduled = fakeBoss.schedules.find((s) => s.name === PGBOSS_QUEUE_FILE_REAPER);
       expect(scheduled).toBeDefined();
       expect(scheduled?.cron).toBe("0 * * * *");
+
+      expect(queueNames).toContain("gadgets.sync");
+      expect(fakeBoss.schedules).toContainEqual({ name: "gadgets.sync", cron: "*/5 * * * *" });
 
       expect(queueNames).toContain(PGBOSS_QUEUE_RELEASE_CHECK);
       expect(fakeBoss.schedules.some((s) => s.name === PGBOSS_QUEUE_RELEASE_CHECK)).toBe(true);

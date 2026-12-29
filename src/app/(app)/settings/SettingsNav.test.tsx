@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import { Box } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/settings/users" }));
@@ -10,6 +11,11 @@ vi.mock("next/link", () => ({
       {children}
     </a>
   ),
+}));
+
+vi.mock("@/extensions/client/settingsNav", () => ({
+  extensionSettingsNavItems: ({ isAdmin }: { isAdmin: boolean }) =>
+    isAdmin ? [{ href: "/settings/gadgets", label: "Gadgets", icon: Box }] : [],
 }));
 
 import { SettingsNav } from "./SettingsNav";
@@ -90,5 +96,17 @@ describe("SettingsNav", () => {
       "/settings/export",
     );
     expect(screen.queryByRole("link", { name: "Import data" })).toBeNull();
+  });
+
+  it("lists extension items in the company section, before the data items", () => {
+    renderNav({ isAdmin: true, canManageCompany: true, canImport: true });
+    const names = screen.getAllByRole("link").map((l) => l.textContent);
+    expect(names.indexOf("Gadgets")).toBe(names.indexOf("Team mailboxes") + 1);
+    expect(names.indexOf("Import data")).toBe(names.indexOf("Gadgets") + 1);
+  });
+
+  it("lets the extension hide its items from a viewer without the access it needs", () => {
+    renderNav({ isAdmin: false, canManageCompany: true });
+    expect(screen.queryByRole("link", { name: "Gadgets" })).toBeNull();
   });
 });

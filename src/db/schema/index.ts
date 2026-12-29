@@ -21,6 +21,7 @@ export * from "./emailFolderState";
 export * from "./emailOAuthIntents";
 export * from "./emailReads";
 export * from "./enrichment";
+export * from "./extension";
 export * from "./files";
 export * from "./goals";
 export * from "./hiddenBuiltinFields";

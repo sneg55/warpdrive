@@ -1,4 +1,7 @@
 import path from "node:path";
 import { runMigrationsCli } from "@/db/migrate";
 
-void runMigrationsCli(path.resolve(process.cwd(), "drizzle"));
+void runMigrationsCli({
+  core: path.resolve(process.cwd(), "drizzle"),
+  extension: path.resolve(process.cwd(), "drizzle-extension"),
+});

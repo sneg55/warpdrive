@@ -12,6 +12,7 @@ import { NAV_PREF_COOKIE } from "@/constants/cookies";
 import { NONCE_HEADER } from "@/constants/securityPolicy";
 import { SETUP_STEPS } from "@/constants/setup";
 import { db } from "@/db/client";
+import { extensionNavBadges } from "@/extensions/server/navBadges";
 import { FollowUpPromptProvider } from "@/features/activities/followUpAfterDone";
 import { VideoCallLinkBaseProvider } from "@/features/activities/VideoCallLinkBaseProvider";
 import { CSRF_COOKIE } from "@/features/auth/csrf";
@@ -94,7 +95,10 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
                             <div className="flex min-h-0 flex-1">
                               <LeftNav
                                 initialExpanded={navExpanded}
-                                inboxBadge={<InboxNavBadge selfActorId={ctx.actor.id} />}
+                                badges={{
+                                  ...extensionNavBadges(ctx.actor),
+                                  inbox: <InboxNavBadge selfActorId={ctx.actor.id} />,
+                                }}
                                 setupProgress={
                                   openSetup === null
                                     ? null

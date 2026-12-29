@@ -8,11 +8,14 @@ import { deals } from "@/db/schema/deals";
 import { lockLinkedActivities } from "@/features/activities/lockLinkedActivities";
 import { recordChange } from "@/features/collaboration/changeLog";
 import { loadEditableDeal } from "@/features/deals/dealAuth";
+import { runMergeHook } from "@/features/deals/dealHookRunner";
 import { lockImportMutation } from "@/features/import/importLock";
 import { repointMappings } from "@/features/import/repointMappings";
 import { enqueueDealSearchRefresh } from "@/features/intercom/dealSearch/enqueue";
 import type { PermSetUser } from "@/features/permissions/effective";
+import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { publishBoardEvent } from "@/server/realtime/events";
+import { resultTransaction } from "@/server/resultTransaction";
 import { err, ok, type Result } from "@/types/result";
 import { repointDealChildren } from "./mergeReparent";
 
@@ -25,11 +28,7 @@ export const mergeDealsInput = z.object({
 
 class MergeConflict extends Error {}
 
-async function casTouch(
-  tx: Parameters<Parameters<Db["transaction"]>[0]>[0],
-  id: string,
-  expected: string,
-): Promise<void> {
+async function casTouch(tx: DbOrTx, id: string, expected: string): Promise<void> {
   const now = new Date();
   const [row] = await tx
     .update(deals)
@@ -68,10 +67,17 @@ export async function mergeDeals(
   if (!source.ok) return source;
   signal.throwIfAborted();
 
+  const merge = {
+    targetDealId: input.targetDealId,
+    sourceDealId: input.sourceDealId,
+    actorId: actor.id,
+  };
   try {
-    return await db.transaction(async (tx) => {
+    return await resultTransaction<{ targetId: string }>(db, async (tx) => {
       await lockImportMutation(tx, signal);
       await lockLinkedActivities(tx, { kind: "deal", id: input.sourceDealId }, signal);
+      const allowed = await runMergeHook("beforeMerge", tx, merge, signal);
+      if (!allowed.ok) return allowed;
       await casTouch(tx, input.targetDealId, input.expectedTargetUpdatedAt);
       const now = new Date();
       const [deleted] = await tx
@@ -88,6 +94,8 @@ export async function mergeDeals(
       if (deleted === undefined) throw new MergeConflict();
 
       await repointDealChildren(tx, input.sourceDealId, input.targetDealId, signal);
+      const hooked = await runMergeHook("merged", tx, merge, signal);
+      if (!hooked.ok) return hooked;
       await repointMappings(tx, "deal", input.targetDealId, input.sourceDealId, signal);
       await enqueueDealSearchRefresh(tx, [input.targetDealId], signal);
 

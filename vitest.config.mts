@@ -11,7 +11,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     globals: false,
-    setupFiles: ["./vitest.setup.ts"],
+    setupFiles: ["./vitest.setup.ts", "./src/test/extensionSections.setup.ts"],
     testTimeout: 60_000,
     hookTimeout: 120_000,
     environment: "node",

@@ -6,12 +6,14 @@ import { deals } from "@/db/schema/deals";
 import { users } from "@/db/schema/identity";
 import { recordChange } from "@/features/collaboration/changeLog";
 import { loadEditableDeal, toVisibleDeal } from "@/features/deals/dealAuth";
+import { runOwnerChangedHook } from "@/features/deals/dealHookRunner";
 import { changeOwnerInput } from "@/features/deals/schemas";
 import { can } from "@/features/permissions/can";
 import { permDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
-import { err, ok, type Result } from "@/types/result";
+import { resultTransaction } from "@/server/resultTransaction";
+import { err, type Result } from "@/types/result";
 
 export async function changeOwner(
   db: DbOrTx,
@@ -51,7 +53,7 @@ export async function changeOwner(
 
   const expectedIso = input.expectedUpdatedAt;
 
-  return db.transaction(async (tx) => {
+  return resultTransaction<Deal>(db, async (tx) => {
     const updated = await tx
       .update(deals)
       .set({ ownerId: input.ownerId, updatedAt: new Date() })
@@ -92,6 +94,6 @@ export async function changeOwner(
       signal,
     );
 
-    return ok(row);
+    return runOwnerChangedHook(tx, { before: deal, after: row, actorId: actor.id }, signal);
   });
 }

@@ -18,6 +18,7 @@ export default tseslint.config(
   {
     ignores: [
       "drizzle/**",
+      "drizzle-extension/**",
       ".next/**",
       "dist/**",
       "node_modules/**",
@@ -114,6 +115,7 @@ export default tseslint.config(
     files: [
       "next.config.ts",
       "drizzle.config.ts",
+      "drizzle.extension.config.ts",
       "vitest.config.mts",
       "postcss.config.mjs",
       "eslint.config.mjs",

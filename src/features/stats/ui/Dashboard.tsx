@@ -29,6 +29,7 @@ interface DashboardProps {
   today: string | null;
   currency: string;
   defaultPipelineId?: string | null;
+  headerSection?: React.ReactNode;
 }
 
 export function Dashboard({ today: profileToday, ...props }: DashboardProps): React.ReactNode {
@@ -45,6 +46,7 @@ function DashboardForDay({
   currency,
   today,
   zone,
+  headerSection,
 }: DashboardProps & { today: string; zone: string }) {
   const [ownerScope, setOwnerScope] = useState<OwnerScope>(ME_SCOPE);
   const [initial] = useState(() => resolveRangePreset("this_month", parseYmd(today) ?? new Date()));
@@ -116,6 +118,7 @@ function DashboardForDay({
         <h1 className="text-balance text-display font-[450] leading-tight tracking-tight">
           {STRINGS.dashboard.title}
         </h1>
+        {headerSection}
         <OwnerScopeSelect
           value={result?.effectiveOwnerScope ?? ownerScope}
           onChange={setOwnerScope}

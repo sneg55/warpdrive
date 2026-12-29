@@ -69,6 +69,7 @@ services:
     volumes:
       - ./src:/app/src
       - ./drizzle:/app/drizzle
+      - ./drizzle-extension:/app/drizzle-extension
       - ./tsconfig.json:/app/tsconfig.json
       - ./package.json:/app/package.json
 

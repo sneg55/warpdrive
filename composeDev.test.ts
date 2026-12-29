@@ -68,6 +68,7 @@ describe("docker compose development stack", () => {
 
   it("mounts the migration SQL beside the migrate entrypoint", () => {
     expect(service("migrate")).toContain("./drizzle:/app/drizzle");
+    expect(service("migrate")).toContain("./drizzle-extension:/app/drizzle-extension");
   });
 
   it("runs next dev so edited components hot reload", () => {
