@@ -736,6 +736,13 @@
       "when": 1798505871142,
       "tag": "0104_merge_converted_lead_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1798539946767,
+      "tag": "0105_extension_notification_type",
+      "breakpoints": true
     }
   ]
 }

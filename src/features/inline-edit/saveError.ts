@@ -1,5 +1,6 @@
 import { ERROR_IDS } from "@/constants/errorIds";
 import { deniedContent } from "@/features/permissions/deniedMessage";
+import { extensionErrorText } from "@/lib/extensionErrors";
 import { asClientError, type ReportedError } from "@/types/reportedError";
 import { SAVE_ERROR_MESSAGE } from "./constants";
 
@@ -14,5 +15,5 @@ export function saveErrorMessage(error?: ReportedError): string {
   const client = asClientError(error);
   if (client === undefined) return SAVE_ERROR_MESSAGE;
   if (client.id === ERROR_IDS.PERM_DENIED) return deniedContent(client.denial).body;
-  return MESSAGES[client.id] ?? SAVE_ERROR_MESSAGE;
+  return MESSAGES[client.id] ?? extensionErrorText(client.id)?.body ?? SAVE_ERROR_MESSAGE;
 }

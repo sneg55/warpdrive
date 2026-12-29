@@ -56,6 +56,7 @@ export const NOTIFICATION_STRINGS = {
       meeting_booked: "Meeting booked",
       meeting_changed: "Meeting changed",
       meeting_invite_failed: "Calendar invite not sent",
+      extension: "Extension notifications",
     },
   },
 } as const;

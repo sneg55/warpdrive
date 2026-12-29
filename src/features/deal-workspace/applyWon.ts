@@ -36,7 +36,7 @@ export async function applyWon(
       .select()
       .from(deals)
       .where(and(eq(deals.id, dealId), isNull(deals.deletedAt)))
-      .for("update");
+      .for("no key update");
     signal.throwIfAborted();
     if (before === undefined || before.status === "won") return ok(null);
 

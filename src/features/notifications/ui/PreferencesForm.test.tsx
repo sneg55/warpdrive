@@ -6,11 +6,21 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { NotificationType } from "@/constants/notificationTypes";
 import { NOTIFICATION_TYPES } from "@/constants/notificationTypes";
 import { STRINGS } from "@/constants/strings";
+
+const installedKinds = vi.hoisted((): string[] => []);
+vi.mock("@/extensions/shared/notificationKinds", () => ({
+  extensionNotificationKinds: installedKinds,
+}));
+
 import { PreferencesForm } from "./PreferencesForm";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  installedKinds.length = 0;
+});
 
-const { columnInApp, columnEmail } = STRINGS.notifications.preferences;
+const { columnInApp, columnEmail, typeLabels } = STRINGS.notifications.preferences;
+const CORE_TYPES = NOTIFICATION_TYPES.filter((type) => type !== "extension");
 
 type Prefs = Record<NotificationType, { inApp: boolean; email: boolean }>;
 
@@ -23,19 +33,22 @@ const allTrue: Prefs = Object.fromEntries(
 ) as Prefs;
 
 describe("PreferencesForm", () => {
-  it("renders a toggle row for every notification type", () => {
+  it("renders a toggle row for every core notification type", () => {
     render(<PreferencesForm prefs={allFalse} onChange={() => {}} />);
-    expect(screen.getAllByTestId("pref-row")).toHaveLength(NOTIFICATION_TYPES.length);
+    expect(screen.getAllByTestId("pref-row")).toHaveLength(CORE_TYPES.length);
+  });
+
+  it("adds one row for all extension notifications once an extension declares a kind", () => {
+    installedKinds.push("parcel_delivered", "parcel_lost");
+    render(<PreferencesForm prefs={allFalse} onChange={() => {}} />);
+    expect(screen.getAllByTestId("pref-row")).toHaveLength(CORE_TYPES.length + 1);
+    expect(screen.getAllByText(typeLabels.extension)).toHaveLength(1);
   });
 
   it("renders an in-app and email switch per row, each with its accessible name", () => {
     render(<PreferencesForm prefs={allFalse} onChange={() => {}} />);
-    expect(screen.getAllByRole("switch", { name: columnInApp })).toHaveLength(
-      NOTIFICATION_TYPES.length,
-    );
-    expect(screen.getAllByRole("switch", { name: columnEmail })).toHaveLength(
-      NOTIFICATION_TYPES.length,
-    );
+    expect(screen.getAllByRole("switch", { name: columnInApp })).toHaveLength(CORE_TYPES.length);
+    expect(screen.getAllByRole("switch", { name: columnEmail })).toHaveLength(CORE_TYPES.length);
   });
 
   it("reflects the checked state through aria-checked", () => {

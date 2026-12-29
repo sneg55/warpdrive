@@ -1,8 +1,9 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
+import { dealMovedChannel } from "@/constants/boardChannels";
 import { ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
-import { dealLabels, deals, labels, organizations, persons } from "@/db/schema";
+import { channelVersions, dealLabels, deals, labels, organizations, persons } from "@/db/schema";
 import { withTestDb } from "@/db/testing";
 import { seedPipelineWithStages, seedUser } from "@/db/testing/factories";
 import { LABELS_PER_ENTITY_MAX } from "@/features/labels/labelsSchema";
@@ -197,5 +198,32 @@ it("refuses to merge deals with too many labels between them, and changes nothin
     expect(result).toMatchObject({ ok: false, error: { id: ERROR_IDS.DEAL_MERGE_LABEL_LIMIT } });
     expect(keptAfter).toEqual(target);
     expect(mergedAfter.deletedAt).toBeNull();
+  });
+});
+
+it("takes over a missing source ID when both deals came from the same channel", async () => {
+  await withTestDb(async (db) => {
+    const user = await seedUser(db);
+    const { keptAfter } = await mergePair(
+      db,
+      actorWith(user.id),
+      { sourceChannel: "Referral" },
+      { sourceChannel: "Referral", sourceChannelId: "partner-7" },
+    );
+    expect(keptAfter).toMatchObject({ sourceChannel: "Referral", sourceChannelId: "partner-7" });
+  });
+});
+
+it("refreshes open boards of the kept deal's pipeline, when the deals sit in different ones", async () => {
+  await withTestDb(async (db) => {
+    const user = await seedUser(db);
+    const { pipeline, stages } = await seedPipelineWithStages(db, ["Elsewhere"]);
+    const elsewhere = { pipelineId: pipeline.id, stageId: stages[0]?.id };
+    const { target } = await mergePair(db, actorWith(user.id), {}, { ...FULL_DEAL, ...elsewhere });
+    const bumped = await db
+      .select()
+      .from(channelVersions)
+      .where(eq(channelVersions.channel, dealMovedChannel(target.pipelineId)));
+    expect(bumped).toHaveLength(1);
   });
 });

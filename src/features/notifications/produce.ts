@@ -7,8 +7,15 @@ import { hydrateActor } from "@/server/hydrateActor";
 import { publishEvent } from "@/server/notify";
 import type { CreateNotificationInput } from "@/types/notification";
 import { err, ok, type Result } from "@/types/result";
+import { checkExtensionPayload } from "./extension";
 
 type ProduceOk = { notificationId: string } | { suppressed: true };
+
+function payloadToStore(
+  input: CreateNotificationInput,
+): Result<CreateNotificationInput["payload"], AppError> {
+  return input.type === "extension" ? checkExtensionPayload(input.payload) : ok(input.payload);
+}
 
 export async function createNotification(
   db: Db,
@@ -16,6 +23,9 @@ export async function createNotification(
   signal: AbortSignal,
 ): Promise<Result<ProduceOk, AppError>> {
   signal.throwIfAborted();
+
+  const payload = payloadToStore(input);
+  if (!payload.ok) return payload;
 
   const recipientUser = await hydrateActor(db, input.recipientId, signal);
   if (recipientUser === null) {
@@ -46,7 +56,7 @@ export async function createNotification(
         entityType: input.entityType,
         entityId: input.entityId,
         actorId: input.actorId,
-        payload: input.payload,
+        payload: payload.value,
       })
       .returning({ id: notifications.id });
 

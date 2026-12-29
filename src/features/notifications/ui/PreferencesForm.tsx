@@ -3,8 +3,8 @@
 import { useId } from "react";
 import { Switch } from "@/components/ui/Switch";
 import type { NotificationType } from "@/constants/notificationTypes";
-import { NOTIFICATION_TYPES } from "@/constants/notificationTypes";
 import { STRINGS } from "@/constants/strings";
+import { preferenceTypes } from "@/features/notifications/extension";
 
 type Prefs = Record<NotificationType, { inApp: boolean; email: boolean }>;
 
@@ -37,7 +37,7 @@ export function PreferencesForm({
 
   return (
     <div className="divide-y">
-      {NOTIFICATION_TYPES.map((type) => (
+      {preferenceTypes().map((type) => (
         <div key={type} data-testid="pref-row" className="flex items-center justify-between py-3">
           <span className="text-sm font-medium">{typeLabels[type]}</span>
           <div className="flex items-center gap-6">

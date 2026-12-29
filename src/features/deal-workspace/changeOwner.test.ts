@@ -1,7 +1,8 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import type { PermissionFlagKey } from "@/constants/permissionFlags";
-import { changeLogs, deals } from "@/db/schema";
+import { wsChannel } from "@/constants/wsChannels";
+import { changeLogs, channelVersions, deals } from "@/db/schema";
 import { seedPipelineWithStages, seedUser } from "@/db/testing/factories";
 import type { PermSetUser } from "@/features/permissions/effective";
 import { makeTestDb } from "@/test/db";
@@ -104,4 +105,25 @@ it("returns E_DEAL_002 on a stale CAS precondition", async () => {
   expect(r.ok).toBe(false);
   if (r.ok === true) return;
   expect(r.error.id).toBe("E_DEAL_002");
+});
+
+it("tells open boards and the open deal page about the new owner", async () => {
+  const owner = await seedUser(h.db);
+  const newOwner = await seedUser(h.db);
+  const p = await seedPipelineWithStages(h.db, ["A"]);
+  const deal = await seedDeal(p.pipeline.id, p.stages[0]!.id, owner.id);
+  const channels = [wsChannel.deal(deal.id), wsChannel.pipeline(p.pipeline.id)];
+
+  await changeOwner(
+    h.db,
+    adminActor(owner.id),
+    { dealId: deal.id, ownerId: newOwner.id, expectedUpdatedAt: deal.updatedAt.toISOString() },
+    new AbortController().signal,
+  );
+
+  const bumped = await h.db
+    .select({ channel: channelVersions.channel })
+    .from(channelVersions)
+    .where(inArray(channelVersions.channel, channels));
+  expect(bumped.map((row) => row.channel).sort()).toEqual([...channels].sort());
 });

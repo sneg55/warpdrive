@@ -43,6 +43,12 @@ describe("NotificationItem", () => {
     expect(screen.getByText("New email: Re: Valley Metro procurement")).toBeInTheDocument();
   });
 
+  it("renders an extension notification with its title", () => {
+    const payload = { kind: "parcel_delivered", title: "Parcel 42 arrived", href: "/parcels/42" };
+    render(<NotificationItem item={{ ...base, type: "extension", payload }} onOpen={() => {}} />);
+    expect(screen.getByText("Parcel 42 arrived")).toBeInTheDocument();
+  });
+
   it("falls back when an inbound deal email has no subject", () => {
     render(
       <NotificationItem

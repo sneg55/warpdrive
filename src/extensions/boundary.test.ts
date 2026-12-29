@@ -18,9 +18,11 @@ describe("extension modules", () => {
   it("keep server extensions out of everything the browser loads", () => {
     const roots = [...SOURCES.keys()].filter(
       (rel) =>
-        rel.startsWith("extensions/client/") || CLIENT_DIRECTIVE.test(SOURCES.get(rel) ?? ""),
+        /^extensions\/(?:client|shared)\//.test(rel) ||
+        CLIENT_DIRECTIVE.test(SOURCES.get(rel) ?? ""),
     );
     expect(roots).toContain("components/shell/LeftNav.tsx");
+    expect(roots).toContain("extensions/shared/errorIds.ts");
     const chains = importChains({
       roots,
       read: (rel) => SOURCES.get(rel),

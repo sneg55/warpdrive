@@ -1,6 +1,7 @@
 import { ERROR_IDS } from "@/constants/errorIds";
 import { deniedContent } from "@/features/permissions/deniedMessage";
 import { type ActionFailureCopy, actionFailureMessage } from "@/lib/actionFailure";
+import { extensionErrorText } from "@/lib/extensionErrors";
 import { asClientError, type ReportedError } from "@/types/reportedError";
 
 export interface ActionErrorContent {
@@ -81,7 +82,7 @@ export function actionErrorContent(
   const client = asClientError(error);
   if (client === undefined) return GENERIC;
   if (client.id === ERROR_IDS.PERM_DENIED) return deniedContent(client.denial);
-  const content = CONTENT[client.id] ?? GENERIC;
+  const content = CONTENT[client.id] ?? extensionErrorText(client.id) ?? GENERIC;
   if (copy === undefined || SAME_FOR_EVERY_ACTION.has(client.id)) return content;
   return { title: content.title, body: actionFailureMessage(copy, client) };
 }

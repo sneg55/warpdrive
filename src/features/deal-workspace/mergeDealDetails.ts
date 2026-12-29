@@ -4,8 +4,9 @@ import type { PermSetUser } from "@/features/permissions/effective";
 import type { Tx } from "./mergeReparent";
 
 function sourceAfterMerge(kept: Deal, merged: Deal) {
-  const hasSource = Boolean(kept.sourceChannel) || Boolean(kept.sourceChannelId);
-  const { sourceChannel, sourceChannelId } = hasSource ? kept : merged;
+  const otherChannel = Boolean(kept.sourceChannel) && kept.sourceChannel !== merged.sourceChannel;
+  const { sourceChannel, sourceChannelId } =
+    otherChannel || Boolean(kept.sourceChannelId) ? kept : merged;
   return { sourceChannel, sourceChannelId };
 }
 

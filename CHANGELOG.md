@@ -2,6 +2,18 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.52.0 - 2026-12-29
+
+### Added
+
+- **extensions**: error IDs, env variables and notifications an extension can declare
+
+### Fixed
+
+- **deals**: refresh the kept deal's board after a merge and keep a matching source ID
+- **deals**: keep the merged deal's details when the kept one has none
+- **deals**: refresh open boards when a deal changes owner
+
 ## 2.51.0 - 2026-12-28
 
 ### Added

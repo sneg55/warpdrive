@@ -12,6 +12,7 @@ export const NOTIFICATION_TYPES = [
   "meeting_booked",
   "meeting_changed",
   "meeting_invite_failed",
+  "extension",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];

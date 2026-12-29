@@ -2,6 +2,7 @@
 
 import type { NotificationType } from "@/constants/notificationTypes";
 import { STRINGS } from "@/constants/strings";
+import { extensionText } from "@/features/notifications/extension";
 import { meetingText } from "@/features/notifications/meeting";
 import type { NotificationFeedItem } from "@/types/notification";
 
@@ -30,6 +31,7 @@ const LABEL: Record<NotificationType, (p: Record<string, unknown>) => string> = 
   meeting_booked: (p) => meetingText(p) ?? L.meeting_booked,
   meeting_changed: (p) => meetingText(p) ?? L.meeting_changed,
   meeting_invite_failed: (p) => meetingText(p) ?? L.meeting_invite_failed,
+  extension: (p) => extensionText(p) ?? L.fallback,
 };
 
 export function NotificationItem({

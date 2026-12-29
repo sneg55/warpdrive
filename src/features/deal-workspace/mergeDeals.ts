@@ -60,6 +60,7 @@ async function fillKeptDeal(
     .update(deals)
     .set({ ...details, updatedAt: kept.updatedAt })
     .where(eq(deals.id, kept.id));
+  signal.throwIfAborted();
   if (details.labels.length > kept.labels.length) {
     await syncEntityLabelNames(tx, "deal", kept.id, details.labels, signal);
   }
@@ -158,6 +159,16 @@ export async function mergeDeals(
           type: BOARD_EVENT.dealUpdated,
           actorId: actor.id,
           data: { dealId: input.sourceDealId },
+        },
+        signal,
+      );
+      await publishBoardEvent(
+        tx,
+        {
+          channel: dealMovedChannel(target.value.deal.pipelineId),
+          type: BOARD_EVENT.dealUpdated,
+          actorId: actor.id,
+          data: { dealId: input.targetDealId, pipelineId: target.value.deal.pipelineId },
         },
         signal,
       );

@@ -14,6 +14,7 @@ export const DEFAULT_EMAIL_BY_TYPE: Record<NotificationType, boolean> = {
   meeting_booked: true,
   meeting_changed: true,
   meeting_invite_failed: true,
+  extension: true,
 };
 
 export const DEFAULT_IN_APP = true;

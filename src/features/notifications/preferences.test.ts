@@ -19,6 +19,7 @@ const EXPECTED_EMAIL_DEFAULT: Record<NotificationType, boolean> = {
   meeting_booked: true,
   meeting_changed: true,
   meeting_invite_failed: true,
+  extension: true,
 };
 
 describe("notification preferences", () => {

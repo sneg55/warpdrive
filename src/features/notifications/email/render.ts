@@ -1,6 +1,7 @@
 import { env } from "@/config/env";
 import { NOTIFICATION_EMAIL } from "@/constants/notificationEmailStrings";
 import { entityHref } from "@/features/notifications/entityHref";
+import { extensionHref } from "@/features/notifications/extension";
 import { isMeetingNotification, meetingHref } from "@/features/notifications/meeting";
 import type { NotificationRow } from "@/types/notification";
 import { EMPTY_EMAIL_CONTEXT, type NotificationEmailContext } from "@/types/notificationEmail";
@@ -12,6 +13,7 @@ import {
   composeDealClosed,
   composeDealEmailReceived,
   composeDealUpdate,
+  composeExtension,
   composeMention,
   composeTracking,
 } from "./composeRecord";
@@ -51,6 +53,8 @@ function compose(
     case "meeting_changed":
     case "meeting_invite_failed":
       return composeMeeting(row, ctx);
+    case "extension":
+      return composeExtension(ctx, row.payload);
     default:
       return assertNever(row.type);
   }
@@ -76,15 +80,18 @@ function htmlBody(intro: string, rows: DetailRow[], link: string): string {
   return `<p>${escapeHtml(intro)}</p>${table}<p><a href="${escapeHtml(link)}">${NOTIFICATION_EMAIL.openLinkHtml}</a></p>`;
 }
 
+function payloadHref(row: NotificationRow): string | null {
+  if (row.type === "extension") return extensionHref(row.payload);
+  if (!isMeetingNotification(row.type)) return null;
+  return meetingHref(row.payload, row.entityType, row.entityId);
+}
+
 export function renderNotificationEmail(
   row: NotificationRow,
   recipientName: string,
   ctx: NotificationEmailContext = EMPTY_EMAIL_CONTEXT,
 ): { subject: string; text: string; html: string } {
-  const meetingPath = isMeetingNotification(row.type)
-    ? meetingHref(row.payload, row.entityType, row.entityId)
-    : null;
-  const path = meetingPath ?? entityHref(row.entityType, row.entityId);
+  const path = payloadHref(row) ?? entityHref(row.entityType, row.entityId);
   const link = path !== null ? `${env.BASE_URL}${path}` : env.BASE_URL;
   const composed = compose(row, recipientName, ctx);
   const intro = oneLine(composed.intro, LINE_MAX_CHARS);

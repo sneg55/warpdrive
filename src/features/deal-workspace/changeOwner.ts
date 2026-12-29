@@ -1,4 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
+import { BOARD_EVENT, dealChannel, dealMovedChannel } from "@/constants/boardChannels";
 import { CHANGE_FIELD_OWNER_ID } from "@/constants/changeLogFields";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Deal } from "@/db/schema/deals";
@@ -12,6 +13,7 @@ import { can } from "@/features/permissions/can";
 import { permDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
+import { publishBoardEvent } from "@/server/realtime/events";
 import { resultTransaction } from "@/server/resultTransaction";
 import { err, type Result } from "@/types/result";
 
@@ -93,6 +95,19 @@ export async function changeOwner(
       },
       signal,
     );
+
+    for (const channel of [dealChannel(row.id), dealMovedChannel(row.pipelineId)]) {
+      await publishBoardEvent(
+        tx,
+        {
+          channel,
+          type: BOARD_EVENT.dealUpdated,
+          actorId: actor.id,
+          data: { dealId: row.id, pipelineId: row.pipelineId },
+        },
+        signal,
+      );
+    }
 
     return runOwnerChangedHook(tx, { before: deal, after: row, actorId: actor.id }, signal);
   });

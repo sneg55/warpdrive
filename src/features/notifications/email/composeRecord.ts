@@ -1,4 +1,6 @@
 import { NOTIFICATION_EMAIL } from "@/constants/notificationEmailStrings";
+import { NOTIFICATION_STRINGS } from "@/constants/notificationStrings";
+import { extensionText } from "@/features/notifications/extension";
 import { formatCurrency } from "@/lib/formatCurrency";
 import type { NotificationEmailContext } from "@/types/notificationEmail";
 import type { ComposedEmail, DetailRow } from "./composeTypes";
@@ -23,6 +25,11 @@ function rowIf(label: string, value: string | null): DetailRow[] {
 function excerptRows(ctx: NotificationEmailContext): DetailRow[] {
   if (ctx.excerpt === null) return [];
   return [{ label: L[ctx.excerpt.kind], value: excerptOf(ctx.excerpt.text) }];
+}
+
+export function composeExtension(ctx: NotificationEmailContext, payload: Payload): ComposedEmail {
+  const line = extensionText(payload) ?? NOTIFICATION_STRINGS.labels.fallback;
+  return { subject: line, intro: line, rows: recordRows(ctx) };
 }
 
 export function composeDealClosed(

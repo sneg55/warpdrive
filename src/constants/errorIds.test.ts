@@ -1,8 +1,14 @@
 import { describe, expect, test } from "vitest";
+import { extensionErrorDetails } from "@/extensions/shared/errorDetails";
+import { extensionErrorIds } from "@/extensions/shared/errorIds";
 import { AppError, ERROR_IDS, type ErrorId, isErrorId, RETIRED_ERROR_IDS } from "./errorIds";
 
+const CORE_IDS = Object.entries(ERROR_IDS)
+  .filter(([key]) => !(key in extensionErrorIds))
+  .map(([, id]) => id);
+
 describe("error IDs", () => {
-  test("every id matches E_<DOMAIN>_<NNN> with a known domain", () => {
+  test("every core id matches E_<DOMAIN>_<NNN> with a known domain", () => {
     const domains = [
       "AUTH",
       "OAUTH",
@@ -42,11 +48,18 @@ describe("error IDs", () => {
       "SCHED",
       "SETUP",
     ];
-    for (const id of Object.values(ERROR_IDS)) {
+    for (const id of CORE_IDS) {
       const m = /^E_([A-Z]+)_(\d{3})$/.exec(id);
       expect(m, `bad id: ${id}`).not.toBeNull();
       expect(domains).toContain(m![1]);
     }
+  });
+
+  test("every extension id uses the reserved prefix, takes no core name and is described", () => {
+    expect(ERROR_IDS).toMatchObject(extensionErrorIds);
+    const ids = Object.values<string>(extensionErrorIds);
+    for (const id of ids) expect(id).toMatch(/^E_EXT_(?:[A-Z]+_)?\d{3}$/);
+    expect(Object.keys(extensionErrorDetails).sort()).toEqual(ids.sort());
   });
 
   test("ids are unique", () => {

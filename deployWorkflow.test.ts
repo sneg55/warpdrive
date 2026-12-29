@@ -62,6 +62,27 @@ describe.skipIf(!hasDeployWorkflow)("deploy workflow", () => {
     expect(checks).toMatch(/run: \$\{\{ matrix\.command \}\}/);
   });
 
+  it("builds the app in the gate, since some import errors appear only in a production bundle", () => {
+    expect(job("checks")).toMatch(
+      /- name: production build\n {12}command: bash scripts\/ci\/production-build\.sh$/m,
+    );
+  });
+
+  it("names no check after a job, since a skipped job of the same name hides a failed check", () => {
+    const jobs = [...workflow.matchAll(/^ {2}(\w+):$/gm)].map(([, name]) => name);
+    const checks = [...job("checks").matchAll(/^ {10}- name: (.+)$/gm)].map(([, name]) => name);
+    expect(checks).toContain("lint");
+    expect(checks.filter((name) => jobs.includes(name))).toEqual([]);
+  });
+
+  it("gives every check that type-checks the app 4 GB of heap, since Node's default runs out on the runner", () => {
+    const checks = job("checks");
+    for (const command of ["pnpm typecheck", "bash scripts/ci/production-build.sh"]) {
+      const row = checks.slice(checks.indexOf(`command: ${command}`)).split("- name:")[0];
+      expect(row).toMatch(/node_options: --max-old-space-size=4096$/m);
+    }
+  });
+
   it("splits the unit suite over every shard exactly once, so no test file is dropped", () => {
     const shards = [...job("checks").matchAll(/command: pnpm test:unit --shard=(\d+)\/(\d+)$/gm)];
     const total = shards.length;

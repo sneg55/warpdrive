@@ -1,7 +1,7 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
-import { changeLogs, deals } from "@/db/schema";
+import { changeLogs, dealFollowers, deals } from "@/db/schema";
 import { withTestDb } from "@/db/testing";
 import { withLoggedTestDb } from "@/db/testing/queryLog";
 import { adminSession } from "@/features/deals/dealMove.test-helpers";
@@ -81,6 +81,24 @@ describe("applyWon", () => {
       expect(r.ok && r.value?.before.status).toBe("lost");
       const log = await h.db.select().from(changeLogs).where(eq(changeLogs.field, "status"));
       expect(log.map((entry) => entry.oldValue)).toEqual(["lost"]);
+    } finally {
+      await h.close();
+    }
+  });
+
+  it("lets another transaction link a record to the deal while the win is still open", async () => {
+    const h = await makeTestDb();
+    try {
+      const { u, deal } = await setupDeal(h.db);
+      const args = { actorId: u.id, wonTime: new Date(), origin: "extension" } as const;
+      await h.db.transaction(async (tx) => {
+        await applyWon(tx, deal.id, args, sig());
+        await h.db.transaction(async (other) => {
+          await other.execute(sql`SET LOCAL lock_timeout = '1s'`);
+          await other.insert(dealFollowers).values({ dealId: deal.id, userId: u.id });
+        });
+      });
+      expect(await h.db.select().from(dealFollowers)).toHaveLength(1);
     } finally {
       await h.close();
     }

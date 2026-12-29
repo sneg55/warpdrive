@@ -1,6 +1,7 @@
 import { ERROR_IDS } from "@/constants/errorIds";
 import { LABELS_PER_ENTITY_MAX } from "@/features/labels/labelsSchema";
 import { deniedContent } from "@/features/permissions/deniedMessage";
+import { extensionErrorText } from "@/lib/extensionErrors";
 import { asClientError, type ReportedError } from "@/types/reportedError";
 
 export interface DealActionErrorContent {
@@ -52,5 +53,5 @@ export function dealActionErrorContent(error?: ReportedError): DealActionErrorCo
   const client = asClientError(error);
   if (client === undefined) return GENERIC;
   if (client.id === ERROR_IDS.PERM_DENIED) return deniedContent(client.denial);
-  return CONTENT[client.id] ?? GENERIC;
+  return CONTENT[client.id] ?? extensionErrorText(client.id) ?? GENERIC;
 }

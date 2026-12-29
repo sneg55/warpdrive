@@ -1,7 +1,17 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
-import { normalizeAllowedMailHost } from "@/lib/mailHost";
+import { extensionEnvShape, extensionSecretFileVars } from "@/extensions/server/env";
+import type { WithoutReservedNames } from "@/types/extensionEnv";
 import { err, ok, type Result } from "@/types/result";
+import {
+  allowedMailHosts,
+  boolFromString,
+  flagFromString,
+  oidcIssuerUrl,
+  optionalBoolFromString,
+  optionalUrl,
+  WEB_URL,
+} from "./envParsers";
 
 const SECRET_FILE_VARS = [
   "GOOGLE_OAUTH_CLIENT_SECRET",
@@ -15,6 +25,7 @@ const SECRET_FILE_VARS = [
   "INTERCOM_ACCESS_TOKEN",
   "BREVO_API_KEY",
   "X_CLIENT_SECRET",
+  ...extensionSecretFileVars,
 ] as const;
 
 function resolveFileVars(raw: NodeJS.ProcessEnv): Record<string, string | undefined> {
@@ -46,45 +57,7 @@ function applyLegacyStorageNames(
   return out;
 }
 
-const boolFromString = z.enum(["true", "false"]).transform((v) => v === "true");
-
-const optionalBoolFromString = z.preprocess(
-  (v) => (v === "" ? undefined : v),
-  boolFromString.optional(),
-);
-
-const flagFromString = z.string().transform((v) => v === "true" || v === "1");
-
-const optionalUrl = z
-  .union([z.literal(""), z.string().url()])
-  .optional()
-  .transform((v) => (v == null || v.length === 0 ? undefined : v));
-
-const WEB_URL = /^https?:\/\//;
-const allowedMailHosts = z
-  .string()
-  .default("")
-  .transform((raw, ctx) => {
-    const hosts: string[] = [];
-    for (const entry of raw.split(",").filter((part) => part.trim() !== "")) {
-      const host = normalizeAllowedMailHost(entry);
-      if (host === null) {
-        ctx.addIssue({
-          code: "custom",
-          message: `"${entry.trim()}" is not a host name, an IP address or a *.domain wildcard`,
-        });
-        return z.NEVER;
-      }
-      hosts.push(host);
-    }
-    return hosts;
-  });
-
-const TRAILING_SLASHES = /\/+$/;
-
-const oidcIssuerUrl = optionalUrl.transform((v) => v?.replace(TRAILING_SLASHES, ""));
-
-const base = z.object({
+const coreShape = {
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   GOOGLE_OAUTH_CLIENT_ID: z.string().default(""),
   GOOGLE_OAUTH_CLIENT_SECRET: z.string().default(""),
@@ -142,6 +115,22 @@ const base = z.object({
   BREVO_API_KEY: z.string().default(""),
   X_CLIENT_ID: z.string().default(""),
   X_CLIENT_SECRET: z.string().default(""),
+};
+
+type LegacyStorageName = (typeof LEGACY_STORAGE_NAMES)[keyof typeof LEGACY_STORAGE_NAMES];
+type SecretFileName = `${(typeof SECRET_FILE_VARS)[number]}_FILE`;
+export type ReservedEnvName = keyof typeof coreShape | LegacyStorageName | SecretFileName;
+
+const RESERVED_NAMES: ReadonlySet<string> = new Set([
+  ...Object.keys(coreShape),
+  ...Object.values(LEGACY_STORAGE_NAMES),
+  ...SECRET_FILE_VARS.map((name) => `${name}_FILE`),
+]);
+const REDECLARED_NAMES = Object.keys(extensionEnvShape).filter((name) => RESERVED_NAMES.has(name));
+
+const base = z.object({
+  ...(extensionEnvShape satisfies WithoutReservedNames<typeof extensionEnvShape, ReservedEnvName>),
+  ...coreShape,
 });
 
 type BaseEnv = z.infer<typeof base>;
@@ -249,6 +238,11 @@ export const envSchema = schema;
 export type Env = z.infer<typeof schema>;
 
 export function parseEnv(raw: NodeJS.ProcessEnv): Result<Env, string> {
+  if (REDECLARED_NAMES.length > 0) {
+    return err(
+      `${REDECLARED_NAMES.join(", ")}: already read by Warpdrive, so no extension may declare it`,
+    );
+  }
   const resolved = applyLegacyStorageNames(resolveFileVars(raw));
   const parsed = schema.safeParse(resolved);
   if (!parsed.success) {

@@ -1,5 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { type AppError, ERROR_IDS } from "@/constants/errorIds";
+import { extensionErrorDetail } from "@/lib/extensionErrors";
 import type { Result } from "@/types/result";
 
 const NOT_FOUND_IDS = new Set<string>([
@@ -58,5 +59,6 @@ export async function unwrap<T>(result: Promise<Result<T, AppError>>): Promise<T
   if (BAD_REQUEST_IDS.has(id)) {
     throw new TRPCError({ code: "BAD_REQUEST", message: id, cause: r.error });
   }
-  throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: id, cause: r.error });
+  const code = extensionErrorDetail(id)?.code ?? "INTERNAL_SERVER_ERROR";
+  throw new TRPCError({ code, message: id, cause: r.error });
 }

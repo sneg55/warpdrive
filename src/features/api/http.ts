@@ -1,5 +1,8 @@
+import { TRPCError } from "@trpc/server";
+import { getHTTPStatusCodeFromError } from "@trpc/server/http";
 import { API_RESPONSE_CACHE_CONTROL } from "@/constants/apiResponse";
 import { AppError, ERROR_IDS, type ErrorId } from "@/constants/errorIds";
+import { extensionErrorDetail } from "@/lib/extensionErrors";
 
 export type ApiScope = "read" | "write";
 
@@ -50,9 +53,14 @@ const STATUS_BY_ID: ReadonlyMap<string, number> = new Map<string, number>([
   [ERROR_IDS.API_REQUEST_TIMEOUT, 504],
 ]);
 
+function extensionErrorStatus(id: ErrorId): number | undefined {
+  const code = extensionErrorDetail(id)?.code;
+  return code === undefined ? undefined : getHTTPStatusCodeFromError(new TRPCError({ code }));
+}
+
 export function apiErrorStatus(id: ErrorId): number {
   if (id.startsWith("E_PERM_")) return 403;
-  return STATUS_BY_ID.get(id) ?? 500;
+  return STATUS_BY_ID.get(id) ?? extensionErrorStatus(id) ?? 500;
 }
 
 export interface ApiErrorBody {
