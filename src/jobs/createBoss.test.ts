@@ -9,12 +9,12 @@ describe("createBoss", () => {
   });
 
   it("returns a PgBoss instance", () => {
-    expect(createBoss("postgres://localhost:5432/none")).toBeInstanceOf(PgBoss);
+    expect(createBoss("postgres://localhost:5432/none", 10)).toBeInstanceOf(PgBoss);
   });
 
   it("survives an error event and logs it with the registered id", () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const boss = createBoss("postgres://localhost:5432/none");
+    const boss = createBoss("postgres://localhost:5432/none", 10);
 
     expect(() => boss.emit("error", new Error("getaddrinfo EAI_AGAIN postgres"))).not.toThrow();
 
@@ -26,7 +26,7 @@ describe("createBoss", () => {
 
   it("keeps surviving repeated error events", () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const boss = createBoss("postgres://localhost:5432/none");
+    const boss = createBoss("postgres://localhost:5432/none", 10);
 
     boss.emit("error", new Error("first"));
     boss.emit("error", new Error("second"));

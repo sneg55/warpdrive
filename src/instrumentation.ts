@@ -16,7 +16,7 @@ export async function register(): Promise<void> {
   const { env } = await import("@/config/env");
   try {
     const boss = await startAppBoss({
-      createBoss: () => createBoss(env.DATABASE_URL),
+      createBoss: () => createBoss(env.DATABASE_URL, env.DATABASE_POOL_MAX),
       setBoss,
     });
     if (env.NODE_ENV === "development") {

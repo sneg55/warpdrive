@@ -1,4 +1,6 @@
 "use client";
+import { REALTIME_RECONNECT_DELAYS_MS } from "@/constants/realtimeReconnect";
+import { WS_CLOSE_SESSION_OVER } from "@/constants/wsLimits";
 
 export interface WsFrame {
   kind: string;
@@ -18,6 +20,9 @@ export class WsMultiplexer {
   private state: State = "idle";
   private readonly handlers = new Map<string, Set<ChannelHandler>>();
   private readonly subscribedOnSocket = new Set<string>();
+  private failures = 0;
+  private missedChanges = false;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private readonly url: string,
@@ -54,6 +59,7 @@ export class WsMultiplexer {
   private ensureConnected(): void {
     if (this.state !== "idle") return;
     if (this.url === "") return;
+    this.cancelRetry();
     this.state = "connecting";
     void this.connect();
   }
@@ -65,6 +71,7 @@ export class WsMultiplexer {
     } catch {
       this.state = "idle";
       this.notifyAll({ kind: "reconnect" });
+      this.retryLater();
       return;
     }
     if (this.handlers.size === 0) {
@@ -75,7 +82,7 @@ export class WsMultiplexer {
     this.socket = ws;
     ws.onopen = () => ws.send(JSON.stringify({ kind: "auth", ticket }));
     ws.onmessage = (evt: MessageEvent<string>) => this.onMessage(evt.data);
-    ws.onclose = () => this.onClose();
+    ws.onclose = (evt: CloseEvent) => this.onClose(evt.code);
   }
 
   private onMessage(data: string): void {
@@ -89,6 +96,9 @@ export class WsMultiplexer {
       this.state = "authed";
       this.subscribedOnSocket.clear();
       for (const channel of this.handlers.keys()) this.sendSubscribe(channel);
+      this.failures = 0;
+      if (this.missedChanges) this.notifyAll({ kind: "reconnect" });
+      this.missedChanges = false;
       return;
     }
     if (typeof frame.channel === "string") {
@@ -106,12 +116,33 @@ export class WsMultiplexer {
     this.socket.send(JSON.stringify({ kind: "subscribe", channel }));
   }
 
-  private onClose(): void {
+  private onClose(code: number): void {
     this.socket = null;
     this.state = "idle";
     this.subscribedOnSocket.clear();
     this.onDisconnect();
     this.notifyAll({ kind: "reconnect" });
+    if (code !== WS_CLOSE_SESSION_OVER) this.retryLater();
+  }
+
+  private retryLater(): void {
+    this.missedChanges = true;
+    const longest = REALTIME_RECONNECT_DELAYS_MS.length - 1;
+    const delay = REALTIME_RECONNECT_DELAYS_MS[Math.min(this.failures, longest)] ?? 0;
+    this.failures += 1;
+    this.cancelRetry();
+    this.retryTimer = setTimeout(
+      () => {
+        this.retryTimer = null;
+        if (this.handlers.size > 0) this.ensureConnected();
+      },
+      delay / 2 + (Math.random() * delay) / 2,
+    );
+  }
+
+  private cancelRetry(): void {
+    if (this.retryTimer !== null) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
   }
 
   private closeSocket(): void {

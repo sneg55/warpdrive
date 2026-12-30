@@ -1,6 +1,7 @@
 export type RawEnv = Record<string, string | undefined>;
 
 const DEFAULT_PUBLIC_PORT = 3000;
+const DATABASE_POOL_MAX = "5";
 const INTERNAL_PORTS = [3100, 3101, 3102];
 
 export const WS_PATH = "/_ws";
@@ -63,6 +64,7 @@ export function resolveCloudEnv(raw: RawEnv): RawEnv {
   for (const [ours, theirs] of Object.entries(FLY_STORAGE_NAMES)) fillIn(ours, set[theirs]);
 
   fillIn("S3_SERVER_ENDPOINT", privateStorageAddress(set));
+  fillIn("DATABASE_POOL_MAX", DATABASE_POOL_MAX);
 
   const { ws } = internalPorts(publicPort(set));
   out.WS_LISTEN_PORT = String(ws);

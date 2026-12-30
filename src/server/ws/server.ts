@@ -3,6 +3,7 @@ import { type WebSocket, WebSocketServer } from "ws";
 import {
   WS_CAPACITY_CLOSE_GRACE_MS,
   WS_CLOSE_AT_CAPACITY,
+  WS_CLOSE_SERVER_ERROR,
   WS_MAX_CONNECTIONS,
   WS_MAX_PAYLOAD_BYTES,
 } from "@/constants/wsLimits";
@@ -41,10 +42,15 @@ export function startWsServer(port: number, deps: WsServerDeps): WebSocketServer
 
     const session = new SocketSession(socket, deps, presenceHub);
     socket.on("message", (raw) => {
-      void session.dispatch(rawToUtf8(raw));
+      session.dispatch(rawToUtf8(raw)).catch((cause: unknown) => {
+        console.error("ws message failed; closing the connection", cause);
+        socket.close(WS_CLOSE_SERVER_ERROR);
+      });
     });
     socket.on("close", () => {
-      void session.teardown();
+      session.teardown().catch((cause: unknown) => {
+        console.warn("ws teardown failed", cause);
+      });
     });
   });
   return wss;

@@ -70,6 +70,7 @@ const coreShape = {
   AVATAR_GRAVATAR_ENABLED: boolFromString.default(false),
   BASE_URL: z.string().url(),
   DATABASE_URL: z.string().min(1),
+  DATABASE_POOL_MAX: z.coerce.number().int().positive().default(10),
   WS_TICKET_SECRET: z.string().min(32),
   WS_PUBLIC_URL: z.string().min(1),
   WS_LISTEN_PORT: z.coerce.number().int().positive().default(8080),

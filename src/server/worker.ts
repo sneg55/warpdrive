@@ -31,7 +31,7 @@ export async function registerAllJobs(boss: PgBossType): Promise<void> {
 }
 
 export async function startWorker(): Promise<PgBossType> {
-  const boss = createBoss(env.DATABASE_URL);
+  const boss = createBoss(env.DATABASE_URL, env.DATABASE_POOL_MAX);
   await boss.start();
   setBoss(boss);
   await registerAllJobs(boss);

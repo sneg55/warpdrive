@@ -4,7 +4,7 @@ import { type WsFrame, WsMultiplexer } from "./wsMultiplexer";
 class FakeSocket {
   onopen: (() => void) | null = null;
   onmessage: ((e: { data: string }) => void) | null = null;
-  onclose: (() => void) | null = null;
+  onclose: ((e: { code: number }) => void) | null = null;
   readonly sent: string[] = [];
   closed = false;
   send(s: string): void {
@@ -12,7 +12,7 @@ class FakeSocket {
   }
   close(): void {
     this.closed = true;
-    this.onclose?.();
+    this.onclose?.({ code: 1000 });
   }
   open(): void {
     this.onopen?.();
