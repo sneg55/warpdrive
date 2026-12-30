@@ -1,12 +1,13 @@
 "use client";
-import { Archive, Ellipsis, Inbox, LoaderCircle } from "lucide-react";
+import { Archive, Inbox } from "lucide-react";
 import type React from "react";
 import { ColumnsMenu } from "@/components/data-table/ColumnsMenu";
+import { Alert } from "@/components/ui/Alert";
 import type { LeadNextActivityBucket } from "../schemas";
 import { AddLeadButton } from "./AddLeadButton";
 import type { LeadColumn } from "./columns";
 import { LeadFilters, type OwnerFilter } from "./LeadFilters";
-import { POP_ITEM, PopMenu } from "./PopMenu";
+import { LeadsMoreMenu } from "./LeadsMoreMenu";
 
 type Filter = "inbox" | "archived";
 
@@ -60,13 +61,6 @@ function ToggleIcon({
     >
       {children}
     </button>
-  );
-}
-
-function MoreActionsIcon({ exporting }: { exporting: boolean }): React.ReactNode {
-  if (!exporting) return <Ellipsis aria-hidden="true" className="h-4 w-4" />;
-  return (
-    <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
   );
 }
 
@@ -126,37 +120,14 @@ export function LeadsActionBar(props: LeadsActionBarProps): React.ReactNode {
             </span>
           )}
           {props.canExport && (
-            <PopMenu
-              triggerLabel="More actions"
-              triggerClassName="rounded-md border p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-              align="right"
-              trigger={<MoreActionsIcon exporting={props.exporting} />}
-            >
-              {(close) => (
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={props.exporting}
-                  className={`${POP_ITEM} disabled:pointer-events-none disabled:opacity-50`}
-                  onClick={() => {
-                    close();
-                    props.onExport();
-                  }}
-                >
-                  {props.exporting ? "Exporting..." : "Export leads"}
-                </button>
-              )}
-            </PopMenu>
+            <LeadsMoreMenu exporting={props.exporting} onExport={props.onExport} />
           )}
         </div>
       </div>
       {props.exportError !== null && (
-        <div
-          role="alert"
-          className="mb-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
+        <Alert variant="destructive" className="mb-3">
           {props.exportError}
-        </div>
+        </Alert>
       )}
     </>
   );

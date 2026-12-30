@@ -1,6 +1,6 @@
 "use client";
 import type React from "react";
-import { NUMERIC_DATE_FORMAT } from "@/constants/dateFormats";
+import { SHORT_MONTH_DATE_FORMAT } from "@/constants/dateFormats";
 import { useLocalNow } from "@/features/activities/useLocalNow";
 import { CollapsibleSection } from "@/features/deal-workspace/CollapsibleSection";
 import { FieldRow } from "@/features/deal-workspace/sidebar/FieldRow";
@@ -50,7 +50,7 @@ export function ContactOverviewSection({
       <FieldRow label="Last activity" empty={lastActivityAt === null}>
         {lastActivityAt !== null ? (
           <span className="tabular-nums">
-            {zone === null ? "" : formatDateTime(lastActivityAt, zone, NUMERIC_DATE_FORMAT)}
+            {zone === null ? "" : formatDateTime(lastActivityAt, zone, SHORT_MONTH_DATE_FORMAT)}
           </span>
         ) : (
           "-"

@@ -2,6 +2,7 @@
 import { Building2, CalendarClock, Clock, User } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
+import { Alert } from "@/components/ui/Alert";
 import { Combobox, type ComboboxOption } from "@/components/ui/Combobox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, type SelectOption } from "@/components/ui/Select";
@@ -205,14 +206,7 @@ export function AddActivityModal({
             />
           </ComposerFieldRow>
 
-          {error !== null && (
-            <p
-              role="alert"
-              className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-red-700"
-            >
-              {error}
-            </p>
-          )}
+          {error !== null && <Alert variant="destructive">{error}</Alert>}
         </div>
 
         <div className="flex items-center justify-end gap-2 border-t px-5 py-3">

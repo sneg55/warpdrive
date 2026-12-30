@@ -26,3 +26,13 @@ describe("formatCurrency", () => {
     expect(formatCurrency("1000", "EUR")).toBe("€1,000");
   });
 });
+
+describe("formatCurrency keeping entered cents", () => {
+  it("drops the cents of a whole amount", () => {
+    expect(formatCurrency(5000, "USD", { keepCents: true })).toBe("$5,000");
+  });
+
+  it("keeps the cents of an amount that has them", () => {
+    expect(formatCurrency(5000.5, "USD", { keepCents: true })).toBe("$5,000.50");
+  });
+});

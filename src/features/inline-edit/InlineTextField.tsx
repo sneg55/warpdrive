@@ -9,6 +9,7 @@ import { useInlineEditField } from "./useInlineEditField";
 interface InlineTextFieldProps {
   label: string;
   value: string;
+  displayValue?: string;
   onSave: InlineSaveFn<string>;
   placeholder?: string;
 }
@@ -18,6 +19,7 @@ const DEFAULT_PLACEHOLDER = "+ Add";
 export function InlineTextField({
   label,
   value,
+  displayValue = value,
   onSave,
   placeholder = DEFAULT_PLACEHOLDER,
 }: InlineTextFieldProps): React.ReactNode {
@@ -56,7 +58,7 @@ export function InlineTextField({
         label={label}
         editing={f.editing}
         onStartEdit={f.start}
-        value={value === "" ? null : value}
+        value={value === "" ? null : displayValue}
         emptyPrompt={placeholder}
       >
         {editor}

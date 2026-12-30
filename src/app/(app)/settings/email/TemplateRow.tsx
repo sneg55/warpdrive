@@ -3,6 +3,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVertical } from "lucide-react";
 import type React from "react";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import type { SettingsTemplate } from "@/features/email/emailAuthoringReads";
@@ -43,11 +44,7 @@ export function TemplateRow({
       <Checkbox checked={selected} onCheckedChange={onToggle} label={`${S.select} ${t.name}`} />
       <span className="flex flex-1 items-center gap-2">
         {t.name}
-        {t.isShared && (
-          <span className="rounded bg-accent px-1.5 py-0.5 text-xs text-muted-foreground">
-            {S.sharedBadge}
-          </span>
-        )}
+        {t.isShared && <Badge variant="secondary">{S.sharedBadge}</Badge>}
       </span>
       <span className="w-28 text-xs text-muted-foreground">{formatCreatedOn(t.createdAt)}</span>
       <span className="w-24 text-xs text-muted-foreground">{S.you}</span>

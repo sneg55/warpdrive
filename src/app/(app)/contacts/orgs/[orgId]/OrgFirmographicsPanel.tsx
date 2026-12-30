@@ -3,6 +3,7 @@ import type React from "react";
 import { updateOrgAction } from "@/features/contacts/actions";
 import { FieldRow } from "@/features/deal-workspace/sidebar/FieldRow";
 import { InlineTextField } from "@/features/inline-edit/InlineTextField";
+import { groupDigits } from "@/lib/groupDigits";
 import type { ReportedError } from "@/types/reportedError";
 import { err, ok, type Result } from "@/types/result";
 import { readCsrfToken } from "@/utils/csrfCookie";
@@ -85,6 +86,7 @@ export function OrgFirmographicsPanel({
           <InlineTextField
             label="Annual revenue"
             value={org.annualRevenue ?? ""}
+            displayValue={groupDigits(org.annualRevenue ?? "")}
             placeholder="+ Add revenue"
             onSave={(v) => {
               const trimmed = v.trim();

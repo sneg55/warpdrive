@@ -13,6 +13,7 @@ import {
   SettingsCard,
   SettingsPage,
 } from "../SettingsSurface";
+import { GroupCreatedDate } from "./GroupCreatedDate";
 import { VisibilityGroupsClient } from "./VisibilityGroupsClient";
 
 const C = STRINGS.settings.columns;
@@ -22,7 +23,7 @@ export const metadata = { title: STRINGS.settings.visibilityGroups };
 export default async function VisibilityGroupsPage(): Promise<ReactNode> {
   const { actor, db } = await createContext();
   if (actor === null || (actor.type !== "admin" && !actor.flags.has(PERMISSION_FLAGS.MANAGE))) {
-    return <p className="text-sm text-red-600">{STRINGS.settings.requiresAdmin}</p>;
+    return <p className="text-sm text-destructive">{STRINGS.settings.requiresAdmin}</p>;
   }
   const rows = await listVisibilityGroups(db, AbortSignal.timeout(5000));
   return (
@@ -51,7 +52,7 @@ export default async function VisibilityGroupsPage(): Promise<ReactNode> {
                   </Link>
                 </td>
                 <td className={`${SETTINGS_TABLE_CELL} tabular-nums text-muted-foreground`}>
-                  {g.createdAt.toLocaleDateString()}
+                  <GroupCreatedDate iso={g.createdAt.toISOString()} />
                 </td>
               </tr>
             ))}

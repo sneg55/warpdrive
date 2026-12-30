@@ -1,6 +1,7 @@
 "use client";
 import type React from "react";
 import { useState } from "react";
+import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import {
   Dialog,
@@ -11,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ENRICHMENT_STRINGS } from "@/constants/enrichmentStrings";
+import { formatRelativeAge } from "@/lib/relativeAge";
 import { EnrichFieldRow } from "./EnrichFieldRow";
 import { EnrichLoading } from "./EnrichLoading";
 import type { ProviderOutcome } from "./providers/types";
@@ -44,15 +46,6 @@ interface EnrichDialogProps {
 function clock(iso: string): string {
   const d = new Date(iso);
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
-
-function age(fromIso: string, now: Date): string {
-  const minutes = Math.floor((now.getTime() - new Date(fromIso).getTime()) / 60_000);
-  if (minutes < 1) return S.ageJustNow;
-  if (minutes < 60) return S.ageMinutes(minutes);
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return S.ageHours(hours);
-  return S.ageDays(Math.floor(hours / 24));
 }
 
 function outcomeText(outcome: ProviderOutcome): string {
@@ -185,7 +178,9 @@ export function EnrichDialog({
           </div>
           <div className="flex items-center justify-between gap-4">
             <DialogDescription>
-              {run?.cached === true ? S.cached(age(run.createdAtIso, now)) : S.subtitle}
+              {run?.cached === true
+                ? S.cached(formatRelativeAge(new Date(run.createdAtIso), now))
+                : S.subtitle}
             </DialogDescription>
             {showRefresh ? (
               <Button variant="outline" size="sm" onClick={onRefresh} disabled={applyBusy}>
@@ -195,14 +190,7 @@ export function EnrichDialog({
           </div>
         </DialogHeader>
 
-        {applyError !== null ? (
-          <p
-            role="alert"
-            className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
-          >
-            {applyError.message}
-          </p>
-        ) : null}
+        {applyError !== null ? <Alert variant="destructive">{applyError.message}</Alert> : null}
 
         {state.kind === "loading" ? <EnrichLoading /> : null}
 

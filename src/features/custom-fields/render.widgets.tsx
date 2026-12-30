@@ -2,13 +2,13 @@
 import { assertNever } from "@/types/result";
 import { useCustomFieldRefLabels } from "./refLabelsContext";
 import { formatCustomFieldDisplay } from "./render";
+import { RangeControl } from "./render.range-control";
 import {
   AddressControl,
   DateControl,
   LargeTextControl,
   MultiOptionControl,
   NumericControl,
-  RangeControl,
   ReferenceControl,
   SingleOptionControl,
   TextControl,

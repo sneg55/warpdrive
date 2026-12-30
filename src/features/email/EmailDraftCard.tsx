@@ -4,6 +4,7 @@ import type React from "react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
+import { Badge } from "@/components/ui/Badge";
 import { useMountedViewerZone } from "@/lib/useMountedViewerZone";
 import { readCsrfToken } from "@/utils/csrfCookie";
 import type { DraftSummary } from "./draftRepo";
@@ -45,9 +46,7 @@ export function EmailDraftCard({
       <div className="flex items-start justify-between gap-2 p-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-              Draft
-            </span>
+            <Badge variant="secondary">Draft</Badge>
             <h3 className="truncate text-sm font-semibold text-foreground">{subject}</h3>
           </div>
           <p className="mt-0.5 truncate text-xs text-muted-foreground">

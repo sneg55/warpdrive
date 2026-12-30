@@ -2,6 +2,17 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.57.0 - 2026-12-30
+
+### Added
+
+- **ui**: one look for labels, counts, errors, empty lists, tags and owners
+
+### Fixed
+
+- **ui**: the same action behaves the same way everywhere
+- **ui**: show the same information the same way on every screen
+
 ## 2.56.0 - 2026-12-30
 
 ### Added

@@ -10,6 +10,7 @@ import {
   ACTIVITY_DELETE_COPY,
 } from "@/features/activities/activityFailureCopy";
 import type { CalendarActivity } from "@/features/activities/calendar";
+import { fmtDue } from "@/features/activities/dueLabel";
 import { followUpLinksOf, useFollowUpAfterDone } from "@/features/activities/followUpAfterDone";
 import { ActivityTypeIcon } from "@/features/activities/typeIcons";
 import { useActivityOverdue } from "@/features/activities/useActivityOverdue";
@@ -150,7 +151,7 @@ export function ActivityCard({
               <span className="font-semibold uppercase text-destructive">Overdue</span>
             ) : null}
             <span data-testid="activity-date" className={overdue ? "text-destructive" : ""}>
-              {zone === null ? "" : formatDateTime(at, zone, SHORT_MONTH_DATE_FORMAT)}
+              {zone === null ? "" : fmtDue(at, activity.allDay, zone, { withYear: true })}
             </span>
             {activity.durationMinutes !== null ? (
               <span>· {activity.durationMinutes} min</span>

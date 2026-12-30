@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatUsPhone } from "./phone";
+import { displayPhone, formatUsPhone } from "./phone";
 
 describe("formatUsPhone", () => {
   it("formats a bare 10-digit number", () => {
@@ -29,5 +29,15 @@ describe("formatUsPhone", () => {
 
   it("returns an empty string unchanged", () => {
     expect(formatUsPhone("")).toBe("");
+  });
+});
+
+describe("displayPhone", () => {
+  it("leaves the stored number alone when the US format is off", () => {
+    expect(displayPhone("+15558108470", false)).toBe("+15558108470");
+  });
+
+  it("writes the US format when it is on", () => {
+    expect(displayPhone("+15558108470", true)).toBe("(555) 810-8470");
   });
 });

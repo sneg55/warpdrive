@@ -1,5 +1,6 @@
 import type React from "react";
 import { STRINGS } from "@/constants/strings";
+import { formatCurrency } from "@/lib/formatCurrency";
 
 export function Panel({
   title,
@@ -52,9 +53,5 @@ export function monthLabel(month: string): string {
 }
 
 export function money(v: string, currency: string): string {
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(Number(v));
+  return formatCurrency(v, currency);
 }

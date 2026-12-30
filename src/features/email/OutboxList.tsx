@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { NUMERIC_DATE_TIME_FORMAT } from "@/constants/dateFormats";
 import { ROW_ACTION_BUTTON } from "@/constants/formStyles";
 import { formatDateTime } from "@/lib/formatDateTime";
@@ -47,7 +48,7 @@ export function OutboxList(): React.ReactNode {
   }
 
   if (items.length === 0) {
-    return <div className="p-4 text-sm text-muted-foreground">Nothing queued to send.</div>;
+    return <EmptyState title="Nothing queued to send." />;
   }
   return (
     <ul className="divide-y">

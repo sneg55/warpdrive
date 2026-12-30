@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import type React from "react";
 import { useState } from "react";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select, type SelectOption } from "@/components/ui/Select";
@@ -125,11 +126,7 @@ export function ActivityTypesClient({
                 {row.name}
               </span>
             )}
-            {row.isSystem && (
-              <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-                {S.systemBadge}
-              </span>
-            )}
+            {row.isSystem && <Badge variant="secondary">{S.systemBadge}</Badge>}
             <div className="flex items-center gap-3">
               <ReorderControls
                 canMoveUp={i > 0}
@@ -181,7 +178,7 @@ export function ActivityTypesClient({
           <li className="px-3 py-2 text-sm text-muted-foreground">{S.emptyList}</li>
         )}
       </ul>
-      {rowError && <p className="text-sm text-red-600">{rowError.msg}</p>}
+      {rowError && <p className="text-sm text-destructive">{rowError.msg}</p>}
 
       <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-4 shadow-sm">
         <label htmlFor="new-activity-type" className="min-w-56 flex-1">

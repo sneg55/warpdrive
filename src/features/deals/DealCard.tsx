@@ -1,12 +1,14 @@
 import type React from "react";
+import { Avatar } from "@/components/ui/Avatar";
 import { Tip } from "@/components/ui/tooltip";
-import { avatarColorClass, initials } from "@/lib/avatar";
+import { DealStatusBadge } from "@/features/deal-workspace/DealStatusBadge";
+import { LabelChip } from "@/features/labels/LabelChip";
+import type { ResolvedLabel } from "@/features/labels/resolveLabels";
 import { formatCurrency } from "@/lib/formatCurrency";
 import { useResolvedZone } from "@/lib/useViewerZone";
 import { cn } from "@/lib/utils";
 import type { ActivityState } from "./cardIndicators";
 import { activityState, activityTooltip, rottingState } from "./cardIndicators";
-import { DealStatusBadge } from "./DealStatusBadge";
 import type { BoardCard } from "./dealRepo";
 
 const STRINGS = {
@@ -38,7 +40,7 @@ interface DealCardProps {
   ownerAvatarUrl?: string | null;
   personName: string | null;
   orgName: string | null;
-  labels: Array<{ name: string; color: string }>;
+  labels: ResolvedLabel[];
   rottingDays: number | null;
   density: "comfortable" | "compact";
   now: Date;
@@ -101,7 +103,9 @@ export function DealCard(props: DealCardProps): React.ReactNode {
     >
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1 truncate text-sm font-medium leading-tight">{primary}</div>
-        <DealStatusBadge status={card.status} />
+        {(card.status === "won" || card.status === "lost") && (
+          <DealStatusBadge status={card.status} />
+        )}
       </div>
 
       {!compact && descriptionLine !== null && (
@@ -115,36 +119,17 @@ export function DealCard(props: DealCardProps): React.ReactNode {
           </span>
         )}
         {labels.map((label) => (
-          <span
-            key={label.name}
-            className="rounded-full px-2 py-0.5 text-xs font-medium text-white"
-            style={{ backgroundColor: label.color }}
-          >
-            {label.name}
-          </span>
+          <LabelChip key={label.name} {...label} />
         ))}
       </div>
 
       <div className="mt-1 flex items-center justify-between text-xs">
-        {ownerAvatarUrl !== undefined && ownerAvatarUrl !== null && ownerAvatarUrl !== "" ? (
-          // biome-ignore lint/performance/noImgElement: tiny board-card avatar, next/image not warranted
-          <img
-            src={ownerAvatarUrl}
-            alt={`owner: ${ownerName}`}
-            className="h-5 w-5 shrink-0 rounded-full object-cover outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
-          />
-        ) : (
-          <span
-            role="img"
-            aria-label={`owner: ${ownerName}`}
-            className={cn(
-              "flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold uppercase",
-              avatarColorClass(ownerName),
-            )}
-          >
-            {initials(ownerName)}
-          </span>
-        )}
+        <Avatar
+          name={ownerName}
+          label={`owner: ${ownerName}`}
+          src={ownerAvatarUrl}
+          className="h-5 w-5 text-[10px]"
+        />
 
         <span className="flex items-center gap-1">
           <Tip label={activityTip} side="top">

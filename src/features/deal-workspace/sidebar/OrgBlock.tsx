@@ -4,6 +4,7 @@ import type React from "react";
 import type { Organization } from "@/db/schema";
 import { updateOrgAction } from "@/features/contacts/actions";
 import { ContactCustomFieldRows } from "@/features/custom-fields/ContactCustomFieldRows";
+import { groupDigits } from "@/lib/groupDigits";
 import type { CustomFieldDef } from "@/types/customFields";
 import type { ReportedError } from "@/types/reportedError";
 import { readCsrfToken } from "@/utils/csrfCookie";
@@ -156,7 +157,7 @@ export function OrgBlock({
       {!hidden.has("annualRevenue") && (
         <SidebarFieldRow
           label="Annual revenue"
-          value={org.annualRevenue ?? "-"}
+          value={org.annualRevenue === null ? "-" : groupDigits(org.annualRevenue)}
           empty={org.annualRevenue === null}
           initialDraft={org.annualRevenue ?? ""}
           renderEditor={textEditor("editor-annual-revenue")}

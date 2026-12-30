@@ -175,13 +175,14 @@ export function ActivitiesTable({
               renderRow={renderRow}
               columnCount={ACTIVITY_TABLE_COLUMN_COUNT}
               onRetry={() => void rowsQ.refetch()}
+              onAdd={() => setModalOpen(true)}
             />
           </tbody>
         </table>
       </div>
 
       {error !== null && (
-        <p role="alert" className="mt-2 self-center text-sm text-red-600">
+        <p role="alert" className="mt-2 self-center text-sm text-destructive">
           {error}
         </p>
       )}

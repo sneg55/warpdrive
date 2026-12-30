@@ -1,7 +1,7 @@
 "use client";
 import type React from "react";
 import { DatePicker } from "@/components/ui/DatePicker";
-import { formatMdy } from "@/components/ui/dateFormat";
+import { formatMediumDate } from "@/lib/formatDate";
 import { InlineEditFooter } from "./InlineEditFooter";
 import { InlineFieldShell } from "./InlineFieldShell";
 import { saveErrorMessage } from "./saveError";
@@ -26,6 +26,7 @@ export function InlineDateField({ label, value, onSave }: InlineDateFieldProps):
         onChange={f.setDraft}
         placeholder="Set date"
         defaultOpen
+        formatLabel={formatMediumDate}
         triggerClassName="flex h-8 w-full items-center rounded border border-field-border bg-card px-2 text-left text-sm"
       />
       <InlineEditFooter
@@ -46,7 +47,7 @@ export function InlineDateField({ label, value, onSave }: InlineDateFieldProps):
         label={label}
         editing={f.editing}
         onStartEdit={f.start}
-        value={value !== null ? formatMdy(value) : null}
+        value={value !== null ? formatMediumDate(value) : null}
         emptyPrompt="Set date"
       >
         {editor}

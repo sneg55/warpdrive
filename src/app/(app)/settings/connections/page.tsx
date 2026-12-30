@@ -23,7 +23,7 @@ export default async function ConnectionsPage({
   searchParams,
 }: Pick<ConnectionsSectionProps, "searchParams">): Promise<ReactNode> {
   const ctx = await createContext();
-  if (ctx.actor === null) return <p className="text-sm text-red-600">{S.requiresAuth}</p>;
+  if (ctx.actor === null) return <p className="text-sm text-destructive">{S.requiresAuth}</p>;
 
   const connections = await createCaller(ctx).oauth.listConnections();
   const tokens = await listApiTokensForUser(

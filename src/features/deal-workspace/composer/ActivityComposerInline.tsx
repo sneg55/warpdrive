@@ -1,6 +1,7 @@
 "use client";
 import { CalendarClock, Clock, Link2, MapPin, StickyNote, User, Users, Video } from "lucide-react";
 import type React from "react";
+import { Alert } from "@/components/ui/Alert";
 import { Input } from "@/components/ui/Input";
 import { Select, type SelectOption } from "@/components/ui/Select";
 import { ACTIVITY_PRIORITIES, ACTIVITY_PRIORITY_KEYS } from "@/constants/activityPriorities";
@@ -164,14 +165,7 @@ export function ActivityComposerInline(props: ActivityComposerProps): React.Reac
         <LinkChips targets={linkTargets} value={links} onChange={setLink} />
       </ComposerFieldRow>
 
-      {error !== null && (
-        <p
-          role="alert"
-          className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-red-700"
-        >
-          {error}
-        </p>
-      )}
+      {error !== null && <Alert variant="destructive">{error}</Alert>}
 
       <ComposerFooter
         done={done}

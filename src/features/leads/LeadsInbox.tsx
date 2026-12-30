@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useColumns } from "@/components/data-table/useColumns";
+import { Alert } from "@/components/ui/Alert";
 import { STRINGS } from "@/constants/strings";
 import { addFormCustomFieldDefs } from "@/features/custom-fields/CustomFieldCreateFields";
 import { customFieldColumns } from "@/features/custom-fields/listColumns";
@@ -206,12 +207,9 @@ export function LeadsInbox({
       />
 
       {convertError !== null && (
-        <div
-          role="alert"
-          className="mb-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-        >
+        <Alert variant="destructive" className="mb-3">
           {convertError}
-        </div>
+        </Alert>
       )}
 
       {selection.count > 0 && (

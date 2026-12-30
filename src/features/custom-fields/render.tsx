@@ -1,4 +1,6 @@
 import { STRINGS } from "@/constants/strings";
+import { formatCurrency } from "@/lib/formatCurrency";
+import { formatMediumDate } from "@/lib/formatDate";
 import type { CustomFieldDef } from "@/types/customFields";
 import { assertNever } from "@/types/result";
 import type { CustomFieldRefLabels } from "./refLabelsShared";
@@ -12,13 +14,6 @@ const EMPTY = "(empty)";
 
 function labelFor(def: CustomFieldDef, id: string): string {
   return def.options.find((o) => o.id === id)?.label ?? id;
-}
-
-function formatMoney(n: number, currency: string): string {
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency,
-  }).format(n);
 }
 
 export function formatCustomFieldDisplay(
@@ -36,15 +31,17 @@ export function formatCustomFieldDisplay(
     case "large_text":
     case "autocomplete":
     case "phone":
-    case "date":
     case "time":
       return value as string;
+
+    case "date":
+      return formatMediumDate(value as string);
 
     case "numeric":
       return (value as number).toString();
 
     case "monetary":
-      return formatMoney(value as number, currency);
+      return formatCurrency(value as number, currency, { keepCents: true });
 
     case "single_option":
       return labelFor(def, value as string);
@@ -52,7 +49,11 @@ export function formatCustomFieldDisplay(
     case "multi_option":
       return (value as string[]).map((id) => labelFor(def, id)).join(", ");
 
-    case "date_range":
+    case "date_range": {
+      const r = value as { start: string; end: string };
+      return `${formatMediumDate(r.start)} to ${formatMediumDate(r.end)}`;
+    }
+
     case "time_range": {
       const r = value as { start: string; end: string };
       return `${r.start} to ${r.end}`;

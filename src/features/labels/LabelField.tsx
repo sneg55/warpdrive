@@ -3,6 +3,7 @@ import type React from "react";
 import type { LabelTarget } from "@/constants/labelColors";
 import { trpc } from "@/lib/trpc-client";
 import { CatalogLabelPicker } from "./CatalogLabelPicker";
+import { LabelChip } from "./LabelChip";
 import { resolveLabelChips } from "./resolveLabels";
 
 interface LabelFieldProps {
@@ -17,12 +18,7 @@ export function LabelField({ target, value, onChange }: LabelFieldProps): React.
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {chips.map((chip) => (
-        <span
-          key={chip.name}
-          className={`rounded-full border px-2 py-0.5 text-xs font-medium ${chip.classes}`}
-        >
-          {chip.name}
-        </span>
+        <LabelChip key={chip.name} {...chip} />
       ))}
       <CatalogLabelPicker target={target} value={value} onChange={onChange} />
     </div>

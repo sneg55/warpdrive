@@ -1,5 +1,5 @@
 import type { LabelColor } from "@/constants/labelColors";
-import { LABEL_COLOR_CLASSES, LABEL_COLOR_HEX } from "@/constants/labelColors";
+import { LABEL_COLOR_CLASSES } from "@/constants/labelColors";
 
 export interface ResolvedLabel {
   name: string;
@@ -18,21 +18,12 @@ export function buildLabelColorIndex(catalog: CatalogEntry[]): LabelColorIndex {
   return byName;
 }
 
-export function resolveLabelChipsWith(index: LabelColorIndex, applied: string[]): ResolvedLabel[] {
-  return applied.map((name) => {
-    const color = index.get(name.toLowerCase());
-    return { name, classes: LABEL_COLOR_CLASSES[color ?? "gray"] };
-  });
+export function resolveLabel(name: string, color: LabelColor | undefined): ResolvedLabel {
+  return { name, classes: LABEL_COLOR_CLASSES[color ?? "gray"] };
 }
 
-export function resolveLabelColorsWith(
-  index: LabelColorIndex,
-  applied: string[],
-): Array<{ name: string; color: string }> {
-  return applied.map((name) => {
-    const color = index.get(name.toLowerCase());
-    return { name, color: LABEL_COLOR_HEX[color ?? "gray"] };
-  });
+export function resolveLabelChipsWith(index: LabelColorIndex, applied: string[]): ResolvedLabel[] {
+  return applied.map((name) => resolveLabel(name, index.get(name.toLowerCase())));
 }
 
 export function resolveLabelChips(catalog: CatalogEntry[], applied: string[]): ResolvedLabel[] {

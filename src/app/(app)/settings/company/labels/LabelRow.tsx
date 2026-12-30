@@ -3,9 +3,11 @@ import type React from "react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { LABEL_COLOR_CLASSES, type LabelColor } from "@/constants/labelColors";
+import type { LabelColor } from "@/constants/labelColors";
 import { STRINGS } from "@/constants/strings";
+import { LabelChip } from "@/features/labels/LabelChip";
 import { LabelColorSelect } from "@/features/labels/LabelColorSelect";
+import { resolveLabel } from "@/features/labels/resolveLabels";
 import { ReorderControls } from "../ReorderControls";
 
 const S = STRINGS.settings;
@@ -42,9 +44,7 @@ export function LabelRow({
 
   return (
     <li className="flex items-center gap-3 px-3 py-2">
-      <span className={`rounded border px-2 py-0.5 text-xs ${LABEL_COLOR_CLASSES[row.color]}`}>
-        {row.name}
-      </span>
+      <LabelChip {...resolveLabel(row.name, row.color)} />
       {editing ? (
         <Input
           aria-label={S.labelName}

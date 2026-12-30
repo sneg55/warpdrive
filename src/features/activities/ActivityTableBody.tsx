@@ -1,6 +1,8 @@
 import type React from "react";
 import type { RenderWindow } from "@/components/data-table/useRenderWindow";
 import { TableRowsSkeleton } from "@/components/shell/skeletons";
+import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { ActivityDayGroups } from "./ActivityDayGroups";
 import type { ActivityTableRow } from "./activityRows";
 
@@ -12,6 +14,7 @@ interface Props {
   renderRow: (row: ActivityTableRow) => React.ReactNode;
   columnCount: number;
   onRetry: () => void;
+  onAdd: () => void;
 }
 
 export function ActivityTableBody({
@@ -22,6 +25,7 @@ export function ActivityTableBody({
   renderRow,
   columnCount,
   onRetry,
+  onAdd,
 }: Props): React.ReactNode {
   if (loadFailed) {
     return (
@@ -49,8 +53,16 @@ export function ActivityTableBody({
   if (rowWindow.visible.length === 0) {
     return (
       <tr>
-        <td colSpan={columnCount} className="px-3 py-10 text-center text-muted-foreground">
-          No activities in this view.
+        <td colSpan={columnCount}>
+          <EmptyState
+            title="No activities in this view."
+            body="Change the filters above, or add an activity."
+            action={
+              <Button type="button" size="sm" onClick={onAdd}>
+                + Activity
+              </Button>
+            }
+          />
         </td>
       </tr>
     );

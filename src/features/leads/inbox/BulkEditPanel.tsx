@@ -1,9 +1,16 @@
 "use client";
 import type React from "react";
 import { BulkActionBar } from "@/components/data-table/BulkActionBar";
+import { BulkOwnerControl } from "@/components/data-table/BulkOwnerControl";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { trpc } from "@/lib/trpc-client";
 import type { BulkUpdateLeadsInput } from "../schemas";
-import { PopMenu } from "./PopMenu";
+import { BULK_OWNER_DESCRIPTION, bulkOwnerTitle } from "./bulkOwnerCopy";
 
 type Change = BulkUpdateLeadsInput["change"];
 
@@ -20,31 +27,6 @@ export interface BulkEditPanelProps {
 
 const BTN =
   "rounded-md border px-2.5 py-1 text-sm transition-[background-color,scale] duration-150 ease-out hover:bg-accent active:scale-[0.96] motion-reduce:transition-colors";
-const PANEL = "max-h-56 min-w-40 overflow-auto";
-
-function Menu({
-  label,
-  disabled,
-  children,
-}: {
-  label: string;
-  disabled: boolean;
-  children: (close: () => void) => React.ReactNode;
-}): React.ReactNode {
-  return (
-    <PopMenu
-      trigger={label}
-      triggerLabel={label}
-      triggerClassName={`${BTN} disabled:opacity-50`}
-      panelClassName={PANEL}
-      disabled={disabled}
-    >
-      {children}
-    </PopMenu>
-  );
-}
-
-const ITEM = "block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent";
 
 export function BulkEditPanel({
   count,
@@ -62,57 +44,30 @@ export function BulkEditPanel({
   return (
     <BulkActionBar count={count} onClear={onClear}>
       {assignableUsers.length > 0 && (
-        <Menu label="Change owner" disabled={applying}>
-          {(close) =>
-            assignableUsers.map((u) => (
-              <button
-                key={u.id}
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  close();
-                  onApply({ ownerId: u.id });
-                }}
-                className={ITEM}
-              >
-                {u.name}
-              </button>
-            ))
-          }
-        </Menu>
+        <BulkOwnerControl
+          count={count}
+          users={assignableUsers}
+          title={bulkOwnerTitle}
+          description={BULK_OWNER_DESCRIPTION}
+          disabled={applying}
+          triggerClassName="w-auto gap-2 py-1"
+          onConfirm={(ownerId) => Promise.resolve(onApply({ ownerId }))}
+        />
       )}
 
-      <Menu label="Set label" disabled={applying}>
-        {(close) => (
-          <>
-            {labelNames.map((name) => (
-              <button
-                key={name}
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  close();
-                  onApply({ labels: [name] });
-                }}
-                className={ITEM}
-              >
-                {name}
-              </button>
-            ))}
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                close();
-                onApply({ labels: [] });
-              }}
-              className={ITEM}
-            >
-              Clear labels
-            </button>
-          </>
-        )}
-      </Menu>
+      <DropdownMenu>
+        <DropdownMenuTrigger disabled={applying} className={`${BTN} disabled:opacity-50`}>
+          Set label
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="max-h-56 min-w-40 overflow-auto">
+          {labelNames.map((name) => (
+            <DropdownMenuItem key={name} redactLabel onSelect={() => onApply({ labels: [name] })}>
+              {name}
+            </DropdownMenuItem>
+          ))}
+          <DropdownMenuItem onSelect={() => onApply({ labels: [] })}>Clear labels</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       {!archived && (
         <button

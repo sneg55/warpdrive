@@ -44,6 +44,7 @@ const leadRowSelection = {
   personName: persons.name,
   orgName: organizations.name,
   ownerName: users.name,
+  ownerAvatarUrl: users.avatarUrl,
   nextActivityAt: leads.nextActivityAt,
   createdAt: leads.createdAt,
   archivedAt: leads.archivedAt,
@@ -61,6 +62,7 @@ export interface LeadRow {
   personName: string | null;
   orgName: string | null;
   ownerName: string | null;
+  ownerAvatarUrl: string | null;
   nextActivityAt: Date | null;
   createdAt: Date;
   archivedAt: Date | null;

@@ -20,7 +20,7 @@ export default async function PipelinesSettingsPage(): Promise<ReactNode> {
     actor === null ||
     (actor.type !== "admin" && !actor.flags.has(PERMISSION_FLAGS.PIPELINE_MANAGE))
   ) {
-    return <p className="text-sm text-red-600">{STRINGS.settings.requiresAdmin}</p>;
+    return <p className="text-sm text-destructive">{STRINGS.settings.requiresAdmin}</p>;
   }
 
   const caller = createCaller(ctx);

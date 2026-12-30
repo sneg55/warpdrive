@@ -139,7 +139,7 @@ export function InviteUserForm({ onInvited }: Props): React.ReactElement {
               disabled={isPending}
             />
             {fieldErrors.email !== null && (
-              <p id="invite-email-error" role="alert" className="text-sm text-red-600">
+              <p id="invite-email-error" role="alert" className="text-sm text-destructive">
                 {fieldErrors.email}
               </p>
             )}
@@ -161,7 +161,7 @@ export function InviteUserForm({ onInvited }: Props): React.ReactElement {
               disabled={isPending}
             />
             {fieldErrors.name !== null && (
-              <p id="invite-name-error" role="alert" className="text-sm text-red-600">
+              <p id="invite-name-error" role="alert" className="text-sm text-destructive">
                 {fieldErrors.name}
               </p>
             )}
@@ -172,7 +172,7 @@ export function InviteUserForm({ onInvited }: Props): React.ReactElement {
           {T.admin}
         </span>
         {error !== null && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-destructive">
             {error}
           </p>
         )}

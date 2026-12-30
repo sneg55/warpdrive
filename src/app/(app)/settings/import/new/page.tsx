@@ -18,10 +18,10 @@ export default async function NewImportPage({
 }): Promise<ReactNode> {
   const { actor } = await createContext();
   if (actor === null) {
-    return <p className="text-sm text-red-600">{STRINGS.settings.requiresAuth}</p>;
+    return <p className="text-sm text-destructive">{STRINGS.settings.requiresAuth}</p>;
   }
   if (!can(actor, "data.import")) {
-    return <p className="text-sm text-red-600">{STRINGS.settings.importer.requiresImport}</p>;
+    return <p className="text-sm text-destructive">{STRINGS.settings.importer.requiresImport}</p>;
   }
 
   const start = parseWizardStart(await searchParams);

@@ -22,7 +22,7 @@ export const metadata = { title: STRINGS.settings.permissionSets };
 export default async function PermissionSetsPage(): Promise<ReactNode> {
   const { actor, db } = await createContext();
   if (actor === null || (actor.type !== "admin" && !actor.flags.has(PERMISSION_FLAGS.MANAGE))) {
-    return <p className="text-sm text-red-600">{STRINGS.settings.requiresAdmin}</p>;
+    return <p className="text-sm text-destructive">{STRINGS.settings.requiresAdmin}</p>;
   }
   const rows = await listPermissionSets(db, AbortSignal.timeout(5000));
   const sets = rows.map((ps) => ({ id: ps.id, name: ps.name, flags: ps.flags }));

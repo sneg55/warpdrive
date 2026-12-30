@@ -165,3 +165,10 @@ it("renders provided label chips under the section (PD's per-organization Labels
   expect(screen.getByText("Labels")).toBeInTheDocument();
   expect(screen.getByText("Partner")).toBeInTheDocument();
 });
+
+it("shows annual revenue grouped and edits the stored number", () => {
+  render(<OrgBlock currency="USD" org={{ ...blankOrg, annualRevenue: "47600000.00" }} />);
+  expect(screen.getByText("47,600,000")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Edit Annual revenue" }));
+  expect(screen.getByDisplayValue("47600000.00")).toBeInTheDocument();
+});

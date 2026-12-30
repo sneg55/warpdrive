@@ -138,7 +138,7 @@ describe("InlineSelectField (PD mechanism)", () => {
 describe("InlineDateField (PD mechanism)", () => {
   it("renders the date as plain text with a pencil-only trigger", () => {
     render(<InlineDateField label="Expected close date" value="2026-07-04" onSave={vi.fn()} />);
-    expect(screen.getByText("07/04/2026")).toBeInTheDocument();
+    expect(screen.getByText("Jul 4, 2026")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Edit Expected close date" })).toBeInTheDocument();
   });
 
@@ -161,6 +161,6 @@ describe("InlineDateField (PD mechanism)", () => {
     fireEvent.click(await screen.findByText("15"));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onSave).not.toHaveBeenCalled();
-    expect(screen.getByText("07/04/2026")).toBeInTheDocument();
+    expect(screen.getByText("Jul 4, 2026")).toBeInTheDocument();
   });
 });

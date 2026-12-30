@@ -4,6 +4,7 @@ import { Bell } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
+import { CountBadge } from "@/components/ui/CountBadge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/Popover";
 import { STRINGS } from "@/constants/strings";
 import { markAllReadAction, markReadAction } from "@/features/notifications/actions";
@@ -62,9 +63,7 @@ export function NotificationsBell({ userId }: { userId: string }): React.ReactNo
       >
         <Bell aria-hidden className="h-5 w-5 text-muted-foreground" strokeWidth={1.75} />
         {unreadCount > 0 ? (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-500 px-1 text-xs font-medium tabular-nums text-white">
-            {unreadCount}
-          </span>
+          <CountBadge className="absolute -right-0.5 -top-0.5">{unreadCount}</CountBadge>
         ) : null}
       </PopoverTrigger>
 

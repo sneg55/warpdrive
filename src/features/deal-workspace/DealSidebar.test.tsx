@@ -245,3 +245,15 @@ it("renders deal custom fields inside Organization instead of a Details section"
   const organization = within(screen.getByRole("region", { name: "Organization" }));
   expect(organization.getAllByText("Industry")).toHaveLength(2);
 });
+
+it("shows Created as a short month date", () => {
+  render(
+    <DealSidebar
+      workspace={makeWorkspace()}
+      now={new Date()}
+      isHidden={showAll}
+      baseCurrency="USD"
+    />,
+  );
+  expect(screen.getByText(/^(Dec 31, 2025|Jan 1, 2026)$/)).toBeInTheDocument();
+});

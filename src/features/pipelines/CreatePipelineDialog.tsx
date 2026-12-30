@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import type React from "react";
 import { type RefObject, useId, useState } from "react";
+import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import {
   Dialog,
@@ -98,12 +99,9 @@ export function CreatePipelineDialog(props: CreatePipelineDialogProps): React.Re
             maxLength={255}
           />
           {error !== null && (
-            <p
-              role="alert"
-              className="mt-3 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700 text-pretty"
-            >
+            <Alert variant="destructive" className="mt-3 text-pretty">
               {error}
-            </p>
+            </Alert>
           )}
           <DialogFooter className="mt-4">
             <Button type="submit" disabled={saving || trimmed === ""}>

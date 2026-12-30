@@ -1,6 +1,7 @@
 "use client";
 import type React from "react";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { EVERYONE_LABEL } from "@/constants/ownerFilter";
 import { mergeLabelOptions } from "@/features/labels/mergeLabelOptions";
 import { trpc } from "@/lib/trpc-client";
 import type { LeadNextActivityBucket } from "../schemas";
@@ -29,14 +30,14 @@ function toggle<T>(list: readonly T[], item: T): T[] {
 function OwnerMenu({ owner }: { owner: OwnerFilter }): React.ReactNode {
   const label =
     owner.selected.length === 0
-      ? "Everyone"
+      ? EVERYONE_LABEL
       : `${owner.selected.length} owner${owner.selected.length === 1 ? "" : "s"}`;
   return (
     <PopMenu triggerLabel="Owner filter" triggerClassName={TRIGGER} trigger={<span>{label}</span>}>
       {() => (
         <div className="max-h-64 overflow-auto">
           <button type="button" className={POP_ITEM} onClick={() => owner.onChange([])}>
-            Everyone
+            {EVERYONE_LABEL}
           </button>
           {owner.users.map((u) => (
             <div key={u.id} className="flex items-center gap-2 rounded px-2 py-1.5 hover:bg-accent">

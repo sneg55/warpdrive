@@ -55,7 +55,7 @@ describe("ThreadList inbox zero", () => {
 
   it("keeps the plain no-threads line when no mailbox is connected", () => {
     render(<ThreadList folder="inbox" mailboxConnected={false} />);
-    expect(screen.getByText(STRINGS.inbox.noThreads)).toBeInTheDocument();
+    expect(screen.getByText(STRINGS.inbox.noThreads).closest('[role="status"]')).not.toBeNull();
     expect(screen.queryByText(STRINGS.inbox.inboxZeroTitle)).toBeNull();
   });
 

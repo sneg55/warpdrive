@@ -3,6 +3,7 @@ import { ENRICHMENT_STRINGS } from "./enrichmentStrings";
 import { INBOX_STRINGS } from "./inboxStrings";
 import { MARKETING_STRINGS } from "./marketingStrings";
 import { NOTIFICATION_STRINGS } from "./notificationStrings";
+import { EVERYONE_LABEL } from "./ownerFilter";
 import { SETTINGS_STRINGS } from "./settingsStrings";
 import { SUPPORT_STRINGS } from "./supportStrings";
 
@@ -42,6 +43,12 @@ export const STRINGS = {
     empty: "No people are visible to you yet.",
     orgsHeading: "Organizations",
     orgsEmpty: "No organizations are visible to you yet.",
+    emptyTitle: "No people yet",
+    orgsEmptyTitle: "No organizations yet",
+    filteredTitle: "No people match this filter",
+    orgsFilteredTitle: "No organizations match this filter",
+    filteredBody: "Clear the filter to see every record.",
+    clearFilter: "Clear filter",
     colAddress: "Address",
     colPeopleCount: "People",
     colDealCount: "Deals",
@@ -109,7 +116,7 @@ export const STRINGS = {
     title: "Performance",
     ownerScopeLabel: "Owner",
     ownerMe: "Me",
-    ownerAll: "Everyone",
+    ownerAll: EVERYONE_LABEL,
     ownerGroupPeople: "People",
     ownerGroupTeams: "Teams",
     ownerScopeTitle: "Whose performance to show",

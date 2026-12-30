@@ -9,7 +9,7 @@ export function EmptyState({
   className,
 }: {
   title: string;
-  body: string;
+  body?: string;
   action?: React.ReactNode;
   illustration?: React.ReactNode;
   className?: string;
@@ -24,7 +24,7 @@ export function EmptyState({
     >
       {illustration}
       <p className="text-base font-semibold text-foreground">{title}</p>
-      <p className="max-w-md text-sm text-muted-foreground">{body}</p>
+      {body !== undefined && <p className="max-w-md text-sm text-muted-foreground">{body}</p>}
       {action}
     </div>
   );

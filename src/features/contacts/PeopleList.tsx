@@ -22,6 +22,7 @@ import { deletePersonAction } from "./actions";
 import { BulkMergeDialog } from "./BulkMergeDialog";
 import { bulkDeleteNotice, failedIds } from "./bulkDeleteNotice";
 import { ContactFilterBuilder } from "./ContactFilterBuilder";
+import { ContactsNoMatch, ContactsNothingYet } from "./ContactsEmpty";
 import { type ContactFilterDefinition, PERSON_FILTER_CONFIG } from "./contactFilterConfig";
 import { PERSON_FILTER_LABELS } from "./contactFilterRows";
 import type { PeopleListRow } from "./PeopleTable";
@@ -100,8 +101,8 @@ export function PeopleList({
     if (failed.length > 0) setError(bulkDeleteNotice(BULK_DELETE_ERROR, outcomes));
   }
 
-  if (filter === null && rows.length === 0) {
-    return <p className="text-sm text-muted-foreground">{STRINGS.contacts.empty}</p>;
+  if (filter === null && !loading && rows.length === 0) {
+    return <ContactsNothingYet kind="person" />;
   }
 
   const visibleIds = rows.map((r) => r.id);
@@ -174,32 +175,42 @@ export function PeopleList({
           onClose={() => setMerging(false)}
         />
       )}
-      <div className="overflow-hidden rounded-lg border bg-card shadow-sm">
-        <CustomFieldRefLabelsProvider value={refLabels}>
-          <PeopleTable
-            rows={rows}
-            sort={effective}
-            onSort={cycle}
-            isSelected={selection.isSelected}
-            allSelected={selection.allSelected(visibleIds)}
-            onToggleRow={selection.toggle}
-            onToggleAll={() => selection.toggleAll(visibleIds)}
-            visibleColumns={columns.visibleColumns}
-            currency={baseCurrency}
-            columnsMenu={
-              <ColumnsMenu
-                catalog={catalog}
-                order={columns.order}
-                visibleKeys={columns.visibleKeys}
-                onToggle={columns.toggle}
-                onReorder={columns.reorder}
-              />
-            }
-          />
-        </CustomFieldRefLabelsProvider>
-      </div>
+      {filter !== null && !loading && rows.length === 0 ? (
+        <ContactsNoMatch
+          kind="person"
+          onClearFilter={() => {
+            setSavedViewId(null);
+            setFilter(null);
+          }}
+        />
+      ) : (
+        <div className="overflow-hidden rounded-lg border bg-card shadow-sm">
+          <CustomFieldRefLabelsProvider value={refLabels}>
+            <PeopleTable
+              rows={rows}
+              sort={effective}
+              onSort={cycle}
+              isSelected={selection.isSelected}
+              allSelected={selection.allSelected(visibleIds)}
+              onToggleRow={selection.toggle}
+              onToggleAll={() => selection.toggleAll(visibleIds)}
+              visibleColumns={columns.visibleColumns}
+              currency={baseCurrency}
+              columnsMenu={
+                <ColumnsMenu
+                  catalog={catalog}
+                  order={columns.order}
+                  visibleKeys={columns.visibleKeys}
+                  onToggle={columns.toggle}
+                  onReorder={columns.reorder}
+                />
+              }
+            />
+          </CustomFieldRefLabelsProvider>
+        </div>
+      )}
       {error !== null && (
-        <p role="alert" className="self-center text-sm text-red-600">
+        <p role="alert" className="self-center text-sm text-destructive">
           {error}
         </p>
       )}

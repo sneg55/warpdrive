@@ -67,7 +67,7 @@ describe("OrgsList", () => {
 
   it("renders the empty state when there are no orgs", () => {
     render(<OrgsList baseCurrency="USD" rows={[]} total={0} />);
-    expect(screen.getByText(/no organizations/i)).toBeInTheDocument();
+    expect(screen.getByText("No organizations yet")).toBeInTheDocument();
   });
 
   it("wraps the table in a horizontally scrollable container so extra columns don't clip", () => {

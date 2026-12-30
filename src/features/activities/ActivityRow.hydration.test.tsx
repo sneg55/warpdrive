@@ -23,6 +23,7 @@ const row: ActivityTableRow = {
   location: null,
   assigneeId: "u1",
   assigneeName: "Ann",
+  assigneeAvatarUrl: null,
   ownerName: "Ann",
   dealId: null,
   dealTitle: null,

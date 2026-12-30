@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useRowSelection } from "@/components/data-table/useRowSelection";
 import { ThreadRowsSkeleton } from "@/components/shell/skeletons";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { STRINGS } from "@/constants/strings";
 import { trpc } from "@/lib/trpc-client";
 import { useMountedViewerZone } from "@/lib/useMountedViewerZone";
@@ -188,7 +189,9 @@ export function ThreadList({
           </li>
         )}
         {emptyState === "none" && !pending && threads.length === 0 && (
-          <li className="p-4 text-sm text-muted-foreground">{STRINGS.inbox.noThreads}</li>
+          <li>
+            <EmptyState title={STRINGS.inbox.noThreads} />
+          </li>
         )}
         {threads.map((thread) => (
           <ThreadRow

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type React from "react";
+import { CountBadge } from "@/components/ui/CountBadge";
 import { STRINGS } from "@/constants/strings";
 import { cn } from "@/lib/utils";
 
@@ -44,11 +45,7 @@ export function MailboxRailTree({
               className={cn(ITEM_CLASSES, "ml-3", selected ? SELECTED_CLASSES : IDLE_CLASSES)}
             >
               <span className="truncate">{team.displayName}</span>
-              {team.unread > 0 && (
-                <span className="ml-auto rounded-full bg-primary px-1.5 text-xs text-primary-foreground tabular-nums">
-                  {team.unread}
-                </span>
-              )}
+              {team.unread > 0 && <CountBadge className="ml-auto">{team.unread}</CountBadge>}
             </Link>
           );
         })}

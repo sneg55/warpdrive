@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import type React from "react";
 import { useState } from "react";
+import { SHORT_MONTH_DATE_FORMAT } from "@/constants/dateFormats";
 import type { DealBlockId } from "@/constants/dealBlocks";
 import {
   type DealSidebarSectionId,
@@ -254,13 +255,7 @@ export function DealSidebar({
         </FieldRow>
         <FieldRow label="Created">
           <span className="tabular-nums">
-            {zone === null
-              ? null
-              : formatDateTime(deal.createdAt, zone, {
-                  year: "numeric",
-                  month: "numeric",
-                  day: "numeric",
-                })}
+            {zone === null ? null : formatDateTime(deal.createdAt, zone, SHORT_MONTH_DATE_FORMAT)}
           </span>
         </FieldRow>
       </CollapsibleSection>

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
 import { Avatar } from "@/components/ui/Avatar";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { trpc } from "@/lib/trpc-client";
 import { thrownErrorId } from "@/types/reportedError";
@@ -99,9 +100,7 @@ export function XConversationPane({
           )}
         </div>
         {conversation.xUnread === true && (
-          <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-foreground/70">
-            {X_DM_STRINGS.unreadInX}
-          </span>
+          <Badge variant="secondary">{X_DM_STRINGS.unreadInX}</Badge>
         )}
         <Button
           variant="ghost"

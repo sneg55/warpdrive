@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import type React from "react";
 import { useState } from "react";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
@@ -76,11 +77,7 @@ export function SignaturesSettingsClient({ signatures }: { signatures: Sig[] }):
             <li key={s.id} className="flex items-center justify-between px-3 py-2 text-sm">
               <span className="flex items-center gap-2">
                 {s.name}
-                {s.isDefault && (
-                  <span className="rounded bg-accent px-1.5 py-0.5 text-xs text-muted-foreground">
-                    {S.defaultBadge}
-                  </span>
-                )}
+                {s.isDefault && <Badge variant="secondary">{S.defaultBadge}</Badge>}
               </span>
               <span className="flex items-center gap-2">
                 {!s.isDefault && (

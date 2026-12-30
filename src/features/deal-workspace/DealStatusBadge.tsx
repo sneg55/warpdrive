@@ -1,21 +1,18 @@
 import type React from "react";
 import { Badge, type BadgeProps } from "@/components/ui/Badge";
-import type { DealStatus } from "@/constants/dealStatus";
+import { DEAL_STATUS_LABELS, type DealStatus } from "@/constants/dealStatus";
 
-const STATUS_PRESENTATION: Record<
-  DealStatus,
-  { label: string; variant: NonNullable<BadgeProps["variant"]> }
-> = {
-  open: { label: "Open", variant: "secondary" },
-  won: { label: "Won", variant: "success" },
-  lost: { label: "Lost", variant: "destructive" },
+const STATUS_VARIANTS: Record<DealStatus, NonNullable<BadgeProps["variant"]>> = {
+  open: "secondary",
+  won: "success",
+  lost: "destructive",
 };
 
 export function DealStatusBadge({ status }: { status: DealStatus }): React.ReactNode {
-  const presentation = STATUS_PRESENTATION[status];
+  const label = DEAL_STATUS_LABELS[status];
   return (
-    <Badge variant={presentation.variant} aria-label={`Deal status: ${presentation.label}`}>
-      {presentation.label}
+    <Badge variant={STATUS_VARIANTS[status]} aria-label={`Deal status: ${label}`}>
+      {label}
     </Badge>
   );
 }

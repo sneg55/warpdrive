@@ -12,7 +12,7 @@ import {
 } from "@dnd-kit/core";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useLabelColorResolver } from "@/features/labels/useLabelColorResolver";
+import { useLabelChipResolver } from "@/features/labels/useLabelChipResolver";
 import { capture, currentRoute } from "@/features/observability/capture";
 import { EVENTS } from "@/features/observability/events";
 import { hasDateCondition } from "@/features/saved-filters/filterFields";
@@ -50,7 +50,7 @@ export function Board(props: BoardProps): React.ReactNode {
   useBoardRealtime(pipelineId, selfActorId);
   const utils = trpc.useUtils();
   const zone = useViewerZone();
-  const resolveLabels = useLabelColorResolver("deal");
+  const resolveLabels = useLabelChipResolver("deal");
   const view = useBoardView(props.initialView);
   const { ownerId: selectedOwnerId, savedFilter, conditions: inlineDefinition } = view;
   const { sortKey, sortDir: sortDirection } = view;

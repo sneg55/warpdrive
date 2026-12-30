@@ -13,7 +13,7 @@ export const metadata = { title: EMAIL_SYNC_STRINGS.title };
 export default async function EmailSyncPage(): Promise<ReactNode> {
   const { actor } = await createContext();
   if (actor === null)
-    return <p className="text-sm text-red-600">{EMAIL_SYNC_STRINGS.requiresAuth}</p>;
+    return <p className="text-sm text-destructive">{EMAIL_SYNC_STRINGS.requiresAuth}</p>;
 
   const mailbox = await getActorMailboxStatus(db, actor.id, AbortSignal.timeout(5000));
 

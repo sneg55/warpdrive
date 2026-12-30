@@ -1,6 +1,7 @@
 "use client";
 import type React from "react";
 import { useState } from "react";
+import { Alert } from "@/components/ui/Alert";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, type SelectOption } from "@/components/ui/Select";
 import { TimePicker } from "@/components/ui/TimePicker";
@@ -202,12 +203,9 @@ export function ActivityEditModal({
         </div>
 
         {error !== null && (
-          <p
-            role="alert"
-            className="mx-5 mb-4 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700"
-          >
+          <Alert variant="destructive" className="mx-5 mb-4 w-auto">
             {error}
-          </p>
+          </Alert>
         )}
 
         <div className="flex items-center justify-between border-t px-5 py-3">

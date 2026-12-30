@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RenderWindow } from "@/components/data-table/useRenderWindow";
 import { ActivityTableBody } from "./ActivityTableBody";
 import type { ActivityTableRow } from "./activityRows";
@@ -15,7 +15,11 @@ const EMPTY_WINDOW: RenderWindow<ActivityTableRow> = {
   showMore: () => {},
 };
 
-function renderBody(props: { loadPending: boolean; loadFailed: boolean }): void {
+function renderBody(props: {
+  loadPending: boolean;
+  loadFailed: boolean;
+  onAdd?: () => void;
+}): void {
   render(
     <table>
       <tbody>
@@ -27,6 +31,7 @@ function renderBody(props: { loadPending: boolean; loadFailed: boolean }): void 
           renderRow={() => null}
           columnCount={7}
           onRetry={() => {}}
+          onAdd={props.onAdd ?? (() => {})}
         />
       </tbody>
     </table>,
@@ -45,5 +50,12 @@ describe("ActivityTableBody loading state", () => {
     renderBody({ loadPending: false, loadFailed: false });
     expect(screen.getByText(/No activities in this view/)).toBeInTheDocument();
     expect(screen.queryByRole("status", { name: /loading activities/i })).toBeNull();
+  });
+
+  it("offers the add action from the empty view", () => {
+    const onAdd = vi.fn();
+    renderBody({ loadPending: false, loadFailed: false, onAdd });
+    fireEvent.click(screen.getByRole("button", { name: "+ Activity" }));
+    expect(onAdd).toHaveBeenCalledTimes(1);
   });
 });

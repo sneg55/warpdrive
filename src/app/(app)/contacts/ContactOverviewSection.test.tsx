@@ -86,6 +86,6 @@ describe("ContactOverviewSection", () => {
       </ViewerTimeZoneProvider>,
     );
     const section = within(screen.getByRole("region", { name: "Overview" }));
-    expect(section.getByText("8/31/2026")).toBeInTheDocument();
+    expect(section.getByText("Aug 31, 2026")).toBeInTheDocument();
   });
 });

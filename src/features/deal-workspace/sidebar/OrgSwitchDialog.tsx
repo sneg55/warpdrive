@@ -34,8 +34,10 @@ export function OrgSwitchDialog({
     avatarName: org.name,
   }));
 
+  const dirty = orgId !== "" && orgId !== currentOrgId;
+
   async function save(): Promise<void> {
-    if (orgId === "") return;
+    if (!dirty) return;
     setPending(true);
     await onSave(orgId);
     setPending(false);
@@ -64,7 +66,7 @@ export function OrgSwitchDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
             {STRINGS.dealSidebar.orgDialog.cancel}
           </Button>
-          <Button onClick={() => void save()} disabled={pending || orgId === ""}>
+          <Button onClick={() => void save()} disabled={pending || !dirty}>
             {STRINGS.dealSidebar.orgDialog.save}
           </Button>
         </DialogFooter>

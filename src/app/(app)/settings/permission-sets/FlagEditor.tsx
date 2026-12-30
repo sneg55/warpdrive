@@ -145,7 +145,7 @@ export function FlagEditor({ setId, name, flags, onSaved }: Props): React.ReactE
           {isPending ? T.saving : T.save}
         </Button>
         {error !== null && (
-          <span role="alert" className="text-sm text-red-600">
+          <span role="alert" className="text-sm text-destructive">
             {error}
           </span>
         )}

@@ -120,3 +120,12 @@ describe("viewer zone", () => {
     );
   });
 });
+
+describe("formatTimelineEmailDate rounding", () => {
+  const now = new Date("2026-08-18T17:00:00Z");
+
+  it("rounds an age down, as X messages do", () => {
+    expect(formatTimelineEmailDate("2026-08-18T15:30:00Z", UTC, now)).toMatch(/\(1 hour ago\)$/);
+    expect(formatTimelineEmailDate("2026-08-17T05:00:00Z", UTC, now)).toMatch(/\(1 day ago\)$/);
+  });
+});

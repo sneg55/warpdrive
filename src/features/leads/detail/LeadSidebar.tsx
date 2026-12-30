@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import type React from "react";
 import { useState } from "react";
+import { SHORT_MONTH_DATE_FORMAT } from "@/constants/dateFormats";
 import { isSourceChannelKey, SOURCE_CHANNELS } from "@/constants/sourceChannels";
 import { STRINGS } from "@/constants/strings";
 import type { Organization, Person } from "@/db/schema";
@@ -83,6 +84,7 @@ export function LeadSidebar({
         headerActions={sectionHeaderActions("Summary", fieldsItem("lead"))}
       >
         <LeadSummaryEditPanel
+          currency={baseCurrency}
           lead={{
             id: lead.id,
             updatedAt: lead.updatedAt,
@@ -152,13 +154,7 @@ export function LeadSidebar({
         headerActions={sectionHeaderActions("Overview", fieldsItem("lead"))}
       >
         <FieldRow label="Created">
-          {zone === null
-            ? null
-            : formatDateTime(lead.createdAt, zone, {
-                year: "numeric",
-                month: "numeric",
-                day: "numeric",
-              })}
+          {zone === null ? null : formatDateTime(lead.createdAt, zone, SHORT_MONTH_DATE_FORMAT)}
         </FieldRow>
       </CollapsibleSection>
     </aside>

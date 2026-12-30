@@ -9,6 +9,7 @@ import { TITLE_MAX_LEN } from "@/constants/fieldLimits";
 import { SOURCE_CHANNEL_KEYS, SOURCE_CHANNELS } from "@/constants/sourceChannels";
 import { STRINGS } from "@/constants/strings";
 import { LabelField } from "@/features/labels/LabelField";
+import { formatMediumDate } from "@/lib/formatDate";
 
 const L = STRINGS.leads;
 
@@ -137,6 +138,7 @@ export function AddLeadLeftColumn(props: AddLeadLeftColumnProps): React.ReactNod
           ariaLabel={L.expectedCloseDate}
           value={state.expectedCloseDate === "" ? null : state.expectedCloseDate}
           onChange={(v) => set({ expectedCloseDate: v ?? "" })}
+          formatLabel={formatMediumDate}
         />
       </div>
 

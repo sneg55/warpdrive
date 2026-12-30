@@ -137,7 +137,7 @@ export function CreateTeamForm({ users, onCreated }: Props): React.ReactElement 
         </div>
 
         {error !== null && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-destructive">
             {error}
           </p>
         )}

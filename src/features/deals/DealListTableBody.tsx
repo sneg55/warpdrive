@@ -4,11 +4,11 @@ import Link from "next/link";
 import type React from "react";
 import { CustomFieldCell, customFieldCellClass } from "@/components/data-table/CustomFieldCell";
 import type { ColumnDef } from "@/components/data-table/columnModel";
-import { Avatar } from "@/components/ui/Avatar";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { DealStatusBadge } from "@/features/deal-workspace/DealStatusBadge";
+import { OwnerBadge } from "@/features/identity/OwnerBadge";
 import { formatCurrency } from "@/lib/formatCurrency";
 import { useViewerZone } from "@/lib/useViewerZone";
-import { DealStatusBadge } from "./DealStatusBadge";
 import { DealTitleCell } from "./DealTitleCell";
 import { fmtDate, fmtDateOnly } from "./dealListFormat";
 import type { DealListRow } from "./dealListTypes";
@@ -87,10 +87,7 @@ export function DealListTableBody(props: DealListTableBodyProps): React.ReactNod
         return stageNameById.get(row.stageId) ?? row.stageId;
       case "owner":
         return (row.ownerName ?? null) !== null ? (
-          <span className="flex items-center gap-2">
-            <Avatar name={row.ownerName ?? ""} src={row.ownerAvatarUrl} className="h-6 w-6" />
-            {row.ownerName}
-          </span>
+          <OwnerBadge name={row.ownerName ?? null} avatarUrl={row.ownerAvatarUrl} />
         ) : (
           ""
         );
@@ -101,7 +98,7 @@ export function DealListTableBody(props: DealListTableBodyProps): React.ReactNod
       case "nextActivity":
         return zone === null ? "" : fmtDate(row.nextActivityAt, zone);
       case "status":
-        return <DealStatusBadge status={row.status} />;
+        return row.status === undefined ? "" : <DealStatusBadge status={row.status} />;
       default:
         return "";
     }

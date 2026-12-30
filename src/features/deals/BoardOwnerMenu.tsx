@@ -3,6 +3,7 @@ import { ChevronDown } from "lucide-react";
 import type React from "react";
 import { useMemo, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/Popover";
+import { EVERYONE_LABEL } from "@/constants/ownerFilter";
 import { OwnerRow } from "./BoardFilterMenuParts";
 import type { BoardOwner } from "./boardFilter";
 
@@ -24,7 +25,7 @@ export function BoardOwnerMenu({
 
   const triggerLabel =
     selectedOwnerId === null
-      ? "Everyone"
+      ? EVERYONE_LABEL
       : (owners.find((o) => o.ownerId === selectedOwnerId)?.name ?? "Owner");
 
   const q = query.trim().toLowerCase();
@@ -60,7 +61,7 @@ export function BoardOwnerMenu({
         />
         <ul className="max-h-80 overflow-y-auto py-1">
           <OwnerRow
-            name="Everyone"
+            name={EVERYONE_LABEL}
             selected={selectedOwnerId === null}
             onClick={() => pick(null)}
           />

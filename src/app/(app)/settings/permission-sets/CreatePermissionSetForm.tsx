@@ -62,7 +62,7 @@ export function CreatePermissionSetForm({ onCreated }: Props): React.ReactElemen
           disabled={isPending}
         />
         {error !== null ? (
-          <p role="alert" className="mt-2 text-sm text-red-600">
+          <p role="alert" className="mt-2 text-sm text-destructive">
             {error}
           </p>
         ) : null}

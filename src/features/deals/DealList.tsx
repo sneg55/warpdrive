@@ -2,11 +2,11 @@
 
 import type React from "react";
 import { useState } from "react";
+import type { AssignableUser } from "@/components/data-table/BulkOwnerControl";
 import type { ColumnDef } from "@/components/data-table/columnModel";
 import { RENDER_WINDOW_STEP, useRenderWindow } from "@/components/data-table/useRenderWindow";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { formatCurrency } from "@/lib/formatCurrency";
-import type { AssignableUser } from "./BulkOwnerControl";
 import { DealListBulkBar } from "./DealListBulkBar";
 import { DealListTableBody } from "./DealListTableBody";
 import { MAX_TITLE_LEN } from "./DealTitleCell";

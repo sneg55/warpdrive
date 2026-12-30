@@ -4,8 +4,10 @@ import type React from "react";
 import { useEffect, useRef } from "react";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ACTIVITY_PRIORITIES, isActivityPriorityKey } from "@/constants/activityPriorities";
+import { useInterfacePrefs } from "@/features/identity/InterfacePrefsProvider";
 import { OwnerBadge } from "@/features/identity/OwnerBadge";
 import { cn } from "@/lib/utils";
+import { displayPhone } from "@/utils/phone";
 import { ActivityTypeIcon } from "./ActivityTypeIcon";
 import type { ActivityTableRow } from "./activityRows";
 import { fmtDue } from "./dueLabel";
@@ -37,6 +39,7 @@ export function ActivityRow({
   zone,
 }: ActivityRowProps): React.ReactNode {
   const ref = useRef<HTMLTableRowElement>(null);
+  const { usPhoneFormat } = useInterfacePrefs();
   const overdue = useActivityOverdue({
     dueAt: row.dueAtIso === null ? null : new Date(row.dueAtIso),
     allDay: row.allDay,
@@ -129,7 +132,7 @@ export function ActivityRow({
       <td className="px-3 py-2 text-muted-foreground">
         {row.personPhone !== null ? (
           <a href={`tel:${row.personPhone}`} onClick={(e) => e.stopPropagation()}>
-            {row.personPhone}
+            {displayPhone(row.personPhone, usPhoneFormat)}
           </a>
         ) : (
           "-"
@@ -151,7 +154,7 @@ export function ActivityRow({
         {fmtDuration(row.durationMinutes)}
       </td>
       <td className="px-3 py-2">
-        <OwnerBadge name={row.assigneeName} />
+        <OwnerBadge name={row.assigneeName} avatarUrl={row.assigneeAvatarUrl} />
       </td>
     </tr>
   );

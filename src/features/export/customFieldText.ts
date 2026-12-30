@@ -10,6 +10,10 @@ export function customFieldText(
   refs: CustomFieldRefLabels,
 ): string {
   if (isCustomFieldValueEmpty(value)) return "";
-  if (def.type === "monetary") return String(value);
+  if (def.type === "monetary" || def.type === "date") return String(value);
+  if (def.type === "date_range") {
+    const range = value as { start: string; end: string };
+    return `${range.start} to ${range.end}`;
+  }
   return formatCustomFieldDisplay(def, value, NO_CURRENCY, refs);
 }

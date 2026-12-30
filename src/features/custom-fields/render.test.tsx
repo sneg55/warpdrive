@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { useGermanBrowserLocale } from "@/test/germanBrowser";
 import type { CustomFieldDef } from "@/types/customFields";
 import { formatCustomFieldDisplay, isCustomFieldValueEmpty } from "./render";
 
@@ -35,7 +36,7 @@ describe("formatCustomFieldDisplay", () => {
   it('renders a date_range with a "to" separator', () => {
     const d = def({ type: "date_range" });
     expect(formatCustomFieldDisplay(d, { start: "2026-07-01", end: "2026-07-05" }, "USD")).toBe(
-      "2026-07-01 to 2026-07-05",
+      "Jul 1, 2026 to Jul 5, 2026",
     );
   });
   it("renders an empty value as an em-dash-free placeholder", () => {
@@ -69,5 +70,26 @@ describe("isCustomFieldValueEmpty", () => {
     expect(isCustomFieldValueEmpty("SaaS")).toBe(false);
     expect(isCustomFieldValueEmpty(0)).toBe(false);
     expect(isCustomFieldValueEmpty(["a"])).toBe(false);
+  });
+});
+
+describe("formatCustomFieldDisplay dates and money", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("writes a date as a short month date", () => {
+    expect(formatCustomFieldDisplay(def({ type: "date" }), "2027-01-05", "USD")).toBe(
+      "Jan 5, 2027",
+    );
+  });
+
+  it("writes whole money without cents in every browser language", () => {
+    useGermanBrowserLocale();
+    expect(formatCustomFieldDisplay(def({ type: "monetary" }), 12000, "USD")).toBe("$12,000");
+  });
+
+  it("keeps the cents that were entered", () => {
+    expect(formatCustomFieldDisplay(def({ type: "monetary" }), 12000.5, "USD")).toBe("$12,000.50");
   });
 });

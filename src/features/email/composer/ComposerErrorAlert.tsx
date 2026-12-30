@@ -1,5 +1,7 @@
 "use client";
 
+import { Alert } from "@/components/ui/Alert";
+
 interface ComposerErrorAlertProps {
   error: string | null;
   onDismiss: () => void;
@@ -8,10 +10,7 @@ interface ComposerErrorAlertProps {
 export function ComposerErrorAlert({ error, onDismiss }: ComposerErrorAlertProps): React.ReactNode {
   if (error === null) return null;
   return (
-    <div
-      role="alert"
-      className="flex items-start justify-between gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-    >
+    <Alert variant="destructive" className="flex items-start justify-between gap-2">
       <span>{error}</span>
       <button
         type="button"
@@ -21,6 +20,6 @@ export function ComposerErrorAlert({ error, onDismiss }: ComposerErrorAlertProps
       >
         &times;
       </button>
-    </div>
+    </Alert>
   );
 }

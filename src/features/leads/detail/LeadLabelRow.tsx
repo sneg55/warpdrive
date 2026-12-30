@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
 import { ERROR_IDS } from "@/constants/errorIds";
 import { CatalogLabelPicker } from "@/features/labels/CatalogLabelPicker";
+import { LabelChip } from "@/features/labels/LabelChip";
 import { resolveLabelChips } from "@/features/labels/resolveLabels";
 import { updateLeadAction } from "@/features/leads/leadServerActions";
 import { trpc } from "@/lib/trpc-client";
@@ -58,12 +59,7 @@ export function LeadLabelRow({
     <div>
       <div className="flex flex-wrap items-center justify-end gap-1.5">
         {chips.map((chip) => (
-          <span
-            key={chip.name}
-            className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${chip.classes}`}
-          >
-            {chip.name}
-          </span>
+          <LabelChip key={chip.name} {...chip} />
         ))}
         <CatalogLabelPicker
           target="lead"

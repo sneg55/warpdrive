@@ -110,10 +110,6 @@ export const ENRICHMENT_STRINGS = {
     outcomeLine: (provider: string, verdict: string) => `${provider} ${verdict}`,
     outcomeLineUntil: (provider: string, verdict: string, until: string) =>
       `${provider} ${verdict} until ${until}`,
-    ageJustNow: "just now",
-    ageMinutes: (n: number) => (n === 1 ? "1 minute ago" : `${n} minutes ago`),
-    ageHours: (n: number) => (n === 1 ? "1 hour ago" : `${n} hours ago`),
-    ageDays: (n: number) => (n === 1 ? "1 day ago" : `${n} days ago`),
   },
   button: {
     label: "Fill the gaps",

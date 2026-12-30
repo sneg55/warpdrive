@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 import type React from "react";
 import { useMemo, useState } from "react";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
@@ -243,11 +244,7 @@ export function TemplatesSettingsClient({
               <span className="h-4 w-4" />
               <span className="flex flex-1 items-center gap-2">
                 {t.name}
-                {t.isShared && (
-                  <span className="rounded bg-accent px-1.5 py-0.5 text-xs text-muted-foreground">
-                    {S.sharedBadge}
-                  </span>
-                )}
+                {t.isShared && <Badge variant="secondary">{S.sharedBadge}</Badge>}
               </span>
               <span className="w-28 text-xs text-muted-foreground">
                 {formatCreatedOn(t.createdAt)}

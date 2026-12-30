@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { NUMERIC_DATE_TIME_FORMAT } from "@/constants/dateFormats";
 import { ERROR_IDS } from "@/constants/errorIds";
 import { ROW_ACTION_BUTTON } from "@/constants/formStyles";
@@ -49,7 +50,7 @@ export function DraftsList({
   }
 
   if (drafts.length === 0) {
-    return <div className="p-4 text-sm text-muted-foreground">No saved drafts.</div>;
+    return <EmptyState title="No saved drafts." />;
   }
   return (
     <ul className="divide-y">

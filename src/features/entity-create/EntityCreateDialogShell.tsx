@@ -1,6 +1,7 @@
 "use client";
 
 import type React from "react";
+import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -44,12 +45,9 @@ export function EntityCreateDialogShell({
         <div className={cn("flex-1 overflow-y-auto px-5 py-4", bodyClassName)}>{children}</div>
 
         {error !== null && (
-          <p
-            role="alert"
-            className="mx-5 mb-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-          >
+          <Alert variant="destructive" className="mx-5 mb-2 w-auto">
             {error}
-          </p>
+          </Alert>
         )}
 
         <div className="flex items-center justify-end gap-2 border-t px-5 py-3">

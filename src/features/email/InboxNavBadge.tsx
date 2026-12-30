@@ -1,4 +1,5 @@
 "use client";
+import { CountBadge } from "@/components/ui/CountBadge";
 import { trpc } from "@/lib/trpc-client";
 import { useInboxRealtime } from "./useInboxRealtime";
 
@@ -10,12 +11,8 @@ export function InboxNavBadge({ selfActorId }: { selfActorId: string }): React.R
   const count = emailCount + (xEnabled ? xCount : 0);
   if (count === 0) return null;
   return (
-    <span
-      role="status"
-      aria-label={`${count} unread`}
-      className="flex h-4 min-w-4 items-center justify-center rounded-full bg-blue-500 px-1 text-xs font-medium tabular-nums text-white"
-    >
+    <CountBadge role="status" aria-label={`${count} unread`}>
       {count}
-    </span>
+    </CountBadge>
   );
 }

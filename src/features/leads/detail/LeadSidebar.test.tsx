@@ -276,3 +276,9 @@ it("refreshes the lead's marketing campaigns after the linked person is edited",
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   await vi.waitFor(() => expect(invalidateBrevo).toHaveBeenCalled());
 });
+
+it("shows Created as a short month date", () => {
+  render(<LeadSidebar baseCurrency="USD" lead={baseLead} owners={[]} person={null} org={null} />);
+  const overview = within(screen.getByRole("region", { name: "Overview" }));
+  expect(overview.getByText(/^(May 31|Jun 1), 2026$/)).toBeInTheDocument();
+});

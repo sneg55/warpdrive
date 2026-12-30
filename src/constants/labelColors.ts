@@ -26,18 +26,6 @@ export const LABEL_COLOR_CLASSES: Record<LabelColor, string> = {
   gray: "bg-gray-100 text-gray-800 border-gray-200",
 };
 
-export const LABEL_COLOR_HEX: Record<LabelColor, string> = {
-  red: "#ef4444",
-  orange: "#f97316",
-  yellow: "#eab308",
-  green: "#22c55e",
-  teal: "#14b8a6",
-  blue: "#3b82f6",
-  purple: "#a855f7",
-  magenta: "#ec4899",
-  gray: "#9ca3af",
-};
-
 export const LABEL_DOT_CLASSES: Record<LabelColor, string> = {
   red: "bg-red-500",
   orange: "bg-orange-500",

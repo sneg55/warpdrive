@@ -194,7 +194,7 @@ export function ApiTokensCard({
           </ul>
         )}
         {revokeError !== null ? (
-          <p className="border-t px-5 py-3 text-sm text-red-600" aria-live="polite">
+          <p className="border-t px-5 py-3 text-sm text-destructive" aria-live="polite">
             {revokeError}
           </p>
         ) : null}
@@ -249,7 +249,7 @@ export function ApiTokensCard({
               </div>
             </div>
             {createError !== null ? (
-              <p className="text-sm text-red-600" role="alert">
+              <p className="text-sm text-destructive" role="alert">
                 {createError}
               </p>
             ) : null}

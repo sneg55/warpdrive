@@ -1,4 +1,5 @@
 import type React from "react";
+import { LabelChip } from "@/features/labels/LabelChip";
 
 export interface ResolvedLabelChip {
   name: string;
@@ -10,12 +11,7 @@ export function LabelChips({ labels }: { labels: ResolvedLabelChip[] }): React.R
   return (
     <span className="flex flex-wrap justify-end gap-1">
       {labels.map((label) => (
-        <span
-          key={label.name}
-          className={`rounded-full border px-2 py-0.5 text-xs font-medium ${label.classes}`}
-        >
-          {label.name}
-        </span>
+        <LabelChip key={label.name} {...label} />
       ))}
     </span>
   );

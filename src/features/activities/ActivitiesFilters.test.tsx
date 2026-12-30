@@ -82,6 +82,13 @@ describe("ActivitiesFilters", () => {
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ typeKey: null }));
   });
 
+  it("names the no-owner-filter choice Everyone, as the board and leads do", () => {
+    render(
+      <ActivitiesFilters filter={baseFilter} onChange={vi.fn()} owners={owners} types={types} />,
+    );
+    expect(screen.getByLabelText("Owner")).toHaveTextContent("Everyone");
+  });
+
   it("picking an owner from the Combobox sets ownerId", () => {
     const onChange = vi.fn();
     render(

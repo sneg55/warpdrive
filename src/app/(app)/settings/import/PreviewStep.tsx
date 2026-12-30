@@ -44,7 +44,7 @@ export function PreviewStep({
             {invalid.map((r) => (
               <li key={r.id} className="px-3 py-2">
                 <span className="font-medium tabular-nums">#{r.rowNumber}</span>{" "}
-                <span className="text-red-600">{rowErrorsText(r.errors)}</span>
+                <span className="text-destructive">{rowErrorsText(r.errors)}</span>
               </li>
             ))}
           </ul>

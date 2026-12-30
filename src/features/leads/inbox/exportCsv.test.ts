@@ -14,6 +14,7 @@ const row: LeadRow = {
   personName: null,
   orgName: null,
   ownerName: "Nick",
+  ownerAvatarUrl: null,
   nextActivityAt: null,
   createdAt: new Date("2026-06-01T00:00:00Z"),
   archivedAt: null,

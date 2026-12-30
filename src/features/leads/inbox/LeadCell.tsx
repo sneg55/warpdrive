@@ -4,6 +4,7 @@ import type React from "react";
 import { CustomFieldCell } from "@/components/data-table/CustomFieldCell";
 import { SHORT_MONTH_DATE_FORMAT } from "@/constants/dateFormats";
 import { OwnerBadge } from "@/features/identity/OwnerBadge";
+import { LabelChip } from "@/features/labels/LabelChip";
 import type { ResolvedLabel } from "@/features/labels/resolveLabels";
 import { useLabelChipResolver } from "@/features/labels/useLabelChipResolver";
 import { formatCurrency } from "@/lib/formatCurrency";
@@ -45,12 +46,7 @@ function Labels({ chips }: { chips: ResolvedLabel[] }): React.ReactNode {
   return (
     <div className="flex flex-wrap gap-1">
       {chips.map((chip) => (
-        <span
-          key={chip.name}
-          className={`rounded-full border px-2 py-0.5 text-xs font-medium ${chip.classes}`}
-        >
-          {chip.name}
-        </span>
+        <LabelChip key={chip.name} {...chip} />
       ))}
     </div>
   );
@@ -97,7 +93,7 @@ export function LeadCell({
     case "createdAt":
       return <span className="text-muted-foreground">{fmtDate(row.createdAt, zone)}</span>;
     case "owner":
-      return <OwnerBadge name={row.ownerName} />;
+      return <OwnerBadge name={row.ownerName} avatarUrl={row.ownerAvatarUrl} />;
     default:
       return null;
   }

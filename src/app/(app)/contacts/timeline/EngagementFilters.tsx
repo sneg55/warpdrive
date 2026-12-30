@@ -3,7 +3,7 @@ import type React from "react";
 import { Combobox, type ComboboxOption } from "@/components/ui/Combobox";
 import { Select } from "@/components/ui/Select";
 import { ActivityTypeTab } from "@/features/activities/ActivityTypeTab";
-import { ALL_OWNERS_OPTION } from "@/features/activities/activityFilterOptions";
+import { EVERYONE_OPTION } from "@/features/activities/activityFilterOptions";
 import type { ContactEntity } from "@/features/contacts/engagementTimeline";
 import { cn } from "@/lib/utils";
 
@@ -78,7 +78,7 @@ export function EngagementFilters({
           ariaLabel="Owner"
           value={filter.ownerId ?? ""}
           onChange={(v) => patch({ ownerId: v === "" ? null : v })}
-          options={[ALL_OWNERS_OPTION, ...owners]}
+          options={[EVERYONE_OPTION, ...owners]}
         />
       </div>
       <div className="flex flex-wrap items-center gap-1 border-b pb-2">

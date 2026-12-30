@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import type React from "react";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
+import { Badge } from "@/components/ui/Badge";
 import { Switch } from "@/components/ui/Switch";
 import type { CustomFieldTarget } from "@/constants/customFieldTypes";
 import { STRINGS } from "@/constants/strings";
@@ -33,9 +34,7 @@ export function BuiltinFieldRow({
   return (
     <li className="flex min-h-10 items-center gap-2 px-3 py-2 text-sm transition-colors duration-150 ease-out hover:bg-accent/30 motion-reduce:transition-none">
       <span className="font-medium">{row.label}</span>
-      <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-        {S.builtinBadge}
-      </span>
+      <Badge variant="secondary">{S.builtinBadge}</Badge>
       <span className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
         {row.locked ? (
           <span>{S.builtinAlwaysShown}</span>

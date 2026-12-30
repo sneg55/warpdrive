@@ -68,3 +68,13 @@ describe("AddLeadLeftColumn title counter", () => {
     expect(screen.getByText(`4/${TITLE_MAX_LEN}`)).toBeInTheDocument();
   });
 });
+
+describe("AddLeadLeftColumn expected close date", () => {
+  it("shows the picked date as a short month date", () => {
+    const props = baseProps();
+    render(
+      <AddLeadLeftColumn {...props} state={{ ...props.state, expectedCloseDate: "2027-01-05" }} />,
+    );
+    expect(screen.getByLabelText("Expected close date")).toHaveTextContent("Jan 5, 2027");
+  });
+});

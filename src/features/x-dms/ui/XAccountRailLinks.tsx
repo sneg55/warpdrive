@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CountBadge } from "@/components/ui/CountBadge";
 import { cn } from "@/lib/utils";
 import type { XAccountSummary } from "../reads";
 import { X_DM_STRINGS } from "../strings";
@@ -27,11 +28,7 @@ export function XAccountRailLinks({
         {X_DM_STRINGS.xMark}
       </span>
       <span className="truncate">{account.displayName}</span>
-      {account.unread > 0 && (
-        <span className="ml-auto rounded-full bg-primary px-1.5 text-xs text-primary-foreground tabular-nums">
-          {account.unread}
-        </span>
-      )}
+      {account.unread > 0 && <CountBadge className="ml-auto">{account.unread}</CountBadge>}
     </Link>
   ));
 }

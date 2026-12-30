@@ -1,4 +1,5 @@
 import { formatDateTime } from "@/lib/formatDateTime";
+import { formatRelativeAge } from "@/lib/relativeAge";
 import { zonedDayNumber, zonedYear } from "@/lib/zonedDay";
 
 function parse(iso: string | null): Date | null {
@@ -45,12 +46,5 @@ export function formatTimelineEmailDate(
   const d = parse(iso);
   if (d === null) return "";
   const time = formatDateTime(d, zone, { hour: "numeric", minute: "2-digit" });
-  const mins = Math.max(0, Math.round((now.getTime() - d.getTime()) / 60_000));
-  if (mins < 1) return `${time} (just now)`;
-  if (mins === 1) return `${time} (a minute ago)`;
-  if (mins < 60) return `${time} (${mins} minutes ago)`;
-  const hours = Math.round(mins / 60);
-  if (hours < 24) return `${time} (${hours} ${hours === 1 ? "hour" : "hours"} ago)`;
-  const days = Math.round(hours / 24);
-  return `${time} (${days} ${days === 1 ? "day" : "days"} ago)`;
+  return `${time} (${formatRelativeAge(d, now)})`;
 }

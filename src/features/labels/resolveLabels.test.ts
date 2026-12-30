@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { LABEL_COLOR_CLASSES, LABEL_COLOR_HEX } from "@/constants/labelColors";
-import { buildLabelColorIndex, resolveLabelChips, resolveLabelColorsWith } from "./resolveLabels";
+import { LABEL_COLOR_CLASSES } from "@/constants/labelColors";
+import { resolveLabelChips } from "./resolveLabels";
 
 const catalog = [
   { name: "Hot", color: "red" as const },
@@ -30,20 +30,5 @@ describe("resolveLabelChips", () => {
 
   it("returns no chips for an empty applied list", () => {
     expect(resolveLabelChips(catalog, [])).toEqual([]);
-  });
-});
-
-describe("resolveLabelColorsWith", () => {
-  it("resolves applied names to the catalog color's hex (for solid inline chips)", () => {
-    expect(resolveLabelColorsWith(buildLabelColorIndex(catalog), ["Hot"])).toEqual([
-      { name: "Hot", color: LABEL_COLOR_HEX.red },
-    ]);
-  });
-
-  it("matches case-insensitively and falls back to gray hex for unknown names", () => {
-    expect(resolveLabelColorsWith(buildLabelColorIndex(catalog), ["hot", "Ghost"])).toEqual([
-      { name: "hot", color: LABEL_COLOR_HEX.red },
-      { name: "Ghost", color: LABEL_COLOR_HEX.gray },
-    ]);
   });
 });

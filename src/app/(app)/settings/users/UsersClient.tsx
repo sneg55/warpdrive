@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Badge } from "@/components/ui/Badge";
 import {
   SETTINGS_TABLE_CELL,
   SETTINGS_TABLE_HEAD,
@@ -92,9 +93,9 @@ export function UsersClient({ rows, permissionSets, viewerIsAdmin }: Props): Rea
                     <td className={SETTINGS_TABLE_CELL}>
                       {u.name}
                       {u.invitedAt !== null && (
-                        <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+                        <Badge variant="secondary" className="ml-2">
                           {V.invited}
-                        </span>
+                        </Badge>
                       )}
                     </td>
                     <td className={`${SETTINGS_TABLE_CELL} text-muted-foreground`}>{u.email}</td>

@@ -1,5 +1,4 @@
 "use client";
-import { EllipsisVertical } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type React from "react";
 import { useState } from "react";
@@ -9,6 +8,7 @@ import { LeadActions } from "@/extensions/client/leadActions";
 import { addFormCustomFieldDefs } from "@/features/custom-fields/CustomFieldCreateFields";
 import { EditableHeading } from "@/features/inline-edit/EditableHeading";
 import type { InlineSaveResult } from "@/features/inline-edit/useInlineEditField";
+import { LabelChip } from "@/features/labels/LabelChip";
 import { useLabelChipResolver } from "@/features/labels/useLabelChipResolver";
 import { useDetailDrawerClose } from "@/features/navigation/detailDrawerClose";
 import { settleAction } from "@/lib/actionFailure";
@@ -17,7 +17,6 @@ import { readCsrfToken } from "@/utils/csrfCookie";
 import { ConvertLeadDialog } from "../ConvertLeadDialog";
 import { carryCustomFields } from "../convertCustomFields";
 import { type ConvertOutcome, convertFailure } from "../convertOutcome";
-import { POP_ITEM, PopMenu } from "../inbox/PopMenu";
 import type { LeadDetail } from "../leadRepo";
 import {
   archiveLeadAction,
@@ -25,6 +24,7 @@ import {
   convertLeadAction,
   updateLeadAction,
 } from "../leadServerActions";
+import { LeadMoreMenu } from "./LeadMoreMenu";
 
 export function LeadHeader({ lead }: { lead: LeadDetail }): React.ReactNode {
   const router = useRouter();
@@ -127,12 +127,7 @@ export function LeadHeader({ lead }: { lead: LeadDetail }): React.ReactNode {
           <EditableHeading title={lead.title} label="lead title" onCommit={updateTitle} />
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground empty:hidden">
             {labels.map((label) => (
-              <span
-                key={label.name}
-                className={`rounded-full border px-2 py-0.5 text-xs font-medium ${label.classes}`}
-              >
-                {label.name}
-              </span>
+              <LabelChip key={label.name} {...label} />
             ))}
             {archived && <ArchivedBadge />}
           </div>
@@ -159,26 +154,7 @@ export function LeadHeader({ lead }: { lead: LeadDetail }): React.ReactNode {
           >
             {archived ? "Restore" : "Archive"}
           </button>
-          <PopMenu
-            triggerLabel="More lead actions"
-            triggerClassName="rounded-md border p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-            align="right"
-            trigger={<EllipsisVertical aria-hidden="true" className="h-4 w-4" />}
-          >
-            {(close) => (
-              <button
-                type="button"
-                role="menuitem"
-                className={`${POP_ITEM} text-destructive`}
-                onClick={() => {
-                  close();
-                  void del();
-                }}
-              >
-                Delete lead
-              </button>
-            )}
-          </PopMenu>
+          <LeadMoreMenu onDelete={() => void del()} />
         </div>
       </div>
       {convertDialogOpen && (

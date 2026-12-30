@@ -6,7 +6,7 @@ import { Select } from "@/components/ui/Select";
 import { ActivityPresetChips } from "./ActivityPresetChips";
 import { ActivityScopeChips } from "./ActivityScopeChips";
 import { ActivityTypeTab } from "./ActivityTypeTab";
-import { ALL_OWNERS_OPTION, DONE_FILTER_OPTIONS } from "./activityFilterOptions";
+import { DONE_FILTER_OPTIONS, EVERYONE_OPTION } from "./activityFilterOptions";
 import type { ActivityListFilter } from "./schemas";
 
 export interface ActivityTypeOption {
@@ -46,7 +46,7 @@ export function ActivitiesFilters({
           triggerClassName="w-52"
           value={filter.ownerId ?? ""}
           onChange={(v) => patch({ ownerId: v === "" ? null : v })}
-          options={[ALL_OWNERS_OPTION, ...owners]}
+          options={[EVERYONE_OPTION, ...owners]}
         />
         <Select
           ariaLabel="Status"

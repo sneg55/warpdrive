@@ -164,6 +164,7 @@ it("surfaces an apply failure without closing the dialog", async () => {
     applyError: { message: S.applyError, canRefresh: false },
   });
   expect(screen.getByRole("alert")).toHaveTextContent(S.applyError);
+  expect(screen.getByRole("alert")).toHaveClass("border-destructive/50");
   await user.click(screen.getByRole("checkbox", { name: "Location" }));
   expect(onOpenChange).not.toHaveBeenCalled();
 });
@@ -185,7 +186,7 @@ it("says a cached run is cached and offers a refresh", async () => {
     now: new Date("2026-08-27T09:00:00.000Z"),
     onRefresh,
   });
-  expect(screen.getByText(S.cached(S.ageDays(3)))).toBeInTheDocument();
+  expect(screen.getByText(S.cached("3 days ago"))).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: S.refresh }));
   expect(onRefresh).toHaveBeenCalledTimes(1);
 });
@@ -194,4 +195,12 @@ it("shows a loading state while the fan-out runs", () => {
   renderDialog({ state: { kind: "loading" } });
   expect(screen.getByText(S.loading)).toBeInTheDocument();
   expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+});
+
+it("words a one minute old cached run like other relative ages", () => {
+  renderDialog({
+    state: { kind: "loaded", run: { ...run, cached: true } },
+    now: new Date(new Date(run.createdAtIso).getTime() + 90_000),
+  });
+  expect(screen.getByText(S.cached("a minute ago"))).toBeInTheDocument();
 });

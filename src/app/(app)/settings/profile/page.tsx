@@ -18,7 +18,7 @@ export const metadata = { title: STRINGS.settings.profile };
 export default async function ProfilePage(): Promise<ReactNode> {
   const { actor } = await createContext();
   if (actor === null)
-    return <p className="text-sm text-red-600">{STRINGS.settings.requiresAuth}</p>;
+    return <p className="text-sm text-destructive">{STRINGS.settings.requiresAuth}</p>;
 
   const [[me], prefs] = await Promise.all([
     db

@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import type React from "react";
 import { useState } from "react";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/Collapsible";
 import { Input } from "@/components/ui/Input";
@@ -74,9 +75,9 @@ export function FieldRowItem({
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span className="truncate text-sm font-medium">{row.name}</span>
-                <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[11px] capitalize text-muted-foreground">
+                <Badge variant="secondary" className="shrink-0 capitalize">
                   {row.type.replaceAll("_", " ")}
-                </span>
+                </Badge>
               </div>
               {activeOptions.length > 0 && (
                 <p className="mt-0.5 truncate text-xs text-muted-foreground">

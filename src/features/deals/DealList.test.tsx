@@ -232,3 +232,17 @@ describe("DealList", () => {
     expect(screen.getByText("1 selected")).toBeInTheDocument();
   });
 });
+
+describe("DealList status column", () => {
+  it("says Open for an open deal", () => {
+    render(
+      <DealList
+        {...props}
+        rows={[{ ...row, status: "open" }]}
+        visibleColumns={DEAL_LIST_COLUMNS}
+      />,
+    );
+    const titleRow = screen.getByText("Acme renewal").closest("tr") as HTMLElement;
+    expect(within(titleRow).getByText("Open")).toBeInTheDocument();
+  });
+});

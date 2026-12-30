@@ -33,6 +33,7 @@ export interface ActivityTableRow {
   location: string | null;
   assigneeId: string;
   assigneeName: string;
+  assigneeAvatarUrl: string | null;
   ownerName: string;
   dealId: string | null;
   dealTitle: string | null;
@@ -138,6 +139,7 @@ export async function listActivityRows(
       location: activities.location,
       assigneeId: activities.assigneeId,
       assigneeName: assigneeUser.name,
+      assigneeAvatarUrl: assigneeUser.avatarUrl,
       ownerName: ownerUser.name,
       typeKey: activityTypes.key,
       priority: activities.priority,
@@ -211,6 +213,7 @@ type JoinedRow = LinkGateColumns & {
   location: string | null;
   assigneeId: string;
   assigneeName: string | null;
+  assigneeAvatarUrl: string | null;
   ownerName: string | null;
   dealId: string | null;
   dealTitle: string | null;
@@ -234,6 +237,7 @@ function toTableRow(row: JoinedRow, gates: LinkGates): ActivityTableRow {
     location: row.location,
     assigneeId: row.assigneeId,
     assigneeName: row.assigneeName ?? "",
+    assigneeAvatarUrl: row.assigneeAvatarUrl,
     ownerName: row.ownerName ?? "",
     dealId: row.dealId,
     dealTitle: row.dealTitle,

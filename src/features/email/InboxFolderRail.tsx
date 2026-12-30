@@ -3,6 +3,7 @@ import { Archive, Inbox, type LucideIcon, Pencil, Send, SendHorizontal } from "l
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import type React from "react";
+import { CountBadge } from "@/components/ui/CountBadge";
 import { Tip } from "@/components/ui/tooltip";
 import { STRINGS } from "@/constants/strings";
 import { XAccountRailLinks } from "@/features/x-dms/ui/XAccountRailLinks";
@@ -97,9 +98,7 @@ export function InboxFolderRail({
             <Glyph aria-hidden="true" className="h-4 w-4" />
             <span>{FOLDER_LABELS[key]}</span>
             {key === "inbox" && unreadCount > 0 && (
-              <span className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground tabular-nums">
-                {unreadCount}
-              </span>
+              <CountBadge className="ml-auto">{unreadCount}</CountBadge>
             )}
           </Link>
         );

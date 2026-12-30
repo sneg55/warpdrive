@@ -4,10 +4,7 @@ import { Combobox, type ComboboxOption } from "@/components/ui/Combobox";
 import { Select } from "@/components/ui/Select";
 import type { ActivityTypeOption } from "@/features/activities/ActivitiesFilters";
 import { ActivityTypeTab } from "@/features/activities/ActivityTypeTab";
-import {
-  ALL_OWNERS_OPTION,
-  DONE_FILTER_OPTIONS,
-} from "@/features/activities/activityFilterOptions";
+import { DONE_FILTER_OPTIONS, EVERYONE_OPTION } from "@/features/activities/activityFilterOptions";
 import type { CalendarFilterState } from "@/features/activities/calendarFilter";
 
 export function CalendarFilterBar({
@@ -33,7 +30,7 @@ export function CalendarFilterBar({
           triggerClassName="w-52"
           value={filter.ownerId ?? ""}
           onChange={(v) => patch({ ownerId: v === "" ? null : v })}
-          options={[ALL_OWNERS_OPTION, ...owners]}
+          options={[EVERYONE_OPTION, ...owners]}
         />
         <Select
           ariaLabel="Status"

@@ -15,7 +15,7 @@ export const metadata = { title: STRINGS.settings.users };
 export default async function UsersPage(): Promise<ReactNode> {
   const { actor, db } = await createContext();
   if (actor === null || (actor.type !== "admin" && !actor.flags.has(PERMISSION_FLAGS.MANAGE))) {
-    return <p className="text-sm text-red-600">{STRINGS.settings.requiresAdmin}</p>;
+    return <p className="text-sm text-destructive">{STRINGS.settings.requiresAdmin}</p>;
   }
   const viewerIsAdmin = actor.type === "admin";
   const signal = AbortSignal.timeout(5000);

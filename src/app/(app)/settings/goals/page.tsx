@@ -16,7 +16,7 @@ export const metadata = { title: SETTINGS_STRINGS.goals };
 export default async function GoalsSettingsPage(): Promise<ReactNode> {
   const { actor, db } = await createContext();
   if (actor === null || !can(actor, "goals.manage")) {
-    return <p className="text-sm text-red-600">{SETTINGS_STRINGS.requiresAdmin}</p>;
+    return <p className="text-sm text-destructive">{SETTINGS_STRINGS.requiresAdmin}</p>;
   }
   const signal = AbortSignal.timeout(5000);
   const [goalRows, users, teamRows, pipelineRows, typeRows] = await Promise.all([

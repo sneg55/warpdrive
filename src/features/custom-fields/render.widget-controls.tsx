@@ -5,9 +5,10 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { TimePicker } from "@/components/ui/TimePicker";
+import { formatMediumDate } from "@/lib/formatDate";
 import { trpc } from "@/lib/trpc-client";
 import type { ControlProps } from "./render.widget-types";
-import { addrVal, numVal, rangeVal, strVal } from "./render.widget-types";
+import { addrVal, numVal, strVal } from "./render.widget-types";
 
 const SELECT_PLACEHOLDER = "-- select --";
 
@@ -76,48 +77,13 @@ export function DateControl({ def, value, onChange }: ControlProps & { id: strin
       ariaLabel={def.name}
       value={v === "" ? null : v}
       onChange={(next) => onChange(next ?? "")}
+      formatLabel={formatMediumDate}
     />
   );
 }
 
 export function TimeControl({ def, value, onChange }: ControlProps & { id: string }) {
   return <TimePicker ariaLabel={def.name} value={strVal(value)} onChange={onChange} />;
-}
-
-export function RangeControl({
-  def,
-  value,
-  onChange,
-  inputType,
-}: ControlProps & { inputType: "date" | "time" }) {
-  const r = rangeVal(value);
-  const startId = `cf-${def.key}-${inputType}-start`;
-  const endId = `cf-${def.key}-${inputType}-end`;
-  return (
-    <fieldset className="m-0 space-y-2 border-0 p-0">
-      <legend className="sr-only">{def.name}</legend>
-      <label htmlFor={startId} className="block text-xs font-medium text-muted-foreground">
-        Start
-        <Input
-          id={startId}
-          type={inputType}
-          value={r.start}
-          onChange={(e) => onChange({ ...r, start: e.target.value })}
-          className="mt-1 h-8 px-2 py-1 text-foreground"
-        />
-      </label>
-      <label htmlFor={endId} className="block text-xs font-medium text-muted-foreground">
-        End
-        <Input
-          id={endId}
-          type={inputType}
-          value={r.end}
-          onChange={(e) => onChange({ ...r, end: e.target.value })}
-          className="mt-1 h-8 px-2 py-1 text-foreground"
-        />
-      </label>
-    </fieldset>
-  );
 }
 
 function pickableOptions(def: ControlProps["def"], selectedIds: string[]) {

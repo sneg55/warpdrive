@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { type AssignableUser, BulkOwnerControl } from "@/components/data-table/BulkOwnerControl";
 import { Button } from "@/components/ui/Button";
-import { type AssignableUser, BulkOwnerControl } from "./BulkOwnerControl";
 import { BULK_ARCHIVE_DESCRIPTION, bulkArchiveTitle } from "./bulkArchiveCopy";
 import { BULK_MOVE_DESCRIPTION, bulkMoveTitle } from "./bulkMoveCopy";
+import { BULK_OWNER_DESCRIPTION, bulkOwnerTitle } from "./bulkOwnerCopy";
 import { MoveDealDialog } from "./MoveDealDialog";
 import type { MoveTarget, PipelineOption } from "./PipelineStageForm";
 
@@ -40,7 +41,13 @@ export function DealListBulkBar(props: DealListBulkBarProps): React.ReactNode {
           Move to...
         </Button>
         {assignableUsers.length > 0 ? (
-          <BulkOwnerControl count={count} users={assignableUsers} onConfirm={onConfirmOwner} />
+          <BulkOwnerControl
+            count={count}
+            users={assignableUsers}
+            title={bulkOwnerTitle}
+            description={BULK_OWNER_DESCRIPTION}
+            onConfirm={onConfirmOwner}
+          />
         ) : null}
         {onConfirmArchive ? (
           <Button

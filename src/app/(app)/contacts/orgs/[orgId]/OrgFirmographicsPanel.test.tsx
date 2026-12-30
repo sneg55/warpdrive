@@ -36,7 +36,7 @@ describe("OrgFirmographicsPanel", () => {
     expect(screen.getByText("acme.com")).toBeInTheDocument();
     expect(screen.getByText("SaaS")).toBeInTheDocument();
     expect(screen.getByText("200")).toBeInTheDocument();
-    expect(screen.getByText("5000000.00")).toBeInTheDocument();
+    expect(screen.getByText("5,000,000")).toBeInTheDocument();
     expect(screen.getByText("https://linkedin.com/company/acme")).toBeInTheDocument();
   });
 
@@ -127,5 +127,13 @@ describe("OrgFirmographicsPanel", () => {
     fireEvent.keyDown(screen.getByLabelText("Industry"), { key: "Enter" });
 
     expect(await screen.findByText(/couldn.t save/i)).toBeInTheDocument();
+  });
+});
+
+describe("OrgFirmographicsPanel annual revenue editing", () => {
+  it("edits the stored plain number, not the grouped one", () => {
+    render(<OrgFirmographicsPanel org={org} onSaved={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit Annual revenue" }));
+    expect(screen.getByLabelText("Annual revenue")).toHaveValue("5000000.00");
   });
 });

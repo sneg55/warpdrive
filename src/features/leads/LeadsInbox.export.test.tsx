@@ -68,7 +68,10 @@ describe("LeadsInbox export", () => {
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
     await user.click(screen.getByRole("button", { name: "More actions" }));
-    expect(screen.getByRole("menuitem", { name: "Exporting..." })).toBeDisabled();
+    expect(screen.getByRole("menuitem", { name: "Exporting..." })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     await act(async () => {
@@ -77,6 +80,21 @@ describe("LeadsInbox export", () => {
     });
     await waitFor(() => expect(anchorClick).toHaveBeenCalledTimes(1));
     expect(screen.queryByText("Exporting leads...")).not.toBeInTheDocument();
+  });
+
+  it("runs the export from the keyboard alone", async () => {
+    const user = userEvent.setup();
+    fetchMock.mockResolvedValue(new Response("Title\nAcme lead\n", { status: 200 }));
+    render(<LeadsInbox baseCurrency="USD" canExport />);
+    screen.getByRole("button", { name: "More actions" }).focus();
+
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Export leads" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+
+    await waitFor(() => expect(anchorClick).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
   it("says so in the bar when the export fails", async () => {

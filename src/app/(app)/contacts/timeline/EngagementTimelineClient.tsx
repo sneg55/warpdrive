@@ -39,7 +39,7 @@ export function EngagementTimelineClient(): React.ReactNode {
     <div className="flex min-w-0 max-w-full flex-col gap-3">
       <EngagementFilters filter={filter} onChange={setFilter} owners={owners} types={types} />
       {dataQ.error !== null ? (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           {LOAD_ERROR}
         </p>
       ) : dataQ.isLoading || dataQ.data === undefined ? (

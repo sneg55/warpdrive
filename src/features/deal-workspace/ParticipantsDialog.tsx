@@ -6,8 +6,10 @@ import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SHORT_MONTH_DATE_FORMAT } from "@/constants/dateFormats";
 import { formatUserName } from "@/features/identity/formatUserName";
+import { useInterfacePrefs } from "@/features/identity/InterfacePrefsProvider";
 import { formatDateTime } from "@/lib/formatDateTime";
 import { useViewerZone } from "@/lib/useViewerZone";
+import { displayPhone } from "@/utils/phone";
 import { ParticipantLinkField } from "./ParticipantLinkField";
 import type { useParticipants } from "./useParticipants";
 
@@ -25,6 +27,7 @@ export function ParticipantsDialog({
   data: ReturnType<typeof useParticipants>;
 }): React.ReactNode {
   const zone = useViewerZone();
+  const { usPhoneFormat } = useInterfacePrefs();
   const { participants, add, remove, createAndAdd } = data;
   const [removeError, setRemoveError] = useState<string | null>(null);
 
@@ -76,7 +79,9 @@ export function ParticipantsDialog({
                   </td>
                   <td className="py-2 pr-3">{p.orgName ?? "-"}</td>
                   <td className="py-2 pr-3">{p.primaryEmail ?? "-"}</td>
-                  <td className="py-2 pr-3">{p.phone ?? "-"}</td>
+                  <td className="py-2 pr-3">
+                    {p.phone === null ? "-" : displayPhone(p.phone, usPhoneFormat)}
+                  </td>
                   <td className="py-2 pr-3 tabular-nums">{p.closedDeals}</td>
                   <td className="py-2 pr-3 tabular-nums">{p.openDeals}</td>
                   <td className="py-2 pr-3">

@@ -16,6 +16,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import type React from "react";
 import { useId, useRef, useState } from "react";
+import { Alert } from "@/components/ui/Alert";
 import { Input } from "@/components/ui/Input";
 import { ERROR_IDS } from "@/constants/errorIds";
 import { BOARD_QUERY_KEY } from "@/features/deals/useDealMove";
@@ -187,12 +188,9 @@ export function EditPipelineClient({
       </div>
 
       {error !== null && (
-        <p
-          role="alert"
-          className="mb-3 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700 text-pretty"
-        >
+        <Alert variant="destructive" className="mb-3 text-pretty">
           {error}
-        </p>
+        </Alert>
       )}
 
       {deletion.request !== null && (

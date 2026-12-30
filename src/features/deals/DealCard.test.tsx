@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 afterEach(cleanup);
 
+import { LABEL_COLOR_CLASSES } from "@/constants/labelColors";
 import { DealCard } from "./DealCard";
 import { baseCard } from "./dealCardTestFixture";
 
@@ -202,7 +203,7 @@ describe("DealCard", () => {
         ownerName="A.K."
         personName="Jane Roe"
         orgName="Acme Inc"
-        labels={[{ name: "Hot", color: "#ef4444" }]}
+        labels={[{ name: "Hot", classes: LABEL_COLOR_CLASSES.red }]}
         rottingDays={null}
         density="comfortable"
         currency="USD"
@@ -210,7 +211,9 @@ describe("DealCard", () => {
       />,
     );
     expect(screen.getByText("$25,000")).toBeTruthy();
-    expect(screen.getByText("Hot")).toBeTruthy();
+    const chip = screen.getByText("Hot");
+    expect(chip.className).toContain(LABEL_COLOR_CLASSES.red);
+    expect(chip.getAttribute("style")).toBeNull();
   });
 
   it("shows a rotting badge with text when idle past the threshold", () => {

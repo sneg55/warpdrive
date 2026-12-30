@@ -8,6 +8,7 @@ import { InlineDateField } from "@/features/inline-edit/InlineDateField";
 import { InlineSelectField } from "@/features/inline-edit/InlineSelectField";
 import { InlineTextField } from "@/features/inline-edit/InlineTextField";
 import { updateLeadAction } from "@/features/leads/leadServerActions";
+import { formatCurrency } from "@/lib/formatCurrency";
 import type { ReportedError } from "@/types/reportedError";
 import { err, ok, type Result } from "@/types/result";
 import { readCsrfToken } from "@/utils/csrfCookie";
@@ -30,6 +31,7 @@ interface LeadOwner {
 interface LeadSummaryEditPanelProps {
   lead: PanelLead;
   owners: LeadOwner[];
+  currency: string;
   onSaved?: () => void;
 }
 
@@ -42,6 +44,7 @@ type LeadFieldChange = Partial<{
 export function LeadSummaryEditPanel({
   lead,
   owners,
+  currency,
   onSaved,
 }: LeadSummaryEditPanelProps): React.ReactNode {
   const router = useRouter();
@@ -76,6 +79,7 @@ export function LeadSummaryEditPanel({
         <InlineTextField
           label="Value"
           value={value !== null ? String(value) : ""}
+          displayValue={value !== null ? formatCurrency(value, currency) : ""}
           onSave={(v) => save({ value: v.trim() === "" ? null : Number(v) })}
           placeholder="+ Add value"
         />

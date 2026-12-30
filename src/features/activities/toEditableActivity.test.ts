@@ -15,6 +15,7 @@ function row(over: Partial<ActivityTableRow> = {}): ActivityTableRow {
     location: null,
     assigneeId: "u1",
     assigneeName: "Owner",
+    assigneeAvatarUrl: null,
     ownerName: "Owner",
     dealId: null,
     dealTitle: null,

@@ -2,6 +2,10 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import {
+  INTERFACE_PREFS_DEFAULT,
+  InterfacePrefsProvider,
+} from "@/features/identity/InterfacePrefsProvider";
 import type { DealParticipant } from "./participantsList";
 
 beforeAll(() => {
@@ -152,4 +156,24 @@ it("falls back to every visible person once the organization has nobody left to 
   renderDialog("o1", [...LINKED, participant({ personId: "p3", name: "Cara Colleague" })]);
   fireEvent.click(screen.getByLabelText("Link participant"));
   expect(screen.getByRole("button", { name: "Zoe Outsider" })).toBeInTheDocument();
+});
+
+it("writes participant phones in the US format when that preference is on", () => {
+  render(
+    <InterfacePrefsProvider value={{ ...INTERFACE_PREFS_DEFAULT, usPhoneFormat: true }}>
+      <ParticipantsDialog
+        open
+        onOpenChange={vi.fn()}
+        title="Deal"
+        orgId={null}
+        data={{
+          participants: [participant({ personId: "p2", phone: "+15558108470" })],
+          add: vi.fn(() => Promise.resolve(null)),
+          remove,
+          createAndAdd: vi.fn(() => Promise.resolve(null)),
+        }}
+      />
+    </InterfacePrefsProvider>,
+  );
+  expect(screen.getByText("(555) 810-8470")).toBeInTheDocument();
 });

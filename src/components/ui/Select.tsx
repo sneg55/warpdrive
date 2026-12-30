@@ -119,6 +119,10 @@ function triggerLabel(
   return <span className="text-muted-foreground">{placeholder}</span>;
 }
 
+function keepEnterOffTheNextFocus(event: React.KeyboardEvent): void {
+  if (event.key === "Enter") event.preventDefault();
+}
+
 export function Select({
   value,
   onChange,
@@ -168,7 +172,7 @@ export function Select({
           sideOffset={4}
           className="z-50 flex max-h-[var(--radix-select-content-available-height)] flex-col overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 [transform-origin:var(--radix-select-content-transform-origin)] motion-reduce:animate-none"
         >
-          <RadixSelect.Viewport className="p-1">
+          <RadixSelect.Viewport className="p-1" onKeyDown={keepEnterOffTheNextFocus}>
             {groupOptions(options).map((section) => (
               <SelectSection
                 key={section.key}

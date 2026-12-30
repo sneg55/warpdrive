@@ -15,10 +15,10 @@ export const metadata = { title: COPY.title };
 export default async function ExportPage(): Promise<ReactNode> {
   const { actor } = await createContext();
   if (actor === null) {
-    return <p className="text-sm text-red-600">{STRINGS.settings.requiresAuth}</p>;
+    return <p className="text-sm text-destructive">{STRINGS.settings.requiresAuth}</p>;
   }
   if (!can(actor, "data.export")) {
-    return <p className="text-sm text-red-600">{COPY.requiresExport}</p>;
+    return <p className="text-sm text-destructive">{COPY.requiresExport}</p>;
   }
   return (
     <SettingsPage>

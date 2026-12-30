@@ -1,5 +1,6 @@
 "use client";
 import { useReducer, useState } from "react";
+import { Alert } from "@/components/ui/Alert";
 import { ERROR_IDS } from "@/constants/errorIds";
 import { STRINGS } from "@/constants/strings";
 import { commitBatchAction, setMappingAction } from "@/features/import/actions";
@@ -125,14 +126,7 @@ export function ImportWizard(props: ImportWizardProps): React.ReactNode {
 
       <WizardStepper step={state.step} />
 
-      {error !== null && (
-        <p
-          role="alert"
-          className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-        >
-          {importErrorText(error)}
-        </p>
-      )}
+      {error !== null && <Alert variant="destructive">{importErrorText(error)}</Alert>}
 
       <div className="rounded-lg border bg-card p-5 sm:p-6">
         {state.step === "upload" && (

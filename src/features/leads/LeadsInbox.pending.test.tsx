@@ -94,7 +94,7 @@ describe("LeadsInbox pending mutations", () => {
     render(<LeadsInbox baseCurrency="USD" />);
     fireEvent.click(screen.getByRole("checkbox", { name: "Select Acme lead" }));
     fireEvent.click(bulkBar().getByRole("button", { name: "Archive" }));
-    expect(bulkBar().getByRole("button", { name: "Change owner" })).toBeDisabled();
+    expect(bulkBar().getByRole("combobox", { name: "Change owner" })).toBeDisabled();
     expect(bulkBar().getByRole("button", { name: "Set label" })).toBeDisabled();
     await act(async () => {
       run.resolve();

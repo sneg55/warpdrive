@@ -246,7 +246,7 @@ export function AdminApiTokensCard({
           </ul>
         )}
         {error !== null ? (
-          <p className="text-sm text-red-600" aria-live="polite">
+          <p className="text-sm text-destructive" aria-live="polite">
             {error}
           </p>
         ) : null}

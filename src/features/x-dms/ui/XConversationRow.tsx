@@ -3,6 +3,7 @@
 import { Lock } from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/Avatar";
+import { Badge } from "@/components/ui/Badge";
 import { TeamReplyChip } from "@/features/email/TeamReplyChip";
 import { cn } from "@/lib/utils";
 import type { XConversationRow as Row, XListView } from "../reads";
@@ -19,9 +20,9 @@ export function participantLabel(
 function Snippet({ row }: { row: Row }): React.ReactNode {
   if (row.encrypted && row.snippet === null)
     return (
-      <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs text-foreground/70">
+      <Badge variant="secondary" className="shrink-0">
         {X_DM_STRINGS.encryptedMarker}
-      </span>
+      </Badge>
     );
   const text =
     row.snippet === null

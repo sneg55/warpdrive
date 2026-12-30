@@ -32,7 +32,7 @@ function builtinOptionsFor(entity: EnrichEntity): SelectOption[] {
 export default async function EnrichmentSettingsPage(): Promise<ReactNode> {
   const ctx = await createContext();
   if (ctx.actor === null || ctx.actor.type !== "admin") {
-    return <p className="text-sm text-red-600">{S.adminOnly}</p>;
+    return <p className="text-sm text-destructive">{S.adminOnly}</p>;
   }
 
   const caller = createCaller(ctx);

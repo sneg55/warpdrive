@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
 import { updateOrgAction, updatePersonAction } from "@/features/contacts/actions";
 import { CatalogLabelPicker } from "@/features/labels/CatalogLabelPicker";
+import { LabelChip } from "@/features/labels/LabelChip";
 import { resolveLabelChips } from "@/features/labels/resolveLabels";
 import { trpc } from "@/lib/trpc-client";
 import { useSyncedState } from "@/lib/useSyncedState";
@@ -45,12 +46,7 @@ export function ContactLabelsControl({
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1.5">
       {chips.map((chip) => (
-        <span
-          key={chip.name}
-          className={`rounded-full border px-2 py-0.5 text-xs font-medium ${chip.classes}`}
-        >
-          {chip.name}
-        </span>
+        <LabelChip key={chip.name} {...chip} />
       ))}
       <CatalogLabelPicker
         target={entityType}

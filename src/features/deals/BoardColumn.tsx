@@ -4,7 +4,7 @@ import { Scale } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type React from "react";
 import { useState } from "react";
-import { useLabelColorResolver } from "@/features/labels/useLabelColorResolver";
+import { useLabelChipResolver } from "@/features/labels/useLabelChipResolver";
 import { formatCurrency } from "@/lib/formatCurrency";
 import { stageSubtitle } from "./boardColumnSubtitle";
 import { accentForOrder, funnelClip, tint } from "./boardStageHeader";
@@ -24,7 +24,7 @@ interface DraggableCardProps {
 function DraggableCard(props: DraggableCardProps): React.ReactNode {
   const { card, rottingDays, density, now, currency } = props;
   const router = useRouter();
-  const resolveLabels = useLabelColorResolver("deal");
+  const resolveLabels = useLabelChipResolver("deal");
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: card.id,
     data: { stageId: card.stageId, boardPosition: card.boardPosition },

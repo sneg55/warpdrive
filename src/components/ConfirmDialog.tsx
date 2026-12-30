@@ -25,6 +25,7 @@ interface ConfirmDialogProps {
   pending?: boolean;
   confirmDisabled?: boolean;
   keepOpenOnConfirm?: boolean;
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 export function ConfirmDialog({
@@ -39,10 +40,14 @@ export function ConfirmDialog({
   pending = false,
   confirmDisabled = false,
   keepOpenOnConfirm = false,
+  onCloseAutoFocus,
 }: ConfirmDialogProps): React.ReactNode {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="max-w-[min(28rem,calc(100%-2rem))]">
+      <AlertDialogContent
+        className="max-w-[min(28rem,calc(100%-2rem))]"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
