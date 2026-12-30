@@ -50,6 +50,7 @@ function baseProps(onBulkArchive?: (ids: string[]) => Promise<boolean>) {
       { id: "s1", name: "Qualified" },
       { id: "s2", name: "Proposal" },
     ],
+    pipelines: [],
     onBulkStage: vi.fn(() => Promise.resolve(true)),
     onBulkArchive,
     visibleColumns: DEAL_LIST_COLUMNS.filter((c) => c.defaultVisible === true),

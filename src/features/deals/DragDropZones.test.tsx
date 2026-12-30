@@ -20,9 +20,9 @@ describe("DragDropZones", () => {
     expect(container.querySelector("[data-drop-zone]")).toBeNull();
   });
 
-  it("reveals the Lost/Won/Move action zones during a drag (no Delete drag target)", () => {
+  it("reveals the Lost/Won/Move to action zones during a drag (no Delete drag target)", () => {
     wrap(true);
-    for (const label of ["Lost", "Won", "Move"]) {
+    for (const label of ["Lost", "Won", "Move to"]) {
       expect(screen.getByText(label)).not.toBeNull();
     }
     expect(screen.queryByText("Delete")).toBeNull();

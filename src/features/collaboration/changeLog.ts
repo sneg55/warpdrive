@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { changeLogs, users } from "@/db/schema";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
@@ -71,7 +71,7 @@ export async function listChangeLog(
     .from(changeLogs)
     .leftJoin(users, eq(users.id, changeLogs.actorId))
     .where(and(eq(changeLogs.entityType, entityType), eq(changeLogs.entityId, entityId)))
-    .orderBy(desc(changeLogs.createdAt));
+    .orderBy(desc(changeLogs.createdAt), asc(changeLogs.field));
   const entries = rows.map((r) => ({
     id: r.id,
     field: r.field,

@@ -69,7 +69,6 @@ describe("deal workspace support conversations", () => {
         tab="email"
         onTab={() => {}}
         activities={[]}
-        stages={[]}
         createdActorName="Jenny"
       />,
     );

@@ -106,7 +106,8 @@ any deal or person. Both take a mailbox address and default to the personal mail
 
 **Write**
 
-- `create_deal`, `update_deal`, `change_deal_owner`, `move_deal_stage`
+- `create_deal`, `update_deal`, `change_deal_owner`, `move_deal_stage`.
+  A stage of another pipeline is refused unless `toPipelineId` names that pipeline
 - `convert_deal_to_lead`, which turns a deal back into an inbox lead and archives the deal
 - `create_lead`, `update_lead`, `convert_lead_to_deal`
 - `archive_lead`, which archives a lead out of the inbox, or restores it with

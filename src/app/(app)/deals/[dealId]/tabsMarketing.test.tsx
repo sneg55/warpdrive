@@ -71,7 +71,6 @@ function renderTabs(tab: "email" | "all") {
       tab={tab}
       onTab={() => {}}
       activities={[]}
-      stages={[]}
       createdActorName="Jenny"
     />,
   );

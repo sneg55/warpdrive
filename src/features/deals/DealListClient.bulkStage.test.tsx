@@ -102,7 +102,7 @@ describe("DealListClient bulk stage wiring", () => {
     bulkStageAction.mockResolvedValue({ ok: true, rows: [] });
     render(<DealListClient initial={initial} />);
 
-    const applied = await listProps?.onBulkStage(["d1", "d2"], "s2");
+    const applied = await listProps?.onBulkStage(["d1", "d2"], { toStageId: "s2" });
 
     expect(bulkStageAction).toHaveBeenCalledWith(
       { dealIds: ["d1", "d2"], toStageId: "s2" },
@@ -111,6 +111,19 @@ describe("DealListClient bulk stage wiring", () => {
     expect(applied).toBe(true);
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: [DEAL_LIST_QUERY_ROOT] });
     expect(refresh).toHaveBeenCalled();
+  });
+
+  it("refreshes the cached boards after a move to another pipeline", async () => {
+    bulkStageAction.mockResolvedValue({ ok: true, rows: [] });
+    render(<DealListClient initial={initial} />);
+
+    await listProps?.onBulkStage(["d1"], { toPipelineId: "p2", toStageId: "o1" });
+
+    expect(bulkStageAction).toHaveBeenCalledWith(
+      { dealIds: ["d1"], toPipelineId: "p2", toStageId: "o1" },
+      "csrf",
+    );
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["board"] });
   });
 
   it("reports a partial outcome when a selected deal was not moved", async () => {
@@ -123,7 +136,7 @@ describe("DealListClient bulk stage wiring", () => {
     });
     render(<DealListClient initial={initial} />);
 
-    const applied = await listProps?.onBulkStage(["d1", "d2"], "s2");
+    const applied = await listProps?.onBulkStage(["d1", "d2"], { toStageId: "s2" });
 
     expect(applied).toBe(true);
     expect(reportError).toHaveBeenCalledWith(ERROR_IDS.DEAL_BULK_STAGE_PARTIAL);
@@ -134,7 +147,7 @@ describe("DealListClient bulk stage wiring", () => {
     bulkStageAction.mockResolvedValue({ ok: false, error: { id: "E_PERM_001" } });
     render(<DealListClient initial={initial} />);
 
-    const applied = await listProps?.onBulkStage(["d1", "d2"], "s2");
+    const applied = await listProps?.onBulkStage(["d1", "d2"], { toStageId: "s2" });
 
     expect(applied).toBe(false);
     expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" });
@@ -147,7 +160,7 @@ describe("DealListClient bulk stage wiring", () => {
     bulkStageAction.mockRejectedValue(new TypeError("Failed to fetch"));
     render(<DealListClient initial={initial} />);
 
-    const applied = await listProps?.onBulkStage(["d1", "d2"], "s2");
+    const applied = await listProps?.onBulkStage(["d1", "d2"], { toStageId: "s2" });
 
     expect(applied).toBe(false);
     expect(reportError.mock.calls).toEqual([[{ id: ERROR_IDS.UI_ACTION_UNCONFIRMED }]]);
@@ -159,7 +172,7 @@ describe("DealListClient bulk stage wiring", () => {
     bulkStageAction.mockRejectedValue(STALE_BUILD);
     render(<DealListClient initial={initial} />);
 
-    const applied = await listProps?.onBulkStage(["d1", "d2"], "s2");
+    const applied = await listProps?.onBulkStage(["d1", "d2"], { toStageId: "s2" });
 
     expect(applied).toBe(false);
     expect(reportError.mock.calls).toEqual([[{ id: ERROR_IDS.UI_STALE_BUILD }]]);

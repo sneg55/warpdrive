@@ -93,7 +93,8 @@ export function registerDealWriteTools(
   });
   registerTool(server, registry, {
     name: "move_deal_stage",
-    description: "Move a deal to another stage",
+    description:
+      "Move a deal to another stage of its pipeline. To move it to another pipeline, also set toPipelineId to the pipeline that toStageId belongs to. Without toPipelineId, a stage of another pipeline is refused.",
     inputSchema: dealMoveInput,
     run: async (input, signal) => {
       const actor = getToolActor(getCtx);

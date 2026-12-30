@@ -36,12 +36,13 @@ A pointer gesture only becomes a drag after **8 pixels of movement**. Below that
 threshold it is treated as a click, which opens the deal. This is what lets the same
 card be both clickable and draggable without the two competing.
 
-While dragging, three drop targets appear: **Won**, **Lost**, and **Move**.
+While dragging, three drop targets appear: **Won**, **Lost**, and **Move to**.
 
-![Dragging a deal, showing the Lost, Won, and Move drop targets](/img/screenshots/pipeline/board-drag.png)
+![Dragging a deal, showing the Lost, Won, and Move to drop targets](/img/screenshots/pipeline/board-drag.png)
 
-Won and Lost close the deal immediately. Move opens a stage picker, which is useful
-for sending a deal to a stage that is scrolled off screen.
+Won and Lost close the deal immediately. Move to opens a pipeline and stage
+picker, which sends a deal to [another pipeline](#moving-a-deal-to-another-pipeline) or to
+a stage that is scrolled off screen.
 
 :::note
 Closing a deal removes it from the board and the list, because both show only open
@@ -49,6 +50,26 @@ deals, unless the filter has a Status condition. A Status condition lifts the op
 restriction, so you can bring closed deals back onto the board and the list. A closed
 deal does not appear in Archive unless you archive it separately.
 :::
+
+### Moving a deal to another pipeline
+
+There are three ways, and each one asks for the pipeline and the stage:
+
+- **Board:** drag the card onto **Move to**.
+- **Deal page:** click the pipeline and stage names in the header.
+- **List:** select one or more deals, then **Move to...** in the bulk toolbar.
+
+It stays the same deal: its link, history, activities, files, and email come along, and
+its history shows the old and new pipeline and stage. A pipeline or stage that the reader
+cannot see is shown there as "(not available)". Boards that other people have open update
+right away.
+
+You need the same permission as for changing the deal's stage, and you can only pick a
+pipeline you can see. People who cannot see the new pipeline lose sight of the deal.
+
+Reports follow the deal. It leaves the funnel of the old pipeline, including for past
+periods, and the new pipeline counts it from the stage it entered. A win, a loss, and
+progress towards a pipeline's goal move with the deal too.
 
 ### Filtering and sorting
 
@@ -96,14 +117,14 @@ filtered result set**, not just the rows currently loaded.
 
 ### Bulk actions
 
-Select rows individually or all at once, then move the selection to another stage,
-change its owner or archive it from the bulk toolbar. Archive is not offered on the
+Select rows individually or all at once, then move the selection to another stage
+or pipeline, change its owner or archive it from the bulk toolbar. Archive is not offered on the
 Archive view.
 
 ![Bulk selection with the stage picker open](/img/screenshots/pipeline/list-bulk.png)
 
 Bulk moves require the `bulk.edit` permission, which covers deals only, and each row is then separately checked
-for visibility, target-pipeline compatibility, and edit authority. A row you cannot
+for visibility and edit authority. A row you cannot
 edit is skipped rather than moved. Every deal that changes stage gets a line in its
 history, as a single move does.
 

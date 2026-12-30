@@ -15,6 +15,7 @@ type DealRow = typeof deals.$inferSelect;
 
 export type DealPatchInput = Omit<DealUpdateInput, "dealId" | "expectedUpdatedAt"> & {
   stageId?: string;
+  pipelineId?: string;
 };
 
 export interface PatchedDeal {
@@ -55,12 +56,18 @@ async function applyPatch(
   const before = unwrap(await loadEditableDeal(tx, actor, dealId, signal)).deal;
   if (input.status !== undefined) unwrap(checkTransition(before, input.status));
 
-  const { stageId, ...fields } = input;
+  const { stageId, pipelineId, ...fields } = input;
   let after = before;
-  if (stageId !== undefined && stageId !== before.stageId) {
+  const leavesPipeline = pipelineId !== undefined && pipelineId !== before.pipelineId;
+  if (stageId !== undefined && (stageId !== before.stageId || leavesPipeline)) {
     const expectedUpdatedAt = after.updatedAt.toISOString();
     after = unwrap(
-      await changeStage(tx, actor, { dealId, toStageId: stageId, expectedUpdatedAt }, signal),
+      await changeStage(
+        tx,
+        actor,
+        { dealId, toStageId: stageId, toPipelineId: pipelineId, expectedUpdatedAt },
+        signal,
+      ),
     );
   }
   if (Object.keys(fields).length > 0) {

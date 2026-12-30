@@ -1,4 +1,4 @@
-import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import {
   CHANGE_FIELD_CONVERTED_DEAL,
   CHANGE_FIELD_CONVERTED_TO_LEAD,
@@ -7,25 +7,35 @@ import {
   CHANGE_FIELD_MERGE,
   CHANGE_FIELD_MERGED_DEAL,
   CHANGE_FIELD_OWNER_ID,
+  CHANGE_FIELD_PIPELINE_ID,
+  CHANGE_FIELD_STAGE_ID,
+  REMOVED_STAGE_LABEL,
   REMOVED_USER_LABEL,
   UNAVAILABLE_RECORD_LABEL,
 } from "@/constants/changeLogFields";
 import type { Db } from "@/db/client";
-import { deals, leads, organizations, persons, pipelines, users } from "@/db/schema";
+import { deals, leads, organizations, persons, pipelines, stages, users } from "@/db/schema";
 import { dealVisibilityPredicate, type VisibilityCtx } from "@/features/permissions/sql";
 import type { EntityType } from "@/types/entityRef";
 import type { DealVisibilitySession } from "@/types/session";
 
-type RefTable = "user" | "deal" | "lead" | "person" | "organization";
+type RefTable = "user" | "deal" | "lead" | "person" | "organization" | "pipeline" | "stage";
 type NameRow = { id: string; name: string };
 
 const FIELD_TABLE: Readonly<Record<string, RefTable>> = {
   [CHANGE_FIELD_OWNER_ID]: "user",
+  [CHANGE_FIELD_PIPELINE_ID]: "pipeline",
+  [CHANGE_FIELD_STAGE_ID]: "stage",
   [CHANGE_FIELD_MERGED_DEAL]: "deal",
   [CHANGE_FIELD_DUPLICATED_FROM_DEAL]: "deal",
   [CHANGE_FIELD_CREATED_FROM_DEAL]: "deal",
   [CHANGE_FIELD_CONVERTED_DEAL]: "deal",
   [CHANGE_FIELD_CONVERTED_TO_LEAD]: "lead",
+};
+
+const MISSING_LABEL: Readonly<Partial<Record<RefTable, string>>> = {
+  user: REMOVED_USER_LABEL,
+  stage: REMOVED_STAGE_LABEL,
 };
 
 const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -60,6 +70,13 @@ function contactVisible(ctx: VisibilityCtx, table: typeof persons | typeof organ
     visibleToUserIds: sql`${table.visibleToUserIds}`,
     pipelineVisibilityGroupId: sql`NULL`,
   });
+}
+
+function pipelineVisible(ctx: VisibilityCtx): SQL {
+  if (ctx.isAdmin) return sql`true`;
+  const groupMatch =
+    ctx.groupIds.length > 0 ? inArray(pipelines.visibilityGroupId, ctx.groupIds) : sql`false`;
+  return or(isNull(pipelines.visibilityGroupId), groupMatch) ?? sql`false`;
 }
 
 function selectVisibleNames(
@@ -119,6 +136,20 @@ function selectVisibleNames(
         .select({ id: organizations.id, name: organizations.name })
         .from(organizations)
         .where(and(inArray(organizations.id, ids), contactVisible(ctx, organizations)));
+    case "pipeline":
+      return db
+        .select({ id: pipelines.id, name: pipelines.name })
+        .from(pipelines)
+        .where(and(inArray(pipelines.id, ids), pipelineVisible(ctx)));
+    case "stage":
+      return db
+        .select({
+          id: stages.id,
+          name: sql<string>`CASE WHEN ${pipelineVisible(ctx)} THEN ${stages.name} ELSE ${UNAVAILABLE_RECORD_LABEL} END`,
+        })
+        .from(stages)
+        .innerJoin(pipelines, eq(pipelines.id, stages.pipelineId))
+        .where(inArray(stages.id, ids));
   }
 }
 
@@ -160,7 +191,7 @@ export async function resolveChangeLogRefNames<
     const table = refTableFor(e.field, entityType);
     if (table === null) return e;
     const names = namesByTable.get(table);
-    const missing = table === "user" ? REMOVED_USER_LABEL : UNAVAILABLE_RECORD_LABEL;
+    const missing = MISSING_LABEL[table] ?? UNAVAILABLE_RECORD_LABEL;
     const resolve = (v: unknown): unknown => {
       const id = refId(v);
       return id === null ? v : (names?.get(id) ?? missing);

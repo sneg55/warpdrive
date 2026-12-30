@@ -269,15 +269,16 @@ Returns `200` with the deal. A missing, deleted, or invisible deal answers `404 
 }
 ```
 
-Only the fields sent are changed: `title`, `value`, `expectedCloseDate`, `personId`, `orgId`, `stageId`, `status`, `lostReasonId`, `lostReasonName`, `lostReason` and `customFields`. Custom fields that are not sent keep their values. The request is all or nothing: when any part is refused, nothing is written. There is no version check, so the last write wins. Returns `200` with the updated deal.
+Only the fields sent are changed: `title`, `value`, `expectedCloseDate`, `personId`, `orgId`, `stageId`, `pipelineId`, `status`, `lostReasonId`, `lostReasonName`, `lostReason` and `customFields`. Custom fields that are not sent keep their values. The request is all or nothing: when any part is refused, nothing is written. There is no version check, so the last write wins. Returns `200` with the updated deal.
 
-- `stageId` must belong to the deal's own pipeline (`400 E_DEAL_003`). The deal goes to the bottom of the new stage. Sending the current stage leaves the card and its time in stage alone.
+- `stageId` must belong to the deal's own pipeline (`400 E_DEAL_003`), unless `pipelineId` names another one. The deal goes to the bottom of the new stage. Sending the current stage leaves the card and its time in stage alone.
+- `pipelineId` moves the deal to another pipeline. It needs a `stageId` of that pipeline in the same request (`400 E_DEAL_022` without one, `400 E_DEAL_003` when the stage belongs elsewhere). An unknown, archived or invisible pipeline answers `404 E_PIPELINE_001`.
 - `status` moves an open deal to `won` or `lost`. Repeating the current status is safe and keeps the original close time, so a retry with the same body only refreshes `updatedAt`. Switching between `won` and `lost`, or going back to `open`, answers `409 E_DEAL_021`.
 - `lostReasonId` or `lostReasonName` picks an active lost reason, and `lostReason` is a free-text comment. They are only accepted together with `status` `lost`. A missing reason answers `400 E_DEAL_018` when the workspace requires one, and an unknown reason answers `400 E_DEAL_005`.
 
 Followers and the won or lost audience are notified as they are in the app. A retry that changes nothing notifies nobody.
 
-Not covered: archiving, deleting, labels, participants, products, changing the owner, and moving a deal to another pipeline.
+Not covered: archiving, deleting, labels, participants, products, and changing the owner.
 
 ## Errors
 

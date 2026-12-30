@@ -11,6 +11,7 @@ import {
   CHANGE_FIELD_OWNER_ID,
   CHANGE_FIELD_PARTICIPANT,
   CHANGE_FIELD_PERSON,
+  CHANGE_FIELD_PIPELINE_ID,
   CHANGE_FIELD_STATUS,
   CHANGE_LABEL_CONVERTED_DEAL,
   CHANGE_LABEL_CONVERTED_TO_LEAD,
@@ -30,6 +31,7 @@ import {
   CHANGE_LABEL_PERSON_CHANGED,
   CHANGE_LABEL_PERSON_LINKED,
   CHANGE_LABEL_PERSON_UNLINKED,
+  CHANGE_LABEL_PIPELINE,
 } from "@/constants/changeLogFields";
 import { ENRICHMENT_STRINGS } from "@/constants/enrichmentStrings";
 import { isSourceChannelKey, SOURCE_CHANNELS } from "@/constants/sourceChannels";
@@ -138,6 +140,11 @@ function lostStatusLabel(field: string, oldValue: unknown, newValue: unknown): s
   return suffix === "" ? head : `${head} · ${suffix}`;
 }
 
+const RECORD_CHANGE_LABELS: Readonly<Record<string, string>> = {
+  [CHANGE_FIELD_OWNER_ID]: CHANGE_LABEL_OWNER,
+  [CHANGE_FIELD_PIPELINE_ID]: CHANGE_LABEL_PIPELINE,
+};
+
 const LINKED_RECORD_LABELS: Readonly<Record<string, string>> = {
   [CHANGE_FIELD_MERGED_DEAL]: CHANGE_LABEL_MERGED_DEAL,
   [CHANGE_FIELD_DUPLICATED_FROM_DEAL]: CHANGE_LABEL_DUPLICATED_FROM_DEAL,
@@ -147,8 +154,9 @@ const LINKED_RECORD_LABELS: Readonly<Record<string, string>> = {
 };
 
 function referenceLabel(field: string, oldValue: unknown, newValue: unknown): string | null {
-  if (field === CHANGE_FIELD_OWNER_ID) {
-    return `${CHANGE_LABEL_OWNER}: ${formatValue(oldValue)} → ${formatValue(newValue)}`;
+  const renamed = RECORD_CHANGE_LABELS[field];
+  if (renamed !== undefined) {
+    return `${renamed}: ${formatValue(oldValue)} → ${formatValue(newValue)}`;
   }
   if (field === CHANGE_FIELD_MERGE) return `${CHANGE_LABEL_MERGED_WITH}: ${formatValue(oldValue)}`;
   const linked = LINKED_RECORD_LABELS[field];

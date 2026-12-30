@@ -76,7 +76,6 @@ describe("deal workspace email timeline", () => {
         tab="email"
         onTab={() => {}}
         activities={[]}
-        stages={[]}
         createdActorName="Jenny"
       />,
     );
@@ -93,7 +92,6 @@ describe("deal workspace email timeline", () => {
         tab="all"
         onTab={() => {}}
         activities={[]}
-        stages={[]}
         createdActorName="Jenny"
       />,
     );
@@ -111,7 +109,6 @@ describe("deal workspace email timeline", () => {
         tab="email"
         onTab={() => {}}
         activities={[]}
-        stages={[]}
         createdActorName="Jenny"
       />,
     );
@@ -129,7 +126,6 @@ describe("deal workspace email timeline", () => {
         tab="all"
         onTab={() => {}}
         activities={[]}
-        stages={[]}
         createdActorName="Jenny"
       />,
     );
@@ -147,7 +143,6 @@ describe("deal workspace Email filter status", () => {
         tab="email"
         onTab={() => {}}
         activities={[]}
-        stages={[]}
         createdActorName="Jenny"
       />,
     );

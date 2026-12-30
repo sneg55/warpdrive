@@ -194,7 +194,9 @@ describe("PATCH /api/v1/deals/{id} stage and fields", () => {
         [{ stageId: board.second, customFields: { nope: "x" } }, 400, "E_CF_003"],
         [{ stageId: board.second, personId: MISSING_ID }, 404, "E_CONTACT_001"],
         [{ stageId: other.first, title: "Moved" }, 400, "E_DEAL_003"],
-        [{ stageId: board.second, pipelineId: other.pipelineId }, 400, "E_DEAL_022"],
+        [{ stageId: board.second, pipelineId: other.pipelineId }, 400, "E_DEAL_003"],
+        [{ stageId: board.first, pipelineId: other.pipelineId }, 400, "E_DEAL_003"],
+        [{ pipelineId: other.pipelineId }, 400, "E_DEAL_022"],
       ];
       for (const [body, status, id] of cases) {
         const res = await patch(body);

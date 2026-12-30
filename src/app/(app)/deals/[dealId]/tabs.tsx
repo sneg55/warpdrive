@@ -6,7 +6,6 @@ import { useMarketingCampaigns } from "@/features/brevo/useMarketingCampaigns";
 import { HistoryFeed } from "@/features/deal-workspace/HistoryFeed";
 import type { HistoryTab } from "@/features/deal-workspace/HistoryTypeTabs";
 import { HistoryTypeTabs } from "@/features/deal-workspace/HistoryTypeTabs";
-import { resolveStageChangeNames } from "@/features/deal-workspace/history/stageNames";
 import { countHistoryTabs } from "@/features/deal-workspace/historyTabCounts";
 import type { HistoryItem } from "@/features/deal-workspace/historyTimeline";
 import {
@@ -42,7 +41,6 @@ interface WorkspaceTabsProps {
   tab: Tab;
   onTab: (t: Tab) => void;
   activities: CalendarActivity[];
-  stages: { id: string; name: string }[];
   createdActorName: string | null;
   onActivityChanged?: () => void;
   onNoteChanged?: () => void;
@@ -74,7 +72,6 @@ export function WorkspaceTabs({
   tab,
   onTab,
   activities,
-  stages,
   createdActorName,
   onActivityChanged,
   onNoteChanged,
@@ -86,11 +83,6 @@ export function WorkspaceTabs({
   const changelog =
     trpc.collaboration.listChangeLog.useQuery({ entityType: "deal", entityId: deal.id }).data ??
     EMPTY;
-
-  const resolvedChangelog = useMemo(() => {
-    const stageNameById = new Map(stages.map((s) => [s.id, s.name]));
-    return resolveStageChangeNames(changelog, stageNameById);
-  }, [changelog, stages]);
 
   const createdAt = deal.createdAt;
   const createdAnchor = useMemo(
@@ -115,7 +107,7 @@ export function WorkspaceTabs({
           mergeSupportItems(
             mergeDraftItems(
               mergeEmailItems(
-                buildHistoryTimeline(activities, resolvedChangelog, notes, createdAnchor),
+                buildHistoryTimeline(activities, changelog, notes, createdAnchor),
                 emails,
               ),
               drafts,
@@ -131,7 +123,7 @@ export function WorkspaceTabs({
       ),
     [
       activities,
-      resolvedChangelog,
+      changelog,
       notes,
       createdAnchor,
       emails,

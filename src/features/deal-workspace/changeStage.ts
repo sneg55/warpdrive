@@ -1,16 +1,13 @@
-import { and, desc, eq, sql } from "drizzle-orm";
-import { BOARD_EVENT, dealMovedChannel } from "@/constants/boardChannels";
+import { and, eq, sql } from "drizzle-orm";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
 import type { Deal } from "@/db/schema/deals";
 import { deals } from "@/db/schema/deals";
-import { stages } from "@/db/schema/stages";
-import { recordChange } from "@/features/collaboration/changeLog";
-import { midpoint } from "@/features/deals/boardPosition";
 import { loadEditableDeal } from "@/features/deals/dealAuth";
+import { positionBelowStage, resolveMoveTarget } from "@/features/deals/moveTarget";
+import { publishDealMove, recordDealMove } from "@/features/deals/recordDealMove";
 import { changeStageInput } from "@/features/deals/schemas";
 import type { PermSetUser } from "@/features/permissions/effective";
-import { publishBoardEvent } from "@/server/realtime/events";
 import { err, ok, type Result } from "@/types/result";
 
 export async function changeStage(
@@ -26,37 +23,21 @@ export async function changeStage(
   if (editable.ok === false) return editable;
   const { deal } = editable.value;
 
-  const [stage] = await db
-    .select({ id: stages.id })
-    .from(stages)
-    .where(and(eq(stages.id, input.toStageId), eq(stages.pipelineId, deal.pipelineId)));
-  if (stage === undefined) {
-    return err(
-      new AppError(ERROR_IDS.DEAL_STAGE_MISMATCH, "Stage does not belong to the deal's pipeline", {
-        stageId: input.toStageId,
-        pipelineId: deal.pipelineId,
-      }),
-    );
-  }
-  signal.throwIfAborted();
+  const target = await resolveMoveTarget(db, actor, deal, input, signal);
+  if (!target.ok) return target;
+  const to = target.value;
 
   const expectedIso = input.expectedUpdatedAt;
-  const stageChanged = input.toStageId !== deal.stageId;
+  const stageChanged = to.stageId !== deal.stageId;
 
   return db.transaction(async (tx) => {
-    const [bottom] = await tx
-      .select({ pos: deals.boardPosition })
-      .from(deals)
-      .where(and(eq(deals.stageId, input.toStageId), sql`deleted_at is null`))
-      .orderBy(desc(deals.boardPosition))
-      .limit(1);
-    const position = midpoint(bottom?.pos ?? null, null);
-    signal.throwIfAborted();
+    const position = await positionBelowStage(tx, to.stageId, signal);
 
     const updated = await tx
       .update(deals)
       .set({
-        stageId: input.toStageId,
+        pipelineId: to.pipelineId,
+        stageId: to.stageId,
         boardPosition: position,
         ...(stageChanged ? { stageEnteredAt: new Date() } : {}),
         updatedAt: new Date(),
@@ -85,36 +66,9 @@ export async function changeStage(
       );
     }
 
-    if (stageChanged) {
-      await recordChange(
-        tx,
-        {
-          entityType: "deal",
-          entityId: input.dealId,
-          field: "stageId",
-          oldValue: deal.stageId,
-          newValue: row.stageId,
-          actorId: actor.id,
-        },
-        signal,
-      );
-    }
-
-    await publishBoardEvent(
-      tx,
-      {
-        channel: dealMovedChannel(deal.pipelineId),
-        type: BOARD_EVENT.dealMoved,
-        actorId: actor.id,
-        data: {
-          dealId: row.id,
-          fromStageId: deal.stageId,
-          toStageId: row.stageId,
-          boardPosition: row.boardPosition,
-        },
-      },
-      signal,
-    );
+    const move = { dealId: row.id, actorId: actor.id, from: deal, to };
+    await recordDealMove(tx, move, signal);
+    await publishDealMove(tx, { ...move, boardPosition: row.boardPosition }, signal);
 
     return ok(row);
   });

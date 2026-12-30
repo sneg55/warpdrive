@@ -7,6 +7,7 @@ import {
   CHANGE_FIELD_MERGE,
   CHANGE_FIELD_MERGED_DEAL,
   CHANGE_FIELD_OWNER_ID,
+  CHANGE_FIELD_PIPELINE_ID,
 } from "@/constants/changeLogFields";
 import { formatChangeLabel } from "./historyTimeline";
 
@@ -15,6 +16,16 @@ describe("formatChangeLabel: rows whose values are resolved record names", () =>
     expect(
       formatChangeLabel({ field: CHANGE_FIELD_OWNER_ID, oldValue: "Alice", newValue: "Bob" }),
     ).toBe("Owner: Alice → Bob");
+  });
+
+  it("labels a pipeline change as Pipeline with both names", () => {
+    expect(
+      formatChangeLabel({
+        field: CHANGE_FIELD_PIPELINE_ID,
+        oldValue: "Sales",
+        newValue: "Onboarding",
+      }),
+    ).toBe("Pipeline: Sales → Onboarding");
   });
 
   it.each([

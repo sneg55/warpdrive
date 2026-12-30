@@ -981,6 +981,11 @@
           "stageId": {
             "type": "string",
             "format": "uuid"
+          },
+          "pipelineId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Moves the deal to another pipeline. Send it together with a stageId of that pipeline."
           }
         },
         "additionalProperties": false
@@ -2639,7 +2644,7 @@
       },
       "patch": {
         "summary": "Update, move or close a deal",
-        "description": "Changes only the fields sent, all or nothing. A new stageId puts the deal at the bottom of that stage. Repeating won or lost keeps the original close time.",
+        "description": "Changes only the fields sent, all or nothing. A new stageId puts the deal at the bottom of that stage. A stage of another pipeline is refused unless pipelineId names that pipeline, which moves the deal there. Repeating won or lost keeps the original close time.",
         "parameters": [
           {
             "schema": {
@@ -2681,7 +2686,7 @@
             }
           },
           "400": {
-            "description": "Input invalid, stage outside the deal's pipeline, lost reason missing or unknown, unknown or invalid custom field, or malformed JSON body",
+            "description": "Input invalid, stage outside the deal's or the named pipeline, lost reason missing or unknown, unknown or invalid custom field, or malformed JSON body",
             "content": {
               "application/json": {
                 "schema": {
@@ -2711,7 +2716,7 @@
             }
           },
           "404": {
-            "description": "The deal, or a referenced person or organization, is not visible",
+            "description": "The deal, or a referenced pipeline, person or organization, is not visible",
             "content": {
               "application/json": {
                 "schema": {

@@ -109,6 +109,9 @@ export function DealHeader({
           <StageSelector dealId={deal.id} expectedUpdatedAt={expectedUpdatedAt} chips={chips} />
         </div>
         <PipelineBreadcrumb
+          dealId={deal.id}
+          expectedUpdatedAt={expectedUpdatedAt}
+          stageId={deal.stageId}
           pipelineId={deal.pipelineId}
           pipelineName={pipelineName}
           currentStageName={currentStageName}

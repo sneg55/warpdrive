@@ -64,9 +64,19 @@ export const dealUpdateInput = z.object({
   orgId: z.string().uuid().nullable().optional(),
 });
 
+const toPipelineId = z
+  .string()
+  .uuid()
+  .toLowerCase()
+  .optional()
+  .describe(
+    "Name the pipeline of toStageId to move the deal to another pipeline. Without it, a stage of another pipeline is refused.",
+  );
+
 export const dealMoveInput = z.object({
   dealId: z.string().uuid(),
   toStageId: z.string().uuid(),
+  toPipelineId,
   beforePosition: z.string().nullable().default(null),
   afterPosition: z.string().nullable().default(null),
   expectedUpdatedAt: z.string().datetime(),
@@ -75,6 +85,7 @@ export const dealMoveInput = z.object({
 export const bulkStageInput = z.object({
   dealIds: z.array(z.string().uuid()).min(1).max(500),
   toStageId: z.string().uuid(),
+  toPipelineId,
 });
 
 export const bulkOwnerInput = z.object({
@@ -85,6 +96,7 @@ export const bulkOwnerInput = z.object({
 export const changeStageInput = z.object({
   dealId: z.string().uuid(),
   toStageId: z.string().uuid(),
+  toPipelineId,
   expectedUpdatedAt: z.string().datetime(),
 });
 

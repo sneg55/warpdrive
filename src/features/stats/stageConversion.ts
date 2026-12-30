@@ -80,25 +80,26 @@ export async function stageConversion(
     -- One row per stay in a stage. The first move's old_value names the stage the deal was
     -- created in, which is the only record of it.
     intervals AS (
-      SELECT m.deal_id, m.from_stage AS stage_id, v.created_at AS started, m.at AS ended
+      SELECT m.deal_id, m.from_stage AS stage_id, v.created_at AS started, m.at AS ended, v.closed_at
       FROM moves m JOIN visible v ON v.id = m.deal_id
       WHERE m.rn = 1
       UNION ALL
       SELECT m.deal_id, m.to_stage, m.at,
-             coalesce(lead(m.at) OVER (PARTITION BY m.deal_id ORDER BY m.at), v.closed_at)
+             coalesce(lead(m.at) OVER (PARTITION BY m.deal_id ORDER BY m.at), v.closed_at),
+             v.closed_at
       FROM moves m JOIN visible v ON v.id = m.deal_id
       UNION ALL
-      SELECT v.id, v.stage_id, v.created_at, v.closed_at
+      SELECT v.id, v.stage_id, v.created_at, v.closed_at, v.closed_at
       FROM visible v
       WHERE NOT EXISTS (SELECT 1 FROM moves m WHERE m.deal_id = v.id)
     ),
     dwell AS (
       SELECT stage_id,
              percentile_cont(0.5) WITHIN GROUP (
-               ORDER BY extract(epoch FROM (ended - started)) / 86400
+               ORDER BY extract(epoch FROM (least(ended, closed_at) - started)) / 86400
              )::float8 AS median_days
       FROM intervals
-      WHERE ended IS NOT NULL
+      WHERE started <= closed_at
       GROUP BY stage_id
     )
     SELECT s.id AS "stageId",

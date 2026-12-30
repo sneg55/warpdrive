@@ -7,10 +7,13 @@ import {
   CHANGE_FIELD_MERGE,
   CHANGE_FIELD_MERGED_DEAL,
   CHANGE_FIELD_OWNER_ID,
+  CHANGE_FIELD_PIPELINE_ID,
+  CHANGE_FIELD_STAGE_ID,
+  REMOVED_STAGE_LABEL,
   REMOVED_USER_LABEL,
   UNAVAILABLE_RECORD_LABEL,
 } from "@/constants/changeLogFields";
-import { deals, leads, organizations, persons } from "@/db/schema";
+import { deals, leads, organizations, persons, pipelines, visibilityGroups } from "@/db/schema";
 import { withTestDb } from "@/db/testing";
 import { seedPipelineWithStages, seedUser } from "@/db/testing/factories";
 import type { EntityType } from "@/types/entityRef";
@@ -180,5 +183,72 @@ it("leaves non-reference fields untouched even when the value looks like an id",
       newValue: "Renamed",
     });
     expect(entry?.oldValue).toBe(alice.id);
+  });
+});
+
+async function seedSecretPipeline(db: TestDb) {
+  const [group] = await db.insert(visibilityGroups).values({ name: "Leadership" }).returning();
+  const groupId = group?.id ?? "";
+  const seeded = await seedPipelineWithStages(db, ["Board review"], {
+    name: "Leadership deals",
+    visibilityGroupId: groupId,
+  });
+  return { groupId, pipelineId: seeded.pipeline.id, stageId: seeded.stages[0]?.id };
+}
+
+it("names the pipelines and stages on both sides of a move to another pipeline", async () => {
+  await withTestDb(async (db) => {
+    const user = await seedUser(db);
+    const reader = viewer(user.id, false);
+    const sales = await seedPipelineWithStages(db, ["Proposal"], { name: "Sales" });
+    const onboarding = await seedPipelineWithStages(db, ["Kickoff"], { name: "Onboarding" });
+    await db.update(pipelines).set({ isArchived: true }).where(eq(pipelines.id, sales.pipeline.id));
+
+    const pipelineLine = await logAndRead(db, reader, "deal", CHANGE_FIELD_PIPELINE_ID, {
+      oldValue: sales.pipeline.id,
+      newValue: onboarding.pipeline.id,
+    });
+    const stageLine = await logAndRead(db, reader, "deal", CHANGE_FIELD_STAGE_ID, {
+      oldValue: sales.stages[0]?.id,
+      newValue: onboarding.stages[0]?.id,
+    });
+
+    expect(pipelineLine).toMatchObject({ oldValue: "Sales", newValue: "Onboarding" });
+    expect(stageLine).toMatchObject({ oldValue: "Proposal", newValue: "Kickoff" });
+  });
+});
+
+it("hides the names of a pipeline and its stages from a reader who cannot see the pipeline", async () => {
+  await withTestDb(async (db) => {
+    const user = await seedUser(db);
+    const secret = await seedSecretPipeline(db);
+    const read = (reader: DealVisibilitySession) =>
+      Promise.all([
+        logAndRead(db, reader, "deal", CHANGE_FIELD_PIPELINE_ID, {
+          oldValue: secret.pipelineId,
+          newValue: null,
+        }),
+        logAndRead(db, reader, "deal", CHANGE_FIELD_STAGE_ID, {
+          oldValue: secret.stageId,
+          newValue: null,
+        }),
+      ]).then((lines) => lines.map((line) => line?.oldValue));
+
+    const outsider = viewer(user.id, false);
+    const member = { ...outsider, visibilityGroupIds: [secret.groupId] };
+    expect(await read(outsider)).toEqual([UNAVAILABLE_RECORD_LABEL, UNAVAILABLE_RECORD_LABEL]);
+    expect(await read(member)).toEqual(["Leadership deals", "Board review"]);
+    expect(await read(viewer(user.id, true))).toEqual(["Leadership deals", "Board review"]);
+  });
+});
+
+it("says that a stage was removed when it no longer exists", async () => {
+  await withTestDb(async (db) => {
+    const user = await seedUser(db);
+    const line = await logAndRead(db, viewer(user.id, false), "deal", CHANGE_FIELD_STAGE_ID, {
+      oldValue: randomUUID(),
+      newValue: null,
+    });
+    expect(line?.oldValue).toBe(REMOVED_STAGE_LABEL);
   });
 });

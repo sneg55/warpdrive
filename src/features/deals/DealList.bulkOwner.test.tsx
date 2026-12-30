@@ -50,6 +50,7 @@ function show(onBulkOwner: OnBulkOwner | undefined): void {
       total={rows.length}
       totalValue="3000.00"
       stages={[{ id: "s1", name: "Qualified" }]}
+      pipelines={[]}
       onBulkStage={() => Promise.resolve(true)}
       onBulkOwner={onBulkOwner}
       assignableUsers={[

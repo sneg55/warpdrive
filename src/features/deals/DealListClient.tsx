@@ -256,6 +256,7 @@ export function DealListClient({
           total={footer.total}
           totalValue={footer.totalValue}
           stages={stages}
+          pipelines={pipelines}
           currency={currency}
           onBulkStage={actions.bulkStage}
           onBulkArchive={variant === "archived" ? undefined : actions.bulkArchive}

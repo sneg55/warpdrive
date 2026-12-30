@@ -153,7 +153,6 @@ export function DealWorkspaceClient({
                 tab={tab}
                 onTab={setTab}
                 activities={activities}
-                stages={workspace.stageProgress.chips}
                 createdActorName={workspace.owner?.name ?? null}
                 onActivityChanged={onActivityChanged}
                 onNoteChanged={() =>

@@ -20,6 +20,9 @@ The header carries a chevron bar of the pipeline's stages, with the current one
 highlighted. Clicking a stage moves the deal there, the same operation as dragging a
 card on the board.
 
+The pipeline and stage names in the header open a picker for moving the deal to
+[another pipeline](./pipeline.md#moving-a-deal-to-another-pipeline).
+
 Marking the deal **Won** or **Lost** closes it. Closing removes it from the board and
 the list, which show only open deals unless a Status filter is set. Marking it lost asks for a reason and an
 optional comment, and both are kept on the status change in the deal's history, not

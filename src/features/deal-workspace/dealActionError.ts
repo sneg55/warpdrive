@@ -1,4 +1,5 @@
 import { ERROR_IDS } from "@/constants/errorIds";
+import { MOVE_TARGET_ERRORS } from "@/constants/moveTargetErrors";
 import { LABELS_PER_ENTITY_MAX } from "@/features/labels/labelsSchema";
 import { deniedContent } from "@/features/permissions/deniedMessage";
 import { extensionErrorText } from "@/lib/extensionErrors";
@@ -15,6 +16,7 @@ const GENERIC: DealActionErrorContent = {
 };
 
 const CONTENT: Record<string, DealActionErrorContent> = {
+  ...MOVE_TARGET_ERRORS,
   [ERROR_IDS.DEAL_PRECONDITION]: {
     title: "This deal changed elsewhere",
     body: "This deal changed while you were editing. We've reloaded it, please try your change again.",

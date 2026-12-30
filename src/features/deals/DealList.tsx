@@ -11,6 +11,7 @@ import { DealListBulkBar } from "./DealListBulkBar";
 import { DealListTableBody } from "./DealListTableBody";
 import { MAX_TITLE_LEN } from "./DealTitleCell";
 import type { DealListRow, DealListStage } from "./dealListTypes";
+import type { MoveTarget, PipelineOption } from "./PipelineStageForm";
 import { useInlineEdit } from "./useInlineEdit";
 
 export type { DealListRow, DealListStage } from "./dealListTypes";
@@ -21,7 +22,8 @@ export interface DealListProps {
   total: number;
   totalValue: string;
   stages: DealListStage[];
-  onBulkStage: (dealIds: string[], toStageId: string) => Promise<boolean>;
+  pipelines: PipelineOption[];
+  onBulkStage: (dealIds: string[], target: MoveTarget) => Promise<boolean>;
   onBulkArchive?: (dealIds: string[]) => Promise<boolean>;
   onBulkOwner?: (dealIds: string[], ownerId: string) => Promise<boolean>;
   assignableUsers?: readonly AssignableUser[];
@@ -80,8 +82,8 @@ export function DealList(props: DealListProps) {
     return someSelected ? "indeterminate" : false;
   }
 
-  async function confirmBulkStage(toStageId: string): Promise<void> {
-    const applied = await onBulkStage(selectedIds, toStageId);
+  async function confirmBulkStage(target: MoveTarget): Promise<void> {
+    const applied = await onBulkStage(selectedIds, target);
     if (applied) setSelected(new Set());
   }
 
@@ -111,7 +113,8 @@ export function DealList(props: DealListProps) {
       {selectedIds.length > 0 ? (
         <DealListBulkBar
           count={selectedIds.length}
-          stages={stages}
+          pipelineId={pipelineId}
+          pipelines={props.pipelines}
           onConfirmStage={confirmBulkStage}
           onConfirmArchive={onBulkArchive === undefined ? undefined : confirmBulkArchive}
           assignableUsers={onBulkOwner === undefined ? NO_USERS : assignableUsers}

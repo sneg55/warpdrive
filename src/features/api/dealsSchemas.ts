@@ -36,6 +36,14 @@ export const apiDealPatchInput = dealUpdateInput
   })
   .extend({
     stageId: z.string().uuid().toLowerCase().optional(),
+    pipelineId: z
+      .string()
+      .uuid()
+      .toLowerCase()
+      .optional()
+      .describe(
+        "Moves the deal to another pipeline. Send it together with a stageId of that pipeline.",
+      ),
     lostReasonId: z
       .string()
       .uuid()
@@ -52,7 +60,10 @@ export const apiDealPatchInput = dealUpdateInput
         v.lostReasonId === undefined &&
         v.lostReasonName === undefined),
     "lostReason, lostReasonId and lostReasonName require status lost",
-  );
+  )
+  .refine((v) => v.pipelineId === undefined || v.stageId !== undefined, {
+    message: "pipelineId requires a stageId of that pipeline",
+  });
 
 export const apiDealListInput = z.strictObject({
   personId: z.string().uuid().optional(),

@@ -3,32 +3,28 @@
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
-import { Select, type SelectOption } from "@/components/ui/Select";
 import { type AssignableUser, BulkOwnerControl } from "./BulkOwnerControl";
 import { BULK_ARCHIVE_DESCRIPTION, bulkArchiveTitle } from "./bulkArchiveCopy";
 import { BULK_MOVE_DESCRIPTION, bulkMoveTitle } from "./bulkMoveCopy";
-
-interface BulkBarStage {
-  id: string;
-  name: string;
-}
+import { MoveDealDialog } from "./MoveDealDialog";
+import type { MoveTarget, PipelineOption } from "./PipelineStageForm";
 
 interface DealListBulkBarProps {
   count: number;
-  stages: BulkBarStage[];
-  onConfirmStage: (toStageId: string) => Promise<void>;
+  pipelineId: string;
+  pipelines: PipelineOption[];
+  onConfirmStage: (target: MoveTarget) => Promise<void>;
   onConfirmArchive?: () => Promise<void>;
   assignableUsers: readonly AssignableUser[];
   onConfirmOwner: (ownerId: string) => Promise<void>;
 }
 
 export function DealListBulkBar(props: DealListBulkBarProps): React.ReactNode {
-  const { count, stages, onConfirmStage, onConfirmArchive } = props;
+  const { count, pipelineId, pipelines, onConfirmStage, onConfirmArchive } = props;
   const { assignableUsers, onConfirmOwner } = props;
-  const [pendingStageId, setPendingStageId] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
   const [archivePending, setArchivePending] = useState(false);
   const [archiving, setArchiving] = useState(false);
-  const stageName = (id: string): string => stages.find((s) => s.id === id)?.name ?? "";
 
   return (
     <>
@@ -40,13 +36,9 @@ export function DealListBulkBar(props: DealListBulkBarProps): React.ReactNode {
         <span className="shrink-0 text-sm font-medium tabular-nums text-accent-foreground">
           {count} selected
         </span>
-        <Select
-          ariaLabel="Move to stage"
-          value=""
-          onChange={(v) => setPendingStageId(v === "" ? null : v)}
-          placeholder="Move to stage..."
-          options={stages.map<SelectOption>((s) => ({ value: s.id, label: s.name }))}
-        />
+        <Button variant="outline" size="sm" onClick={() => setPicking(true)}>
+          Move to...
+        </Button>
         {assignableUsers.length > 0 ? (
           <BulkOwnerControl count={count} users={assignableUsers} onConfirm={onConfirmOwner} />
         ) : null}
@@ -62,20 +54,18 @@ export function DealListBulkBar(props: DealListBulkBarProps): React.ReactNode {
         ) : null}
       </div>
 
-      {pendingStageId !== null && (
-        <ConfirmDialog
-          open
-          onOpenChange={(next) => {
-            if (!next) setPendingStageId(null);
-          }}
-          title={bulkMoveTitle(count, stageName(pendingStageId))}
+      {picking && (
+        <MoveDealDialog
+          title={bulkMoveTitle(count)}
           description={BULK_MOVE_DESCRIPTION}
-          confirmLabel="Move deals"
-          onConfirm={() => {
-            const toStageId = pendingStageId;
-            setPendingStageId(null);
-            void onConfirmStage(toStageId);
+          saveLabel="Move deals"
+          pipelines={pipelines}
+          pipelineId={pipelineId}
+          onPick={(target) => {
+            setPicking(false);
+            void onConfirmStage(target);
           }}
+          onClose={() => setPicking(false)}
         />
       )}
 

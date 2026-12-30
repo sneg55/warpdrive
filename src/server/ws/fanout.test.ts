@@ -1,5 +1,6 @@
-import { sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { describe, expect, test } from "vitest";
+import { pipelines, visibilityGroups } from "@/db/schema";
 import { deals } from "@/db/schema/deals";
 import { seedPipelineWithStages } from "@/db/testing/factories";
 import { authed, h, nextMessage, otherUserId, userId } from "./testHarness.test";
@@ -95,6 +96,36 @@ describe("ws per-recipient fan-out", () => {
     await publishDealMoved(`pipeline:${pipelineId}`, visibleDealId);
     const inner = (await eventP).event as { seq: number; data: { dealId: string } };
     expect(inner.data.dealId).toBe(visibleDealId);
+    expect(inner.seq).toBe(0);
+  });
+
+  test("tells the old board about a deal that left for a pipeline the subscriber cannot see", async () => {
+    const { pipelineId, stageId } = await seedPipe();
+    const dealId = await seedDeal(pipelineId, stageId, userId, "1000");
+    const hiddenDealId = await seedDeal(pipelineId, stageId, otherUserId, "2000");
+    const target = await seedPipe();
+    const [group] = await h.db
+      .insert(visibilityGroups)
+      .values({ name: `Hidden ${target.pipelineId}` })
+      .returning();
+    await h.db
+      .update(pipelines)
+      .set({ visibilityGroupId: group?.id })
+      .where(eq(pipelines.id, target.pipelineId));
+
+    const ws = await authed();
+    ws.send(JSON.stringify({ kind: "subscribe", channel: `pipeline:${pipelineId}` }));
+    await nextMessage(ws, "subscribed");
+    await h.db
+      .update(deals)
+      .set({ pipelineId: target.pipelineId, stageId: target.stageId })
+      .where(inArray(deals.id, [dealId, hiddenDealId]));
+
+    const eventP = nextMessage(ws, "event");
+    await publishDealMoved(`pipeline:${pipelineId}`, hiddenDealId);
+    await publishDealMoved(`pipeline:${pipelineId}`, dealId);
+    const inner = (await eventP).event as { seq: number; data: { dealId: string } };
+    expect(inner.data.dealId).toBe(dealId);
     expect(inner.seq).toBe(0);
   });
 

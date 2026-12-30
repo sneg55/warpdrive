@@ -172,7 +172,12 @@ export class SocketSession {
     if (conn === null) return;
     const dealId = dealIdForFanout(channel, event);
     if (dealId !== null) {
-      const authz = await authorizeDealEvent(this.deps.db, conn, dealId, AbortSignal.timeout(5000));
+      const authz = await authorizeDealEvent(
+        this.deps.db,
+        conn,
+        { dealId, channel },
+        AbortSignal.timeout(5000),
+      );
       if (!authz.ok) return;
     }
     const seq = this.nextSeqByChannel.get(channel) ?? 0;

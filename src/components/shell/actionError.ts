@@ -1,4 +1,5 @@
 import { ERROR_IDS } from "@/constants/errorIds";
+import { MOVE_TARGET_ERRORS } from "@/constants/moveTargetErrors";
 import { deniedContent } from "@/features/permissions/deniedMessage";
 import { type ActionFailureCopy, actionFailureMessage } from "@/lib/actionFailure";
 import { extensionErrorText } from "@/lib/extensionErrors";
@@ -15,6 +16,7 @@ const GENERIC: ActionErrorContent = {
 };
 
 const CONTENT: Record<string, ActionErrorContent> = {
+  ...MOVE_TARGET_ERRORS,
   [ERROR_IDS.AUTH_SESSION_DEAD]: {
     title: "Your session expired",
     body: "Please sign in again to continue.",

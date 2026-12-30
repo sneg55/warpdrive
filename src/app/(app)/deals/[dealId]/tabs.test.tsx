@@ -37,8 +37,8 @@ vi.mock("@/lib/trpc-client", () => ({
             {
               id: "c1",
               field: "stageId",
-              oldValue: "stage-demo",
-              newValue: "stage-proposal",
+              oldValue: "Demo",
+              newValue: "Proposal",
               actorId: null,
               actorName: "Nick",
               createdAt: new Date("2026-07-02T00:00:00Z"),
@@ -80,11 +80,6 @@ function makeActivity(overrides: Partial<CalendarActivity> = {}): CalendarActivi
 
 const deal = { id: "d1", createdAt: new Date("2026-06-01T00:00:00Z") } as unknown as Deal;
 
-const stages = [
-  { id: "stage-demo", name: "Demo" },
-  { id: "stage-proposal", name: "Proposal" },
-];
-
 function renderTabs() {
   return render(
     <WorkspaceTabs
@@ -92,7 +87,6 @@ function renderTabs() {
       tab="all"
       onTab={() => {}}
       activities={[makeActivity()]}
-      stages={stages}
       createdActorName="Nick"
     />,
   );
@@ -105,7 +99,6 @@ it("shows Focus and History at once with no toggle", () => {
       tab="all"
       onTab={() => {}}
       activities={[]}
-      stages={[]}
       createdActorName="Nick"
     />,
   );
@@ -128,7 +121,6 @@ describe("WorkspaceTabs", () => {
           makeActivity({ id: "a3", done: false }),
           makeActivity({ id: "a4", done: true }),
         ]}
-        stages={stages}
         createdActorName="Nick"
       />,
     );
@@ -150,7 +142,6 @@ describe("WorkspaceTabs", () => {
         tab="changelog"
         onTab={() => {}}
         activities={[makeActivity()]}
-        stages={stages}
         createdActorName="Nick"
       />,
     );
@@ -166,7 +157,6 @@ describe("WorkspaceTabs", () => {
         tab="all"
         onTab={onTab}
         activities={[makeActivity()]}
-        stages={stages}
         createdActorName="Nick"
       />,
     );
@@ -222,7 +212,6 @@ describe("WorkspaceTabs", () => {
         tab="all"
         onTab={() => {}}
         activities={[]}
-        stages={stages}
         createdActorName="Nick"
       />,
     );

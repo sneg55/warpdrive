@@ -45,6 +45,7 @@ it("the row Unarchive goes busy and ignores a second click while the first is in
       total={1}
       totalValue="1000.00"
       stages={[{ id: "s1", name: "Qualified" }]}
+      pipelines={[]}
       onBulkStage={() => Promise.resolve(true)}
       onUnarchive={onUnarchive}
       visibleColumns={DEAL_LIST_COLUMNS.filter((c) => c.defaultVisible === true)}

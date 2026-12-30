@@ -56,8 +56,8 @@ vi.mock("@/lib/trpc-client", () => ({
             {
               id: "c1",
               field: "stageId",
-              oldValue: "stage-demo",
-              newValue: "stage-proposal",
+              oldValue: "Demo",
+              newValue: "Proposal",
               actorId: null,
               actorName: "Nick",
               createdAt: new Date("2026-07-02T00:00:00Z"),
@@ -76,11 +76,6 @@ vi.mock("@/utils/csrfCookie", () => ({ readCsrfToken: () => "csrf" }));
 afterEach(cleanup);
 
 const deal = { id: "d1", createdAt: new Date("2026-06-01T00:00:00Z") } as unknown as Deal;
-
-const stages = [
-  { id: "stage-demo", name: "Demo" },
-  { id: "stage-proposal", name: "Proposal" },
-];
 
 const doneActivity = {
   id: "a1",
@@ -103,7 +98,6 @@ function renderTabs(activities: CalendarActivity[]) {
       tab="all"
       onTab={() => {}}
       activities={activities}
-      stages={stages}
       createdActorName="Nick"
     />,
   );

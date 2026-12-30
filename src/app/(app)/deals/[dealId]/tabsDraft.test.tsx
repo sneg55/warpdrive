@@ -67,7 +67,6 @@ describe("deal workspace drafts", () => {
         tab="email"
         onTab={() => {}}
         activities={[]}
-        stages={[]}
         createdActorName="Jenny"
       />,
     );
@@ -84,7 +83,6 @@ describe("deal workspace drafts", () => {
         tab="email"
         onTab={() => {}}
         activities={[]}
-        stages={[]}
         createdActorName="Jenny"
       />,
     );

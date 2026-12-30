@@ -172,7 +172,7 @@ export function registerDealPaths(
     path: "/api/v1/deals/{id}",
     summary: "Update, move or close a deal",
     description:
-      "Changes only the fields sent, all or nothing. A new stageId puts the deal at the bottom of that stage. Repeating won or lost keeps the original close time.",
+      "Changes only the fields sent, all or nothing. A new stageId puts the deal at the bottom of that stage. A stage of another pipeline is refused unless pipelineId names that pipeline, which moves the deal there. Repeating won or lost keeps the original close time.",
     request: {
       params: idParams,
       body: {
@@ -188,9 +188,9 @@ export function registerDealPaths(
     responses: {
       "200": { description: "The updated deal", content: jsonContent(dealRef) },
       "400": failure(
-        "Input invalid, stage outside the deal's pipeline, lost reason missing or unknown, unknown or invalid custom field, or malformed JSON body",
+        "Input invalid, stage outside the deal's or the named pipeline, lost reason missing or unknown, unknown or invalid custom field, or malformed JSON body",
       ),
-      "404": failure("The deal, or a referenced person or organization, is not visible"),
+      "404": failure("The deal, or a referenced pipeline, person or organization, is not visible"),
       "409": failure("A won or lost deal cannot be reopened or switched to the other outcome"),
       ...bodyErrors,
     },

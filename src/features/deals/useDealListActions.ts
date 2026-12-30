@@ -12,9 +12,11 @@ import { bulkOwnerAction } from "./bulkOwnerAction";
 import { BULK_OWNER_FAILURE, bulkOwnerWarning } from "./bulkOwnerCopy";
 import { bulkStageAction } from "./bulkStageAction";
 import { DEAL_LIST_QUERY_ROOT } from "./dealListQueryKey";
+import type { MoveTarget } from "./PipelineStageForm";
+import { ALL_BOARDS_QUERY_KEY } from "./useDealMove";
 
 export interface DealListActions {
-  bulkStage: (dealIds: string[], toStageId: string) => Promise<boolean>;
+  bulkStage: (dealIds: string[], target: MoveTarget) => Promise<boolean>;
   bulkArchive: (dealIds: string[]) => Promise<boolean>;
   bulkOwner: (dealIds: string[], ownerId: string) => Promise<boolean>;
   unarchive: (dealId: string) => Promise<boolean>;
@@ -26,14 +28,17 @@ export function useDealListActions(): DealListActions {
   const queryClient = useQueryClient();
 
   const bulkStage = useCallback(
-    async (dealIds: string[], toStageId: string): Promise<boolean> => {
-      const r = await settleAction(() => bulkStageAction({ dealIds, toStageId }, readCsrfToken()));
+    async (dealIds: string[], target: MoveTarget): Promise<boolean> => {
+      const r = await settleAction(() => bulkStageAction({ dealIds, ...target }, readCsrfToken()));
       if (!r.ok) {
         reportError(r.error);
         return false;
       }
       if (r.rows.some((row) => row.outcome !== "applied")) {
         reportError(ERROR_IDS.DEAL_BULK_STAGE_PARTIAL);
+      }
+      if (target.toPipelineId !== undefined) {
+        void queryClient.invalidateQueries({ queryKey: ALL_BOARDS_QUERY_KEY });
       }
       await queryClient.invalidateQueries({ queryKey: [DEAL_LIST_QUERY_ROOT] });
       router.refresh();

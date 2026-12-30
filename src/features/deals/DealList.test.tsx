@@ -49,6 +49,17 @@ const props = {
     { id: "s1", name: "Qualified" },
     { id: "s2", name: "Proposal" },
   ],
+  pipelines: [
+    {
+      id: "p1",
+      name: "Sales",
+      stages: [
+        { id: "s1", name: "Qualified" },
+        { id: "s2", name: "Proposal" },
+      ],
+    },
+    { id: "p2", name: "Onboarding", stages: [{ id: "o1", name: "Kickoff" }] },
+  ],
   onBulkStage: () => Promise.resolve(true),
   visibleColumns: DEAL_LIST_COLUMNS.filter((c) => c.defaultVisible === true),
   currency: "USD",
@@ -56,8 +67,8 @@ const props = {
 
 function selectRowAndMove(stageName: string): void {
   fireEvent.click(screen.getByRole("checkbox", { name: "Select Acme renewal" }));
-  fireEvent.click(screen.getByLabelText("Move to stage"));
-  fireEvent.click(screen.getByRole("option", { name: stageName }));
+  fireEvent.click(screen.getByRole("button", { name: "Move to..." }));
+  fireEvent.click(screen.getByRole("radio", { name: stageName }));
   fireEvent.click(screen.getByRole("button", { name: "Move deals" }));
 }
 
@@ -162,7 +173,7 @@ describe("DealList", () => {
     render(<DealList {...props} onBulkStage={onBulkStage} />);
     selectRowAndMove("Proposal");
 
-    await vi.waitFor(() => expect(onBulkStage).toHaveBeenCalledWith(["d1"], "s2"));
+    await vi.waitFor(() => expect(onBulkStage).toHaveBeenCalledWith(["d1"], { toStageId: "s2" }));
     await vi.waitFor(() =>
       expect(screen.queryByRole("toolbar", { name: "Bulk actions" })).not.toBeInTheDocument(),
     );
@@ -216,7 +227,7 @@ describe("DealList", () => {
     render(<DealList {...props} onBulkStage={onBulkStage} />);
     selectRowAndMove("Proposal");
 
-    await vi.waitFor(() => expect(onBulkStage).toHaveBeenCalledWith(["d1"], "s2"));
+    await vi.waitFor(() => expect(onBulkStage).toHaveBeenCalledWith(["d1"], { toStageId: "s2" }));
     expect(screen.getByRole("toolbar", { name: "Bulk actions" })).toBeInTheDocument();
     expect(screen.getByText("1 selected")).toBeInTheDocument();
   });

@@ -1,4 +1,5 @@
 export const CHANGE_FIELD_STAGE_ID = "stageId";
+export const CHANGE_FIELD_PIPELINE_ID = "pipelineId";
 
 export const CHANGE_FIELD_STATUS = "status";
 
@@ -11,9 +12,11 @@ export const CHANGE_FIELD_CONVERTED_DEAL = "convertedDealId";
 export const CHANGE_FIELD_MERGE = "__merge__";
 
 export const REMOVED_USER_LABEL = "(removed user)";
+export const REMOVED_STAGE_LABEL = "(removed stage)";
 export const UNAVAILABLE_RECORD_LABEL = "(not available)";
 
 export const CHANGE_LABEL_OWNER = "Owner";
+export const CHANGE_LABEL_PIPELINE = "Pipeline";
 export const CHANGE_LABEL_MERGED_WITH = "Merged with";
 export const CHANGE_LABEL_MERGED_DEAL = "Merged deal";
 export const CHANGE_LABEL_DUPLICATED_FROM_DEAL = "Duplicated from deal";

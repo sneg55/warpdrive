@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { stubRadixDom } from "@/test/radixDom";
 import { StageChevron } from "./StageChevron";
 
+beforeAll(stubRadixDom);
 afterEach(cleanup);
 
 function alphaOf(rgba: string): number {
@@ -48,5 +50,11 @@ describe("StageChevron (Add deal stage picker)", () => {
     render(<StageChevron stages={stages} selectedId="s0" onSelect={onSelect} />);
     fireEvent.click(screen.getByRole("radio", { name: "Demo" }));
     expect(onSelect).toHaveBeenCalledWith("s2");
+  });
+
+  it("shows the full name of a shortened stage in a tooltip", async () => {
+    render(<StageChevron stages={stages} selectedId="s0" onSelect={vi.fn()} />);
+    fireEvent.focus(screen.getByRole("radio", { name: "Contact" }));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Contact");
   });
 });

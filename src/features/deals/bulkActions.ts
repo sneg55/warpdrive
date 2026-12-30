@@ -1,16 +1,14 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
-import { CHANGE_FIELD_STAGE_ID } from "@/constants/changeLogFields";
-import { AppError, ERROR_IDS } from "@/constants/errorIds";
-import { deals } from "@/db/schema/deals";
-import { stages } from "@/db/schema/stages";
-import { recordChange } from "@/features/collaboration/changeLog";
+import { sql } from "drizzle-orm";
+import type { AppError } from "@/constants/errorIds";
 import { can } from "@/features/permissions/can";
 import { flagDenied } from "@/features/permissions/denial";
 import type { PermSetUser } from "@/features/permissions/effective";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { err, ok, type Result } from "@/types/result";
 import type { DealVisibilitySession } from "@/types/session";
+import { moveBulkRow } from "./bulkStageRow";
 import { toVisibleDeal } from "./dealAuth";
+import { resolveBulkTarget } from "./moveTarget";
 import type { BulkStageInput } from "./schemas";
 import { dealVisibilityClause } from "./visibility";
 
@@ -45,56 +43,6 @@ interface Stage1Row {
   pipelineVisibilityGroupId: string | null;
 }
 
-interface StageMove {
-  dealId: string;
-  pipelineId: string;
-  toStageId: string;
-  actorId: string;
-}
-
-async function applyStageToDeal(
-  db: DbOrTx,
-  { dealId, pipelineId, toStageId, actorId }: StageMove,
-  signal: AbortSignal,
-): Promise<BulkRowResult["outcome"]> {
-  try {
-    return await db.transaction(async (tx) => {
-      const [locked] = await tx
-        .select({ stageId: deals.stageId })
-        .from(deals)
-        .where(and(eq(deals.id, dealId), isNull(deals.deletedAt), eq(deals.pipelineId, pipelineId)))
-        .for("no key update");
-      if (locked === undefined) return "errored";
-
-      const stageChanged = locked.stageId !== toStageId;
-      await tx
-        .update(deals)
-        .set({
-          stageId: toStageId,
-          ...(stageChanged ? { stageEnteredAt: new Date() } : {}),
-          updatedAt: new Date(),
-        })
-        .where(eq(deals.id, dealId));
-
-      await recordChange(
-        tx,
-        {
-          entityType: "deal",
-          entityId: dealId,
-          field: CHANGE_FIELD_STAGE_ID,
-          oldValue: locked.stageId,
-          newValue: toStageId,
-          actorId,
-        },
-        signal,
-      );
-      return "applied";
-    });
-  } catch {
-    return "errored";
-  }
-}
-
 export async function bulkUpdateStage(
   db: DbOrTx,
   session: PermSetUser,
@@ -114,18 +62,9 @@ export async function bulkUpdateStage(
     return ok([]);
   }
 
-  const [targetStage] = await db
-    .select({ id: stages.id, pipelineId: stages.pipelineId })
-    .from(stages)
-    .where(eq(stages.id, input.toStageId));
-  if (targetStage === undefined) {
-    return err(
-      new AppError(ERROR_IDS.DEAL_STAGE_MISMATCH, "Target stage not found", {
-        toStageId: input.toStageId,
-      }),
-    );
-  }
-  signal.throwIfAborted();
+  const target = await resolveBulkTarget(db, session, input, signal);
+  if (!target.ok) return target;
+  const to = target.value;
 
   const idArraySql = uuidArraySql(input.dealIds);
   const visClause = dealVisibilityClause(toVisibilitySession(session));
@@ -160,7 +99,7 @@ export async function bulkUpdateStage(
       continue;
     }
 
-    if (row.pipelineId !== targetStage.pipelineId) {
+    if (input.toPipelineId === undefined && row.pipelineId !== to.pipelineId) {
       results.push({ dealId, outcome: "pipeline_mismatch" });
       continue;
     }
@@ -181,12 +120,12 @@ export async function bulkUpdateStage(
 
     results.push({
       dealId,
-      outcome: await applyStageToDeal(
+      outcome: await moveBulkRow(
         db,
         {
           dealId,
-          pipelineId: targetStage.pipelineId,
-          toStageId: input.toStageId,
+          fromPipelineId: row.pipelineId,
+          to,
           actorId: session.id,
         },
         signal,

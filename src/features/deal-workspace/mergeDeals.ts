@@ -1,6 +1,6 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import { BOARD_EVENT, dealChannel, dealMovedChannel } from "@/constants/boardChannels";
+import { BOARD_EVENT, dealChannel } from "@/constants/boardChannels";
 import { CHANGE_FIELD_MERGED_DEAL } from "@/constants/changeLogFields";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
@@ -10,6 +10,7 @@ import { recordChange } from "@/features/collaboration/changeLog";
 import { checkCombinedLabelLimit } from "@/features/contacts/mergeLabels";
 import { loadEditableDeal } from "@/features/deals/dealAuth";
 import { runMergeHook } from "@/features/deals/dealHookRunner";
+import { publishDealsUpdated } from "@/features/deals/recordDealMove";
 import { lockImportMutation } from "@/features/import/importLock";
 import { repointMappings } from "@/features/import/repointMappings";
 import { enqueueDealSearchRefresh } from "@/features/intercom/dealSearch/enqueue";
@@ -162,24 +163,10 @@ export async function mergeDeals(
         },
         signal,
       );
-      await publishBoardEvent(
+      await publishDealsUpdated(
         tx,
-        {
-          channel: dealMovedChannel(target.value.deal.pipelineId),
-          type: BOARD_EVENT.dealUpdated,
-          actorId: actor.id,
-          data: { dealId: input.targetDealId, pipelineId: target.value.deal.pipelineId },
-        },
-        signal,
-      );
-      await publishBoardEvent(
-        tx,
-        {
-          channel: dealMovedChannel(source.value.deal.pipelineId),
-          type: BOARD_EVENT.dealUpdated,
-          actorId: actor.id,
-          data: { dealId: input.sourceDealId, pipelineId: source.value.deal.pipelineId },
-        },
+        actor.id,
+        [kept, merged].map(({ id: dealId, pipelineId }) => ({ dealId, pipelineId })),
         signal,
       );
 

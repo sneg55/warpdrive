@@ -71,10 +71,10 @@ export async function archiveDeal(
     await publishBoardEvent(
       tx,
       {
-        channel: dealMovedChannel(editable.value.deal.pipelineId),
+        channel: dealMovedChannel(row.pipelineId),
         type: BOARD_EVENT.dealUpdated,
         actorId: actor.id,
-        data: { dealId: input.dealId, pipelineId: editable.value.deal.pipelineId },
+        data: { dealId: input.dealId, pipelineId: row.pipelineId },
       },
       signal,
     );

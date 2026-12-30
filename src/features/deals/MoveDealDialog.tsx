@@ -1,20 +1,28 @@
 "use client";
 import type React from "react";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-
-interface StageOption {
-  id: string;
-  name: string;
-}
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { type MoveTarget, type PipelineOption, PipelineStageForm } from "./PipelineStageForm";
 
 interface MoveDealDialogProps {
-  stages: StageOption[];
-  onPick: (stageId: string) => void;
+  title: string;
+  description: string;
+  saveLabel: string;
+  pipelines: PipelineOption[];
+  pipelineId: string;
+  stageId?: string;
+  onPick: (target: MoveTarget) => void;
   onClose: () => void;
 }
 
 export function MoveDealDialog(props: MoveDealDialogProps): React.ReactNode {
-  const { stages, onPick, onClose } = props;
+  const { title, description, saveLabel, pipelines, pipelineId, stageId = "" } = props;
+  const { onPick, onClose } = props;
 
   return (
     <Dialog
@@ -23,28 +31,18 @@ export function MoveDealDialog(props: MoveDealDialogProps): React.ReactNode {
         if (!o) onClose();
       }}
     >
-      <DialogContent aria-describedby={undefined} className="max-w-sm gap-0 bg-card p-4">
-        <DialogTitle className="mb-3 text-sm font-semibold">Move deal to stage</DialogTitle>
-        <ul className="flex flex-col gap-1">
-          {stages.map((s) => (
-            <li key={s.id}>
-              <button
-                type="button"
-                onClick={() => onPick(s.id)}
-                className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent"
-              >
-                {s.name}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <button
-          type="button"
-          onClick={onClose}
-          className="mt-3 w-full rounded-md border px-3 py-1.5 text-sm hover:bg-accent"
-        >
-          Cancel
-        </button>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+        </DialogHeader>
+        <PipelineStageForm
+          pipelines={pipelines}
+          current={{ pipelineId, stageId }}
+          saveLabel={saveLabel}
+          onSave={onPick}
+          onCancel={onClose}
+        />
       </DialogContent>
     </Dialog>
   );

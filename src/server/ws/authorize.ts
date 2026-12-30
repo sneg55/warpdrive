@@ -93,11 +93,16 @@ const DEAL_COLS = {
   pipelineVisibilityGroupId: sql`p.visibility_group_id`,
 };
 
+interface DealGate {
+  liveOnly: boolean;
+  viaPipelineId: string | null;
+}
+
 async function canSeeDeal(
   db: Db,
   conn: WsConnection,
   id: string,
-  liveOnly: boolean,
+  { liveOnly, viaPipelineId }: DealGate,
   signal: AbortSignal,
 ): Promise<Result<true, "denied">> {
   signal.throwIfAborted();
@@ -115,7 +120,7 @@ async function canSeeDeal(
 
   const rows = await db.execute(sql`
     SELECT 1 FROM deals d
-    JOIN pipelines p ON p.id = d.pipeline_id
+    JOIN pipelines p ON p.id = coalesce(${viaPipelineId}::uuid, d.pipeline_id)
     WHERE d.id = ${id}::uuid
       AND (d.deleted_at IS NULL OR NOT ${liveOnly}::boolean)
       AND p.is_archived = false
@@ -128,11 +133,18 @@ async function canSeeDeal(
 }
 
 function authorizeDeal(db: Db, conn: WsConnection, id: string, signal: AbortSignal) {
-  return canSeeDeal(db, conn, id, true, signal);
+  return canSeeDeal(db, conn, id, { liveOnly: true, viaPipelineId: null }, signal);
 }
 
-export function authorizeDealEvent(db: Db, conn: WsConnection, id: string, signal: AbortSignal) {
-  return canSeeDeal(db, conn, id, false, signal);
+export function authorizeDealEvent(
+  db: Db,
+  conn: WsConnection,
+  { dealId, channel }: { dealId: string; channel: string },
+  signal: AbortSignal,
+) {
+  const parsed = parseChannel(channel);
+  const viaPipelineId = parsed?.family === "pipeline" ? parsed.id : null;
+  return canSeeDeal(db, conn, dealId, { liveOnly: false, viaPipelineId }, signal);
 }
 
 function buildUuidArray(ids: string[]) {

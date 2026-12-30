@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export const DROP_ZONES = [
   { id: "deal-zone-lost", label: "Lost", tone: "text-red-600" },
   { id: "deal-zone-won", label: "Won", tone: "text-emerald-600" },
-  { id: "deal-zone-move", label: "Move", tone: "text-muted-foreground" },
+  { id: "deal-zone-move", label: "Move to", tone: "text-muted-foreground" },
 ] as const;
 
 export function zoneToStatus(zoneId: string): "won" | "lost" | null {

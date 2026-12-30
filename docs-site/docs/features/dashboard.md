@@ -51,6 +51,10 @@ far a cohort of deals got, with median days in stage, rather than where open dea
 happen to be sitting. A deal that moved forward and then back still counts as having
 reached the far stage.
 
+A deal that moved to another pipeline counts only in the pipeline it is in now, and only
+for the stages it was in there. As with a deal created in a later stage, the stages before
+the one it entered count as reached. Days in stage stop when a deal is won or lost.
+
 "All pipelines" aggregates every pipeline you can see by stage position.
 
 ## Quota goals

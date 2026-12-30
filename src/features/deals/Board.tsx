@@ -33,6 +33,7 @@ import { DragDropZones, zoneTransition } from "./DragDropZones";
 import { resolveNeighbors } from "./dragNeighbors";
 import { MoveDealDialog } from "./MoveDealDialog";
 import { NewDealButton } from "./NewDealButton";
+import type { MoveTarget } from "./PipelineStageForm";
 import { useBoardDerived } from "./useBoardDerived";
 import { useBoardRealtime } from "./useBoardRealtime";
 import { useBoardView } from "./useBoardView";
@@ -131,12 +132,14 @@ export function Board(props: BoardProps): React.ReactNode {
 
   const activeCard = activeId !== null ? liveCards.find((c) => c.id === activeId) : undefined;
 
-  function moveToStage(dealId: string, toStageId: string): void {
+  function moveTo(dealId: string, { toStageId, toPipelineId }: MoveTarget): void {
     const destCards = liveCards.filter((c) => c.stageId === toStageId && c.id !== dealId);
     const { beforePosition, afterPosition } = resolveNeighbors(destCards, destCards.length);
     const expectedUpdatedAt = cardUpdatedAt[dealId];
     if (expectedUpdatedAt === undefined) return;
-    move({ dealId, toStageId, beforePosition, afterPosition, expectedUpdatedAt });
+    const neighbors = { beforePosition, afterPosition };
+    if (toPipelineId === undefined) move({ dealId, toStageId, ...neighbors, expectedUpdatedAt });
+    else move({ dealId, toStageId, toPipelineId, ...neighbors, expectedUpdatedAt });
   }
 
   function onDragEnd(e: DragEndEvent): void {
@@ -168,7 +171,7 @@ export function Board(props: BoardProps): React.ReactNode {
       return;
     }
 
-    moveToStage(dealId, toStageId);
+    moveTo(dealId, { toStageId });
   }
 
   return (
@@ -241,9 +244,14 @@ export function Board(props: BoardProps): React.ReactNode {
 
       {moveDealId !== null && (
         <MoveDealDialog
-          stages={stages.map((s) => ({ id: s.id, name: s.name }))}
-          onPick={(stageId) => {
-            moveToStage(moveDealId, stageId);
+          title="Move deal"
+          description={cardTitleById.get(moveDealId) ?? ""}
+          saveLabel="Save"
+          pipelines={pipelines}
+          pipelineId={pipelineId}
+          stageId={liveCards.find((c) => c.id === moveDealId)?.stageId}
+          onPick={(target) => {
+            moveTo(moveDealId, target);
             setMoveDealId(null);
           }}
           onClose={() => setMoveDealId(null)}

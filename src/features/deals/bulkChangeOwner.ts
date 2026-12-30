@@ -1,34 +1,17 @@
-import { and, inArray, isNull } from "drizzle-orm";
 import { AppError, ERROR_IDS } from "@/constants/errorIds";
 import type { Db } from "@/db/client";
-import { deals } from "@/db/schema/deals";
 import { changeOwner } from "@/features/deal-workspace/changeOwner";
 import type { PermSetUser } from "@/features/permissions/effective";
 import type { DbOrTx } from "@/server/realtime/channelVersions";
 import { err, ok, type Result } from "@/types/result";
 import { loadEditableDeal } from "./dealAuth";
 import { lockActiveUser } from "./lockActiveUser";
+import { type LockedDeal, lockDeals } from "./lockDeals";
 import type { BulkOwnerInput } from "./schemas";
 
 export interface BulkOwnerRow {
   dealId: string;
   outcome: "changed" | "unchanged" | "skipped" | "not_found";
-}
-
-interface LockedDeal {
-  id: string;
-  ownerId: string;
-  updatedAt: Date;
-}
-
-async function lockDeals(tx: DbOrTx, dealIds: string[]): Promise<Map<string, LockedDeal>> {
-  const rows = await tx
-    .select({ id: deals.id, ownerId: deals.ownerId, updatedAt: deals.updatedAt })
-    .from(deals)
-    .where(and(inArray(deals.id, dealIds), isNull(deals.deletedAt)))
-    .orderBy(deals.id)
-    .for("no key update");
-  return new Map(rows.map((row) => [row.id, row]));
 }
 
 async function changeLockedDeal(
