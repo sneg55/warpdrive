@@ -35,6 +35,11 @@ it("does not bubble menu open/select to the parent row's onClick", async () => {
   expect(rowClick).not.toHaveBeenCalled();
 
   await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+  expect(screen.getByRole("alertdialog")).toHaveAccessibleName("Delete this lead?");
+  expect(onDelete).not.toHaveBeenCalled();
+  expect(rowClick).not.toHaveBeenCalled();
+
+  await user.click(screen.getByRole("button", { name: "Delete" }));
   expect(onDelete).toHaveBeenCalledTimes(1);
   expect(rowClick).not.toHaveBeenCalled();
 });

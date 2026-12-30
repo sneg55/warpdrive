@@ -11,6 +11,7 @@ const sidebars: SidebarsConfig = {
     "setup",
     "cloud",
     "architecture",
+    "extensions",
     {
       type: "category",
       label: "Features",

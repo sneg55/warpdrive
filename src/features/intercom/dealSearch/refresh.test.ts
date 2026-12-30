@@ -24,14 +24,14 @@ describe("refreshDealIntercomSearch", () => {
       await conversationFor(db, "c1", MAYA_EMAIL, {
         title: "Affiliate code",
         parts: [
-          { id: "p1", partType: "comment", body: "<p>code PROPDESK &amp; more</p>" },
+          { id: "p1", partType: "comment", body: "<p>code BLUEPINE &amp; more</p>" },
           { id: "p2", partType: "comment", body: "<p>second</p>" },
         ],
       });
       await refreshDealIntercomSearch(db, [dealId], signal());
       const rows = await searchRows(db, dealId);
       expect(rows.map((r) => r.partId).sort()).toEqual([INTERCOM_TITLE_PART_ID, "p1", "p2"]);
-      expect(rows.find((r) => r.partId === "p1")?.plainText).toBe("code PROPDESK & more");
+      expect(rows.find((r) => r.partId === "p1")?.plainText).toBe("code BLUEPINE & more");
       expect(rows.find((r) => r.partId === INTERCOM_TITLE_PART_ID)?.plainText).toBe(
         "Affiliate code",
       );
@@ -62,7 +62,7 @@ describe("refreshDealIntercomSearch", () => {
       await conversationFor(db, "c1", MAYA_EMAIL, { title: "Empty", parts: [] });
       await db.update(intercomConversations).set({ messageCount: 0 });
       await conversationFor(db, "c2", "other@example.com", { title: "Other" });
-      await conversationFor(db, "c3", "noreply@propdesknews.com", { title: "Bot" });
+      await conversationFor(db, "c3", "noreply@bluepinenews.com", { title: "Bot" });
       await refreshDealIntercomSearch(db, [dealId], signal());
       expect(await searchRows(db, dealId)).toEqual([]);
     });

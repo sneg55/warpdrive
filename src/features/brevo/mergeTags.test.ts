@@ -4,8 +4,8 @@ import { renderMergeTags } from "./mergeTags";
 describe("renderMergeTags", () => {
   it("replaces a tag with its default value", () => {
     expect(
-      renderMergeTags('{{ contact.FIRSTNAME | default : "Trader" }}, E8 Classic is here.'),
-    ).toBe("Trader, E8 Classic is here.");
+      renderMergeTags('{{ contact.FIRSTNAME | default : "Friend" }}, Nova Classic is here.'),
+    ).toBe("Friend, Nova Classic is here.");
   });
 
   it("accepts a default with no space before the colon", () => {
@@ -21,8 +21,8 @@ describe("renderMergeTags", () => {
   });
 
   it("closes the space Brevo authors leave before a comma", () => {
-    expect(renderMergeTags('{{ contact.FIRSTNAME | default : "Trader" }} , VIP access.')).toBe(
-      "Trader, VIP access.",
+    expect(renderMergeTags('{{ contact.FIRSTNAME | default : "Friend" }} , VIP access.')).toBe(
+      "Friend, VIP access.",
     );
     expect(renderMergeTags("{{ contact.FIRSTNAME }} , I have something for you")).toBe(
       "I have something for you",
@@ -36,6 +36,6 @@ describe("renderMergeTags", () => {
   });
 
   it("leaves a subject without tags unchanged", () => {
-    expect(renderMergeTags("FX Laser E8 One")).toBe("FX Laser E8 One");
+    expect(renderMergeTags("Spring Launch Offer")).toBe("Spring Launch Offer");
   });
 });

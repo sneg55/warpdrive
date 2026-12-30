@@ -29,7 +29,7 @@ describe("SearchResultsList content hits", () => {
               match: {
                 source: "intercom",
                 label: "Intercom",
-                snippet: "…code PROPDESK in our affiliate dashboard…",
+                snippet: "…code BLUEPINE in our affiliate dashboard…",
               },
             },
           ],
@@ -38,7 +38,7 @@ describe("SearchResultsList content hits", () => {
       />,
     );
     expect(
-      screen.getByText("Intercom · …code PROPDESK in our affiliate dashboard…"),
+      screen.getByText("Intercom · …code BLUEPINE in our affiliate dashboard…"),
     ).toBeInTheDocument();
   });
 

@@ -25,7 +25,7 @@ function row(
 }
 
 function ctx(over: Partial<NotificationEmailContext>): NotificationEmailContext {
-  return { ...EMPTY_EMAIL_CONTEXT, actorName: "Nick E8", timeZone: "Europe/Berlin", ...over };
+  return { ...EMPTY_EMAIL_CONTEXT, actorName: "Nick Hale", timeZone: "Europe/Berlin", ...over };
 }
 
 const ACTIVITY = {
@@ -48,11 +48,11 @@ describe("activity_assigned email", () => {
   );
 
   it("names the assigner, the activity type and the subject in the subject line", () => {
-    expect(out.subject).toBe("Nick E8 assigned you a call: Intro with Acme");
+    expect(out.subject).toBe("Nick Hale assigned you a call: Intro with Acme");
   });
 
   it("lists the activity, due time, linked records and note in the body", () => {
-    expect(out.text).toContain("Nick E8 assigned you an activity.");
+    expect(out.text).toContain("Nick Hale assigned you an activity.");
     expect(out.text).toContain("Call: Intro with Acme");
     expect(out.text).toContain("Due: Tue, Dec 8, 2026, 3:00 PM (Europe/Berlin)");
     expect(out.text).toContain("Deal: Acme partnership");
@@ -80,7 +80,7 @@ describe("activity_assigned email", () => {
       "Nick",
       ctx({ activity: { ...ACTIVITY, typeName: "Email" } }),
     );
-    expect(email.subject).toBe("Nick E8 assigned you an email: Intro with Acme");
+    expect(email.subject).toBe("Nick Hale assigned you an email: Intro with Acme");
   });
 });
 
@@ -107,7 +107,7 @@ describe("deal emails", () => {
       ctx({ record: deal, dealValue: { amount: "12000.00", currency: "USD" } }),
     );
     expect(out.subject).toBe("Deal won: Acme partnership");
-    expect(out.text).toContain("Nick E8 marked Acme partnership as won.");
+    expect(out.text).toContain("Nick Hale marked Acme partnership as won.");
     expect(out.text).toContain("Value: $12,000");
   });
 
@@ -123,7 +123,7 @@ describe("deal emails", () => {
       "Nick",
       ctx({ record: deal }),
     );
-    expect(out.subject).toBe("Nick E8 updated Acme partnership");
+    expect(out.subject).toBe("Nick Hale updated Acme partnership");
     expect(out.text).toContain("Change: Deal moved to a new stage");
   });
 
@@ -153,7 +153,7 @@ describe("collaboration emails", () => {
       "Nick",
       ctx({ record: person, excerpt: { kind: "note", text: "@Nick please call her" } }),
     );
-    expect(out.subject).toBe("Nick E8 mentioned you on Jane Doe");
+    expect(out.subject).toBe("Nick Hale mentioned you on Jane Doe");
     expect(out.text).toContain("Person: Jane Doe");
     expect(out.text).toContain("Note: @Nick please call her");
   });
@@ -164,7 +164,7 @@ describe("collaboration emails", () => {
       "Nick",
       ctx({ record: person, excerpt: { kind: "comment", text: "Done, she agreed" } }),
     );
-    expect(out.subject).toBe("Nick E8 replied to a comment on Jane Doe");
+    expect(out.subject).toBe("Nick Hale replied to a comment on Jane Doe");
     expect(out.text).toContain("Comment: Done, she agreed");
   });
 });

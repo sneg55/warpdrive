@@ -78,7 +78,7 @@ async function notify(
 describe("notification email details", () => {
   it("describes an assigned activity and hides a linked person the assignee cannot see", async () => {
     await withTestDb(async (db) => {
-      const actor = await seedUser(db, { name: "Nick E8" });
+      const actor = await seedUser(db, { name: "Nick Hale" });
       const assignee = await seedUser(db, { name: "Alice" });
       await mailbox(db, assignee.id);
       await db.execute(
@@ -106,7 +106,7 @@ describe("notification email details", () => {
         payload: { activityId: act.id, subject: "Intro with Acme" },
       });
 
-      expect(msg.subject).toBe("Nick E8 assigned you a call: Intro with Acme");
+      expect(msg.subject).toBe("Nick Hale assigned you a call: Intro with Acme");
       expect(msg.bodyText).toContain("Due: Tue, Dec 8, 2026, 3:00 PM (Europe/Berlin)");
       expect(msg.bodyText).toContain("Deal: Acme partnership");
       expect(msg.bodyText).toContain("Note: Discuss pricing");
@@ -117,7 +117,7 @@ describe("notification email details", () => {
 
   it("names a won deal and its value in the base currency", async () => {
     await withTestDb(async (db) => {
-      const actor = await seedUser(db, { name: "Nick E8" });
+      const actor = await seedUser(db, { name: "Nick Hale" });
       const owner = await seedUser(db, { name: "Olga" });
       await mailbox(db, owner.id);
       const d = await deal(db, owner.id, "Acme partnership", "12000.00");
@@ -132,14 +132,14 @@ describe("notification email details", () => {
       });
 
       expect(msg.subject).toBe("Deal won: Acme partnership");
-      expect(msg.bodyText).toContain("Nick E8 marked Acme partnership as won.");
+      expect(msg.bodyText).toContain("Nick Hale marked Acme partnership as won.");
       expect(msg.bodyText).toMatch(/Value: \S*12,000/);
     });
   }, 60_000);
 
   it("quotes the note a mention came from, with mention tokens readable", async () => {
     await withTestDb(async (db) => {
-      const actor = await seedUser(db, { name: "Nick E8" });
+      const actor = await seedUser(db, { name: "Nick Hale" });
       const target = await seedUser(db, { name: "Alice" });
       await mailbox(db, target.id);
       const p = await person(db, actor.id, "Jane Doe", "all");
@@ -159,14 +159,14 @@ describe("notification email details", () => {
         payload: { source: "note", sourceId: note.id, display: "Alice" },
       });
 
-      expect(msg.subject).toBe("Nick E8 mentioned you on Jane Doe");
+      expect(msg.subject).toBe("Nick Hale mentioned you on Jane Doe");
       expect(msg.bodyText).toContain("Note: @Alice please call her");
     });
   }, 60_000);
 
   it("quotes the reply on a comment reply", async () => {
     await withTestDb(async (db) => {
-      const actor = await seedUser(db, { name: "Nick E8" });
+      const actor = await seedUser(db, { name: "Nick Hale" });
       const author = await seedUser(db, { name: "Alice" });
       await mailbox(db, author.id);
       const p = await person(db, author.id, "Jane Doe", "all");
@@ -190,7 +190,7 @@ describe("notification email details", () => {
         payload: { noteId: note.id, commentId: comment.id },
       });
 
-      expect(msg.subject).toBe("Nick E8 replied to a comment on Jane Doe");
+      expect(msg.subject).toBe("Nick Hale replied to a comment on Jane Doe");
       expect(msg.bodyText).toContain("Comment: Done, she agreed");
     });
   }, 60_000);

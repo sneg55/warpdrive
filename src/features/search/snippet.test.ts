@@ -3,7 +3,7 @@ import { buildSnippet } from "./snippet";
 
 describe("buildSnippet", () => {
   it("returns short text untouched", () => {
-    expect(buildSnippet("code PROPDESK here", "propdesk", 40)).toBe("code PROPDESK here");
+    expect(buildSnippet("code BLUEPINE here", "bluepine", 40)).toBe("code BLUEPINE here");
   });
 
   it("windows around the first match with ellipses on both cut sides", () => {

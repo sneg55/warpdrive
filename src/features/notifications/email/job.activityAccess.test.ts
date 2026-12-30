@@ -53,7 +53,7 @@ async function sendAssigned(db: TestDb, recipientId: string, actorId: string, ac
 describe("activity details respect activity visibility", () => {
   it("shows a parentless activity's details to its assignee", async () => {
     await withTestDb(async (db) => {
-      const actor = await seedUser(db, { name: "Nick E8" });
+      const actor = await seedUser(db, { name: "Nick Hale" });
       const assignee = await seedUser(db);
       const activityId = await parentlessActivity(db, actor.id, assignee.id);
 
@@ -65,7 +65,7 @@ describe("activity details respect activity visibility", () => {
 
   it("withholds an activity's details from a recipient who cannot see it", async () => {
     await withTestDb(async (db) => {
-      const actor = await seedUser(db, { name: "Nick E8" });
+      const actor = await seedUser(db, { name: "Nick Hale" });
       const outsider = await seedUser(db);
       const activityId = await parentlessActivity(db, actor.id, actor.id);
 

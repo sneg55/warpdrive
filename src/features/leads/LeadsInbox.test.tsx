@@ -196,6 +196,7 @@ describe("LeadsInbox", () => {
     render(<LeadsInbox baseCurrency="USD" />);
     fireEvent.click(screen.getByRole("checkbox", { name: "Select Acme lead" }));
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 
     await waitFor(() => {
       expect(bulkUpdateLeadsAction).toHaveBeenCalledTimes(1);

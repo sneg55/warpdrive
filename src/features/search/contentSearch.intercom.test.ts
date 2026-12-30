@@ -25,12 +25,12 @@ describe("deal search through Intercom", () => {
       const { dealId } = await linkedDeal(db, w);
       await conversationFor(db, "c1", MAYA_EMAIL, {
         title: "Affiliate",
-        parts: [{ id: "p1", partType: "comment", body: "<p>code PROPDESK in our dashboard</p>" }],
+        parts: [{ id: "p1", partType: "comment", body: "<p>code BLUEPINE in our dashboard</p>" }],
       });
       await refresh(db, dealId);
-      const hit = (await found(db, w.alice.id, "PROPDESK")).find((d) => d.id === dealId);
+      const hit = (await found(db, w.alice.id, "BLUEPINE")).find((d) => d.id === dealId);
       expect(hit?.match).toMatchObject({ source: "intercom", label: "Intercom" });
-      expect(hit?.match?.snippet).toContain("PROPDESK");
+      expect(hit?.match?.snippet).toContain("BLUEPINE");
     });
   });
 

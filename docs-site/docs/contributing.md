@@ -81,6 +81,7 @@ fastest way to learn them is to run the linter. The ones that surprise people:
 - **No em dashes** in any file. A hook enforces this.
 
 See [Architecture](./architecture.md) for the reasoning behind these.
+To add features for your own team only, write an [extension](./extensions.md) instead.
 
 ## Pull requests
 

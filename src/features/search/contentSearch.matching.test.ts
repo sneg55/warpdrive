@@ -17,20 +17,20 @@ describe("the Maya cases", () => {
     await withTestDb(async (db) => {
       const w = await seedWorld(db);
       const person = await addPerson(db, w, "Maya (Prop Desk)", {
-        email: "affiliate@propdesknews.com",
+        email: "affiliate@bluepinenews.com",
       });
       const deal = await addDeal(db, w, "Maya (Prop Desk)");
       await addActivity(db, w, "Call", {
         dealId: deal,
-        note: "<p>code PROPDESK in our affiliate dashboard</p>",
+        note: "<p>code BLUEPINE in our affiliate dashboard</p>",
       });
-      const r = await run(db, actorOf(w.alice.id), "PROPDESK");
+      const r = await run(db, actorOf(w.alice.id), "BLUEPINE");
 
       const p = r.people.find((x) => x.id === person);
       expect(p?.match).toBeNull();
       const d = r.deals.find((x) => x.id === deal);
       expect(d?.match).toMatchObject({ source: "activity", label: "Activity" });
-      expect(d?.match?.snippet).toContain("PROPDESK");
+      expect(d?.match?.snippet).toContain("BLUEPINE");
     });
   });
 
@@ -38,9 +38,9 @@ describe("the Maya cases", () => {
     await withTestDb(async (db) => {
       const w = await seedWorld(db);
       const person = await addPerson(db, w, "Maya (Prop Desk)", {
-        email: "affiliate@propdesknews.com",
+        email: "affiliate@bluepinenews.com",
       });
-      for (const q of ["propdesknews.com", "propdesk"]) {
+      for (const q of ["bluepinenews.com", "bluepine"]) {
         const hit = (await run(db, actorOf(w.alice.id), q)).people.find((x) => x.id === person);
         expect(hit?.match).toBeNull();
       }

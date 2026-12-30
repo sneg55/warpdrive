@@ -1,5 +1,6 @@
 "use client";
 import type React from "react";
+import { useState } from "react";
 import { BulkActionBar } from "@/components/data-table/BulkActionBar";
 import { BulkOwnerControl } from "@/components/data-table/BulkOwnerControl";
 import {
@@ -11,6 +12,7 @@ import {
 import { trpc } from "@/lib/trpc-client";
 import type { BulkUpdateLeadsInput } from "../schemas";
 import { BULK_OWNER_DESCRIPTION, bulkOwnerTitle } from "./bulkOwnerCopy";
+import { LeadDeleteDialog } from "./LeadDeleteDialog";
 
 type Change = BulkUpdateLeadsInput["change"];
 
@@ -38,6 +40,7 @@ export function BulkEditPanel({
   applying = false,
   onClear,
 }: BulkEditPanelProps): React.ReactNode {
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const labelNames = (trpc.labels.listByTarget.useQuery({ target: "lead" }).data ?? []).map(
     (l) => l.name,
   );
@@ -91,11 +94,17 @@ export function BulkEditPanel({
       <button
         type="button"
         disabled={applying}
-        onClick={() => onApply({ deleted: true })}
+        onClick={() => setConfirmingDelete(true)}
         className="rounded-md border border-destructive/40 px-2.5 py-1 text-sm text-destructive transition-[background-color,scale] duration-150 ease-out hover:bg-destructive/10 active:scale-[0.96] disabled:opacity-50 motion-reduce:transition-colors"
       >
         Delete
       </button>
+      <LeadDeleteDialog
+        count={count}
+        open={confirmingDelete}
+        onOpenChange={setConfirmingDelete}
+        onConfirm={() => onApply({ deleted: true })}
+      />
     </BulkActionBar>
   );
 }

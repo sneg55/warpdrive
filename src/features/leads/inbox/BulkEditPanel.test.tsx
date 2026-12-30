@@ -91,3 +91,25 @@ describe("BulkEditPanel set label menu", () => {
     expect(onApply).toHaveBeenCalledWith({ labels: ["Cold"] });
   });
 });
+
+describe("BulkEditPanel delete", () => {
+  it("asks first, naming how many leads go, and deletes only on confirm", async () => {
+    const user = userEvent.setup();
+    const { onApply } = renderPanel(3);
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.getByRole("alertdialog")).toHaveAccessibleName("Delete 3 leads?");
+    expect(onApply).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    expect(onApply).toHaveBeenCalledExactlyOnceWith({ deleted: true });
+  });
+
+  it("deletes nothing on cancel", async () => {
+    const user = userEvent.setup();
+    const { onApply } = renderPanel();
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onApply).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+});

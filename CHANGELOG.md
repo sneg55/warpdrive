@@ -2,6 +2,12 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.57.1 - 2026-12-30
+
+### Fixed
+
+- **leads**: ask before deleting leads
+
 ## 2.57.0 - 2026-12-30
 
 ### Added

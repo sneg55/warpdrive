@@ -3,10 +3,10 @@ import { buildSearchPattern } from "./pattern";
 
 describe("buildSearchPattern", () => {
   it("trims, lowercases and wraps the query for substring matching", () => {
-    const p = buildSearchPattern("  PropDesk ");
-    expect(p.lower).toBe("propdesk");
-    expect(p.terms).toEqual([{ lower: "propdesk", contains: "%propdesk%" }]);
-    expect(p.prefix).toBe("propdesk%");
+    const p = buildSearchPattern("  BluePine ");
+    expect(p.lower).toBe("bluepine");
+    expect(p.terms).toEqual([{ lower: "bluepine", contains: "%bluepine%" }]);
+    expect(p.prefix).toBe("bluepine%");
   });
 
   it("escapes percent, underscore and backslash", () => {

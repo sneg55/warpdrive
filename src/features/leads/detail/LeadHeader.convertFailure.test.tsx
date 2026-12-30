@@ -190,6 +190,7 @@ describe("LeadHeader delete rejection", () => {
     render(<LeadHeader lead={LEAD} />);
     await userEvent.click(screen.getByRole("button", { name: "More lead actions" }));
     await userEvent.click(screen.getByRole("menuitem", { name: "Delete lead" }));
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_UI_003" }));
     expect(push).not.toHaveBeenCalled();
   });

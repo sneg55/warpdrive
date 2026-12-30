@@ -1,6 +1,7 @@
 "use client";
 import { EllipsisVertical } from "lucide-react";
 import type React from "react";
+import { useState } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,6 +11,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { LeadDeleteDialog } from "./LeadDeleteDialog";
 
 export interface LeadRowActionsProps {
   archived: boolean;
@@ -34,6 +36,7 @@ export function LeadRowActions({
   assignableUsers,
   onChangeOwner,
 }: LeadRowActionsProps): React.ReactNode {
+  const [confirming, setConfirming] = useState(false);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -69,10 +72,24 @@ export function LeadRowActions({
         <DropdownMenuItem onSelect={onArchiveToggle} disabled={busy}>
           {archived ? "Restore" : "Archive"}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={onDelete} disabled={busy} className="text-destructive">
+        <DropdownMenuItem
+          onSelect={() => setConfirming(true)}
+          disabled={busy}
+          className="text-destructive"
+        >
           Delete
         </DropdownMenuItem>
       </DropdownMenuContent>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: wrapper only guards event bubbling */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: the dialog's own buttons handle the keyboard */}
+      <span onClick={(e) => e.stopPropagation()}>
+        <LeadDeleteDialog
+          count={1}
+          open={confirming}
+          onOpenChange={setConfirming}
+          onConfirm={onDelete}
+        />
+      </span>
     </DropdownMenu>
   );
 }

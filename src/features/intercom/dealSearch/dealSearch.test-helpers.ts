@@ -7,7 +7,7 @@ import { addDeal, addPerson, type TestDb, type World } from "@/features/search/s
 import { setBoss } from "@/jobs/boss";
 import { type SeedConversation, seedConversation } from "../seed.test-helpers";
 
-export const MAYA_EMAIL = "affiliate@propdesknews.com";
+export const MAYA_EMAIL = "affiliate@bluepinenews.com";
 
 export interface LinkedDeal {
   dealId: string;

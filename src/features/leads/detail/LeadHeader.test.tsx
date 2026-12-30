@@ -178,6 +178,7 @@ describe("LeadHeader error surfacing", () => {
 
     await user.click(screen.getByRole("button", { name: "More lead actions" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete lead" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
 
     await waitFor(() => expect(bulkUpdateLeadsAction).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
@@ -196,6 +197,7 @@ describe("LeadHeader delete dismissal", () => {
     render(ui);
     await user.click(screen.getByRole("button", { name: "More lead actions" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete lead" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(bulkUpdateLeadsAction).toHaveBeenCalledTimes(1));
   }
 
@@ -233,6 +235,7 @@ describe("LeadHeader delete dismissal", () => {
 
     await user.click(screen.getByRole("button", { name: "More lead actions" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete lead" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
 
     await waitFor(() => expect(reportError).toHaveBeenCalledWith({ id: "E_PERM_001" }));
     expect(invalidateLeadList).not.toHaveBeenCalled();

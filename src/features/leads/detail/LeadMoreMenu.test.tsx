@@ -24,4 +24,17 @@ describe("LeadMoreMenu", () => {
     expect(trigger).toHaveFocus();
     expect(onDelete).not.toHaveBeenCalled();
   });
+
+  it("asks before deleting the lead", async () => {
+    const user = userEvent.setup();
+    const onDelete = vi.fn();
+    render(<LeadMoreMenu onDelete={onDelete} />);
+    await user.click(screen.getByRole("button", { name: "More lead actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete lead" }));
+    expect(screen.getByRole("alertdialog")).toHaveAccessibleName("Delete this lead?");
+    expect(onDelete).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    expect(onDelete).toHaveBeenCalledTimes(1);
+  });
 });

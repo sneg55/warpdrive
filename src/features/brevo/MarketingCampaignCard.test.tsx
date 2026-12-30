@@ -43,11 +43,11 @@ describe("MarketingCampaignCard", () => {
   it("shows the subject with Brevo merge tags rendered, not raw template syntax", () => {
     render(
       <MarketingCampaignCard
-        campaign={item({ subject: '{{ contact.FIRSTNAME | default : "Trader" }} , VIP access.' })}
+        campaign={item({ subject: '{{ contact.FIRSTNAME | default : "Friend" }} , VIP access.' })}
         scope={personScope}
       />,
     );
-    expect(screen.getByText("Trader, VIP access.")).toBeInTheDocument();
+    expect(screen.getByText("Friend, VIP access.")).toBeInTheDocument();
     expect(screen.queryByText(/contact\.FIRSTNAME/)).not.toBeInTheDocument();
   });
 
