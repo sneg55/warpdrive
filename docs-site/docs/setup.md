@@ -11,6 +11,8 @@ WebSocket server, a background worker, Postgres, Garage object storage, and a Ca
 reverse proxy that terminates TLS with automatic Let's Encrypt certificates. One
 `docker compose up -d --build` brings up the whole thing.
 
+Prefer not to manage a server? See [Deploy to the cloud](./cloud.md).
+
 ## Prerequisites
 
 - A Linux box with Docker and the Compose plugin.

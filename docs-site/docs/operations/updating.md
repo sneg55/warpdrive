@@ -16,6 +16,8 @@ docker compose up -d --build
 Migrations are applied automatically by the one-shot `migrate` service before the app
 restarts, so there is no separate migration step.
 
+On Railway, Render or Fly.io, see [Deploy to the cloud](../cloud.md#update).
+
 ## Upgrading from MinIO
 
 Releases before the switch to Garage stored files in MinIO, in the `miniodata`

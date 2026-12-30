@@ -30,8 +30,9 @@ and provisions the CloudNativePG database and the 3 workloads:
   Secret.
 - The ingress sends `/_ws` to `ws` and everything else to `app`.
 - There is no Garage: uploads go straight to the external bucket, not through the ingress.
-- There is no published image: build one from the repository `Dockerfile`, push it to a registry
-  your nodes can pull from, and set `image.repository` and `image.tag`. The chart sets no pull secret.
+- Set `image.repository` to `ghcr.io/sneg55/warpdrive` and `image.tag` to a release such as
+  `v2.54.1`. The image is public, for amd64 and arm64. To run your own build instead, push it to
+  a registry your nodes can pull from; the chart sets no pull secret.
 
 ## Deploy
 

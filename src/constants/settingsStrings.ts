@@ -250,7 +250,6 @@ export const SETTINGS_STRINGS = {
   removeOption: "Remove",
   newOption: "New option",
   addOption: "Add option",
-  optionArchived: "Archived",
   columns: {
     name: "Name",
     email: "Email",

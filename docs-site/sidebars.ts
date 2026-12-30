@@ -9,6 +9,7 @@ const sidebars: SidebarsConfig = {
   docs: [
     "intro",
     "setup",
+    "cloud",
     "architecture",
     {
       type: "category",

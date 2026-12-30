@@ -1,7 +1,7 @@
 "use client";
 import type React from "react";
 import { useState } from "react";
-import { Badge } from "@/components/ui/Badge";
+import { ArchivedBadge } from "@/components/ArchivedBadge";
 import type { DealBlockId } from "@/constants/dealBlocks";
 import { wsChannel } from "@/constants/wsChannels";
 import { DealCloseActions } from "@/features/deal-workspace/DealCloseActions";
@@ -68,11 +68,7 @@ export function DealHeader({
             title={deal.title}
             expectedUpdatedAt={expectedUpdatedAt}
           />
-          {archived && (
-            <Badge variant="secondary" className="mt-1">
-              Archived
-            </Badge>
-          )}
+          {archived && <ArchivedBadge className="mt-1" />}
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <OwnerBlock

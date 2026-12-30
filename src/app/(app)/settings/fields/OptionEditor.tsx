@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import type React from "react";
 import { useState } from "react";
+import { ArchivedBadge } from "@/components/ArchivedBadge";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -65,7 +66,7 @@ export function OptionEditor({
               className="flex-1"
             />
             {o.archived === true ? (
-              <span className="text-xs text-muted-foreground">{S.optionArchived}</span>
+              <ArchivedBadge />
             ) : (
               <Button
                 variant="ghost"

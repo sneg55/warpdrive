@@ -3,6 +3,7 @@ import { EllipsisVertical } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type React from "react";
 import { useState } from "react";
+import { ArchivedBadge } from "@/components/ArchivedBadge";
 import { useActionError } from "@/components/shell/ActionErrorProvider";
 import { LeadActions } from "@/extensions/client/leadActions";
 import { addFormCustomFieldDefs } from "@/features/custom-fields/CustomFieldCreateFields";
@@ -133,7 +134,7 @@ export function LeadHeader({ lead }: { lead: LeadDetail }): React.ReactNode {
                 {label.name}
               </span>
             ))}
-            {archived && <span className="rounded bg-muted px-2 py-0.5 text-xs">Archived</span>}
+            {archived && <ArchivedBadge />}
           </div>
         </div>
 

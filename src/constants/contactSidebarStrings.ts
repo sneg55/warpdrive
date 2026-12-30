@@ -12,7 +12,6 @@ export const CONTACT_SIDEBAR_STRINGS = {
   },
   leads: {
     empty: "No leads yet.",
-    archived: "Archived",
     converted: "Converted",
   },
 } as const;

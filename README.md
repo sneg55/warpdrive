@@ -28,8 +28,19 @@ code, styling, and assets are original, and the interface ships its own visual l
 on [shadcn/ui](https://ui.shadcn.com). warpdrive is not affiliated with or endorsed by
 Pipedrive.
 
+## Deploy
+
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/BUcYI3)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/sneg55/warpdrive)
+
+Or deploy to [Fly.io](https://docs.warpdrivecrm.com/cloud/#flyio) with a few commands. You need a
+Google Workspace OAuth client or any OpenID Connect provider for sign-in. The
+[cloud guide](https://docs.warpdrivecrm.com/cloud/) covers setup, prices and updates, and
+[Self-hosting](#self-hosting) covers your own server.
+
 ## Contents
 
+- [Deploy](#deploy)
 - [Features](#features)
 - [Screenshots](#screenshots)
 - [warpdrive vs Pipedrive](#warpdrive-vs-pipedrive)

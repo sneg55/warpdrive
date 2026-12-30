@@ -20,6 +20,7 @@ export class WsMultiplexer {
   private state: State = "idle";
   private readonly handlers = new Map<string, Set<ChannelHandler>>();
   private readonly subscribedOnSocket = new Set<string>();
+  private currentAttempt = 0;
   private failures = 0;
   private missedChanges = false;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -61,23 +62,22 @@ export class WsMultiplexer {
     if (this.url === "") return;
     this.cancelRetry();
     this.state = "connecting";
-    void this.connect();
+    this.currentAttempt += 1;
+    void this.connect(this.currentAttempt);
   }
 
-  private async connect(): Promise<void> {
+  private async connect(attempt: number): Promise<void> {
     let ticket: string;
     try {
       ticket = await this.mintTicket();
     } catch {
+      if (attempt !== this.currentAttempt) return;
       this.state = "idle";
       this.notifyAll({ kind: "reconnect" });
       this.retryLater();
       return;
     }
-    if (this.handlers.size === 0) {
-      this.state = "idle";
-      return;
-    }
+    if (attempt !== this.currentAttempt) return;
     const ws = this.makeSocket(this.url);
     this.socket = ws;
     ws.onopen = () => ws.send(JSON.stringify({ kind: "auth", ticket }));
@@ -149,9 +149,11 @@ export class WsMultiplexer {
     const s = this.socket;
     this.socket = null;
     this.state = "idle";
+    this.currentAttempt += 1;
     this.subscribedOnSocket.clear();
     if (s !== null) {
       s.onclose = null;
+      s.onmessage = null;
       s.close();
     }
   }

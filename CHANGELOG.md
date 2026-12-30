@@ -2,6 +2,17 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.55.0 - 2026-12-30
+
+### Added
+
+- **cloud**: deploy buttons for Railway and Render, and a cloud guide
+- **ui**: show Archived as one clear amber badge everywhere
+
+### Fixed
+
+- **realtime**: open one connection when the page changes mid-connect
+
 ## 2.54.2 - 2026-12-30
 
 ### Fixed
