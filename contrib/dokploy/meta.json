@@ -1,0 +1,13 @@
+{
+  "id": "warpdrive",
+  "name": "Warpdrive",
+  "version": "v2.54.0",
+  "description": "Warpdrive is an open-source CRM for business-development teams: deal pipelines, contacts, two-way Gmail, meeting scheduling and MCP access for AI agents.",
+  "logo": "warpdrive.svg",
+  "links": {
+    "github": "https://github.com/sneg55/warpdrive",
+    "website": "https://warpdrivecrm.com",
+    "docs": "https://docs.warpdrivecrm.com"
+  },
+  "tags": ["crm", "sales", "business"]
+}

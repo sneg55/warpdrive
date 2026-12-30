@@ -2,6 +2,12 @@
 
 Notable changes to Warpdrive, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.54.1 - 2026-12-30
+
+### Fixed
+
+- **cloud**: count each visitor by their real address on Railway, Render and Fly.io
+
 ## 2.54.0 - 2026-12-30
 
 ### Added

@@ -55,3 +55,30 @@ describe("hostile or unusual requests", () => {
     expect(answer).toMatch(/^HTTP\/1\.1 503 /);
   });
 });
+
+describe("visitor address", () => {
+  const behindRailway = {
+    "x-real-ip": "203.0.113.7",
+    "x-forwarded-for": "203.0.113.7, 152.233.40.1",
+  };
+
+  test("the platform's own header replaces a list that ends with the platform's edge", async () => {
+    const door = await frontDoorTo({ app: await echoApp(), visitorHeader: "x-real-ip" });
+    const { text } = await request(`http://${door}/`, { headers: behindRailway });
+    expect(JSON.parse(text)).toMatchObject({ headers: { "x-forwarded-for": "203.0.113.7" } });
+  });
+
+  test("without a platform header the list is passed on as it came", async () => {
+    const door = await frontDoorTo({ app: await echoApp() });
+    const { text } = await request(`http://${door}/`, { headers: behindRailway });
+    expect(JSON.parse(text)).toMatchObject({
+      headers: { "x-forwarded-for": "203.0.113.7, 152.233.40.1" },
+    });
+  });
+
+  test("a request that lacks the platform header, like its health check, still passes", async () => {
+    const door = await frontDoorTo({ app: await echoApp(), visitorHeader: "x-real-ip" });
+    const { text } = await request(`http://${door}/api/health`);
+    expect(JSON.parse(text)).toMatchObject({ headers: { "x-forwarded-for": "127.0.0.1" } });
+  });
+});

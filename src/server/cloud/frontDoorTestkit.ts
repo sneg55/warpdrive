@@ -28,10 +28,15 @@ export async function unusedPort(): Promise<number> {
   return port;
 }
 
-export async function frontDoorTo(ports: { app?: number; ws?: number }): Promise<string> {
+export async function frontDoorTo(options: {
+  app?: number;
+  ws?: number;
+  visitorHeader?: string;
+}): Promise<string> {
   const door = createFrontDoor({
-    app: ports.app ?? (await unusedPort()),
-    ws: ports.ws ?? (await unusedPort()),
+    app: options.app ?? (await unusedPort()),
+    ws: options.ws ?? (await unusedPort()),
+    visitorHeader: options.visitorHeader,
   });
   return `127.0.0.1:${await listen(door)}`;
 }

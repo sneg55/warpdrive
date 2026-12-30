@@ -1,5 +1,10 @@
 import { once } from "node:events";
-import { internalPorts, publicPort, resolveCloudEnv } from "@/config/cloudEnv";
+import {
+  internalPorts,
+  publicPort,
+  resolveCloudEnv,
+  visitorAddressHeader,
+} from "@/config/cloudEnv";
 import { allowBrowserUploads } from "@/features/files/bucketCors";
 import { createFrontDoor } from "@/server/cloud/frontDoor";
 import { runToCompletion, superviseUntilExit } from "@/server/cloud/supervisor";
@@ -58,7 +63,10 @@ async function main(signal: AbortSignal): Promise<number> {
 
   const port = publicPort(env);
   const ports = internalPorts(port);
-  await once(createFrontDoor(ports).listen(port), "listening");
+  await once(
+    createFrontDoor({ ...ports, visitorHeader: visitorAddressHeader(env) }).listen(port),
+    "listening",
+  );
   console.warn(`listening on :${port}`);
 
   openUploads(signal).catch((cause: unknown) => {

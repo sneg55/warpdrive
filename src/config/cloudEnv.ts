@@ -33,6 +33,18 @@ function platformAddress(set: RawEnv): string | undefined {
   return undefined;
 }
 
+export function visitorAddressHeader(raw: RawEnv): string | undefined {
+  const set = withoutEmpty(raw);
+  if (set.RAILWAY_PUBLIC_DOMAIN !== undefined) return "x-real-ip";
+  if (set.RENDER_EXTERNAL_URL !== undefined) return "cf-connecting-ip";
+  if (set.FLY_APP_NAME !== undefined) return "fly-client-ip";
+  return undefined;
+}
+
+function privateStorageAddress(set: RawEnv): string | undefined {
+  return set.S3_SERVER_HOSTPORT === undefined ? undefined : `http://${set.S3_SERVER_HOSTPORT}`;
+}
+
 function webSocketAddress(baseUrl: string | undefined): string | undefined {
   if (baseUrl === undefined || !URL.canParse(baseUrl)) return undefined;
   const { protocol, host } = new URL(baseUrl);
@@ -49,6 +61,8 @@ export function resolveCloudEnv(raw: RawEnv): RawEnv {
   fillIn("BASE_URL", platformAddress(set));
   fillIn("NEXT_PUBLIC_WS_URL", webSocketAddress(out.BASE_URL));
   for (const [ours, theirs] of Object.entries(FLY_STORAGE_NAMES)) fillIn(ours, set[theirs]);
+
+  fillIn("S3_SERVER_ENDPOINT", privateStorageAddress(set));
 
   const { ws } = internalPorts(publicPort(set));
   out.WS_LISTEN_PORT = String(ws);

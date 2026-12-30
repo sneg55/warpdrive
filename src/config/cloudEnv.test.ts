@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { internalPorts, resolveCloudEnv } from "./cloudEnv";
+import { internalPorts, resolveCloudEnv, visitorAddressHeader } from "./cloudEnv";
 import { parseEnv } from "./env";
 
 const KEY = Buffer.alloc(32).toString("base64");
@@ -84,9 +84,50 @@ describe("file storage", () => {
     expect(env).toMatchObject({ S3_BUCKET: "other", S3_ACCESS_KEY: "mine" });
   });
 
+  test("is reached over the private network when the platform names a host and port", () => {
+    const env = resolveCloudEnv({ S3_SERVER_HOSTPORT: "warpdrive-files:3900" });
+    expect(env.S3_SERVER_ENDPOINT).toBe("http://warpdrive-files:3900");
+  });
+
+  test("keeps a private address set by hand", () => {
+    const env = resolveCloudEnv({
+      S3_SERVER_HOSTPORT: "warpdrive-files:3900",
+      S3_SERVER_ENDPOINT: "http://garage:3900",
+    });
+    expect(env.S3_SERVER_ENDPOINT).toBe("http://garage:3900");
+  });
+
   test("a secret key given as a file is not replaced", () => {
     const env = resolveCloudEnv({ ...fly, S3_SECRET_KEY_FILE: "/run/secrets/s3" });
     expect(env.S3_SECRET_KEY).toBeUndefined();
+  });
+});
+
+describe("visitor address", () => {
+  test("comes from the header Railway sets itself, because its own edge ends X-Forwarded-For", () => {
+    expect(visitorAddressHeader({ RAILWAY_PUBLIC_DOMAIN: "crm.up.railway.app" })).toBe("x-real-ip");
+  });
+
+  test("follows Railway behind a custom domain too", () => {
+    const raw = {
+      RAILWAY_PUBLIC_DOMAIN: "crm.example.com",
+      BASE_URL: "https://crm.example.com",
+    };
+    expect(visitorAddressHeader(raw)).toBe("x-real-ip");
+  });
+
+  test("comes from the header Render's edge sets and refuses to take from a visitor", () => {
+    expect(visitorAddressHeader({ RENDER_EXTERNAL_URL: "https://crm.onrender.com" })).toBe(
+      "cf-connecting-ip",
+    );
+  });
+
+  test("comes from the header Fly sets itself", () => {
+    expect(visitorAddressHeader({ FLY_APP_NAME: "crm" })).toBe("fly-client-ip");
+  });
+
+  test("is left to X-Forwarded-For elsewhere, where anyone could send the other header", () => {
+    expect(visitorAddressHeader({ BASE_URL: "https://crm.example.com" })).toBeUndefined();
   });
 });
 

@@ -1,0 +1,71 @@
+services:
+  warpdrive:
+    image: ghcr.io/sneg55/warpdrive:v2.54.0
+    restart: unless-stopped
+    command: node dist/cloud.mjs
+    environment:
+      PORT: 3000
+      BASE_URL: ${BASE_URL}
+      DATABASE_URL: postgres://warpdrive:${POSTGRES_PASSWORD}@postgres:5432/warpdrive
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL}
+      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET}
+      GOOGLE_WORKSPACE_DOMAIN: ${GOOGLE_WORKSPACE_DOMAIN}
+      OIDC_ISSUER_URL: ${OIDC_ISSUER_URL}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET}
+      OIDC_ALLOWED_GROUPS: ${OIDC_ALLOWED_GROUPS}
+      WS_TICKET_SECRET: ${WS_TICKET_SECRET}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY}
+      OAUTH_SIGNING_KEY: ${OAUTH_SIGNING_KEY}
+      S3_ENDPOINT: ${S3_ENDPOINT}
+      S3_SERVER_ENDPOINT: http://garage:3900
+      S3_ACCESS_KEY: warpdrive-app
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_BUCKET: warpdrive
+      S3_REGION: garage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      garage:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: warpdrive
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: warpdrive
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U warpdrive"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  garage:
+    image: dxflrs/garage:v2.5.0
+    restart: unless-stopped
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET}
+      GARAGE_DEFAULT_ACCESS_KEY: warpdrive-app
+      GARAGE_DEFAULT_SECRET_KEY: ${S3_SECRET_KEY}
+      GARAGE_DEFAULT_BUCKET: warpdrive
+    volumes:
+      - ../files/garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+
+volumes:
+  postgres-data:
+  garage-meta:
+  garage-data:

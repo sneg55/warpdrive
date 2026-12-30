@@ -7,8 +7,15 @@ const KEEP_ALIVE_MS = 120_000;
 const HEADERS_TIMEOUT_MS = 125_000;
 const RETRY_AFTER_SECONDS = "5";
 const PER_CONNECTION_HEADERS = ["connection", "keep-alive", "upgrade", "trailer"];
+const FORWARDED_FOR = "x-forwarded-for";
 const TRAILER_HEADERS = ["trailer"];
 const BODY_FRAMING_HEADERS = ["transfer-encoding"];
+
+interface FrontDoorOptions {
+  app: number;
+  ws: number;
+  visitorHeader?: string;
+}
 
 function isRealtime(req: http.IncomingMessage): boolean {
   return req.url?.startsWith(WS_PATH) ?? false;
@@ -21,9 +28,18 @@ function without(rawHeaders: string[], dropped: string[]): string[] {
   });
 }
 
-function upstreamHeaders(req: http.IncomingMessage, kept: string[]): string[] {
-  if (req.headers["x-forwarded-for"] !== undefined) return kept;
-  return [...kept, "X-Forwarded-For", req.socket.remoteAddress ?? ""];
+function upstreamHeaders(
+  req: http.IncomingMessage,
+  dropped: string[],
+  visitorHeader: string | undefined,
+): string[] {
+  const named = visitorHeader === undefined ? undefined : req.headers[visitorHeader];
+  if (typeof named === "string") {
+    return [...without(req.rawHeaders, [...dropped, FORWARDED_FOR]), FORWARDED_FOR, named];
+  }
+  const kept = without(req.rawHeaders, dropped);
+  if (req.headers[FORWARDED_FOR] !== undefined) return kept;
+  return [...kept, FORWARDED_FOR, req.socket.remoteAddress ?? ""];
 }
 
 function rawHead(res: http.IncomingMessage, rawHeaders: string[]): string {
@@ -76,14 +92,14 @@ function passOn(
 function forwardRequest(
   req: http.IncomingMessage,
   res: http.ServerResponse,
-  appPort: number,
+  { app, visitorHeader }: FrontDoorOptions,
 ): void {
   const upstream = http.request({
     host: LOOPBACK,
-    port: appPort,
+    port: app,
     method: req.method,
     path: req.url,
-    headers: upstreamHeaders(req, without(req.rawHeaders, PER_CONNECTION_HEADERS)),
+    headers: upstreamHeaders(req, PER_CONNECTION_HEADERS, visitorHeader),
     agent: false,
   });
   upstream.on("response", (answer) => passOn(answer, req, res));
@@ -108,14 +124,14 @@ function forwardUpgrade(
   req: http.IncomingMessage,
   visitor: Duplex,
   head: Buffer,
-  wsPort: number,
+  { ws, visitorHeader }: FrontDoorOptions,
 ): void {
   const upstream = http.request({
     host: LOOPBACK,
-    port: wsPort,
+    port: ws,
     method: req.method,
     path: req.url,
-    headers: upstreamHeaders(req, without(req.rawHeaders, TRAILER_HEADERS)),
+    headers: upstreamHeaders(req, TRAILER_HEADERS, visitorHeader),
     agent: false,
   });
   upstream.on("upgrade", (answer, server, serverHead) => {
@@ -138,7 +154,7 @@ function forwardUpgrade(
   upstream.end();
 }
 
-export function createFrontDoor(ports: { app: number; ws: number }): http.Server {
+export function createFrontDoor(options: FrontDoorOptions): http.Server {
   const server = http.createServer(
     {
       keepAliveTimeout: KEEP_ALIVE_MS,
@@ -147,7 +163,7 @@ export function createFrontDoor(ports: { app: number; ws: number }): http.Server
     },
     (req, res) => {
       try {
-        forwardRequest(req, res, ports.app);
+        forwardRequest(req, res, options);
       } catch {
         refuse(res, 400);
       }
@@ -155,7 +171,7 @@ export function createFrontDoor(ports: { app: number; ws: number }): http.Server
   );
   server.on("upgrade", (req, visitor, head) => {
     try {
-      forwardUpgrade(req, visitor, head, ports.ws);
+      forwardUpgrade(req, visitor, head, options);
     } catch {
       hangUpAfter(visitor, "HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n");
     }

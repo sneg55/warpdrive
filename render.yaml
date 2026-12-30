@@ -1,0 +1,88 @@
+services:
+  - type: web
+    name: warpdrive
+    runtime: image
+    image:
+      url: ghcr.io/sneg55/warpdrive:latest
+    plan: 1c-2g
+    dockerCommand: node dist/cloud.mjs
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: warpdrive-db
+          property: connectionString
+      - key: SEED_ADMIN_EMAIL
+        sync: false
+      - key: GOOGLE_OAUTH_CLIENT_ID
+        sync: false
+      - key: GOOGLE_OAUTH_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_WORKSPACE_DOMAIN
+        sync: false
+      - key: OIDC_ISSUER_URL
+        sync: false
+      - key: OIDC_CLIENT_ID
+        sync: false
+      - key: OIDC_CLIENT_SECRET
+        sync: false
+      - key: OIDC_ALLOWED_GROUPS
+        sync: false
+      - key: WS_TICKET_SECRET
+        generateValue: true
+      - key: TOKEN_ENCRYPTION_KEY
+        generateValue: true
+      - key: OAUTH_SIGNING_KEY
+        generateValue: true
+      - key: S3_ENDPOINT
+        fromService:
+          name: warpdrive-files
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: S3_SERVER_HOSTPORT
+        fromService:
+          name: warpdrive-files
+          type: web
+          property: hostport
+      - key: S3_ACCESS_KEY
+        value: warpdrive-app
+      - key: S3_SECRET_KEY
+        fromService:
+          name: warpdrive-files
+          type: web
+          envVarKey: GARAGE_DEFAULT_SECRET_KEY
+      - key: S3_BUCKET
+        value: warpdrive
+      - key: S3_REGION
+        value: garage
+
+  - type: web
+    name: warpdrive-files
+    runtime: docker
+    dockerfilePath: ./contrib/render/garage/Dockerfile
+    dockerContext: ./contrib/render/garage
+    plan: 0.5c-512mb
+    autoDeployTrigger: "off"
+    disk:
+      name: files
+      mountPath: /var/lib/garage
+      sizeGB: 5
+    envVars:
+      - key: PORT
+        value: 3900
+      - key: GARAGE_DEFAULT_ACCESS_KEY
+        value: warpdrive-app
+      - key: GARAGE_DEFAULT_SECRET_KEY
+        generateValue: true
+      - key: GARAGE_DEFAULT_BUCKET
+        value: warpdrive
+      - key: RPC_SECRET_SEED
+        generateValue: true
+
+databases:
+  - name: warpdrive-db
+    plan: 0.1c-256mb
+    diskSizeGB: 5
+    postgresMajorVersion: "16"
+    ipAllowList: []
