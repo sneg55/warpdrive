@@ -4,6 +4,7 @@ const entries = [
   { in: "src/entrypoints/ws.ts", out: "dist/ws.mjs" },
   { in: "src/entrypoints/worker.ts", out: "dist/worker.mjs" },
   { in: "src/entrypoints/migrate.ts", out: "dist/migrate.mjs" },
+  { in: "src/entrypoints/cloud.ts", out: "dist/cloud.mjs" },
   { in: "src/entrypoints/sweepSpam.ts", out: "dist/sweep-spam.mjs" },
 ];
 

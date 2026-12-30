@@ -100,7 +100,7 @@ export default tseslint.config(
   },
 
   {
-    files: ["src/instrumentation.ts"],
+    files: ["src/instrumentation.ts", "src/entrypoints/cloud.ts"],
     rules: {
       "no-restricted-properties": "off",
     },

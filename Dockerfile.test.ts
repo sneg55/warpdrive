@@ -99,6 +99,29 @@ describe("smoke stage", () => {
   });
 });
 
+describe("one-container start", () => {
+  const script = readFileSync(new URL("./scripts/image-smoke.sh", import.meta.url), "utf8");
+
+  it("is booted by the smoke stage on 8080, the port some platforms pick and the WebSocket server's own default", () => {
+    expect(script).toMatch(/^export PORT=8080$/m);
+    expect(script).toMatch(/^start cloud node dist\/cloud\.mjs$/m);
+  });
+
+  it("is checked with an address taken from the platform, not set by hand", () => {
+    expect(script).toMatch(/^unset BASE_URL WS_PUBLIC_URL$/m);
+    expect(script).toMatch(/^export RENDER_EXTERNAL_URL=/m);
+  });
+
+  it("is checked for realtime and for a clean stop", () => {
+    expect(script).toContain("ws://127.0.0.1:8080/_ws");
+    expect(script).toMatch(/fail "cloud did not stop/);
+  });
+
+  it("does not replace the image's default command", () => {
+    expect(stage("runtime")).toMatch(/^CMD \["node_modules\/\.bin\/next", "start"\]$/m);
+  });
+});
+
 describe("files left out of the image", () => {
   const leftOut = readFileSync(new URL("./.dockerignore", import.meta.url), "utf8")
     .split("\n")

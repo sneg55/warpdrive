@@ -72,6 +72,7 @@ const coreShape = {
   DATABASE_URL: z.string().min(1),
   WS_TICKET_SECRET: z.string().min(32),
   WS_PUBLIC_URL: z.string().min(1),
+  WS_LISTEN_PORT: z.coerce.number().int().positive().default(8080),
   NEXT_PUBLIC_WS_URL: z.union([z.literal(""), z.string().url()]).default(""),
   S3_ENDPOINT: z.string().url(),
   S3_SERVER_ENDPOINT: optionalUrl,

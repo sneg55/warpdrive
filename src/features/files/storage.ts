@@ -71,7 +71,7 @@ const discoveredRegion = memoizedRegionProvider(() =>
   ),
 );
 
-function buildS3Client(endpoint: string): S3Client {
+export function buildS3Client(endpoint: string): S3Client {
   return new S3Client({
     endpoint,
     region: env.S3_REGION ?? discoveredRegion,

@@ -54,7 +54,7 @@ stop() {
 }
 
 stop_all() {
-  for name in app ws worker; do
+  for name in app ws worker cloud; do
     stop "$name"
   done
   if [ -f "$PGDATA/postmaster.pid" ]; then
@@ -96,4 +96,38 @@ for name in app ws worker; do
   running "$name" || fail "$name exited after starting"
 done
 
-echo "image smoke: migrate, app, ws and worker all start"
+for name in app ws worker; do
+  stop "$name"
+done
+
+unset BASE_URL WS_PUBLIC_URL
+export RENDER_EXTERNAL_URL=http://localhost:8080
+export PORT=8080
+
+ws_opens() {
+  node -e '
+    const socket = new WebSocket("ws://127.0.0.1:8080/_ws");
+    socket.onopen = () => process.exit(0);
+    socket.onerror = () => process.exit(1);
+  '
+}
+
+start cloud node dist/cloud.mjs
+
+wait_for cloud wget -q -O /dev/null http://127.0.0.1:8080/api/health
+wait_for cloud wget -q -O /dev/null http://127.0.0.1:8080/login
+wait_for cloud ws_opens
+
+sleep "$SETTLE_SECONDS"
+running cloud || fail "cloud exited after starting"
+
+group=$(cat "$LOGS/cloud.pid")
+kill -s TERM "$group"
+elapsed=0
+while kill -0 "-$group" 2> /dev/null; do
+  [ "$elapsed" -lt "$STOP_SECONDS" ] || fail "cloud did not stop within ${STOP_SECONDS}s"
+  sleep 1
+  elapsed=$((elapsed + 1))
+done
+
+echo "image smoke: migrate, app, ws and worker all start, on their own and in one container"
